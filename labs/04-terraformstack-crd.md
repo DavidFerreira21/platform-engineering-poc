@@ -4,7 +4,7 @@
 
 ## Objetivo
 
-Publicar o tipo `TerraformStack` e validar o schema na API do Hub.
+Instalar o CRD `TerraformStack` no Hub. O TerraformStack foi criado para esta POC e estende a API do Kubernetes com um tipo de recurso que declara a infraestrutura desejada. Um controller próprio, escrito em Go, observa esses recursos, coordena as execuções do Terraform via Argo Workflows e publica o resultado no `status` da stack. [Documentação do TerraformStack](../docs/flows/terraformstack.md)
 
 ## O que será feito
 
@@ -12,7 +12,9 @@ Aplicar o CRD canônico e validar os exemplos do Simulator na API.
 
 ## Por que fizemos assim
 
-O Platform Team publica o contrato com a identidade do operador. O dry-run valida os exemplos antes de iniciar o controller.
+Adotamos uma abordagem Kubernetes-first para experimentar o ciclo de vida do Terraform pela API do Kubernetes. A declaração da stack serve de referência para o controller coordenar o plano, a aplicação autorizada de mudanças e as checagens periódicas do estado real para detectar drift.
+
+Nesta etapa, publicamos o contrato e usamos o dry-run do servidor para verificar se a API aceita os exemplos. A instalação do controller e da pipeline vem na [Etapa 05](05-terraformstack-runtime.md).
 
 ## 1. Aplicar e validar o CRD
 
