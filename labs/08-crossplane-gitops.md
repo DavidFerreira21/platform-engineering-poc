@@ -15,7 +15,7 @@ Comprovar o ciclo Git → Argo CD → Kubernetes API → Crossplane no Hub EKS, 
 
 ## Por que fizemos assim
 
-`crossplane-core` instala o motor compartilhado. `crossplane-demo-api` instala Function, XRD e Composition. `crossplane-demo` entrega apenas o `LabMessage`, depois de a API estar disponível. Os dois últimos reutilizam os manifests da Etapa 07. O Argo CD entrega a intenção e o Crossplane gerencia o ConfigMap composto. O ensaio usa recursos Kubernetes de teste e é independente do Simulator. [Catálogo do Crossplane](../platform/hub/addons/catalog/crossplane/crossplane-core.yaml) · [ADR-0003](../docs/adr/0003-reconciliation-and-gitops.md)
+`crossplane-core` instala o motor compartilhado. `crossplane-demo-api` instala Function, XRD e Composition. `crossplane-demo` entrega apenas o `LabMessage`, depois de a API estar disponível. Os dois últimos reutilizam os manifests da Etapa 07. O Argo CD entrega a intenção e o Crossplane gerencia o ConfigMap composto. O ensaio usa recursos Kubernetes de teste e é independente do Simulator. [Catálogo do Crossplane](../workflow-plane/argocd/hub/catalog/crossplane/crossplane-core.yaml) · [ADR-0003](../docs/adr/0003-reconciliation-and-gitops.md)
 
 > O sync do XR e a correção de drift foram exercitados no Hub EKS. A entrega da API pelo catálogo e o ciclo de commits de atualização têm aceite próprio.
 

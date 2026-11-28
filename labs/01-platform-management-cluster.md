@@ -28,8 +28,6 @@ A VPC do Hub tem três subnets privadas de aplicação e três de database, uma 
 
 Durante o bootstrap, o operador pode usar o endpoint público da API, restrito ao IP de saída do seu terminal. O endpoint privado atende ao tráfego interno. A Access Entry dá à role SSO autorizada as permissões Kubernetes. O Argo CD gerenciado tem URL própria e usa o IAM Identity Center da organização para o login.
 
-O perfil de capacidade Graviton é opcional e tem seu próprio aceite. O bootstrap usa os NodePools gerenciados. [Capacidade do Hub](../platform/hub/README.md#capacidade-do-laboratório)
-
 ## 1. Preparar a sessão e o bucket de state
 
 Configurar o perfil uma vez com `aws configure sso --profile platform-hub`, selecionando a conta da plataforma e a role autorizada. Para cada sessão, fazer login e manter os comandos do guia no mesmo terminal. O lab usa `us-east-1` por padrão.
@@ -162,6 +160,12 @@ Se o Pod ficar em `Pending`, consultar `hub -n default describe pod hub-network-
 ```bash
 hub -n default delete pod hub-network-smoke --ignore-not-found
 ```
+
+### Capacidade opcional com Graviton
+
+O bootstrap usa os NodePools gerenciados. Para testar Graviton, o manifesto `lab-graviton` define um NodePool com `t4g.medium` On-Demand, arquitetura `arm64`, limite de 4 vCPUs e consolidação dos nós vazios. Manter pelo menos um NodePool gerenciado para que o EKS preserve a NodeClass `default` usada pelo perfil. O control plane, o NAT Gateway e o armazenamento têm cobranças próprias. [Manifesto do NodePool](../foundation/stacks/platform-hub/compute/lab-graviton.yaml) · [Instâncias suportadas](https://docs.aws.amazon.com/eks/latest/userguide/automode-learn-instances.html) · [NodePools gerenciados](https://docs.aws.amazon.com/eks/latest/userguide/set-builtin-node-pools.html)
+
+No aceite desse perfil, usar um Pod descartável com imagem ARM64, seletor `karpenter.sh/nodepool: lab-graviton` e toleration `platform.example.io/lab-graviton=true:NoSchedule`. Conferir arquitetura e tipo do nó alocado. Antes de migrar componentes do Hub, confirmar suporte a ARM64 nas imagens, nos init containers e nos providers usados pelo Workflow. O primeiro ensaio do TerraformStack usou imagens `linux/amd64`. [Imagens do TerraformStack](05-terraformstack-runtime.md#imagens-e-armazenamento-no-hub-eks)
 
 ## O que observar
 

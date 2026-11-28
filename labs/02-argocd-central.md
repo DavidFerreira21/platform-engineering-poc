@@ -145,4 +145,4 @@ hub -n platform-system delete rolebinding,role lab02-argocd-deploy --ignore-not-
 hub delete clusterrolebinding,clusterrole lab02-argocd-discovery --ignore-not-found
 ```
 
-Depois do primeiro sync, registrar os AppProjects e as Applications de cada componente conforme o [ciclo das Applications no Hub](../platform/hub/README.md#ciclo-das-applications). A [Etapa 03](03-argo-workflows.md) acompanha a instalação e o aceite do primeiro add-on.
+Depois do primeiro sync, registrar os AppProjects e as Applications de cada componente conforme o [ciclo das Applications no Hub](../workflow-plane/argocd/hub/README.md#ciclo-das-applications). A [Etapa 03](03-argo-workflows.md) acompanha a instalação e o aceite do primeiro add-on.

@@ -119,12 +119,13 @@ Um recurso externo tem **um único owner de reconciliação**. Terraform adminis
 
 ```text
 platform-engineering-poc/
-├── platform/hub/                        # catálogo de add-ons e utilitários do Hub
 ├── control-plane/                       # Crossplane, TerraformStack e contratos
 ├── workflow-plane/                      # GitOps central, Workflows, runner e Policy Engine
+│   └── argocd/hub/                      # AppProjects, RBAC e catálogo de add-ons do Hub
 ├── observability-plane/
 ├── foundation/                          # infraestrutura central
 │   ├── modules/
+│   ├── stacks/platform-hub/             # bootstrap Terraform e perfis de capacidade do Hub
 │   └── config/entity-a/
 │       ├── uat/environment.yaml
 │       └── prod/environment.yaml

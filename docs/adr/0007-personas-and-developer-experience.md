@@ -40,7 +40,6 @@ As mudanças precisam de permissões por path/repo, revisão, RBAC/admission e I
 ```text
 platform-engineering-poc/
 ├── foundation/                        # Platform Team
-├── platform/                          # Platform Team
 ├── control-plane/                     # Platform Team
 ├── workflow-plane/                    # Platform Team
 ├── observability-plane/               # Platform Team
