@@ -5,9 +5,9 @@ variable "account_id" {
 }
 
 variable "region" {
-  description = "Região do Hub. Se omitida, usa o ambiente ou o perfil AWS."
+  description = "Região AWS do Hub."
   type        = string
-  default     = null
+  default     = "us-east-1"
 }
 
 variable "azs" {

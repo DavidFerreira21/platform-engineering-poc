@@ -1,6 +1,5 @@
 # Overrides opcionais. Mantenha os valores da conta fora do Git.
-# account_id = "ID_DA_CONTA_PLATAFORMA"
-# region     = "us-east-1"
+# A Etapa 01 define conta e região na sessão do terminal.
 # azs        = ["us-east-1a", "us-east-1b", "us-east-1c"]
 # kubernetes_version = "VERSAO_EM_SUPORTE_PADRAO"
 # api_client_cidrs   = []

@@ -2,7 +2,7 @@
 /.terraform/
 
 /backend_override.tf
-/hub.s3.tfbackend
+/*.tfbackend
 /terraform.tfstate*
 
 /hub.tfvars
