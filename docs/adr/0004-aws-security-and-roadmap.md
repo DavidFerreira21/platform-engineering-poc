@@ -2,7 +2,7 @@
 
 **Estado:** decisão vigente, implementação em andamento · **Data:** 19/11/2026
 
-**Decisão.** O bootstrap manual da Etapa 01 provisiona o Hub EKS Auto Mode na conta de plataforma. A Etapa 02 valida o primeiro sync GitOps. O Hub recebe o TerraformStack e depois o Crossplane para os aceites com recursos Kubernetes. As Etapas 09–10 consolidam os pré-requisitos das spokes. [Roteiro](../learning-roadmap.md)
+**Decisão.** Na Etapa 01, o Platform Team prepara o bucket S3 de state antes de provisionar o Hub EKS Auto Mode. O bootstrap manual usa esse backend com locking por arquivo desde o primeiro apply. O bucket é dedicado ao Hub e pode ser removido após destruir a stack. As spokes têm backends próprios. A Etapa 02 valida o primeiro sync GitOps. O Hub recebe o TerraformStack e depois o Crossplane para os aceites com recursos Kubernetes. As Etapas 09–10 consolidam os pré-requisitos das spokes. [Roteiro](../learning-roadmap.md)
 
 **Identidade.** A Etapa 11 valida o registro UAT e o acesso humano via IAM Identity Center. A Etapa 12 comprova a sessão temporária de origem do Pod no Hub EKS, a assunção da role autorizada de UAT e o backend S3 segregado. A Etapa 13 aplica a Network da spoke com aprovação vinculada ao plano. Management, Non-PCI, GitOps e Bridge seguem nas Etapas 14–18. [Registro UAT](../learning-roadmap.md#etapa-11--registro-de-uat) · [Identidade do executor](../learning-roadmap.md#etapa-12--identidade-do-executor-e-state)
 

@@ -6,6 +6,14 @@ A POC utiliza **um único repositório** para demonstrar responsabilidades que p
 
 O código é organizado pelo componente que a plataforma instala e mantém. A numeração dos guias indica a ordem de montagem. Overlays registram diferenças de destino e reutilizam os manifests base. O Hub EKS usa as raízes Terraform e os blocos organizados por componente.
 
+## Onde encontrar cada parte da POC
+
+| Tema | Caminho |
+| :--- | :--- |
+| Topologia e decisões | [Arquitetura](architecture.md) e [ADRs](adr/README.md) |
+| Fluxos e contratos | [GitOps](flows/gitops.md), [TerraformStack](flows/terraformstack.md), [GitOps Bridge](flows/gitops-bridge.md) e [observabilidade](flows/observability.md) |
+| Evidências e reprodução | [Estado da POC](learning-roadmap.md#estado-da-poc) e [guias das etapas](../labs/README.md) |
+
 ## Divisão por ownership
 
 | Caminho-alvo | Camada e gestão |
@@ -29,7 +37,7 @@ O repositório mantém os valores em `foundation/config/`. As stacks com configu
 
 - `control-plane/terraformstack/` reúne CRD, controller Go, configuração das integrações Argo, exemplos e overlay do Hub local. Em `controller/internal/`, `controller` concentra reconciliação; `execution` define o contrato e `execution/argo` implementa o adapter; `observability` expõe logs, Events e métricas de saúde sem controlar o lifecycle. O CRD e o controller têm Applications próprias. [Estrutura do controller](../control-plane/terraformstack/controller/README.md).
 - `workflow-plane/argo-workflows/terraformstack/` contém o WorkflowTemplate de referência, scripts e perfil do Simulator. Integrações alternativas podem cadastrar seus próprios templates sem alterar o núcleo do controller. O runner e o Policy Engine são blocos do Workflow Plane. [Execution Contract](flows/terraformstack-execution-contract.md) · [Policy Engine](../workflow-plane/policy-engine/README.md).
-- `foundation/stacks/simulator/` cria o ConfigMap do ensaio local. A raiz `platform-hub` compõe rede, EKS, Argo CD e o bucket S3 para futuras execuções do TerraformStack no bootstrap manual da Etapa 01, com state local. Nas spokes, o primeiro apply aprovado da raiz `network` está previsto na Etapa 13. [Roadmap](learning-roadmap.md).
+- `foundation/stacks/simulator/` cria o ConfigMap do ensaio local. A Etapa 01 prepara primeiro o bucket S3 dedicado a state. A raiz `platform-hub` compõe rede, EKS e Argo CD com backend S3. Nas spokes, o primeiro apply aprovado da raiz `network` está previsto na Etapa 13. [Roadmap](learning-roadmap.md).
 
 ### Três personas e a fronteira entre repositórios
 
@@ -37,7 +45,7 @@ O repositório mantém os valores em `foundation/config/`. As stacks com configu
 
 ### Implementação atual e aceites pendentes
 
-- `platform/hub/addons/` reúne o bootstrap dos AppProjects e do `ApplicationSet`, além de uma entrada por add-on do Hub. O primeiro sync no EKS é validado na [Etapa 02](../labs/02-argocd-central.md).
+- `platform/hub/addons/` reúne o bootstrap dos AppProjects e manifests de Applications agrupados por Argo Workflows, Crossplane e TerraformStack. O primeiro sync no EKS é validado na [Etapa 02](../labs/02-argocd-central.md).
 - [Guias das etapas](../labs/README.md) em `labs/`, começando pelo Hub EKS na Etapa 01.
 - `foundation/config/entity-a/{uat,prod}/environment.yaml` contém os registros de UAT e PROD com IDs distintos, região, baseline de rede e clusters EKS previstos. O roteiro usa UAT pela primeira vez na [Etapa 11](learning-roadmap.md#etapa-11--registro-de-uat). PROD entra na Etapa 31 para validar isolamento.
 

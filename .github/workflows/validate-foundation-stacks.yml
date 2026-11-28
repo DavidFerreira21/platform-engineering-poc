@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        stack: [network, eks]
+        stack: [network, eks, platform-hub]
     defaults:
       run:
         working-directory: foundation/stacks/${{ matrix.stack }}

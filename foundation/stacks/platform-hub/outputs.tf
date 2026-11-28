@@ -24,12 +24,3 @@ output "argocd" {
     server_url          = module.argocd[0].server_url
   }
 }
-
-output "executor_backend" {
-  description = "Backend S3 disponível para o cadastro de destinos do TerraformStack."
-  value = {
-    bucket       = aws_s3_bucket.state.id
-    region       = data.aws_region.current.region
-    use_lockfile = true
-  }
-}

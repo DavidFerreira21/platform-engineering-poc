@@ -2,47 +2,110 @@
 
 [← Guias das etapas](README.md) · [Arquitetura](../docs/architecture.md) · [Roteiro](../docs/learning-roadmap.md)
 
+## Requisitos
+
+- Uma conta AWS para a plataforma e acesso administrativo autorizado para o bootstrap. Use uma role via IAM Identity Center com as permissões necessárias para provisionar a stack e acessar o cluster.
+- Uma instância do IAM Identity Center configurada, com a região primária e o ID do grupo autorizado a entrar no Argo CD.
+- Checkout do repositório e **Terraform 1.10 ou superior**, **AWS CLI v2**, Bash e **kubectl** instalados na máquina.
+- Conectividade à API do Hub a partir do terminal.
+
 ## Objetivo
 
 Provisionar a base do Hub `platform-hub` na conta de plataforma e confirmar que o operador consegue acessar a API Kubernetes. A Etapa 02 usa essa base para validar a entrega pelo Argo CD.
 
 ## O que será feito
 
-- Configurar o perfil AWS `platform-hub` com IAM Identity Center e validar a conta de destino.
-- Executar a stack Terraform [`platform-hub`](../foundation/stacks/platform-hub/main.tf) para criar rede, EKS Auto Mode, capability gerenciada do Argo CD e bucket S3 para os futuros states do TerraformStack.
-- Confirmar a conectividade com a API, a prontidão dos NodePools e o estado da capability. Usar um workload curto para validar o provisionamento de nós, DNS e HTTP.
+1. **Preparar o Platform Hub.** Configurar o perfil AWS `platform-hub` com IAM Identity Center, conferir a conta com STS e preparar o bucket S3 dedicado a state antes de inicializar o Terraform e gerar a configuração local do backend.
+2. **Provisionar a base da plataforma.** A stack [`platform-hub`](../foundation/stacks/platform-hub/main.tf) é o código Terraform que combina a rede padronizada, o cluster EKS em Auto Mode e a EKS Capability for Argo CD. Gerar o plano, revisar as alterações e aplicar depois da aprovação.
+3. **Verificar a infraestrutura criada.** Atualizar o kubeconfig, testar o acesso à API Kubernetes e conferir o estado dos NodePools e da capability Argo CD.
+4. **Exercitar o cluster.** Rodar um workload descartável para verificar o agendamento do Pod, o download da imagem, a resolução DNS e a saída HTTP. Remover o Pod de teste ao terminar.
 
 ## Por que fizemos assim
 
-O bootstrap roda manualmente porque estabelece a infraestrutura que vai hospedar o próprio TerraformStack. A stack mantém seu state local, fora do checkout, e usa referências entre os módulos para criar a rede, o cluster e o Argo CD em ordem. O bucket S3 com versionamento e locking por arquivo atende aos states das execuções posteriores.
+Como este é o primeiro cluster da POC, executamos o Terraform na máquina do operador com a sessão temporária do IAM Identity Center. O bucket S3 guarda o state da rede, do EKS e da capability desde o primeiro apply. O versionamento preserva o histórico e o lockfile protege contra gravações concorrentes. Depois do bootstrap, os componentes da plataforma rodam na AWS. As execuções do TerraformStack terão backends próprios por destino, com chaves segregadas por stack. [Roteiro da Etapa 12](../docs/learning-roadmap.md#etapa-12--identidade-do-executor-e-state)
 
 A VPC do Hub tem três subnets privadas de aplicação e três de database, uma de cada por AZ. O NAT Gateway regional dá saída às subnets de aplicação pelo Internet Gateway. As subnets de database mantêm a rota local. O EKS Auto Mode usa as subnets de aplicação e os NodePools gerenciados `system` e `general-purpose`. [Módulo Network](../foundation/modules/network/main.tf) · [Módulo EKS](../foundation/modules/eks/main.tf)
 
 Durante o bootstrap, o operador pode usar o endpoint público da API, restrito ao IP de saída do seu terminal. O endpoint privado atende ao tráfego interno. A Access Entry dá à role SSO autorizada as permissões Kubernetes. O Argo CD gerenciado tem URL própria e usa o IAM Identity Center da organização para o login.
 
-## 1. Preparar a sessão e os arquivos locais
+O perfil de capacidade Graviton é opcional e tem seu próprio aceite. O bootstrap usa os NodePools gerenciados. [Capacidade do Hub](../platform/hub/README.md#capacidade-do-laboratório)
 
-Usar AWS CLI v2, Terraform 1.10 ou superior e `kubectl`. No assistente SSO, selecionar a conta de plataforma, a role autorizada para o bootstrap e `us-east-1` como região padrão do perfil.
+## 1. Preparar a sessão e o bucket de state
+
+Configurar o perfil uma vez com `aws configure sso --profile platform-hub`, selecionando a conta da plataforma e a role autorizada. Para cada sessão, fazer login e manter os comandos do guia no mesmo terminal. O lab usa `us-east-1` por padrão.
 
 ```bash
-aws configure sso --profile platform-hub
 aws sso login --profile platform-hub
-aws sts get-caller-identity --profile platform-hub --no-cli-pager
 
-aws ec2 describe-availability-zones --profile platform-hub --region us-east-1 \
+region=us-east-1
+aws_hub() { aws --profile platform-hub --region "$region" --no-cli-pager "$@"; }
+account_id="$(aws_hub sts get-caller-identity --query Account --output text)"
+state_bucket="platform-hub-tfstate-${account_id}-${region}"
+
+printf 'Conta: %s\nRegião: %s\nBucket: %s\n' "$account_id" "$region" "$state_bucket"
+aws_hub ec2 describe-availability-zones \
   --filters Name=state,Values=available Name=zone-type,Values=availability-zone \
-  --query 'AvailabilityZones[].ZoneName' --output table --no-cli-pager
+  --query 'AvailabilityZones[].ZoneName' --output table
 ```
 
-Conferir o ID da conta no STS. Se a consulta de AZs retornar `UnauthorizedOperation`, verificar a role selecionada no perfil e a atribuição do permission set nessa conta.
+Conferir a conta, a região e o custo antes de criar o bucket. Para reutilizar um bucket já preparado, seguir para a configuração do backend. Se o Hub já tiver state local, seguir a [migração](../foundation/stacks/README.md#migrar-um-hub-existente-com-state-local) antes de substituir a configuração anterior.
 
-Entrar em `foundation/stacks/platform-hub` e preencher `hub.auto.tfvars` a partir do [modelo](../foundation/stacks/platform-hub/hub.tfvars.example). Fixar a conta esperada em `account_id`. A configuração padrão usa o CIDR `10.80.0.0/16`, as AZs `us-east-1a/b/c` e a versão Kubernetes mais recente em suporte padrão. Informar a instância IAM Identity Center, sua região primária e o ID do grupo Argo CD autorizado em `identity_center`. Para acesso do terminal pela internet, preencher `api_public_access_cidrs` com o IP público de saída no formato `/32`.
+```bash
+(
+  set -e
+  [[ "$account_id" =~ ^[0-9]{12}$ ]]
+  create_region=()
+  if [[ "$region" != us-east-1 ]]; then
+    create_region=(--create-bucket-configuration "LocationConstraint=$region")
+  fi
+  aws_hub s3api create-bucket --bucket "$state_bucket" \
+    --object-ownership BucketOwnerEnforced "${create_region[@]}"
+)
+```
 
-Configurar `backend_override.tf` com o caminho absoluto do state local, conforme o [guia da stack](../foundation/stacks/README.md#preparar-o-acesso-e-as-entradas). Em uma retomada, usar o mesmo arquivo de state. O Git ignora o override e o `hub.auto.tfvars`. Manter o state e seu backup em diretório protegido.
+Configurar os controles do bucket recém-criado. Se a sessão expirar antes de terminar, renovar o login e repetir este bloco.
+
+```bash
+(
+  set -e
+  aws_hub s3api put-public-access-block --bucket "$state_bucket" \
+    --expected-bucket-owner "$account_id" --public-access-block-configuration \
+    BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+  aws_hub s3api put-bucket-versioning --bucket "$state_bucket" \
+    --expected-bucket-owner "$account_id" --versioning-configuration Status=Enabled
+  aws_hub s3api put-bucket-policy --bucket "$state_bucket" \
+    --expected-bucket-owner "$account_id" --policy "$(cat <<EOF_POLICY
+{"Version":"2012-10-17","Statement":[{"Sid":"DenyInsecureTransport","Effect":"Deny","Principal":"*","Action":"s3:*","Resource":["arn:aws:s3:::$state_bucket","arn:aws:s3:::$state_bucket/*"],"Condition":{"Bool":{"aws:SecureTransport":"false"}}}]}
+EOF_POLICY
+)"
+)
+```
+
+A configuração versionada define o backend S3. A partir da raiz do repositório, gerar o `backend_override.tf`, ignorado pelo Git, com a conta e o bucket da sessão. O Terraform carrega o arquivo automaticamente. Prosseguir depois que o comando concluir com sucesso.
+
+```bash
+cd foundation/stacks/platform-hub &&
+aws_hub s3api head-bucket --bucket "$state_bucket" --expected-bucket-owner "$account_id" &&
+cat > backend_override.tf <<EOF_BACKEND && export TF_VAR_region="$region" TF_VAR_account_id="$account_id"
+terraform {
+  backend "s3" {
+    bucket              = "$state_bucket"
+    region              = "$region"
+    profile             = "platform-hub"
+    key                 = "platform/hub/terraform.tfstate"
+    encrypt             = true
+    use_lockfile        = true
+    allowed_account_ids = ["$account_id"]
+  }
+}
+EOF_BACKEND
+```
+
+Reutilizar o `hub.auto.tfvars` com o IAM Identity Center e, se necessário, o CIDR autorizado para a API. Se houver `account_id` ou `region` de uma configuração anterior, remover essas entradas para usar os valores obtidos no terminal. Em um checkout novo, usar o [exemplo de entradas](../foundation/stacks/platform-hub/hub.tfvars.example). A stack já tem defaults de rede e AZs para `us-east-1`. Para outra região, ajustar também as AZs.
 
 ## 2. Provisionar a base do Hub
 
-Na pasta `foundation/stacks/platform-hub`:
+Na pasta `foundation/stacks/platform-hub`, inicializar o Terraform, validar a configuração e gerar o plano.
 
 ```bash
 terraform init
@@ -50,22 +113,32 @@ terraform validate
 terraform plan
 ```
 
-Revisar conta, região, custo e alterações. O plano inicial deve incluir seis subnets privadas, NAT Gateway regional, Internet Gateway, endpoint gateway S3, EKS Auto Mode, capability Argo CD e bucket de state do executor. Conferir que `compute_config` inclui os NodePools e a role IAM dos nós. Se habilitado, o acesso público deve mostrar apenas os CIDRs autorizados.
+Revisar conta, região, custo e alterações. O plano inicial deve incluir seis subnets privadas, NAT Gateway regional, Internet Gateway, endpoint gateway S3, EKS Auto Mode e capability Argo CD. Conferir que `compute_config` inclui os NodePools e a role IAM dos nós. Se habilitado, o acesso público deve mostrar apenas os CIDRs autorizados.
 
-Após aprovar a operação, rodar `terraform apply` e revisar o plano exibido antes de confirmar. Em caso de falha parcial, usar `terraform state list` para identificar os recursos já registrados e gerar um novo plano a partir do mesmo state. Se `CreateCluster` rejeitar NodePools com `nodeRoleArn` vazio, verificar se o módulo EKS está atualizado para a versão fixada no repositório e rodar `terraform init` para resolver a dependência.
+Após aprovar a operação, executar na mesma pasta.
+
+```bash
+terraform apply
+```
+
+Revisar o plano apresentado pelo `apply` e confirmar apenas se as alterações corresponderem ao que foi aprovado. Aguardar a mensagem `Apply complete!` antes de verificar o EKS e o Argo CD.
+
+Em caso de falha parcial, corrigir a causa e gerar um novo plano a partir do mesmo backend. Se o S3 retornar `NoSuchKey` logo após habilitar o versionamento, aguardar a propagação antes de repetir a operação. [Versionamento do S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/Versioning.html)
 
 ## 3. Verificar EKS e Argo CD
 
+Atualizar o kubeconfig e consultar a API do Hub, os NodePools e a capability:
+
 ```bash
-aws eks update-kubeconfig --profile platform-hub --region us-east-1 --name platform-hub
-hub_context="$(aws eks describe-cluster --profile platform-hub --region us-east-1 \
+aws_hub eks update-kubeconfig --name platform-hub
+hub_context="$(aws_hub eks describe-cluster \
   --name platform-hub --query 'cluster.arn' --output text)"
 hub() { kubectl --context "$hub_context" "$@"; }
 
 hub get --raw=/readyz
 hub get nodepools
 hub get nodes
-aws eks describe-capability --profile platform-hub --region us-east-1 \
+aws_hub eks describe-capability \
   --cluster-name platform-hub --capability-name argocd \
   --query 'capability.{Status:status,Issues:health.issues,URL:configuration.argoCd.serverUrl}'
 ```
@@ -90,11 +163,17 @@ Se o Pod ficar em `Pending`, consultar `hub -n default describe pod hub-network-
 hub -n default delete pod hub-network-smoke --ignore-not-found
 ```
 
+## Desmontar o laboratório
+
+Para encerrar a sessão, destruir a infraestrutura com o backend ainda disponível. Depois, remover o histórico do state e excluir o bucket. O [procedimento de desmontagem](../foundation/stacks/README.md#desmontar-o-hub-e-remover-o-bucket) mantém essa ordem e cobre buckets versionados.
+
 ## O que observar
 
-- A stack registra a infraestrutura no mesmo state local entre execuções.
+- A stack registra a infraestrutura na chave do Hub no S3 e usa locking entre execuções.
 - O operador consulta a API Kubernetes a partir do WSL. Os dois NodePools aparecem em `Ready`.
 - O workload de teste provoca a criação de um nó e termina com sucesso após as consultas de DNS e HTTP.
 - A capability Argo CD aparece `ACTIVE` e fornece a URL de acesso.
 
-Na execução inicial, foram confirmados o acesso pelo WSL, os dois NodePools em `Ready` e a capability `ACTIVE` sem alertas. O teste com workload e o primeiro sync GitOps ainda precisam ser executados. [Etapa 02 — Primeiro sync no Argo CD](02-argocd-central.md)
+Com o backend anterior, foram confirmados o acesso pelo WSL, os dois NodePools em `Ready` e a capability `ACTIVE` sem alertas. Em 28/11/2026, repetimos o bootstrap e o Pod de teste terminou em `Succeeded`, confirmando provisionamento do nó, download da imagem, DNS e saída HTTP. A primeira consulta ao log retornou erro TLS do kubelet. As consultas de log funcionaram durante o [smoke test de Argo Workflows](03-argo-workflows.md#evidência-no-hub-eks). [Etapa 02 — Primeiro sync no Argo CD](02-argocd-central.md)
+
+O procedimento atual prepara o bucket antes do bootstrap. A migração de um state existente para o S3 tem verificação própria.

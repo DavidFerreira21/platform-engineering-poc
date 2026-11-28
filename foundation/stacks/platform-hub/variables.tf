@@ -5,9 +5,9 @@ variable "account_id" {
 }
 
 variable "region" {
-  description = "Região do Hub. Se omitida, usa o ambiente ou o perfil AWS."
+  description = "Região AWS do Hub."
   type        = string
-  default     = null
+  default     = "us-east-1"
 }
 
 variable "azs" {
@@ -48,12 +48,6 @@ variable "identity_center" {
     groups       = map(set(string))
   })
   default = null
-}
-
-variable "executor_state_bucket_name" {
-  description = "Nome globalmente único do bucket de state das execuções autorizadas do TerraformStack."
-  type        = string
-  default     = null
 }
 
 variable "api_public_access_cidrs" {
