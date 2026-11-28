@@ -2,7 +2,11 @@
 
 [Arquitetura](../architecture.md) · [GitOps](gitops.md) · [ADR-0006](../adr/0006-terraformrun-and-application-ci.md) · [Roadmap](../learning-roadmap.md) · [Padrões em avaliação](../../README.md#padrões-em-avaliação)
 
-O `TerraformStack` declara a infraestrutura desejada de Foundation e Entity Core. O ensaio inicial comprovou o fluxo de ponta a ponta do Simulator. O aceite da Etapa 06 no Hub EKS segue no roteiro. O Terraform Stack Simulator usa o provider Kubernetes para gerenciar um ConfigMap com a configuração efetiva de Network. A integração com a AWS segue nas etapas do roadmap. [Guia do Simulator](../../labs/06-terraformstack-simulator.md)
+Criamos o `TerraformStack` exclusivamente para esta POC para estudar como definir uma API declarativa com um CRD e implementar seu ciclo de reconciliação em um controller Kubernetes. Os recursos `TerraformStack` declaram a infraestrutura desejada de Foundation e Entity Core. O controller observa esses recursos, aciona e acompanha a execução de Terraform via Argo Workflows e registra o resultado no `status` de cada recurso.
+
+O padrão tem como referência o Tofu Controller, que reconcilia infraestrutura declarada com OpenTofu ou Terraform em uma integração com Flux. Nesta POC, o controller foi desenvolvido para usar Argo Workflows como executor, com o Argo CD entregando a intenção declarada à API do Hub. [Tofu Controller para Flux](https://github.com/flux-iac/tofu-controller)
+
+O Terraform Stack Simulator exercita esse fluxo no Hub EKS com o provider Kubernetes, gerenciando um ConfigMap com a configuração efetiva de Network. A integração com a AWS segue nas etapas do roadmap. [Guia do Simulator](../../labs/06-terraformstack-simulator.md)
 
 O diagrama ilustra a pipeline de referência com autorização habilitada e os caminhos de execução, política e drift validados no Simulator. O painel da conta AWS representa o destino das próximas fases.
 
@@ -139,7 +143,7 @@ O Workflow define limites por step no template e pode executar o `verify.sh` da 
 
 ## Referências de arquitetura
 
-O contrato da POC se inspira no [Tofu Controller](https://github.com/flux-iac/tofu-controller) para reconciliação declarativa, no [HCP Terraform Operator](https://developer.hashicorp.com/validated-designs/terraform/user-guide/hcp-terraform-operator-for-kubernetes) para solicitação via API Kubernetes e no [Atlantis](https://www.runatlantis.io/guide) para gates de aprovação. A implementação do TerraformStack usa Argo CD para entregar a intenção e Argo Workflows para executar a pipeline.
+Além do Tofu Controller, o contrato da POC usa como referências o HCP Terraform Operator para solicitações via API Kubernetes e o Atlantis para gates de aprovação. [HCP Terraform Operator](https://developer.hashicorp.com/validated-designs/terraform/user-guide/hcp-terraform-operator-for-kubernetes) · [Atlantis](https://www.runatlantis.io/guide)
 
 ## Contrato Controller / Workflow
 
