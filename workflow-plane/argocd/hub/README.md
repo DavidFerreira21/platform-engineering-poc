@@ -37,6 +37,28 @@ hub -n argocd get applications -o 'custom-columns=NAME:.metadata.name,SYNC:.stat
 
 Para o controller e o WorkflowTemplate do TerraformStack, substituir também `HUB_CONTROLLER_IMAGE` ou `HUB_RUNNER_IMAGE` pela imagem do ECR privado por digest, antes do diff e do apply. Em um Hub em uso, usar as referências em execução no registro inicial. Antes do sync manual, conferir revisão, destino, diff, escopo do AppProject e permissões de escrita da capability. Para componentes já instalados, revisar a transição de ownership e os hooks do Helm. Aguardar o término dos Workflows ativos antes de alterar o runtime. O Simulator tem sync próprio, que pode disparar uma reconciliação. A distribuição por ApplicationSet nas spokes está prevista na Etapa 16. [Guia da Etapa 05](../../../labs/05-terraformstack-runtime.md) · [Guia da Etapa 06](../../../labs/06-terraformstack-simulator.md) · [ADR-0003](../../../docs/adr/0003-reconciliation-and-gitops.md#applications-e-sincronização-no-hub)
 
+## Adotar componentes já instalados
+
+Em um Hub com os Labs 03–08 executados, carregar `source labs/hub.sh` e rodar `hub_connect`. O bloco resolve os digests, renderiza as oito Applications em um diretório temporário e mostra o diff dos cadastros.
+
+```bash
+tag="${HUB_IMAGE_TAG:-lab-7fc2e31cc920}"
+catalog=workflow-plane/argocd/hub
+controller_image="$(hub_image terraformstack-controller "$tag")" &&
+runner_image="$(hub_image terraformstack-runner "$tag")" &&
+rendered="$(mktemp -d)" &&
+for file in "$catalog"/catalog/*/*.yaml; do
+  hub_render "$file" |
+    sed -e "s|HUB_CONTROLLER_IMAGE|$controller_image|g" -e "s|HUB_RUNNER_IMAGE|$runner_image|g" \
+    > "$rendered/${file##*/}"
+done
+hub diff -f "$catalog/catalog-adoption.yaml" -f "$rendered"
+```
+
+Após revisar, executar `hub apply -f "$catalog/catalog-adoption.yaml" -f "$rendered"`. O RBAC de adoção restringe a atualização aos nomes da instalação existente. Revisar essa lista quando a revisão gerar novos nomes de ConfigMaps.
+
+Na UI, revisar e sincronizar primeiro `argo-workflows` e `crossplane-core`, depois `crossplane-demo-api`, `crossplane-demo`, `terraformstack-crd`, `terraformstack-workflows`, `terraformstack-controller` e `terraformstack-simulator`. Para os charts já instalados e os manifests do runtime, usar sync seletivo e desmarcar `Role`, `RoleBinding`, `ClusterRole` e `ClusterRoleBinding`. O bootstrap do operador mantém esses objetos. A capability gerenciada usa `kubectl auth reconcile` para RBAC e a API bloqueia a adoção de roles que concedem permissões acima das da capability. A primeira adoção preserva os CRDs do Argo Workflows e o conteúdo dos três Secrets TLS do Crossplane. Conferir o diff antes de sincronizar com prune desabilitado. [Sync seletivo](https://argo-cd.readthedocs.io/en/stable/user-guide/selective_sync/)
+
 ---
 
 [← Página inicial](../../../README.md) · [Arquitetura](../../../docs/architecture.md) · [Roteiro prático](../../../docs/learning-roadmap.md)

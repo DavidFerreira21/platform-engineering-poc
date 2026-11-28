@@ -1,0 +1,146 @@
+# Permissões de atualização para os recursos existentes no Hub.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: hub-argocd-catalog-adoption
+rules:
+  - apiGroups: ['']
+    resources: [namespaces]
+    resourceNames: [terraformstack-simulator]
+    verbs: [get, patch, update]
+  - apiGroups: [admissionregistration.k8s.io]
+    resources: [validatingadmissionpolicies]
+    resourceNames: [terraformstack-claim, terraformstack-execution, terraformstack-simulator-approval, terraformstack-simulator-configmaps]
+    verbs: [get, patch, update]
+  - apiGroups: [admissionregistration.k8s.io]
+    resources: [validatingadmissionpolicybindings]
+    resourceNames: [terraformstack-claim, terraformstack-execution, terraformstack-simulator-approval, terraformstack-simulator-configmaps]
+    verbs: [get, patch, update]
+  - apiGroups: [apiextensions.crossplane.io]
+    resources: [compositeresourcedefinitions]
+    resourceNames: [labmessages.lab.platform.example]
+    verbs: [get, patch, update]
+  - apiGroups: [apiextensions.crossplane.io]
+    resources: [compositions]
+    resourceNames: [lab03-message]
+    verbs: [get, patch, update]
+  - apiGroups: [pkg.crossplane.io]
+    resources: [functions]
+    resourceNames: [lab03-patch-and-transform]
+    verbs: [get, patch, update]
+  - apiGroups: [storage.k8s.io]
+    resources: [storageclasses]
+    resourceNames: [terraformstack-simulator-eks]
+    verbs: [get, patch, update]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: hub-argocd-catalog-adoption
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: hub-argocd-catalog-adoption}
+subjects:
+  - {apiGroup: rbac.authorization.k8s.io, kind: Group, name: platform-hub-argocd}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: hub-argocd-catalog-adoption
+  namespace: argo-workflows
+rules:
+  - apiGroups: ['']
+    resources: [configmaps]
+    resourceNames: [argo-workflows-workflow-controller-configmap, terraformstack-policy-7kc4699cfk, terraformstack-scripts-kf24747787, terraformstack-simulator-profile-mkh4d69f59]
+    verbs: [get, patch, update]
+  - apiGroups: ['']
+    resources: [persistentvolumeclaims]
+    resourceNames: [simulator-dependent, simulator-network]
+    verbs: [get, patch, update]
+  - apiGroups: ['']
+    resources: [serviceaccounts]
+    resourceNames: [argo-workflow, argo-workflows-server, argo-workflows-viewer, argo-workflows-workflow-controller, terraformstack-executor]
+    verbs: [get, patch, update]
+  - apiGroups: ['']
+    resources: [services]
+    resourceNames: [argo-workflows-server]
+    verbs: [get, patch, update]
+  - apiGroups: [apps]
+    resources: [deployments]
+    resourceNames: [argo-workflows-server, argo-workflows-workflow-controller]
+    verbs: [get, patch, update]
+  - apiGroups: [argoproj.io]
+    resources: [workflowtemplates]
+    resourceNames: [terraformstack]
+    verbs: [get, patch, update]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: hub-argocd-catalog-adoption
+  namespace: argo-workflows
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: hub-argocd-catalog-adoption}
+subjects:
+  - {apiGroup: rbac.authorization.k8s.io, kind: Group, name: platform-hub-argocd}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: hub-argocd-catalog-adoption
+  namespace: crossplane-system
+rules:
+  - apiGroups: ['']
+    resources: [secrets]
+    resourceNames: [crossplane-root-ca, crossplane-tls-client, crossplane-tls-server]
+    verbs: [get, patch, update]
+  - apiGroups: ['']
+    resources: [serviceaccounts]
+    resourceNames: [crossplane, rbac-manager]
+    verbs: [get, patch, update]
+  - apiGroups: ['']
+    resources: [services]
+    resourceNames: [crossplane-webhooks]
+    verbs: [get, patch, update]
+  - apiGroups: [apps]
+    resources: [deployments]
+    resourceNames: [crossplane, crossplane-rbac-manager]
+    verbs: [get, patch, update]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: hub-argocd-catalog-adoption
+  namespace: crossplane-system
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: hub-argocd-catalog-adoption}
+subjects:
+  - {apiGroup: rbac.authorization.k8s.io, kind: Group, name: platform-hub-argocd}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: hub-argocd-catalog-adoption
+  namespace: platform-system
+rules:
+  - apiGroups: ['']
+    resources: [configmaps]
+    resourceNames: [terraformstack-controller-config-8892hhb5tg]
+    verbs: [get, patch, update]
+  - apiGroups: ['']
+    resources: [serviceaccounts]
+    resourceNames: [terraformstack-controller]
+    verbs: [get, patch, update]
+  - apiGroups: [apps]
+    resources: [deployments]
+    resourceNames: [terraformstack-controller]
+    verbs: [get, patch, update]
+  - apiGroups: [platform.example.io]
+    resources: [terraformstacks]
+    resourceNames: [simulator-dependent, simulator-network]
+    verbs: [get, patch, update]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: hub-argocd-catalog-adoption
+  namespace: platform-system
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: hub-argocd-catalog-adoption}
+subjects:
+  - {apiGroup: rbac.authorization.k8s.io, kind: Group, name: platform-hub-argocd}
