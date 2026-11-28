@@ -1,31 +1,45 @@
-# Etapa 08 — Crossplane de ponta a ponta
+# Etapa 08 — Crossplane ponta a ponta
 
 [← Etapa 07](07-crossplane-core.md) · [Guias das etapas](README.md)
 
 ## Objetivo
 
-Comprovar o ciclo Git → Argo CD → Kubernetes API → Crossplane no Hub EKS, da criação de um `LabMessage` à remoção do ConfigMap composto.
+Entregar um `LabMessage` via Argo CD e conferir a reconciliação do ConfigMap pelo Crossplane.
 
 ## O que será feito
 
-- Sincronizar a API de demonstração e sua primeira solicitação em Applications com sync manual.
-- Confirmar o schema, o vínculo com a Composition, as condições do XR e o conteúdo do ConfigMap.
-- Atualizar a mensagem via Git, repetir o sync e observar o Crossplane corrigir um desvio no ConfigMap.
-- Verificar os limites dos AppProjects e concluir o ciclo com prune do XR.
+Registrar a Application da demo, sincronizar o XR e provocar um desvio no ConfigMap de teste.
 
 ## Por que fizemos assim
 
-`crossplane-core` instala o motor compartilhado. `crossplane-demo-api` instala Function, XRD e Composition. `crossplane-demo` entrega apenas o `LabMessage`, depois de a API estar disponível. Os dois últimos reutilizam os manifests da Etapa 07. O Argo CD entrega a intenção e o Crossplane gerencia o ConfigMap composto. O ensaio usa recursos Kubernetes de teste e é independente do Simulator. [Catálogo do Crossplane](../workflow-plane/argocd/hub/catalog/crossplane/crossplane-core.yaml) · [ADR-0003](../docs/adr/0003-reconciliation-and-gitops.md)
+A Application acompanha `control-plane/crossplane/demo` na `main` e seleciona `xr.yaml`. O Crossplane reconcilia o ConfigMap a partir da intenção do XR.
 
-> O sync do XR e a correção de drift foram exercitados no Hub EKS. A entrega da API pelo catálogo e o ciclo de commits de atualização têm aceite próprio.
+## 1. Registrar e sincronizar
 
-## Aceite no Hub EKS
+```bash
+hub -n platform-system create role crossplane-demo-argocd --resource=labmessages.lab.platform.example \
+  --verb=get,list,watch,create,patch,update,delete --dry-run=client -o yaml | hub apply -f -
+hub -n platform-system create rolebinding crossplane-demo-argocd --role=crossplane-demo-argocd \
+  --group=platform-hub-argocd --dry-run=client -o yaml | hub apply -f -
+app=workflow-plane/argocd/hub/catalog/crossplane/crossplane-demo.yaml
+hub_render "$app" | hub apply -f -
+```
 
-Confirmar que o Core e a API de demonstração estão prontos. Conferir revisão, destino por ARN, AppProjects e diff de cada Application. Entregar o XR pelo Argo CD e observar sua primeira reconciliação.
+No Argo CD, abrir `crossplane-demo`, conferir a revisão, o ARN e o diff do `LabMessage` e executar **Sync**.
+
+## 2. Conferir o XR e testar drift
+
+```bash
+hub -n platform-system wait labmessage/lab03-demo --for=condition=Ready --timeout=150s
+cm="$(hub -n platform-system get labmessage lab03-demo -o jsonpath='{.spec.crossplane.resourceRefs[0].name}')"
+hub -n platform-system get configmap "$cm" -o 'jsonpath={.data.mensagem}{"\n"}'
+hub -n platform-system patch configmap "$cm" --type merge -p '{"data":{"mensagem":"drift-do-lab"}}'
+hub -n platform-system wait --for=jsonpath='{.data.mensagem}'=reconciliado-pelo-crossplane "configmap/$cm" --timeout=150s
+```
 
 ## O que observar
 
-Conferir `Synced` e `Ready`, a rejeição de um XR inválido e os limites do AppProject. Atualizar o XR, repetir o sync e verificar que o Crossplane corrige a alteração externa do ConfigMap. Remover a solicitação via GitOps e verificar a limpeza dos recursos do exercício.
+O XR fica `Ready`. O ConfigMap volta para `reconciliado-pelo-crossplane` após o desvio.
 
 ## Evidências de aceite
 
