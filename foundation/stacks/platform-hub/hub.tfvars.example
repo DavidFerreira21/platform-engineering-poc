@@ -6,7 +6,6 @@
 # api_client_cidrs   = []
 # api_public_access_cidrs = ["203.0.113.10/32"] # Substitua pelo IP público do operador.
 # admin_role_arn     = "ARN_IAM_DA_ROLE_ADMINISTRATIVA_DO_EKS"
-# executor_state_bucket_name = "NOME_GLOBALMENTE_UNICO_DO_BUCKET"
 
 # Para habilitar a capability Argo CD, informe a instância e o grupo autorizados.
 # identity_center = {

@@ -1,0 +1,4 @@
+bucket              = "NOME_DO_BUCKET_DE_STATE"
+key                 = "platform/hub/terraform.tfstate"
+region              = "us-east-1"
+allowed_account_ids = ["ID_DA_CONTA_DA_PLATAFORMA"]

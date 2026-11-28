@@ -33,7 +33,7 @@ Os quadros das fases descrevem **evidências esperadas para aceitar cada etapa**
 | Etapa | Entrega | Evidência esperada |
 | :--- | :--- | :--- |
 | **00** | [Documentação e monorepo](repository-structure.md) | Estrutura, camadas e ownership definidos |
-| **01** | [Bootstrap do Hub EKS Auto Mode](../labs/01-platform-management-cluster.md) | Rede, EKS, Argo CD gerenciado e bucket do executor provisionados por stack manual. Acesso, NodePools e primeiro workload verificados |
+| **01** | [Bootstrap do Hub EKS Auto Mode](../labs/01-platform-management-cluster.md) | Bucket S3 preparado antes do Terraform. State remoto com lockfile. Rede, EKS e Argo CD gerenciado provisionados e acesso, NodePools e primeiro workload verificados |
 | **02** | [Primeiro sync no Argo CD gerenciado](../labs/02-argocd-central.md) | Login SSO, registro do Hub por ARN e ConfigMap sincronizado a partir de main |
 | **03** | [Argo Workflows](../labs/03-argo-workflows.md) | Workflow executado com Pod, resultado e logs observáveis |
 

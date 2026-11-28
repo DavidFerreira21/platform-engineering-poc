@@ -37,7 +37,7 @@ O repositório mantém os valores em `foundation/config/`. As stacks com configu
 
 - `control-plane/terraformstack/` reúne CRD, controller Go, configuração das integrações Argo, exemplos e overlay do Hub local. Em `controller/internal/`, `controller` concentra reconciliação; `execution` define o contrato e `execution/argo` implementa o adapter; `observability` expõe logs, Events e métricas de saúde sem controlar o lifecycle. O CRD e o controller têm Applications próprias. [Estrutura do controller](../control-plane/terraformstack/controller/README.md).
 - `workflow-plane/argo-workflows/terraformstack/` contém o WorkflowTemplate de referência, scripts e perfil do Simulator. Integrações alternativas podem cadastrar seus próprios templates sem alterar o núcleo do controller. O runner e o Policy Engine são blocos do Workflow Plane. [Execution Contract](flows/terraformstack-execution-contract.md) · [Policy Engine](../workflow-plane/policy-engine/README.md).
-- `foundation/stacks/simulator/` cria o ConfigMap do ensaio local. A raiz `platform-hub` compõe rede, EKS, Argo CD e o bucket S3 para futuras execuções do TerraformStack no bootstrap manual da Etapa 01, com state local. Nas spokes, o primeiro apply aprovado da raiz `network` está previsto na Etapa 13. [Roadmap](learning-roadmap.md).
+- `foundation/stacks/simulator/` cria o ConfigMap do ensaio local. A Etapa 01 prepara primeiro o bucket S3 dedicado a state. A raiz `platform-hub` compõe rede, EKS e Argo CD com backend S3. Nas spokes, o primeiro apply aprovado da raiz `network` está previsto na Etapa 13. [Roadmap](learning-roadmap.md).
 
 ### Três personas e a fronteira entre repositórios
 

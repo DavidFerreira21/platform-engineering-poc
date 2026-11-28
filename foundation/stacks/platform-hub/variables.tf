@@ -50,12 +50,6 @@ variable "identity_center" {
   default = null
 }
 
-variable "executor_state_bucket_name" {
-  description = "Nome globalmente único do bucket de state das execuções autorizadas do TerraformStack."
-  type        = string
-  default     = null
-}
-
 variable "api_public_access_cidrs" {
   description = "CIDRs autorizados a acessar a API do Hub pela internet. Uma lista vazia desabilita o endpoint público."
   type        = list(string)

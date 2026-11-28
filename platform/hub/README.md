@@ -4,7 +4,7 @@ O **Platform Management Cluster** hospeda os componentes de **Control Plane** e 
 
 ## Hub EKS
 
-- **Etapa 01.** A raiz Terraform `platform-hub` provisiona rede, EKS Auto Mode, EKS Capability for Argo CD e bucket de state do executor. O acesso à API, os NodePools e a capability já foram verificados. O workload de teste validou agendamento, DNS e HTTP. [Guia da Etapa 01](../../labs/01-platform-management-cluster.md)
+- **Etapa 01.** O bootstrap prepara o bucket S3 de state primeiro. A raiz Terraform `platform-hub` provisiona rede, EKS Auto Mode e EKS Capability for Argo CD usando esse backend. O acesso à API, os NodePools e a capability já foram verificados. O workload de teste validou agendamento, DNS e HTTP. [Guia da Etapa 01](../../labs/01-platform-management-cluster.md)
 - **Etapa 02.** O primeiro sync a partir da `main` foi validado com destino por ARN e permissões de escrita limitadas ao exercício. [Guia da Etapa 02](../../labs/02-argocd-central.md)
 - **Etapas 03–08.** O catálogo em `addons/catalog/` organiza Applications explícitas por Argo Workflows, Crossplane e TerraformStack. O Argo Workflows, o runtime do TerraformStack, o Simulator e o Crossplane têm evidências no EKS. A instalação completa pelo catálogo segue com aceite próprio. [Guias das etapas](../../labs/README.md)
 

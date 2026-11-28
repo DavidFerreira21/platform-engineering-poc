@@ -4,23 +4,28 @@ As raízes `network` e `eks` usam o módulo `configuration` para compor os YAMLs
 
 ## Bootstrap manual do Hub
 
-A raiz [`platform-hub`](platform-hub/main.tf) compõe Network, EKS e o bucket de state do TerraformStack em um único plano. A mesma raiz ativa o Argo CD gerenciado quando recebe a configuração do IAM Identity Center. O Platform Team executa essa raiz manualmente e mantém seu state sempre local, fora do checkout, com backup protegido. As raízes das spokes carregam YAML via Configuration e usam seus backends autorizados.
+O Platform Team prepara o bucket S3 dedicado ao state antes do primeiro `terraform init`. A raiz [`platform-hub`](platform-hub/main.tf) provisiona Network e EKS e ativa o Argo CD gerenciado quando recebe a configuração do IAM Identity Center. O operador executa o bootstrap pelo terminal, com state no S3 e locking por arquivo desde o primeiro apply. As raízes das spokes carregam YAML via Configuration e usam seus backends autorizados.
 
 ### Preparar o acesso e as entradas
 
 1. Configurar o perfil `platform-hub` com `aws configure sso --profile platform-hub`, selecionando a conta de plataforma, a role autorizada e `us-east-1` como região padrão. O provider do Hub seleciona esse perfil. UAT e PROD usam perfis próprios.
 2. Para personalizar as entradas, copiar o [modelo](platform-hub/hub.tfvars.example) para `hub.auto.tfvars` no diretório da stack. O Terraform carrega esse arquivo automaticamente, e o Git o ignora. Usar `account_id` para fixar a conta esperada. Por padrão, o Hub usa as AZs `us-east-1a/b/c`, o CIDR `10.80.0.0/16` e a versão Kubernetes mais recente em suporte padrão. Para ativar o Argo CD, configurar a instância e o grupo autorizado em `identity_center`.
-3. O [`backend.tf`](platform-hub/backend.tf) declara o backend local. Em `backend_override.tf`, ignorado pelo Git, informar o caminho absoluto do state protegido fora do checkout. Para uma instalação existente, informar o caminho do state corrente e conferir os recursos com `terraform state list`. Se houver recursos gerenciados por outro state, reconciliar a propriedade antes de aplicar.
+3. Preparar o bucket na conta e região confirmadas com o [utilitário de state](../scripts/prepare-state-backend.py). A [Etapa 01](../../labs/01-platform-management-cluster.md) descreve a revisão e a execução dessa operação.
+4. Copiar o [modelo de backend](platform-hub/hub.s3.tfbackend.example) para `hub.s3.tfbackend`, preencher bucket, região e conta, e inicializar a stack. Esse arquivo local é ignorado pelo Git. O primeiro state do Hub usa a chave `platform/hub/terraform.tfstate`. [Backend S3](https://developer.hashicorp.com/terraform/language/backend/s3)
 
-```hcl
-terraform {
-  backend "local" {
-    path = "/caminho/protegido/terraform.tfstate"
-  }
-}
+```bash
+terraform init -backend-config=hub.s3.tfbackend
 ```
 
-Executar `terraform init` dentro da stack no primeiro uso e quando uma dependência mudar.
+### Migrar um Hub existente com state local
+
+Fazer a migração no mesmo diretório que já foi inicializado com o backend local e reservar uma janela sem outras operações Terraform. Confirmar o state local e guardar uma cópia protegida antes de alterar a configuração. Em uma instalação anterior, usar o bucket dedicado já criado, após conferir sua conta, região e controles de acesso. Confirmar que a chave de destino está vazia. Se a chave já contiver state, comparar sua origem e interromper a cópia até esclarecer qual state é o válido.
+
+1. Conferir o inventário no backend antigo com `terraform state list` e guardar a cópia do state fora do checkout. Preservar a configuração do backend antigo na cópia de segurança.
+2. Preparar `hub.s3.tfbackend` e mover o antigo `backend_override.tf` para o diretório de backup. Esse override local prevaleceria sobre o backend S3.
+3. Executar `terraform init -migrate-state -backend-config=hub.s3.tfbackend` e conferir o destino antes de confirmar a cópia. Manter os metadados de inicialização antigos em `.terraform/` até finalizar a migração.
+4. Consultar `terraform state list` no backend S3 e comparar com o inventário anterior. Gerar um plano. Os blocos [`removed`](platform-hub/state-migration.tf) devem indicar apenas que as associações de S3 deixam de ser gerenciadas pela stack, com `destroy = false`. Interromper se o plano propuser criar, substituir ou excluir recursos do Hub. Aplicar a atualização do state somente após revisar o plano e aprovar a operação.
+5. Conferir que a VPC, o cluster, o Argo CD e o bucket foram preservados. Manter o backup protegido até concluir as verificações. [Migração de backends](https://developer.hashicorp.com/terraform/cli/commands/init) · [Remoção sem destruição](https://developer.hashicorp.com/terraform/language/state/remove)
 
 ### Planejar e aplicar
 
@@ -43,7 +48,7 @@ Verificar o cluster e, quando configurada, a capability em estado `ACTIVE`. Usar
 
 ### Backend das execuções do TerraformStack
 
-O output `executor_backend` fornece bucket, região e configuração de locking para cadastrar destinos autorizados. O bucket usa versionamento, SSE-S3, bloqueio de acesso público, propriedade de objetos pelo dono do bucket, HTTPS obrigatório e proteção contra destruição pelo Terraform. As execuções usam chaves segregadas por destino e stack.
+O cadastro confiável de cada destino fornece bucket, região, chave e configuração de locking ao executor. Manter as chaves das stacks das spokes separadas da chave do Hub. O bucket de state usa versionamento, criptografia, bloqueio de acesso público, propriedade dos objetos pelo dono do bucket e HTTPS obrigatório. As versões armazenadas e as requisições do backend compõem o custo do bucket. Para acompanhar uso e acesso ao state, usar as métricas do CloudWatch e avaliar eventos de dados do CloudTrail e logs de acesso do S3 conforme o escopo e o custo do laboratório. [Monitoramento do S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/monitoring-overview.html) · [Preços do S3](https://aws.amazon.com/s3/pricing/)
 
 Na Etapa 12, validar a identidade temporária e o vínculo de backend do executor. Conceder `s3:ListBucket` no prefixo necessário, `s3:GetObject` e `s3:PutObject` na chave de state e essas mesmas permissões mais `s3:DeleteObject` no arquivo `.tflock`. As permissões de infraestrutura têm escopo próprio. [Backend S3 do Terraform](https://developer.hashicorp.com/terraform/language/backend/s3) · [Contrato de execução](../../docs/flows/terraformstack-execution-contract.md)
 
