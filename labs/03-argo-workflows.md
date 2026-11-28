@@ -12,7 +12,7 @@ Instalar o Argo Workflows com Helm, executar um Pod BusyBox e remover o Workflow
 
 ## Por que fizemos assim
 
-O chart instala os CRDs, o controller e o Argo Server. O teste isola a execução básica antes de usar o motor com TerraformStack.
+O Platform Team usa o chart oficial para instalar os CRDs, o RBAC, o controller e o Argo Server. O teste isola a execução básica antes de usar o motor com TerraformStack.
 
 ## 1. Instalar e executar
 
@@ -24,10 +24,7 @@ hub_connect
 helm upgrade --install argo-workflows argo-workflows \
   --repo https://argoproj.github.io/argo-helm --version 2.0.18 \
   --kube-context "$hub_arn" --namespace argo-workflows --create-namespace \
-  --set crds.install=true --set crds.full=true --set singleNamespace=true \
-  --set server.enabled=true --set server.secure=true \
-  --set server.serviceType=ClusterIP --set 'server.authModes[0]=client' \
-  --set workflow.serviceAccount.create=true --set workflow.rbac.create=true \
+  -f workflow-plane/argo-workflows/helm/values.yaml \
   --timeout 5m --wait
 
 hub -n argo-workflows create -f - <<'EOF_WORKFLOW'

@@ -16,20 +16,13 @@ O controller agenda a tentativa. O WorkflowTemplate executa Terraform e OPA com 
 
 ## 1. Instalar o runtime
 
-Usar a tag dos dois repositórios privados do Hub. O bloco usa a tag validada no lab por padrão e aceita `HUB_IMAGE_TAG` de outra publicação. A resolução usa a conta e a região de `hub_connect`.
+Na raiz do repositório, com a sessão SSO ativa, executar:
 
 ```bash
-(
-  set -euo pipefail
-  image_tag="${HUB_IMAGE_TAG:-lab-7fc2e31cc920}"
-  controller_image="$(hub_image terraformstack-controller "$image_tag")"
-  runner_image="$(hub_image terraformstack-runner "$image_tag")"
-  kubectl kustomize workflow-plane/argo-workflows/terraformstack |
-    sed "s|terraformstack-runner:local|$runner_image|g" | hub apply -f -
-  kubectl kustomize control-plane/terraformstack/overlays/eks |
-    sed "s|terraformstack-controller:local|$controller_image|g" | hub apply -f -
-)
+bash labs/install-terraformstack.sh
 ```
+
+O instalador resolve os digests no ECR, aplica o WorkflowTemplate e o overlay `eks` com Kustomize e aguarda o rollout. A tag do ensaio é `lab-7fc2e31cc920`. Definir `HUB_IMAGE_TAG` para usar outra publicação. [Instalador](install-terraformstack.sh)
 
 Se os repositórios ainda não existirem, criar os dois no ECR privado do Hub antes da primeira publicação. Executar depois de revisar a conta e autorizar a criação.
 
@@ -59,15 +52,3 @@ hub -n argo-workflows get workflowtemplate terraformstack
 ```
 
 O controller fica com duas réplicas prontas. Os PVCs gp3 aguardam o primeiro Pod consumidor.
-
-## Instalação pela Application
-
-Para entregar o runtime pelo Argo CD, preparar o RBAC com a identidade do operador. O overlay da Application entrega o controller, a configuração, as políticas de admissão e o armazenamento do Simulator.
-
-```bash
-hub create namespace terraformstack-simulator --dry-run=client -o yaml | hub apply -f -
-hub apply -f control-plane/terraformstack/controller/rbac.yaml \
-  -f control-plane/terraformstack/overlays/eks/simulator-rbac.yaml
-```
-
-Atualizar o AppProject e cadastrar `terraformstack-controller` pelo catálogo. Conferir a revisão e o diff no Argo CD antes do sync. Em uma instalação existente, manter prune desabilitado durante a transição de ownership. [Catálogo do Hub](../workflow-plane/argocd/hub/README.md#ciclo-das-applications)

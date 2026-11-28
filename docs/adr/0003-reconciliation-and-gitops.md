@@ -16,8 +16,8 @@
 
 ## Applications e sincronização no Hub
 
-O catálogo do Hub declara uma `Application` por componente que precisa ser sincronizado e verificado de forma independente. Cada recurso tem uma `Application` responsável. Argo Workflows e Crossplane Core são compartilhados pelas etapas do laboratório. As etapas locais usam sync manual para permitir a inspeção da revisão e do diff antes de aplicar a mudança.
+O catálogo do Hub declara uma `Application` por componente ou solicitação entregue via GitOps. Cada recurso sincronizado pertence a uma Application. As etapas locais usam sync manual para permitir a inspeção da revisão e do diff antes de aplicar a mudança.
 
-O `TerraformStack` segue essa divisão. A Application `terraformstack-crd` publica o contrato na Etapa 04, permitindo validá-lo na API antes de ligar o controller. As Applications `terraformstack-controller` e `terraformstack-workflows` entregam o controller e o WorkflowTemplate na Etapa 05. O controller cria cada Workflow em resposta à solicitação. O Simulator da Etapa 06 validou a pausa para aprovação dentro do Workflow. A Etapa 13 usa o mesmo contrato de autorização no primeiro apply da rede UAT. [ADR-0006](0006-terraformrun-and-application-ci.md)
+O Platform Team instala o Argo Workflows com Helm na Etapa 03 e aplica o CRD do TerraformStack na Etapa 04. Na Etapa 05, aplica o controller e o WorkflowTemplate com Kustomize. O Argo CD central entrega as solicitações do Simulator na API do Hub. O controller cria cada Workflow em resposta à solicitação. O Simulator da Etapa 06 validou a pausa para aprovação dentro do Workflow. A Etapa 13 usa o mesmo contrato de autorização no primeiro apply da rede UAT. [ADR-0006](0006-terraformrun-and-application-ci.md)
 
 [Arquitetura](../architecture.md) · [Índice](README.md)
