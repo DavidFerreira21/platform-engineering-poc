@@ -47,7 +47,7 @@ Perfis previstos:
 
 | Perfil | Escopo de add-ons |
 | --- | --- |
-| **Hub** | Argo Workflows, Crossplane, controllers e coleta dos sinais operacionais do Hub. A EKS Capability for Argo CD é provisionada no bootstrap do Hub. |
+| **Hub** | Crossplane e solicitações do TerraformStack Simulator. A EKS Capability for Argo CD, o Argo Workflows e o runtime do TerraformStack entram no bootstrap da plataforma. |
 | **Management** | Argo CD local, OTel Collector, OTel Gateway, Loki e Tempo |
 | **PCI** | Add-ons do perfil PCI, incluindo Collector quando a fronteira de telemetria for aprovada |
 | **Non-PCI** | Add-ons do perfil padrão, incluindo OTel Collector |

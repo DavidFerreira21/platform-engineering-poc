@@ -3,87 +3,59 @@ kind: ClusterRole
 metadata:
   name: hub-argocd-catalog-read
 rules:
-  - apiGroups: [rbac.authorization.k8s.io]
-    resources: [clusterroles]
-    resourceNames:
-      - argo-workflows-view
-      - argo-workflows-edit
-      - argo-workflows-admin
-      - argo-workflows-crd-install
-      - crossplane
-      - crossplane-rbac-manager
-      - crossplane-admin
-      - crossplane-edit
-      - crossplane-view
-      - crossplane-browse
-      - crossplane:system:aggregate-to-crossplane
-      - crossplane:allowed-provider-permissions
-      - crossplane:aggregate-to-admin
-      - crossplane:aggregate-to-edit
-      - crossplane:aggregate-to-view
-      - crossplane:aggregate-to-browse
-    verbs: [get]
-  - apiGroups: [rbac.authorization.k8s.io]
-    resources: [clusterrolebindings]
-    resourceNames:
-      - argo-workflows-crd-install
-      - argo-workflows-server-cluster-template
-      - argo-workflows-workflow-controller-cluster-template
-      - crossplane
-      - crossplane-admin
-      - crossplane-rbac-manager
-    verbs: [get]
-  - apiGroups: [rbac.authorization.k8s.io]
-    resources: [roles, rolebindings]
-    resourceNames: [terraformstack-configmaps]
-    verbs: [get]
-  - apiGroups: [admissionregistration.k8s.io]
-    resources: [validatingadmissionpolicies, validatingadmissionpolicybindings]
-    resourceNames: [terraformstack-claim, terraformstack-execution, terraformstack-simulator-approval, terraformstack-simulator-configmaps]
-    verbs: [get]
-  - apiGroups: [apiextensions.crossplane.io]
-    resources: [compositions, compositeresourcedefinitions]
-    resourceNames: [lab03-message, labmessages.lab.platform.example]
-    verbs: [get]
-  - apiGroups: [pkg.crossplane.io]
-    resources: [functions]
-    resourceNames: [lab03-patch-and-transform]
-    verbs: [get]
-  - apiGroups: [storage.k8s.io]
-    resources: [storageclasses]
-    resourceNames: [terraformstack-simulator-eks]
-    verbs: [get]
-  - apiGroups: [""]
-    resources: [namespaces]
-    resourceNames: [terraformstack-simulator]
-    verbs: [get]
+- apiGroups:
+  - rbac.authorization.k8s.io
+  resources:
+  - clusterroles
+  resourceNames:
+  - crossplane
+  - crossplane-rbac-manager
+  - crossplane-admin
+  - crossplane-edit
+  - crossplane-view
+  - crossplane-browse
+  - crossplane:system:aggregate-to-crossplane
+  - crossplane:allowed-provider-permissions
+  - crossplane:aggregate-to-admin
+  - crossplane:aggregate-to-edit
+  - crossplane:aggregate-to-view
+  - crossplane:aggregate-to-browse
+  verbs:
+  - get
+- apiGroups:
+  - rbac.authorization.k8s.io
+  resources:
+  - clusterrolebindings
+  resourceNames:
+  - crossplane
+  - crossplane-admin
+  - crossplane-rbac-manager
+  verbs:
+  - get
+- apiGroups:
+  - apiextensions.crossplane.io
+  resources:
+  - compositions
+  - compositeresourcedefinitions
+  resourceNames:
+  - lab03-message
+  - labmessages.lab.platform.example
+  verbs:
+  - get
+- apiGroups:
+  - pkg.crossplane.io
+  resources:
+  - functions
+  resourceNames:
+  - lab03-patch-and-transform
+  verbs:
+  - get
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
   name: hub-argocd-catalog-read
 roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: hub-argocd-catalog-read}
-subjects:
-  - {apiGroup: rbac.authorization.k8s.io, kind: Group, name: platform-hub-argocd}
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
-metadata:
-  name: hub-argocd-catalog-read
-  namespace: argo-workflows
-rules:
-  - {apiGroups: [""], resources: [configmaps, persistentvolumeclaims, serviceaccounts, services], verbs: [get]}
-  - {apiGroups: [apps], resources: [deployments], verbs: [get]}
-  - {apiGroups: [batch], resources: [jobs], verbs: [get]}
-  - {apiGroups: [argoproj.io], resources: [workflowtemplates], verbs: [get]}
-  - {apiGroups: [rbac.authorization.k8s.io], resources: [roles, rolebindings], verbs: [get]}
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
-metadata:
-  name: hub-argocd-catalog-read
-  namespace: argo-workflows
-roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: hub-argocd-catalog-read}
 subjects:
   - {apiGroup: rbac.authorization.k8s.io, kind: Group, name: platform-hub-argocd}
 ---
@@ -115,13 +87,15 @@ metadata:
   name: hub-argocd-catalog-read
   namespace: platform-system
 rules:
-  - {apiGroups: [""], resources: [configmaps, serviceaccounts], verbs: [get]}
-  - {apiGroups: [apps], resources: [deployments], verbs: [get]}
-  - {apiGroups: [rbac.authorization.k8s.io], resources: [roles, rolebindings], verbs: [get]}
-  - apiGroups: [platform.example.io]
-    resources: [terraformstacks]
-    resourceNames: [simulator-dependent, simulator-network]
-    verbs: [get]
+- apiGroups:
+  - platform.example.io
+  resources:
+  - terraformstacks
+  resourceNames:
+  - simulator-dependent
+  - simulator-network
+  verbs:
+  - get
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
