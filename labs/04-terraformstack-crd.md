@@ -4,7 +4,7 @@
 
 ## Objetivo
 
-Publicar o CRD `TerraformStack`, criado para esta POC, e validar seu schema na API do Hub. O CRD é o contrato que o controller usa para observar a intenção de infraestrutura, acionar a execução de Terraform via Argo Workflows e atualizar o status do recurso. [Fluxo do TerraformStack](../docs/flows/terraformstack.md)
+Publicar o tipo `TerraformStack` e validar o schema na API do Hub.
 
 ## O que será feito
 
