@@ -3,5 +3,6 @@ kind: Kustomization
 resources:
   - ../../controller
   - simulator.yaml
+  - simulator-rbac.yaml
   - admission.yaml
   - storageclass.yaml
