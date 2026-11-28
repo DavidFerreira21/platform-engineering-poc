@@ -16,19 +16,36 @@ Para o primeiro teste, usar um Pod descartável com imagem ARM64, seletor `karpe
 
 ## Ciclo das Applications
 
-Cada componente com sincronização própria tem uma Application. O bootstrap reúne os AppProjects. Cada arquivo de `addons/catalog/<componente>/` é um manifesto de Application com sync manual. Preparar uma versão local com `HUB_EKS_ARN` substituído pelo ARN já conferido na Etapa 02. Para o controller e o WorkflowTemplate do TerraformStack, substituir também `HUB_CONTROLLER_IMAGE` ou `HUB_RUNNER_IMAGE` pela referência privada por digest. Inspecionar projeto, revisão, destino e diff antes do sync. A distribuição por ApplicationSet nas spokes está prevista na Etapa 16.
+Cada componente com sincronização própria tem uma `Application` com sync manual. O bootstrap reúne os `AppProjects` e prepara os namespaces de Argo Workflows e Crossplane. Os arquivos em `addons/catalog/<componente>/` precisam ser registrados na API do Hub para aparecer no Argo CD. Ao mudar a definição de uma Application no Git, reaplicar o arquivo do catálogo atualiza o cadastro. O Argo CD acompanha a revisão da fonte declarada em cada Application já registrada.
 
-Por exemplo, a partir da raiz do monorepo, revisar o bootstrap e uma Application por vez com a função `hub` da Etapa 02:
+Na raiz do monorepo, usar a função `hub` da Etapa 02 para revisar o bootstrap. Aplicar após conferir o diff.
 
 ```bash
-sed "s|HUB_EKS_ARN|${hub_arn:?Confirme o ARN do Hub}|g" \
-  platform/hub/addons/bootstrap.yaml | hub diff -f -
+render_hub_addon() {
+  sed "s|HUB_EKS_ARN|${hub_arn:?Confirme o ARN do Hub}|g" "$1"
+}
 
-sed "s|HUB_EKS_ARN|${hub_arn:?Confirme o ARN do Hub}|g" \
-  platform/hub/addons/catalog/crossplane/crossplane-demo.yaml | hub diff -f -
+bootstrap=platform/hub/addons/bootstrap.yaml
+render_hub_addon "$bootstrap" | hub diff -f -
+# Após revisar o diff.
+render_hub_addon "$bootstrap" | hub apply -f -
 ```
 
-Depois de revisar, aplicar os manifests renderizados na mesma ordem e sincronizar a Application manualmente. Em um Hub já provisionado, conferir o owner dos componentes instalados por Helm antes de adotar o mesmo recurso no Argo CD. Uma etapa pode observar ou reutilizar as Applications compartilhadas. As Applications `terraformstack-crd`, `terraformstack-workflows`, `terraformstack-controller` e `terraformstack-simulator` têm sincronização manual e independente. [Guia da Etapa 05](../../labs/05-terraformstack-runtime.md) · [Guia da Etapa 06](../../labs/06-terraformstack-simulator.md) · [ADR-0003](../../docs/adr/0003-reconciliation-and-gitops.md#applications-e-sincronização-no-hub)
+Revisar o [RBAC de leitura](addons/catalog-read.yaml) para o grupo `platform-hub-argocd` configurado na Etapa 02. A capability usa essas permissões para comparar os recursos declarados com o estado atual. Revisar também o cadastro da Application da etapa. Neste exemplo usamos `crossplane-demo`.
+
+```bash
+catalog_read=platform/hub/addons/catalog-read.yaml
+application=platform/hub/addons/catalog/crossplane/crossplane-demo.yaml
+hub diff -f "$catalog_read"
+render_hub_addon "$application" | hub diff -f -
+
+# Após revisar os diffs.
+hub apply -f "$catalog_read"
+render_hub_addon "$application" | hub apply -f -
+hub -n argocd get applications -o 'custom-columns=NAME:.metadata.name,SYNC:.status.sync.status,HEALTH:.status.health.status,REVISION:.status.sync.revision'
+```
+
+Para o controller e o WorkflowTemplate do TerraformStack, substituir também `HUB_CONTROLLER_IMAGE` ou `HUB_RUNNER_IMAGE` pela imagem do ECR privado por digest, antes do diff e do apply. Em um Hub em uso, usar as referências em execução no registro inicial. Antes do sync manual, conferir revisão, destino, diff, escopo do AppProject e permissões de escrita da capability. Para componentes já instalados, revisar a transição de ownership e os hooks do Helm. Aguardar o término dos Workflows ativos antes de alterar o runtime. O Simulator tem sync próprio, que pode disparar uma reconciliação. A distribuição por ApplicationSet nas spokes está prevista na Etapa 16. [Guia da Etapa 05](../../labs/05-terraformstack-runtime.md) · [Guia da Etapa 06](../../labs/06-terraformstack-simulator.md) · [ADR-0003](../../docs/adr/0003-reconciliation-and-gitops.md#applications-e-sincronização-no-hub)
 
 ---
 

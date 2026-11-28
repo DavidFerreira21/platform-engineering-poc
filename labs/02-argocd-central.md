@@ -31,7 +31,7 @@ hub() { kubectl --context "$hub_arn" "$@"; }
 aws eks describe-capability --profile platform-hub --region us-east-1 \
   --cluster-name platform-hub --capability-name argocd \
   --query 'capability.{Status:status,Issues:health.issues,URL:configuration.argoCd.serverUrl}'
-hub -n argocd get applications,applicationsets,appprojects
+hub -n argocd get applications,appprojects
 ```
 
 Com a capability em `ACTIVE`, abra a URL retornada, autentique-se pelo IAM Identity Center e confirme que o grupo autorizado consegue abrir a interface. Se houver falha no login, confira o mapeamento do grupo e o estado retornado em `Issues`.
@@ -145,4 +145,4 @@ hub -n platform-system delete rolebinding,role lab02-argocd-deploy --ignore-not-
 hub delete clusterrolebinding,clusterrole lab02-argocd-discovery --ignore-not-found
 ```
 
-O catálogo de add-ons entra no Hub com AppProjects e destinos adaptados à capability. A [Etapa 03](03-argo-workflows.md) acompanha a instalação e o aceite do primeiro add-on.
+Depois do primeiro sync, registrar os AppProjects e as Applications de cada componente conforme o [ciclo das Applications no Hub](../platform/hub/README.md#ciclo-das-applications). A [Etapa 03](03-argo-workflows.md) acompanha a instalação e o aceite do primeiro add-on.
