@@ -8,7 +8,7 @@ spec:
   source:
     repoURL: https://github.com/DavidFerreira21/platform-engineering-poc.git
     targetRevision: main
-    path: control-plane/terraformstack/overlays/eks
+    path: control-plane/terraformstack/overlays/eks-gitops
     kustomize:
       images:
       - terraformstack-controller=HUB_CONTROLLER_IMAGE

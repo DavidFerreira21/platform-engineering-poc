@@ -101,8 +101,6 @@ spec:
       namespace: platform-system
     - server: HUB_EKS_ARN
       namespace: argo-workflows
-    - server: HUB_EKS_ARN
-      namespace: terraformstack-simulator
   clusterResourceWhitelist:
     - {group: "", kind: Namespace}
     - {group: storage.k8s.io, kind: StorageClass}
@@ -113,8 +111,6 @@ spec:
     - {group: "", kind: ServiceAccount}
     - {group: apps, kind: Deployment}
     - {group: "", kind: ConfigMap}
-    - {group: rbac.authorization.k8s.io, kind: Role}
-    - {group: rbac.authorization.k8s.io, kind: RoleBinding}
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject

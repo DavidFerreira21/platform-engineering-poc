@@ -59,3 +59,15 @@ hub -n argo-workflows get workflowtemplate terraformstack
 ```
 
 O controller fica com duas réplicas prontas. Os PVCs gp3 aguardam o primeiro Pod consumidor.
+
+## Instalação pela Application
+
+Para entregar o runtime pelo Argo CD, preparar o RBAC com a identidade do operador. O overlay da Application entrega o controller, a configuração, as políticas de admissão e o armazenamento do Simulator.
+
+```bash
+hub create namespace terraformstack-simulator --dry-run=client -o yaml | hub apply -f -
+hub apply -f control-plane/terraformstack/controller/rbac.yaml \
+  -f control-plane/terraformstack/overlays/eks/simulator-rbac.yaml
+```
+
+Atualizar o AppProject e cadastrar `terraformstack-controller` pelo catálogo. Conferir a revisão e o diff no Argo CD antes do sync. Em uma instalação existente, manter prune desabilitado durante a transição de ownership. [Catálogo do Hub](../workflow-plane/argocd/hub/README.md#ciclo-das-applications)
