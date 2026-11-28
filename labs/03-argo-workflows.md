@@ -8,7 +8,7 @@ Executar um Workflow de teste no Hub EKS e acompanhar na interface do Argo Workf
 
 ## O que será feito
 
-- Sincronizar a Application `argo-workflows`, definida no [catálogo do Hub](../platform/hub/addons/catalog/argo-workflows/argo-workflows.yaml). Conferir o controller, os CRDs, a ServiceAccount do executor e o Argo Server, que serve a interface.
+- Sincronizar a Application `argo-workflows`, definida no [catálogo do Hub](../workflow-plane/argocd/hub/catalog/argo-workflows/argo-workflows.yaml). Conferir o controller, os CRDs, a ServiceAccount do executor e o Argo Server, que serve a interface.
 - Abrir a interface com acesso de leitura autorizado e observar a execução de exemplo.
 - Remover a execução de exemplo e seu Pod. O controller fica disponível para as próximas etapas.
 
@@ -22,7 +22,7 @@ O controller e os CRDs do Argo Workflows ficam em uma Application compartilhada.
 
 ## Aceite no Hub EKS
 
-Depois do primeiro sync da Etapa 02, registrar a Application `argo-workflows` seguindo o [ciclo das Applications no Hub](../platform/hub/README.md#ciclo-das-applications). Conferir o AppProject e o destino por ARN. Na revisão do sync, verificar os hooks do chart e o ownership de uma instalação Helm existente. Confirmar os CRDs, o rollout do controller e o acesso autorizado à interface.
+Depois do primeiro sync da Etapa 02, registrar a Application `argo-workflows` seguindo o [ciclo das Applications no Hub](../workflow-plane/argocd/hub/README.md#ciclo-das-applications). Conferir o AppProject e o destino por ARN. Na revisão do sync, verificar os hooks do chart e o ownership de uma instalação Helm existente. Confirmar os CRDs, o rollout do controller e o acesso autorizado à interface.
 
 ## O que observar
 

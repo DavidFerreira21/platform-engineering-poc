@@ -27,7 +27,7 @@ O GitOps abrange quatro fluxos complementares:
 
 A [Etapa 01](../../labs/01-platform-management-cluster.md) usa a stack Terraform `platform-hub` para provisionar o cluster e a **EKS Capability for Argo CD** com IAM Identity Center. A [Etapa 02](../../labs/02-argocd-central.md) registra o Hub por ARN, configura permissões e sincroniza o primeiro recurso do Git.
 
-O catálogo em `platform/hub/addons/catalog/` organiza uma Application por componente. A instalação no EKS depende da adaptação dos AppProjects, do destino e das configurações de cada add-on à capability. O Hub cria as Applications explicitamente por componente. Inspecionar revisão, destino e diff antes do sync manual.
+O catálogo em `workflow-plane/argocd/hub/catalog/` organiza as Applications por componente. O bootstrap registra os AppProjects. O RBAC de leitura permite que a capability compare os recursos. Registrar cada Application no Hub com o destino por ARN e inspecionar revisão, destino e diff antes do sync manual. [Cadastro e sincronização no Hub](../../workflow-plane/argocd/hub/README.md#ciclo-das-applications)
 
 ## 3. Platform GitOps — governança dos add-ons
 
