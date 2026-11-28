@@ -1,40 +1,43 @@
-# Etapa 06 — Terraform Stack Simulator de ponta a ponta
+# Etapa 06 — TerraformStack Simulator
+
+[← Etapa 05](05-terraformstack-runtime.md) · [Etapa 07 →](07-crossplane-core.md)
 
 ## Objetivo
 
-Reconciliar uma stack Terraform real no Hub EKS e comprovar pelo status do `TerraformStack` as decisões `AutoApply`, `RequireApproval` e `Deny`, o drift do ambiente e o teardown governado.
+Executar Terraform no Hub e comprovar a criação de um ConfigMap pelo Simulator.
 
 ## O que será feito
 
-O Argo CD sincroniza a intenção em Git. O controller abre um Workflow e a pipeline fixa o commit de código e configuração. O Terraform grava o mapa efetivo de Network no campo `network.json` de um ConfigMap no namespace `terraformstack-simulator`. O exercício usa a hierarquia de Configuration de `entity-a/uat` e identidade Kubernetes do executor.
+Aplicar os CRs de teste, acompanhar o Workflow e conferir o conteúdo gerado.
 
 ## Por que fizemos assim
 
-Este lab exercita a integração de referência `terraformstack`, com `contract.authorization: true`. Não altere esse campo para `false` no template atual: ele depende do handshake. O mesmo caminho de reconciliação atende o primeiro plan, as mudanças declaradas e a observação periódica do ambiente. Mantemos o state em um PVC por stack, com locking do backend local, e o plano binário em um diretório por execução. O OPA avalia o JSON derivado do plano. Antes do apply, a pipeline confere o hash do binário e compara o efeito previsto com um novo plan. A função `claim()` confere a intenção e a autorização vigentes no CR e registra `status.claim` por atualização condicional. O apply usa o binário salvo. [Autorização final do apply](../docs/flows/terraformstack.md#autorização-final-do-apply)
+O Simulator usa o mesmo contrato de execução do TerraformStack com um recurso Kubernetes de teste. O runner consulta o OPA e mantém o state do ensaio no PVC.
 
-O perfil local da pipeline autoriza os dois nomes do exercício, a raiz Terraform do repositório e o destino lógico `entity-a/simulator`. O Simulator lê Configuration com o perfil de dados `entity-a/uat`. O código Terraform das revisões aceitas é mantido pelo Platform Team. O Workflow usa o perfil `simulator`, composto de `common` e `simulator`, em um pacote imutável; o status publica a decisão, o hash do plano e o SHA-256 do pacote. [Contrato](../docs/flows/terraformstack.md) · [Política OPA](../workflow-plane/policy-engine/README.md)
+## 1. Executar e conferir
 
-> O primeiro apply do Simulator foi validado no Hub EKS. Os critérios de aprovação, negativa, retry e destroy permanecem para a rodada completa no EKS.
-
-## Pré-requisitos
-
-Concluir o aceite do runtime na Etapa 05. Usar o perfil do Simulator, armazenamento de teste e uma revisão acessível ao Hub EKS. Conferir o destino e o diff antes de sincronizar solicitações.
-
-## 2. Exercitar as decisões OPA pelo GitOps
-
-Validar `AutoApply`, `RequireApproval` e `Deny`. No caso manual, conferir identidade do aprovador, auditoria da decisão e vínculo com o hash do plano aprovado. Confirmar que a política de admissão limita o executor ao claim da tentativa vigente.
-
-## 3. Observar drift e reconciliação
-
-Alterar apenas o ConfigMap de teste e observar a checagem periódica. Correlacionar detecção, política aplicada, referência Git fixada e status da tentativa. Validar retry após uma falha operacional controlada.
-
-## 4. Exercitar destroy e limpar
-
-Autorizar o destroy do recurso de teste, conferir o plano e validar a remoção do ConfigMap. Limpar os recursos exclusivos do exercício e preservar as dependências compartilhadas.
+```bash
+hub apply -k control-plane/terraformstack/examples/simulator
+hub -n platform-system wait terraformstack/simulator-network --for=condition=Ready --timeout=8m
+hub -n argo-workflows get workflows,pvc
+hub -n terraformstack-simulator get configmap simulator-network -o 'jsonpath={.data.network\.json}{"\n"}'
+```
 
 ## O que observar
 
-Correlacionar revisão Git, Workflow, hash do plano, claim e condições do TerraformStack. Conferir logs, Events e métricas sem publicar planos, tokens ou state.
+O primeiro Workflow chega a `Succeeded`, o TerraformStack informa `Verified` e o ConfigMap contém o JSON de rede do ensaio. `simulator-dependent` chega suspenso no manifesto.
+
+## 2. Exercitar as decisões OPA pelo GitOps
+
+Nas validações de governança, sincronizar uma revisão de teste e conferir os resultados `AutoApply`, `RequireApproval` e `Deny`. Na aprovação, conferir o hash do plano, a identidade autorizada e o claim antes do apply. [Fluxo do TerraformStack](../docs/flows/terraformstack.md)
+
+## 3. Observar drift e reconciliação
+
+Alterar um campo do ConfigMap de teste e conferir o retorno ao valor da revisão fixada depois da próxima tentativa. Usar o status e os Events para correlacionar o resultado com o Workflow.
+
+## 4. Exercitar destroy e limpar
+
+Em um ensaio de teardown, autorizar o plano de destroy do ConfigMap de teste, conferir o resultado e remover os recursos exclusivos do exercício. [Contrato de execução](../docs/flows/terraformstack-execution-contract.md)
 
 ## Evidências de aceite
 

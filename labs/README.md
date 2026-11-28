@@ -22,6 +22,8 @@ A instalação dos add-ons pelo catálogo e os cenários restantes do Simulator 
 
 Cada guia parte do estado alcançado pela etapa anterior. **Objetivo** e **O que será feito** delimitam a entrega. **Por que fizemos assim** explica as decisões. **O que observar** liga a configuração instalada ao resultado.
 
+Para retomar as Etapas 03–08 em outro terminal, executar `source labs/hub.sh` e `hub_connect` na raiz do repositório. A função resolve a conta e o ARN do Hub usando o perfil autenticado. [Funções do Hub](hub.sh)
+
 - **Observar.** Use consultas, eventos e logs para conferir as dependências e os sinais do sistema.
 - **Sincronizar.** Confira a revisão, o destino e o diff de cada Application antes do sync manual. Reutilize os manifests canônicos dos blocos.
 - **Executar.** Aplique a validação sobre os componentes instalados. Limpe os recursos do teste quando aplicável e preserve a base compartilhada.

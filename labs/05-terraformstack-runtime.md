@@ -1,57 +1,61 @@
-# Etapa 05 — Controller e pipeline do TerraformStack
+# Etapa 05 — Runtime do TerraformStack
+
+[← Etapa 04](04-terraformstack-crd.md) · [Etapa 06 →](06-terraformstack-simulator.md)
 
 ## Objetivo
 
-Instalar o controller e a pipeline canônica que executa stacks Terraform a partir da intenção sincronizada pelo Argo CD.
+Instalar o WorkflowTemplate e o controller que executam as solicitações do TerraformStack.
 
 ## O que será feito
 
-Construir a imagem do controller e o runner genérico. Publicar o WorkflowTemplate, seus scripts, o perfil do Simulator e a política OPA em ConfigMaps imutáveis. Instalar o controller com a configuração de integração Argo.
+Resolver as imagens pelo digest no ECR, aplicar os manifests e conferir o rollout e a Lease.
 
 ## Por que fizemos assim
 
-O controller Go utiliza Controller Runtime no padrão Kubebuilder, com watches, cache, work queue e Leader Election. Dois Pods disputam uma Lease; apenas o líder reconcilia. Drift e retry usam temporizadores por stack. [Implementação](../control-plane/terraformstack/controller/README.md).
+O controller agenda a tentativa. O WorkflowTemplate executa Terraform e OPA com a identidade e o armazenamento do Simulator. O digest garante que o EKS baixe a imagem revisada. [Contrato de execução](../docs/flows/terraformstack-execution-contract.md)
 
-O controller registra a intenção, verifica dependências, seleciona o alias cadastrado e preserva uma tentativa ativa por CR. A autorização é habilitada por padrão e configurável por integração; o lab mantém a referência com `true`. A pipeline de referência resolve Git, contexto, PVC, backend e configuração a partir do perfil aprovado. Os steps Terraform usam a imagem comum e executam o script montado. O OPA roda em sua imagem oficial e monta o pacote versionado. O step `verify` pode executar `verify.sh` na raiz da stack. [Fluxo da pipeline](../docs/flows/terraformstack.md#3-pipeline-e-aprovação) · [Perfil do Simulator](../workflow-plane/argo-workflows/terraformstack/simulator.json)
+## 1. Instalar o runtime
 
-> O smoke test no Hub EKS está registrado abaixo. A instalação pelo catálogo GitOps segue com aceite próprio.
+Usar a tag dos dois repositórios privados do Hub. O bloco usa a tag validada no lab por padrão e aceita `HUB_IMAGE_TAG` de outra publicação. A resolução usa a conta e a região de `hub_connect`.
 
-## Pré-requisitos
+```bash
+(
+  set -euo pipefail
+  image_tag="${HUB_IMAGE_TAG:-lab-7fc2e31cc920}"
+  controller_image="$(hub_image terraformstack-controller "$image_tag")"
+  runner_image="$(hub_image terraformstack-runner "$image_tag")"
+  kubectl kustomize workflow-plane/argo-workflows/terraformstack |
+    sed "s|terraformstack-runner:local|$runner_image|g" | hub apply -f -
+  kubectl kustomize control-plane/terraformstack/overlays/eks |
+    sed "s|terraformstack-controller:local|$controller_image|g" | hub apply -f -
+)
+```
 
-Concluir as Etapas 02–04 no Hub EKS. Preparar as imagens do controller e do runner em registry acessível ao Hub e registrar seus digests nos manifests da revisão que será sincronizada.
+Se os repositórios ainda não existirem, criar os dois no ECR privado do Hub antes da primeira publicação. Executar depois de revisar a conta e autorizar a criação.
 
-## Aceite no Hub EKS
+```bash
+aws_hub ecr create-repository --repository-name platform-hub/terraformstack-controller
+aws_hub ecr create-repository --repository-name platform-hub/terraformstack-runner
+```
 
-- Adequar os destinos por ARN, AppProjects, ServiceAccounts, RBAC e admissão. Validar o perfil do Simulator e o storage autorizado para artefatos e state de teste.
-- Inspecionar destino, revisão e diff de cada Application. Sincronizar WorkflowTemplate e configuração da pipeline antes de iniciar solicitações do Simulator.
-- Validar duas réplicas saudáveis e uma Lease com líder ativo. Conferir logs JSON, Events e o endpoint de métricas do controller.
-- Em atualizações de contrato, drenar as tentativas e suspender novos agendamentos pelo GitOps. Revisar imagem, CRD, configuração e admissão na mesma revisão.
+Para publicar o seu checkout, o bloco abaixo autentica no registry, gera a tag a partir do commit e faz os dois builds. Depois executar o bloco de instalação nesta mesma sessão.
+
+```bash
+registry="${hub_account:?Execute hub_connect}.dkr.ecr.${HUB_REGION:-us-east-1}.amazonaws.com"
+export HUB_IMAGE_TAG="lab-$(git rev-parse --short=12 HEAD)"
+aws_hub ecr get-login-password | docker login --username AWS --password-stdin "$registry" &&
+docker buildx build --platform linux/amd64 --push \
+  --tag "$registry/platform-hub/terraformstack-controller:$HUB_IMAGE_TAG" control-plane/terraformstack/controller &&
+docker buildx build --platform linux/amd64 --push \
+  --tag "$registry/platform-hub/terraformstack-runner:$HUB_IMAGE_TAG" workflow-plane/terraform-executor
+```
 
 ## O que observar
 
-O controller inicia com a integração de referência e preserva uma tentativa ativa por CR. A Etapa 06 confirma o comportamento executando o Simulator. [Contrato de execução](../docs/flows/terraformstack-execution-contract.md)
-
-## Imagens e armazenamento no Hub EKS
-
-Construir as imagens do controller e do runner para a arquitetura dos nós e publicá-las em repositórios privados do ECR autorizados. Registrar a referência imutável por digest na configuração de implantação. Os nós do Auto Mode precisam alcançar o registry e ter permissão de pull. O build na máquina do operador produz as imagens que serão publicadas. Para atender aos dois tipos de nó pela mesma referência, publicar um índice multiarch com `docker buildx build --platform linux/amd64,linux/arm64 --tag "$image_tag" --push <contexto>` e confirmar as duas plataformas com `docker buildx imagetools inspect "$image_tag"`. O ensaio no NodePool Graviton depende desse build e da verificação das imagens e providers do Workflow.
-
-O [overlay EKS](../control-plane/terraformstack/overlays/eks/kustomization.yaml) usa a StorageClass `terraformstack-simulator-eks` para os dois PVCs do Simulator. Ela usa volumes gp3 criptografados pelo provisionador do EKS Auto Mode. Com `WaitForFirstConsumer`, um PVC fica `Pending` até a criação do primeiro Pod que o utiliza. [StorageClass do Auto Mode](https://docs.aws.amazon.com/eks/latest/userguide/create-storage-class.html)
-
-Para repetir o smoke test com aplicação direta, usar a função `hub` da Etapa 02. Definir `controller_image` e `runner_image` com as referências completas por digest no ECR privado. Os valores são resolvidos na sessão do operador. Conferir o diff antes de aplicar.
-
 ```bash
-kubectl kustomize workflow-plane/argo-workflows/terraformstack \
-  | sed "s|terraformstack-runner:local|${runner_image:?Informe o digest do runner}|g" \
-  | hub apply -f -
-
-kubectl kustomize control-plane/terraformstack/overlays/eks \
-  | sed "s|terraformstack-controller:local|${controller_image:?Informe o digest do controller}|g" \
-  | hub apply -f -
-
-hub -n platform-system rollout status deployment/terraformstack-controller
-hub -n platform-system get leases
+hub -n platform-system rollout status deployment/terraformstack-controller --timeout=240s
+hub -n platform-system get lease terraformstack-controller.platform.example.io
+hub -n argo-workflows get workflowtemplate terraformstack
 ```
 
-## Evidência no Hub EKS
-
-Em 28/11/2026, aplicamos os manifests renderizados do WorkflowTemplate e do controller para testar o runtime. O EKS baixou as imagens do ECR privado por digest. O controller ficou com duas réplicas prontas e uma Lease. Consultamos as métricas por port-forward local e verificamos os Events do TerraformStack na API. A Etapa 06 usa essas instalações para verificar o efeito do Workflow no ConfigMap de teste.
+O controller fica com duas réplicas prontas. Os PVCs gp3 aguardam o primeiro Pod consumidor.

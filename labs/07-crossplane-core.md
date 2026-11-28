@@ -1,34 +1,36 @@
-# Etapa 07 — Crossplane Core via GitOps
+# Etapa 07 — Crossplane Core
 
-[← Etapa 06](06-terraformstack-simulator.md) · [Guias das etapas](README.md)
+[← Etapa 06](06-terraformstack-simulator.md) · [Etapa 08 →](08-crossplane-gitops.md)
 
 ## Objetivo
 
-Validar a reconciliação de um recurso composto no Hub e observar como o schema de um XRD controla o que a API aceita.
+Instalar o Crossplane e publicar a API `LabMessage` no Hub.
 
 ## O que será feito
 
-- Sincronizar a Application `crossplane-core`, definida no [catálogo do Hub](../workflow-plane/argocd/hub/catalog/crossplane/crossplane-core.yaml), para instalar o Crossplane Core e seus CRDs.
-- Instalar a função de composição do exercício, aplicar o XRD de `LabMessage` e sua Composition e criar um `LabMessage` em `platform-system`. Conferir as condições do recurso e o ConfigMap criado pelo Crossplane.
-- Consultar o schema publicado pelo XRD e conferir a mensagem do `LabMessage` no ConfigMap.
-- Remover os recursos do exercício e manter o Crossplane Core instalado.
-
-O exercício usa recursos Kubernetes de teste no Hub EKS. Crossplane Core é instalado via GitOps; os manifests da demonstração são aplicados diretamente à API para observar cada etapa. Isso é um smoke test, não o aceite GitOps completo, reservado à Etapa 08.
+Instalar o Core com Helm e aplicar a Function, o XRD e a Composition de demonstração.
 
 ## Por que fizemos assim
 
-O Crossplane Core é compartilhado pelas etapas. O `LabMessage` usa um XRD namespaced da API v2 e uma Composition de demonstração para tornar a reconciliação visível em um ConfigMap do Hub. Assim é possível rever a validação do contrato e a reconciliação local mesmo em um Hub que já tenha outras Capabilities.
+A API precisa estar disponível antes que o Argo CD entregue a primeira solicitação. A Composition do exercício gera um ConfigMap no Hub.
 
-> O Core e a API de demonstração passaram no smoke test no EKS. A instalação pelo catálogo GitOps segue como aceite.
+## 1. Instalar o Core e a API
 
-## Aceite no Hub EKS
+```bash
+helm upgrade --install crossplane crossplane --repo https://charts.crossplane.io/stable \
+  --version 2.4.3 --kube-context "$hub_arn" --namespace crossplane-system --create-namespace \
+  --wait --timeout 5m
 
-Depois do Simulator, conferir o destino por ARN, o AppProject e o diff da Application `crossplane-core`. Confirmar acesso ao chart, às imagens e à Function. Sincronizar a API de demonstração e confirmar que o XRD e a Composition local estão disponíveis.
+demo=control-plane/crossplane/demo
+hub wait crd/functions.pkg.crossplane.io crd/compositeresourcedefinitions.apiextensions.crossplane.io \
+  --for=create --timeout=120s
+hub wait crd/functions.pkg.crossplane.io crd/compositeresourcedefinitions.apiextensions.crossplane.io \
+  --for=condition=Established --timeout=120s
+hub apply -f "$demo/function.yaml" -f "$demo/xrd.yaml" -f "$demo/composition.yaml"
+hub wait function.pkg.crossplane.io/lab03-patch-and-transform --for=condition=Healthy --timeout=180s
+hub wait crd/labmessages.lab.platform.example --for=condition=Established --timeout=120s
+```
 
 ## O que observar
 
-O Core e a Function ficam saudáveis, o CRD torna-se `Established` e a Composition fica observável na API. Usar recursos Kubernetes de teste. A Etapa 08 valida a reconciliação pelo GitOps.
-
-## Evidência no Hub EKS
-
-Em 28/11/2026, instalamos o Crossplane Core 2.4.3 com Helm e aplicamos Function, XRD e Composition de demonstração pela API. A Function ficou `Healthy` e o CRD de `LabMessage` ficou `Established`. A Etapa 08 registrou o sync do primeiro XR.
+A Function fica `Healthy` e o CRD de `LabMessage` fica `Established`. A Etapa 08 entrega a primeira solicitação.

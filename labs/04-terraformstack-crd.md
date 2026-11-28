@@ -1,27 +1,54 @@
-# Etapa 04 — API do TerraformStack via GitOps
+# Etapa 04 — API do TerraformStack
+
+[← Etapa 03](03-argo-workflows.md) · [Etapa 05 →](05-terraformstack-runtime.md)
 
 ## Objetivo
 
-Instalar o contrato `TerraformStack` no Hub e conferir o que a Kubernetes API aceita.
+Publicar o tipo `TerraformStack` e validar o schema na API do Hub.
 
 ## O que será feito
 
-Sincronizar a Application do CRD e usar as solicitações do Simulator em validação no API server.
+Aplicar o CRD, validar os exemplos e registrar a Application que acompanha esse manifesto na `main`.
 
 ## Por que fizemos assim
 
-O CRD `v1alpha1` é o contrato instalado para as próximas etapas. `sourceRef` declara o repositório, o caminho e a versão. O mapa opcional `context` acompanha a intenção. `workflowRef.name` seleciona um alias cadastrado no controller; a API valida o formato, não a existência da integração. O subrecurso `status` recebe o estado da execução. O controller da próxima etapa usa o mesmo contrato para orquestrar a pipeline.
+O bootstrap aplica o CRD com a identidade do operador. O Argo CD ganha acesso de atualização somente a esse CRD. A Application declara `spec.source.path: control-plane/terraformstack/crd`. Cada Application define sua fonte e precisa ser cadastrada na API.
 
-> O CRD foi aceito no Hub EKS. A geração da Application pelo catálogo segue com aceite próprio.
+## 1. Aplicar e validar o CRD
 
-## 1. Sincronizar e validar
+```bash
+hub apply -f control-plane/terraformstack/crd
+hub wait --for=condition=Established crd/terraformstacks.platform.example.io --timeout=120s
+hub apply --dry-run=server -k control-plane/terraformstack/examples/simulator
+```
 
-Revisar o AppProject, o destino por ARN e o diff da Application do CRD antes do sync. Confirmar que a API reconhece o recurso namespaced `TerraformStack` em `platform.example.io/v1alpha1` e que o subrecurso de status está disponível.
+## 2. Registrar a Application
+
+Preparar os AppProjects e o RBAC de leitura do catálogo uma vez por Hub. Revisar o diff do bootstrap antes de aplicar.
+
+```bash
+catalog=workflow-plane/argocd/hub
+hub_render "$catalog/bootstrap.yaml" | hub diff -f -
+```
+
+```bash
+hub_render "$catalog/bootstrap.yaml" | hub apply -f -
+hub apply -f "$catalog/catalog-read.yaml"
+hub create clusterrole terraformstack-crd-argocd --verb=get,patch,update \
+  --resource=customresourcedefinitions.apiextensions.k8s.io \
+  --resource-name=terraformstacks.platform.example.io --dry-run=client -o yaml | hub apply -f -
+hub create clusterrolebinding terraformstack-crd-argocd --clusterrole=terraformstack-crd-argocd \
+  --group=platform-hub-argocd --dry-run=client -o yaml | hub apply -f -
+app="$catalog/catalog/terraformstack/terraformstack-crd.yaml"
+hub_render "$app" | hub apply -f -
+```
+
+No Argo CD, abrir `terraformstack-crd`, conferir revisão, ARN e diff, e executar **Sync**.
 
 ## O que observar
 
-O CRD fica `Established`. A API aceita um exemplo válido em dry-run e rejeita campos incompatíveis com o schema. Conferir o destino antes de testar o manifesto.
+O CRD fica `Established`, os dois exemplos passam no dry-run e a operação da Application termina em `Succeeded`.
 
-## Evidência no Hub EKS
-
-Em 28/11/2026, aplicamos o CRD canônico diretamente para o smoke test. O CRD ficou `Established` e o dry-run no servidor aceitou os manifests do Simulator. Depois, a Application `terraformstack-crd` sincronizou o mesmo manifesto a partir de `main`. A operação ficou `Succeeded` e o CRD ficou rastreado pelo Argo CD. O papel de atualização usado no ensaio limitou-se ao CRD já existente.
+```bash
+hub -n argocd get application terraformstack-crd
+```
