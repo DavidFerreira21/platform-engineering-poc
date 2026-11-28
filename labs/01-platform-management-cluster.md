@@ -163,10 +163,6 @@ Se o Pod ficar em `Pending`, consultar `hub -n default describe pod hub-network-
 hub -n default delete pod hub-network-smoke --ignore-not-found
 ```
 
-## Desmontar o laboratório
-
-Para encerrar a sessão, destruir a infraestrutura com o backend ainda disponível. Depois, remover o histórico do state e excluir o bucket. O [procedimento de desmontagem](../foundation/stacks/README.md#desmontar-o-hub-e-remover-o-bucket) mantém essa ordem e cobre buckets versionados.
-
 ## O que observar
 
 - A stack registra a infraestrutura na chave do Hub no S3 e usa locking entre execuções.

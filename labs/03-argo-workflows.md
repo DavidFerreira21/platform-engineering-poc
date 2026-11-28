@@ -2,8 +2,6 @@
 
 [← Etapa 02](02-argocd-central.md) · [Guias das etapas](README.md)
 
-> A execução desta etapa no Hub EKS exige adaptar o catálogo à capability Argo CD e revisar o acesso ao Argo Server. Os comandos abaixo ainda usam o contexto e a rota do ambiente anterior.
-
 ## Objetivo
 
 Executar um Workflow de teste no Hub EKS e acompanhar na interface do Argo Workflows o estado da execução, o Pod e seus logs.
@@ -24,7 +22,7 @@ O controller e os CRDs do Argo Workflows ficam em uma Application compartilhada.
 
 ## Aceite no Hub EKS
 
-Depois do primeiro sync da Etapa 02, validar os AppProjects e o destino por ARN da Application de Argo Workflows. Confirmar os CRDs, o rollout do controller e o acesso autorizado à interface.
+Depois do primeiro sync da Etapa 02, registrar a Application `argo-workflows` seguindo o [ciclo das Applications no Hub](../platform/hub/README.md#ciclo-das-applications). Conferir o AppProject e o destino por ARN. Na revisão do sync, verificar os hooks do chart e o ownership de uma instalação Helm existente. Confirmar os CRDs, o rollout do controller e o acesso autorizado à interface.
 
 ## O que observar
 
