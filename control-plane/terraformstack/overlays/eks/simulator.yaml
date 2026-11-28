@@ -20,6 +20,9 @@ kind: PersistentVolumeClaim
 metadata:
   name: simulator-dependent
   namespace: argo-workflows
+  annotations:
+    # A stack dependente começa suspensa e o PVC aguarda o primeiro Pod consumidor.
+    argocd.argoproj.io/ignore-healthcheck: "true"
 spec:
   storageClassName: terraformstack-simulator-eks
   accessModes: [ReadWriteOnce]

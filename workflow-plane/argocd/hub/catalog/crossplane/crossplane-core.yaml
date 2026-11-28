@@ -14,3 +14,10 @@ spec:
   destination:
     server: HUB_EKS_ARN
     namespace: crossplane-system
+  ignoreDifferences:
+    - {group: "", kind: Secret, namespace: crossplane-system, name: crossplane-root-ca, jsonPointers: [/data]}
+    - {group: "", kind: Secret, namespace: crossplane-system, name: crossplane-tls-client, jsonPointers: [/data]}
+    - {group: "", kind: Secret, namespace: crossplane-system, name: crossplane-tls-server, jsonPointers: [/data]}
+  syncPolicy:
+    syncOptions:
+      - RespectIgnoreDifferences=true
