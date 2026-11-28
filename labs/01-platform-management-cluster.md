@@ -161,12 +161,6 @@ Se o Pod ficar em `Pending`, consultar `hub -n default describe pod hub-network-
 hub -n default delete pod hub-network-smoke --ignore-not-found
 ```
 
-### Capacidade opcional com Graviton
-
-O bootstrap usa os NodePools gerenciados. Para testar Graviton, o manifesto `lab-graviton` define um NodePool com `t4g.medium` On-Demand, arquitetura `arm64`, limite de 4 vCPUs e consolidação dos nós vazios. Manter pelo menos um NodePool gerenciado para que o EKS preserve a NodeClass `default` usada pelo perfil. O control plane, o NAT Gateway e o armazenamento têm cobranças próprias. [Manifesto do NodePool](../foundation/stacks/platform-hub/compute/lab-graviton.yaml) · [Instâncias suportadas](https://docs.aws.amazon.com/eks/latest/userguide/automode-learn-instances.html) · [NodePools gerenciados](https://docs.aws.amazon.com/eks/latest/userguide/set-builtin-node-pools.html)
-
-No aceite desse perfil, usar um Pod descartável com imagem ARM64, seletor `karpenter.sh/nodepool: lab-graviton` e toleration `platform.example.io/lab-graviton=true:NoSchedule`. Conferir arquitetura e tipo do nó alocado. Antes de migrar componentes do Hub, confirmar suporte a ARM64 nas imagens, nos init containers e nos providers usados pelo Workflow. O primeiro ensaio do TerraformStack usou imagens `linux/amd64`. [Imagens do TerraformStack](05-terraformstack-runtime.md#imagens-e-armazenamento-no-hub-eks)
-
 ## O que observar
 
 - A stack registra a infraestrutura na chave do Hub no S3 e usa locking entre execuções.
