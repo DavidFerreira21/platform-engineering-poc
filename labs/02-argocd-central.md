@@ -21,14 +21,12 @@ A stack da Etapa 01 já cria a capability. Nesta etapa, comprovamos a entrega de
 Execute da raiz do repositório com o perfil `platform-hub` autenticado. Confira a conta e o destino antes dos comandos que alteram o cluster.
 
 ```bash
-aws sts get-caller-identity --profile platform-hub --no-cli-pager
-hub_arn="$(aws eks describe-cluster --profile platform-hub --region us-east-1 \
-  --name platform-hub --query 'cluster.arn' --output text)"
-argo_role_arn="$(aws eks describe-capability --profile platform-hub --region us-east-1 \
+source labs/hub.sh
+hub_connect
+argo_role_arn="$(aws_hub eks describe-capability \
   --cluster-name platform-hub --capability-name argocd --query 'capability.roleArn' --output text)"
-hub() { kubectl --context "$hub_arn" "$@"; }
 
-aws eks describe-capability --profile platform-hub --region us-east-1 \
+aws_hub eks describe-capability \
   --cluster-name platform-hub --capability-name argocd \
   --query 'capability.{Status:status,Issues:health.issues,URL:configuration.argoCd.serverUrl}'
 hub -n argocd get applications,appprojects
@@ -41,7 +39,7 @@ Com a capability em `ACTIVE`, abra a URL retornada, autentique-se pelo IAM Ident
 A Etapa 01 já associa a política de acesso. Não criar Roles ou ClusterRoles adicionais para o Argo CD.
 
 ```bash
-aws eks list-associated-access-policies --profile platform-hub --region us-east-1 \
+aws_hub eks list-associated-access-policies \
   --cluster-name platform-hub --principal-arn "$argo_role_arn"
 hub create namespace platform-system --dry-run=client -o yaml | hub apply -f -
 hub apply -f - <<EOF_HUB
@@ -65,8 +63,6 @@ Confirmar a presença de `AmazonEKSClusterAdminPolicy` com escopo cluster. Se o 
 Usar os manifests canônicos do [AppProject](../workflow-plane/argocd/bootstrap/project.yaml) e da [Application](../workflow-plane/argocd/bootstrap/application.yaml), resolvendo o ARN do destino na sessão atual. A Application lê `workflow-plane/argocd/demo` na branch `main`.
 
 ```bash
-source labs/hub.sh
-hub_connect
 hub_render workflow-plane/argocd/bootstrap/project.yaml | hub apply -f -
 hub_render workflow-plane/argocd/bootstrap/application.yaml | hub apply -f -
 ```
@@ -94,7 +90,7 @@ Em 28/11/2026, o Argo CD concluiu o sync manual com `Synced`, `Healthy` e opera�
 
 ## Limpar o exercício
 
-Remover a Application, o ConfigMap, o AppProject. Preservar o cadastro do Hub e o namespace para os próximos componentes.
+Remover a Application, o ConfigMap e o AppProject. Preservar o cadastro do Hub e o namespace para os próximos componentes.
 
 ```bash
 hub -n argocd delete application lab02-gitops-demo --ignore-not-found
