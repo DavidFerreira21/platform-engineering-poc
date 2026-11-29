@@ -92,7 +92,7 @@ export TF_VAR_region="$region"
 
 Se existir um `backend_override.tf` de uma instalação anterior, seguir o procedimento de [migração ou reconfiguração](../foundation/stacks/README.md#migrar-um-hub-existente-com-state-local) antes de inicializar. Não trocar o backend de um Hub existente sem conferir seu state.
 
-Reutilizar o `hub.auto.tfvars` com o IAM Identity Center e, se necessário, o CIDR autorizado para a API. A variável `account_id` do provider é opcional; não é necessária para o bootstrap. Remover valores antigos de conta ou região caso não correspondam à sessão atual. Em um checkout novo, usar o [exemplo de entradas](../foundation/stacks/platform-hub/hub.tfvars.example). A stack já tem defaults de rede e AZs para `us-east-1`. Para outra região, ajustar também as AZs.
+Reutilizar o `hub.auto.tfvars` com o IAM Identity Center e, se necessário, o CIDR autorizado para a API. O provider restringe a conta ao cadastro common.yaml; account_id é opcional para conferência adicional. A região deve coincidir com o cadastro. Remover valores antigos de conta ou região caso não correspondam à sessão atual. Em um checkout novo, usar o [exemplo de entradas](../foundation/stacks/platform-hub/hub.tfvars.example). A stack já tem defaults de rede e AZs para `us-east-1`. Para outra região, atualizar o cadastro comum e ajustar também as AZs.
 
 ## 2. Provisionar a base do Hub
 
