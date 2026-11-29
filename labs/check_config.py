@@ -27,13 +27,21 @@ def github_url(url):
 
 def validate_common(common):
     platform = common["platform"]["aws"]
+    sso = common["sso"]
+    require(bool(re.fullmatch(r"[\w-]+", sso["session"], re.ASCII)), "Nome da sessão SSO inválido.")
+    region_pattern = r"[a-z]{2}-[a-z]+-[0-9]+"
+    require(bool(re.fullmatch(region_pattern, sso["region"])), "Região do IAM Identity Center inválida.")
     ids = [platform["accountId"]]
     require(platform["region"] == "us-east-1",
             "O Hub de referência usa us-east-1; adaptar rede, AZs e backend antes de mudar a região.")
     for env in ("uat", "prod"):
         target = common["entities"]["entity-a"]["environments"][env]
         ids.append(target["accountId"])
-        require(bool(re.fullmatch(r"[a-z]{2}-[a-z]+-[0-9]+", target["region"])), "Região de destino inválida.")
+        require(bool(re.fullmatch(region_pattern, target["region"])), "Região de destino inválida.")
+    targets = common["entities"]["entity-a"]["environments"]
+    for account in (platform, targets["uat"], targets["prod"]):
+        require(bool(re.fullmatch(r"[\w+=,.@-]{1,32}", account["permissionSet"], re.ASCII)),
+                "Informe o nome do permission set SSO de cada conta.")
     require(all(isinstance(i, str) and re.fullmatch(r"[0-9]{12}", i) for i in ids)
             and len(set(ids)) == len(ids), "Informe os três Account IDs autorizados, distintos e entre aspas em common.yaml.")
     tf = common["terraform"]

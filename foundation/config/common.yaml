@@ -1,8 +1,12 @@
 # Cadastro confiável do Platform Team. Conferir a conta da plataforma por STS.
+sso:
+  session: David
+  region: us-east-1
 platform:
   aws:
     accountId: "615392332075"
     region: us-east-1
+    permissionSet: AWSAdministratorAccess
 terraform:
   backend:
     type: s3
@@ -21,6 +25,8 @@ entities:
       uat:
         accountId: "892639601999"
         region: us-east-1
+        permissionSet: AWSAdministratorAccess
       prod:
         accountId: "793668643009"
         region: us-east-1
+        permissionSet: AWSAdministratorAccess

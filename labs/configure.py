@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Configuração interativa local da POC. Não cria recursos ou publica commits."""
+import argparse
+import configparser
 import ipaddress
 import json
 import os
@@ -58,11 +60,45 @@ def account_from_session():
     return account
 
 
-def build_common(original, platform_account, uat_account, prod_account):
+def local_sso_region(session):
+    path = Path(os.environ.get("AWS_CONFIG_FILE", "~/.aws/config")).expanduser()
+    config = configparser.ConfigParser(interpolation=None)
+    config.read(path, encoding="utf-8")
+    section = f"sso-session {session}"
+    require(config.has_section(section) and config[section].get("sso_start_url"),
+            f"Cadastre a sessão {session} com aws configure sso-session.")
+    return config[section].get("sso_region", "")
+
+
+def configure_profiles(common, profile=""):
+    validate_common(common)
+    targets = common["entities"]["entity-a"]["environments"]
+    accounts = {PROFILE: common["platform"]["aws"], "entity-a-uat": targets["uat"],
+                "entity-a-prod": targets["prod"]}
+    require(not profile or profile in accounts, f"Profile inválido: {profile}.")
+    session = common["sso"]["session"]
+    require(local_sso_region(session) == common["sso"]["region"],
+            f"A região da sessão SSO {session} diverge de common.yaml.")
+    for name in ([profile] if profile else accounts):
+        account = accounts[name]
+        for field, value in (("sso_session", session), ("sso_account_id", account["accountId"]),
+                             ("sso_role_name", account["permissionSet"]), ("region", account["region"])):
+            aws("configure", "set", field, value, "--profile", name)
+        print(f"Profile {name} configurado com a sessão {session}.")
+
+
+def build_common(original, platform_account, uat_account, prod_account, sso=None, permission_sets=None):
     common = yaml.safe_load(original)
     common["platform"]["aws"]["accountId"] = platform_account
-    common["entities"]["entity-a"]["environments"]["uat"]["accountId"] = uat_account
-    common["entities"]["entity-a"]["environments"]["prod"]["accountId"] = prod_account
+    targets = common["entities"]["entity-a"]["environments"]
+    targets["uat"]["accountId"] = uat_account
+    targets["prod"]["accountId"] = prod_account
+    if sso is not None:
+        common["sso"] = sso
+        platform_set, uat_set, prod_set = permission_sets
+        common["platform"]["aws"]["permissionSet"] = platform_set
+        targets["uat"]["permissionSet"] = uat_set
+        targets["prod"]["permissionSet"] = prod_set
     validate_common(common)
     if common == yaml.safe_load(original):
         return original
@@ -172,7 +208,12 @@ def main():
                    lambda v: bool(re.fullmatch(r"[0-9]{12}", v)) and v not in excluded)
     uat = destination("uat", {platform})
     prod = destination("prod", {platform, uat})
-    common = build_common(original, platform, uat, prod)
+    session = aws("configure", "get", "sso_session", "--profile", PROFILE, capture=True).stdout.strip()
+    sso = {"session": session, "region": local_sso_region(session)}
+    hub_set = aws("configure", "get", "sso_role_name", "--profile", PROFILE, capture=True).stdout.strip()
+    uat_set = ask("Permission set de UAT", targets["uat"]["permissionSet"] if same_platform else hub_set)
+    prod_set = ask("Permission set de PROD", targets["prod"]["permissionSet"] if same_platform else hub_set)
+    common = build_common(original, platform, uat, prod, sso, (hub_set, uat_set, prod_set))
     changes = repository_changes(ROOT, origin)
     if common != original:
         changes[common_path] = common
@@ -194,7 +235,8 @@ def main():
     if not changes:
         print(" - nenhum")
     print("Arquivo local:", TFVARS, "(atualizar)" if local is not None else "(preservar)")
-    print("Os três Account IDs ficam no cadastro Git. Identity Center e CIDRs ficam apenas no arquivo local.")
+    print("O cadastro Git guarda contas, regiões, nome da sessão SSO e permission sets.")
+    print("A URL e os tokens SSO ficam na configuração local da AWS CLI. ARN, grupo do Argo CD e CIDRs ficam no tfvars local.")
     require(yes("Gravar configurações?", True), "Configuração cancelada.")
     for path in changes:
         require(path.is_file() and not path.is_symlink(), f"Arquivo inválido: {path.relative_to(ROOT)}")
@@ -203,13 +245,20 @@ def main():
     if local is not None:
         write(local_path, local, local=True)
     print("Configuração gravada. Nenhum commit, push ou apply foi executado.")
+    print("Use make profiles para configurar os profiles AWS a partir do cadastro.")
     print("Revise git diff; publique as alterações na main do seu repositório antes de make up.")
     print("Execute make preflight para validar a configuração.")
 
 
 if __name__ == "__main__":
     try:
-        main()
+        parser = argparse.ArgumentParser(description=__doc__)
+        parser.add_argument("--profiles", metavar="PROFILE", help="Configura um profile ou todos se vazio.")
+        args = parser.parse_args()
+        if args.profiles is None:
+            main()
+        else:
+            configure_profiles(yaml.safe_load((ROOT / COMMON).read_text()), args.profiles)
     except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError, yaml.YAMLError,
             EOFError, KeyboardInterrupt) as exc:
         print(f"\n[ERRO] Configuração não concluída: {exc}", file=sys.stderr)

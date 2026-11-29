@@ -6,9 +6,9 @@ O [resolvedor](../../../workflow-plane/argo-workflows/terraformstack/resolve-tar
 
 ## Etapa 12 — Trust cross-account
 
-Em cada conta de destino, preparar TerraformExecution-entity-a-uat ou TerraformExecution-entity-a-prod com trust restrito ao ARN exato da role TerraformStackExecutor da conta de plataforma. O Platform Team deve confirmar o Account ID no cadastro e conferir a identidade do operador antes de provisionar. O [template de trust](target-trust.json) usa o principal da conta de plataforma condicionado por ArnEquals aws:PrincipalArn ao ARN exato de TerraformStackExecutor. Isso preserva o trust quando a role do Hub é recriada, sem autorizar outras roles da conta. Resolver PLATFORM_ACCOUNT_ID pela sessão autorizada do Hub; revisar a conta de destino antes de aplicar. Não conceder acesso ao bucket central à role de destino, nem permissões de infraestrutura amplas por antecipação. As permissões de Network/EKS e a negativa de destino indevido entram no aceite das etapas correspondentes.
+O bootstrap da UAT usa o profile `entity-a-uat` para criar `TerraformExecution-entity-a-uat` e anexar a policy gerenciada `AdministratorAccess` na conta dedicada à POC. A trust usa o principal da conta de plataforma com a condição `aws:PrincipalArn` igual ao ARN exato de `TerraformStackExecutor`. A condição preserva a relação quando a role do Hub é recriada. O acesso ao bucket central permanece na identidade do Hub. O bootstrap de PROD segue o aceite próprio desse ambiente. [Bootstrap UAT](../../../labs/09-14-uat-spoke-foundation.md#etapa-11--bootstrap-da-role-em-uat) · [Template de trust](target-trust.json)
 
-Os parâmetros do GitOps Bridge são recursos Terraform gerenciados pelas respectivas raízes; a role de destino permite as operações SSM nos prefixos Network/EKS. Não há identidade adicional de publicação nem step específico no Workflow.
+As raízes Network e EKS gerenciam os parâmetros do GitOps Bridge no SSM usando a role de destino. O Workflow mantém a mesma identidade durante a execução.
 
 O primeiro apply da spoke depende de identidade, binding, política e aprovação verificados. Não assumir a role globalmente via variáveis de credenciais: o provider AWS assume a role de destino; backend e artifacts permanecem na Pod Identity de origem.
 
