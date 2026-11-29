@@ -9,7 +9,7 @@ O lab usa o **Hub EKS Auto Mode**. As etapas seguem a ordem de dependências do 
 | **02** | [Primeiro sync no Argo CD gerenciado](02-argocd-central.md) | Primeiro sync comprovado na revisão anterior; novo modelo pendente de aceite |
 | **03** | [Argo Workflows](03-argo-workflows.md) | Smoke test com Helm CLI validado; instalação via Argo CD pendente de aceite |
 | **04** | [API do TerraformStack via GitOps](04-terraformstack-crd.md) | CRD validado anteriormente; novo sync GitOps e testes de schema pendentes de aceite |
-| **05** | [Controller e pipeline do TerraformStack](05-terraformstack-runtime.md) | Runtime com ECR e duas réplicas no EKS |
+| **05** | [Controller e pipeline do TerraformStack](05-terraformstack-runtime.md) | Runtime anterior validado; novo sync GitOps pendente de aceite |
 | **06** | [Terraform Stack Simulator de ponta a ponta](06-terraformstack-simulator.md) | Primeiro apply validado no EKS |
 | **07** | [Crossplane Core e smoke test](07-crossplane-core.md) | Core e API de demonstração validados no EKS |
 | **08** | [Crossplane de ponta a ponta](08-crossplane-gitops.md) | XR sincronizado e drift corrigido no EKS |
