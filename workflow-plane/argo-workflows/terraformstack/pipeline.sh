@@ -340,7 +340,7 @@ case "$1" in
           result NoChanges PlanNoChanges 'O plano não contém alterações.'
         fi
         exit 0 ;;
-      Deny) result Blocked PolicyDenied 'A política do Simulator bloqueou a alteração.'; exit 0 ;;
+      Deny) result Blocked PolicyDenied 'A política do perfil bloqueou a alteração.'; exit 0 ;;
       *) result Blocked PolicyError 'Decisão OPA inválida ou incompatível com o plano.'; exit 0 ;;
     esac
     printf '%s\n' "$PLAN_HASH" > /tmp/apply-request
