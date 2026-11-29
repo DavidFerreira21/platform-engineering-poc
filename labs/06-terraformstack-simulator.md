@@ -20,6 +20,7 @@ Na raiz do monorepo, com as Applications da Etapa 05 sincronizadas:
 
 <!-- make:up -->
 ```bash
+bash labs/preflight.sh --before 06
 source labs/hub.sh
 hub_connect
 hub_render_app workflow-plane/argocd/hub/catalog/terraformstack/terraformstack-simulator-runtime.yaml | hub apply -f -
