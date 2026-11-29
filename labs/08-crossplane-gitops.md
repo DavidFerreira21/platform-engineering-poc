@@ -21,7 +21,7 @@ A Application acompanha exclusivamente [demo/instances](../control-plane/crosspl
 source labs/hub.sh
 hub_connect
 hub_render_app workflow-plane/argocd/hub/catalog/crossplane/crossplane-demo.yaml | hub apply -f -
-hub_wait_app crossplane-demo
+hub_wait_app crossplane-demo 600 synced
 ```
 
 O registro dispara auto-sync do XR; conferir revisão e destino.
