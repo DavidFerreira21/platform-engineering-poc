@@ -1,0 +1,23 @@
+.DEFAULT_GOAL := help
+SHELL := /bin/bash
+STEPS := 01 02 03 04 05 06 07 08
+TARGETS := $(addprefix up-,$(STEPS))
+.PHONY: help up up-all-steps $(TARGETS) show-steps check-labs
+.NOTPARALLEL:
+
+help:
+	@printf '%s\n' 'make up-01 ... up-08  Instala uma etapa (dependências já instaladas)' 'make up               Instala as etapas 01–08 em sequência' 'make up-all-steps     Mesmo que make up' 'make show-steps       Exibe os comandos, sem executar' 'make check-labs       Validação estática dos blocos de instalação'
+
+up: up-all-steps
+
+up-all-steps:
+	@python3 labs/run_steps.py $(STEPS)
+
+$(TARGETS):
+	@python3 labs/run_steps.py $(@:up-%=%)
+
+show-steps:
+	@python3 labs/run_steps.py --show $(STEPS)
+
+check-labs:
+	@python3 labs/run_steps.py --check $(STEPS)
