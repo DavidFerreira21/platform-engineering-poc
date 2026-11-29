@@ -21,3 +21,8 @@ spec:
   destination:
     server: HUB_EKS_ARN
     namespace: argo-workflows
+  syncPolicy:
+    automated:
+      enabled: true
+      prune: false
+      selfHeal: true

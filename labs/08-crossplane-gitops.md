@@ -16,13 +16,16 @@ A Application acompanha exclusivamente [demo/instances](../control-plane/crosspl
 
 ## 1. Registrar e sincronizar
 
+<!-- make:up -->
 ```bash
+bash labs/preflight.sh --before 08
 source labs/hub.sh
 hub_connect
-hub_render workflow-plane/argocd/hub/catalog/crossplane/crossplane-demo.yaml | hub apply -f -
+hub_render_app workflow-plane/argocd/hub/catalog/crossplane/crossplane-demo.yaml | hub apply -f -
+hub_wait_app crossplane-demo 600 synced
 ```
 
-Na UI, conferir revisão, ARN e diff; sincronizar crossplane-demo manualmente.
+O registro dispara auto-sync do XR; conferir revisão e destino.
 
 ```bash
 hub -n platform-system wait labmessage/lab03-demo --for=condition=Ready --timeout=150s
@@ -37,7 +40,7 @@ uid="$(hub -n platform-system get configmap "$cm" -o jsonpath='{.metadata.uid}')
 hub create --dry-run=server -f control-plane/crossplane/demo/validation/invalid-message.yaml
 ```
 
-Esperado: rejeição de spec.message vazio; não aceitar erro de autenticação como evidência de validação. O XR válido já foi aceito na etapa anterior.
+Esperado: rejeição de spec.message vazio; não aceitar erro de autenticação como evidência de validação. O XR válido foi aceito no início desta etapa.
 
 ## 3. Atualizar a intenção via Git
 
@@ -53,7 +56,7 @@ revision="$(git rev-parse HEAD)"
 hub -n argocd patch application crossplane-demo --type merge -p "{\"spec\":{\"source\":{\"targetRevision\":\"$revision\"}}}"
 ```
 
-Revisar o diff e executar Sync manual. Conferir o conteúdo e a preservação do UID:
+A alteração de targetRevision dispara auto-sync. Conferir o conteúdo e a preservação do UID:
 
 ```bash
 hub -n platform-system wait --for=jsonpath='{.data.mensagem}'=mensagem-atualizada-pelo-git "configmap/$cm" --timeout=150s
@@ -77,7 +80,7 @@ Selecionar a origem alternativa, versionada na mesma revisão, que não contém 
 hub -n argocd patch application crossplane-demo --type merge -p '{"spec":{"source":{"path":"control-plane/crossplane/demo/empty"}}}'
 ```
 
-Na UI, confirmar que somente o XR será podado e o marcador criado. Executar Sync manual com Prune habilitado explicitamente. Aguardar:
+Na UI, confirmar que somente o XR será podado (o marcador pode já ter sido criado pelo auto-sync). Executar Sync manual com Prune habilitado explicitamente. Aguardar:
 
 ```bash
 hub -n platform-system wait --for=delete labmessage/lab03-demo --timeout=180s

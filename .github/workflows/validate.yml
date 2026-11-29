@@ -16,10 +16,17 @@ jobs:
         uses: actions/checkout@v4
       - name: Validar links e blocos Markdown
         run: python3 tests/check_docs.py
+      - name: Validar comandos de instalação dos labs
+        run: |
+          make check-labs
+          bash -n labs/hub.sh
+          bash -n labs/preflight.sh
+          python3 -m py_compile labs/check_config.py
       - name: Validar contrato TerraformStack e manifests
         run: |
           python3 -m pip install --disable-pip-version-check PyYAML jsonschema
           python3 -m unittest discover -s tests -p 'test_terraformstack_contract.py'
+          python3 -B -m unittest discover -s tests -p 'test_lab_configure.py'
       - uses: actions/setup-go@v5
         with:
           go-version: '1.24.x'

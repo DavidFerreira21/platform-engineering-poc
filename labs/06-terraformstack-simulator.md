@@ -18,14 +18,18 @@ O runtime da Etapa 05 é independente das solicitações. O Simulator usa o buck
 
 Na raiz do monorepo, com as Applications da Etapa 05 sincronizadas:
 
+<!-- make:up -->
 ```bash
+bash labs/preflight.sh --before 06
 source labs/hub.sh
 hub_connect
-hub_render workflow-plane/argocd/hub/catalog/terraformstack/terraformstack-simulator-runtime.yaml | hub apply -f -
+hub_render_app workflow-plane/argocd/hub/catalog/terraformstack/terraformstack-simulator-runtime.yaml | hub apply -f -
+hub_wait_app terraformstack-simulator-runtime
 ```
 
-Na UI, revisar e sincronizar terraformstack-simulator-runtime no projeto workflow-plane. Conferir o namespace, RBAC e Admission Policy:
+O auto-sync instala terraformstack-simulator-runtime no projeto workflow-plane. Conferir o namespace, RBAC e Admission Policy:
 
+<!-- make:up -->
 ```bash
 hub get namespace terraformstack-simulator
 hub get validatingadmissionpolicy terraformstack-simulator-configmaps
@@ -33,11 +37,13 @@ hub get validatingadmissionpolicy terraformstack-simulator-configmaps
 
 Não criar PVCs ou volumes EBS para este exercício.
 
+<!-- make:up -->
 ```bash
-hub_render workflow-plane/argocd/hub/catalog/terraformstack/terraformstack-simulator.yaml | hub apply -f -
+hub_render_app workflow-plane/argocd/hub/catalog/terraformstack/terraformstack-simulator.yaml | hub apply -f -
+hub_wait_app terraformstack-simulator 900 synced
 ```
 
-No Argo CD, revisar destino, revisão e diff; sincronizar terraformstack-simulator no projeto control-plane. Não habilitar auto-sync ou prune nesta etapa.
+O registro dispara auto-sync do Simulator no projeto control-plane. A revisão inicial é fixada no SHA publicado; não habilitar prune automático. A instalação espera apenas o sync dos CRs, não o resultado do Terraform, que é verificado no exercício seguinte.
 
 ## 2. Primeiro apply e NoChanges
 
@@ -75,14 +81,14 @@ revision="$(git rev-parse HEAD)"
 hub -n argocd patch application terraformstack-simulator --type merge -p "{\"spec\":{\"source\":{\"targetRevision\":\"$revision\"}}}"
 ```
 
-Revisar e sincronizar manualmente a Application. Conferir a anotação de revisão e acompanhar a nova tentativa:
+A alteração de targetRevision dispara auto-sync. Conferir a anotação de revisão e acompanhar a nova tentativa:
 
 ```bash
 hub -n platform-system get terraformstack simulator-network -o yaml
 hub -n argo-workflows get workflows
 ```
 
-Esperado: RequireApproval e gate approval suspenso. O gate tem duração máxima de 24 horas; sem aprovação válida, a autorização deve ser rejeitada e um novo plan será necessário. Validar também a expiração do gate em um ensaio com duração reduzida e restaurar o valor de 24h antes do aceite. Antes de aprovar, verificar a intenção e o plano. Na UI, selecionar o nó approval, Resume, Approve e informar o hash de status.result.details.planHash. Não alterar diretamente o status do TerraformStack nem contornar o claim. Confirmar Verified e CIDR 10.82.0.0/16. O resultado da aprovação deve corresponder ao Workflow e à revisão observados.
+Esperado: RequireApproval e gate approval suspenso. O gate tem duração máxima de 24 horas; sem aprovação válida, a autorização deve ser rejeitada e um novo plan será necessário. Validar também a expiração do gate em um ensaio com duração reduzida e restaurar o valor de 24h antes do aceite. Antes de aprovar, verificar a intenção e o plano. Na UI, selecionar o nó approval, Resume, Approve e informar o hash de status.execution.details.planHash (conferir o Workflow e o status efetivo). Não alterar diretamente o status do TerraformStack nem contornar o claim. Confirmar Verified e CIDR 10.82.0.0/16. O resultado da aprovação deve corresponder ao Workflow e à revisão observados.
 
 Para Deny, publicar outra revisão na mesma branch:
 
@@ -94,7 +100,7 @@ revision="$(git rev-parse HEAD)"
 hub -n argocd patch application terraformstack-simulator --type merge -p "{\"spec\":{\"source\":{\"targetRevision\":\"$revision\"}}}"
 ```
 
-Sincronizar e conferir o bloqueio, sem apply e com ConfigMap ainda em 10.82.0.0/16. Restaurar 10.81.0.0/16 na branch, publicar nova revisão, atualizar targetRevision como acima e sincronizar. A volta declarada ao baseline pode exigir aprovação; concluir o gate quando solicitado. Confirmar Verified antes de testar drift.
+Aguardar auto-sync e conferir o bloqueio, sem apply e com ConfigMap ainda em 10.82.0.0/16. Restaurar 10.81.0.0/16 na branch, publicar nova revisão, atualizar targetRevision como acima e sincronizar. A volta declarada ao baseline pode exigir aprovação; concluir o gate quando solicitado. Confirmar Verified antes de testar drift.
 
 ## 4. Observar drift
 

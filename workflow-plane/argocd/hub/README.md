@@ -20,7 +20,7 @@ A Etapa 01 aplica os manifests separadamente, em ordem explícita. Para inspecio
 
 ## Ciclo das Applications
 
-Cada componente com sincronização própria tem uma `Application` com sync manual. O [bootstrap](bootstrap/kustomization.yaml), aplicado na Etapa 01, reúne quatro `AppProjects` organizacionais (`control-plane`, `workflow-plane`, `data-plane` e `observability-plane`) e prepara os namespaces platform-system e crossplane-system. Todos permitem qualquer origem, destino e tipo de recurso. O acesso humano continua restrito aos grupos autorizados; as permissões efetivas nos clusters dependem das respectivas Access Entries. Antes de delegar acesso ou registrar spokes, revisar as restrições dos projetos. Os arquivos em `catalog/<componente>/` precisam ser registrados na API do Hub para aparecer no Argo CD. Ao mudar a definição de uma Application no Git, reaplicar o arquivo do catálogo atualiza o cadastro. O Argo CD acompanha a revisão da fonte declarada em cada Application já registrada.
+Cada componente com sincronização própria tem uma `Application` com auto-sync e self-heal, sem prune automático. A instalação fixa a revisão Git do checkout publicado; para atualizar, reaplicar o manifesto na nova revisão aprovada. O [bootstrap](bootstrap/kustomization.yaml), aplicado na Etapa 01, reúne quatro `AppProjects` organizacionais (`control-plane`, `workflow-plane`, `data-plane` e `observability-plane`) e prepara os namespaces platform-system e crossplane-system. Todos permitem qualquer origem, destino e tipo de recurso. O acesso humano continua restrito aos grupos autorizados; as permissões efetivas nos clusters dependem das respectivas Access Entries. Antes de delegar acesso ou registrar spokes, revisar as restrições dos projetos. Os arquivos em `catalog/<componente>/` precisam ser registrados na API do Hub para aparecer no Argo CD. Ao mudar a definição de uma Application no Git, reaplicar o arquivo do catálogo atualiza o cadastro. O Argo CD reconcilia automaticamente a revisão fixada de cada Application registrada.
 
 O [registro do Hub](bootstrap/cluster.yaml) e o bootstrap são aplicados na [Etapa 01](../../../labs/01-platform-management-cluster.md#4-configurar-o-argo-cd-central). Na raiz do monorepo, reutilizar as funções de conexão e renderização:
 
@@ -34,9 +34,10 @@ A identidade da capability tem `AmazonEKSClusterAdminPolicy` no Hub, provisionad
 
 ```bash
 application=workflow-plane/argocd/hub/catalog/crossplane/crossplane-demo.yaml
-hub_render "$application" | hub diff -f -
+hub_render_app "$application" | hub diff -f -
 # Após revisar o diff.
-hub_render "$application" | hub apply -f -
+hub_render_app "$application" | hub apply -f -
+hub_wait_app crossplane-demo
 hub -n argocd get applications -o 'custom-columns=NAME:.metadata.name,SYNC:.status.sync.status,HEALTH:.status.health.status,REVISION:.status.sync.revision'
 ```
 

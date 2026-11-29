@@ -18,7 +18,9 @@ O Argo CD administra o lifecycle dos add-ons da plataforma. A Application usa du
 
 Na raiz do monorepo, usar o mesmo profile e região das etapas anteriores. O Hub deve estar registrado e o projeto `workflow-plane` disponível.
 
+<!-- make:up -->
 ```bash
+bash labs/preflight.sh --before 03
 source labs/hub.sh
 hub_connect
 hub -n argocd get appproject workflow-plane
@@ -31,12 +33,15 @@ Em um Hub que já recebeu uma instalação por Helm CLI, não executar este proc
 
 O [manifest da Application](../workflow-plane/argocd/hub/catalog/argo-workflows/argo-workflows.yaml) fixa a versão do chart, usa os values do Git e resolve o destino por ARN.
 
+<!-- make:up -->
 ```bash
-hub_render workflow-plane/argocd/hub/catalog/argo-workflows/argo-workflows.yaml | hub apply -f -
+hub_render_app workflow-plane/argocd/hub/catalog/argo-workflows/argo-workflows.yaml | hub apply -f -
+hub_wait_app argo-workflows
 ```
 
-Na interface do Argo CD, abrir `argo-workflows`, conferir o projeto, ARN, versão do chart, revisão Git e diff. Executar **Sync** manual. Não habilitar prune automático nesta etapa.
+O auto-sync começa ao registrar a Application. Conferir projeto, ARN, chart e revisão; prune automático permanece desligado.
 
+<!-- make:up -->
 ```bash
 hub -n argocd get application argo-workflows
 hub wait --for=condition=Established crd/workflows.argoproj.io crd/workflowtemplates.argoproj.io --timeout=180s

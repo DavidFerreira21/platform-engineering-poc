@@ -55,7 +55,9 @@ jobs:
             -v "$check_dir:/work" -w /work/foundation/stacks/simulator \
             terraformstack-runner:local -ec 'tofu init -backend=false -input=false -no-color; tofu validate -no-color; tofu test -no-color'
       - name: Testar resolução Git e proteção do destino
-        run: python3 tests/test_terraformstack_resolution.py
+        run: |
+          python3 -m pip install --disable-pip-version-check PyYAML
+          python3 tests/test_terraformstack_resolution.py
         # O cadastro comum é testado também sem credenciais AWS.
       - name: Testar regras do OPA
         run: |
@@ -102,7 +104,8 @@ jobs:
               args = opa["args"]
               result = subprocess.run([
                   "docker", "run", "--rm", "--entrypoint", opa["command"][0],
-                  "--volume", f"{policy}:/platform/policy:ro", "--volume", f"{state}:/state:ro",
+                  "--volume", f"{policy}:/platform/policy:ro",
+                  "--volume", f"{run / 'policy-input.json'}:/tmp/policy-input.json:ro",
                   opa["image"], *args,
               ], stdout=subprocess.PIPE, text=True, check=True)
               assert json.loads(result.stdout)["decision"] == "NoChanges"

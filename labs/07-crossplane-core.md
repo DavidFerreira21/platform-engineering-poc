@@ -18,16 +18,20 @@ O Core tem lifecycle independente das APIs e das solicitações. O chart oficial
 
 Na raiz do monorepo, em um Hub limpo para esta etapa:
 
+<!-- make:up -->
 ```bash
+bash labs/preflight.sh --before 07
 source labs/hub.sh
 hub_connect
 hub get namespace crossplane-system
 hub -n argocd get appproject control-plane
-hub_render workflow-plane/argocd/hub/catalog/crossplane/crossplane-core.yaml | hub apply -f -
+hub_render_app workflow-plane/argocd/hub/catalog/crossplane/crossplane-core.yaml | hub apply -f -
+hub_wait_app crossplane-core
 ```
 
-Abrir a Application crossplane-core, conferir a versão 2.4.3, a revisão dos values, destino e diff; executar Sync manual. Aguardar Synced/Healthy.
+O cadastro dispara auto-sync do Core. Aguardar Synced/Healthy e conferir a versão 2.4.3.
 
+<!-- make:up -->
 ```bash
 hub -n crossplane-system get deployments,pods
 hub -n crossplane-system wait --for=condition=Available deployment --all --timeout=300s
@@ -39,12 +43,15 @@ O manifest mantém ignoreDifferences limitado ao campo data dos três Secrets TL
 
 ## 2. Publicar a API de demonstração
 
+<!-- make:up -->
 ```bash
-hub_render workflow-plane/argocd/hub/catalog/crossplane/crossplane-demo-api.yaml | hub apply -f -
+hub_render_app workflow-plane/argocd/hub/catalog/crossplane/crossplane-demo-api.yaml | hub apply -f -
+hub_wait_app crossplane-demo-api
 ```
 
-Abrir crossplane-demo-api na UI, conferir que apenas Function, XRD e Composition estão no diff e sincronizar manualmente. Os manifests ficam em [demo/api](../control-plane/crossplane/demo/api/xrd.yaml). As anotações Prune=false,Delete=false protegem esses recursos de exclusão automática pelo Argo CD.
+Após o Core pronto, o cadastro dispara auto-sync da API de demonstração. Conferir Function, XRD e Composition. Os manifests ficam em [demo/api](../control-plane/crossplane/demo/api/xrd.yaml). As anotações Prune=false,Delete=false protegem esses recursos de exclusão automática pelo Argo CD.
 
+<!-- make:up -->
 ```bash
 hub wait function.pkg.crossplane.io/lab03-patch-and-transform --for=condition=Healthy --timeout=300s
 hub wait crd/labmessages.lab.platform.example --for=condition=Established --timeout=180s

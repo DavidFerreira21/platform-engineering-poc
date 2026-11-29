@@ -144,9 +144,9 @@ workspace_integrity() {
 }
 
 verify_integrity() {
-  [[ "$MANIFEST_HASH" =~ ^[a-f0-9]{64}$ ]]
-  [[ "$(digest "$workspace/integrity.json")" == "$MANIFEST_HASH" ]]
-  workspace_integrity > /tmp/current-integrity.json
+  [[ "$MANIFEST_HASH" =~ ^[a-f0-9]{64}$ ]] || return 1
+  [[ "$(digest "$workspace/integrity.json")" == "$MANIFEST_HASH" ]] || return 1
+  workspace_integrity > /tmp/current-integrity.json || return 1
   cmp -s "$workspace/integrity.json" /tmp/current-integrity.json
 }
 

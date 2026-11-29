@@ -18,16 +18,39 @@ A instalação completa do Crossplane pelo catálogo e os cenários restantes do
 
 > **Nota histórica.** Os primeiros testes do Control Plane e do Workflow Plane foram feitos em `kind`. Quem quiser repetir o ensaio em um cluster local pode adaptar os manifests por conta própria.
 
+Antes do Lab 01, seguir o [guia de pré-requisitos WSL e configuração do ambiente](00-prerequisites.md).
+
 ## Como ler e reproduzir uma etapa
 
 Cada guia parte do estado alcançado pela etapa anterior. **Objetivo** e **O que será feito** delimitam a entrega. **Por que fizemos assim** explica as decisões. **O que observar** liga a configuração instalada ao resultado.
 
-Os guias apresentam os comandos em sequência, com descoberta automática de valores e manifests versionados. O provisionamento não depende de Makefile.
+Os guias apresentam os comandos em sequência, com descoberta automática de valores e manifests versionados. O provisionamento não depende de Makefile. O Makefile executa exatamente os blocos Bash marcados com `<!-- make:up -->` nos guias, em ordem; os demais blocos são exercícios manuais.
 
 Para retomar as Etapas 02–08 em outro terminal, executar `source labs/hub.sh` e `hub_connect` na raiz do repositório. A função resolve a conta e o ARN do Hub usando o perfil autenticado. [Funções do Hub](hub.sh)
 
 - **Observar.** Use consultas, eventos e logs para conferir as dependências e os sinais do sistema.
-- **Sincronizar.** Confira a revisão, o destino e o diff de cada Application antes do sync manual. Reutilize os manifests canônicos dos blocos.
+- **Sincronizar.** Confira a revisão e o destino antes do cadastro; a Application sincroniza automaticamente e aguarda prontidão. Prune é manual. Reutilize os manifests canônicos dos blocos.
 - **Executar.** Aplique a validação sobre os componentes instalados. Limpe os recursos do teste quando aplicável e preserve a base compartilhada.
+
+## Instalação rápida com Makefile
+
+Pré-requisitos: Bash, Python 3 com PyYAML, jq, Git, Make, AWS CLI v2, Terraform, kubectl e Docker com buildx. Preparar o profile platform-hub, cadastro das contas, referências Git e o arquivo local hub.auto.tfvars via make configure ou manualmente conforme o guia de pré-requisitos. Usar checkout limpo da main publicada, sem migração de backend pendente. Verificar os custos e as permissões antes de iniciar. A execução requer terminal interativo para SSO e aprovação do Terraform.
+
+```bash
+make help
+make configure
+make preflight
+make status
+make show-steps
+make check-labs
+make up-01
+make up-05
+make up-all-steps
+# Alias: make up
+```
+
+Os alvos up-01 a up-08 instalam apenas a etapa solicitada; o preflight confere a presença real das dependências anteriores e interrompe em caso de falta, sem reinstalá-las. Uma demo removida durante a limpeza pode precisar ser reinstalada para retomar a montagem cumulativa. make up ou make up-all-steps executa as oito em ordem, interrompendo na primeira falha. Não executar simultaneamente em outro terminal. Cada etapa inicia uma sessão Bash própria na raiz do monorepo. A instalação cria as Applications de demonstração dos Labs 02, 06 e 08, mas não roda smoke Pods, Workflows avulsos, testes de schema, alterações de CIDR, drift, destroy, prune ou limpeza. Esperas de disponibilidade e verificação de dependências fazem parte da instalação. A aprovação do Terraform do Hub não é automatizada; não há -auto-approve.
+
+As fontes Git das Applications são fixadas no SHA publicado do checkout na instalação; as versões Helm são preservadas. Auto-sync e self-heal são habilitados, prune automático não. Alterações de revisão são explícitas para não misturar código e imagens nem disparar testes enquanto outras etapas estão em andamento. O Makefile não realiza upgrades de runtime com CRs existentes, migração de state ou teardown. Para remover recursos, seguir os guias em ordem inversa.
 
 [← Página inicial](../README.md) · [Arquitetura](../docs/architecture.md) · [Fundamentos](../docs/fundamentos/README.md)

@@ -8,6 +8,8 @@ import subprocess
 import tempfile
 import unittest
 
+import yaml
+
 ROOT = Path(__file__).resolve().parents[1]
 PIPELINE = ROOT / "workflow-plane/argo-workflows/terraformstack"
 RUNNER = os.environ.get("TERRAFORMSTACK_RUNNER", "terraformstack-runner:local")
@@ -32,7 +34,9 @@ class TerraformStackResolutionTest(unittest.TestCase):
         self.platform = self.fixture / "platform.json"
         self.platform.write_text(json.dumps({"accountId":"111122223333", "region":"us-east-1", "bucket":"terraformstack-tfstate-111122223333-us-east-1"}))
         self.common = self.fixture / "common.yaml"
-        self.common.write_text((ROOT / "foundation/config/common.yaml").read_text().replace("615392332075", "111122223333"))
+        common = yaml.safe_load((ROOT / "foundation/config/common.yaml").read_text())
+        common["platform"]["aws"]["accountId"] = "111122223333"
+        self.common.write_text(yaml.safe_dump(common))
         self.bin = self.fixture / "bin"
         self.bin.mkdir()
         aws = self.bin / "aws"

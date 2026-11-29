@@ -20,19 +20,23 @@ Instalar o CRD não instala o controller nem executa Terraform. O controller Go 
 
 Na raiz do monorepo, com a sessão SSO do Hub ativa e as etapas anteriores concluídas:
 
+<!-- make:up -->
 ```bash
+bash labs/preflight.sh --before 04
 source labs/hub.sh
 hub_connect
 hub -n argocd get appproject control-plane
-hub_render workflow-plane/argocd/hub/catalog/terraformstack/terraformstack-crd.yaml | hub apply -f -
+hub_render_app workflow-plane/argocd/hub/catalog/terraformstack/terraformstack-crd.yaml | hub apply -f -
+hub_wait_app terraformstack-crd
 ```
 
-Abrir `terraformstack-crd` no Argo CD, conferir o projeto, destino por ARN, revisão Git e diff. A [Application](../workflow-plane/argocd/hub/catalog/terraformstack/terraformstack-crd.yaml) aponta exclusivamente para o diretório do CRD, sem Helm. Executar **Sync** manual.
+Abrir `terraformstack-crd` no Argo CD, conferir o projeto, destino por ARN, revisão Git e diff. A [Application](../workflow-plane/argocd/hub/catalog/terraformstack/terraformstack-crd.yaml) aponta exclusivamente para o diretório do CRD, sem Helm. A sincronização ocorre automaticamente ao registrar a Application.
 
 O CRD tem as anotações `Prune=false,Delete=false` em `argocd.argoproj.io/sync-options`. A Application não tem finalizer de cascata. Essas proteções preservam a API quando o manifesto deixa de ser desejado ou a Application é removida pelo Argo CD. Não protegem contra uma exclusão explícita por um operador Kubernetes.
 
 ## 2. Conferir a API
 
+<!-- make:up -->
 ```bash
 hub -n argocd get application terraformstack-crd
 hub wait --for=condition=Established crd/terraformstacks.platform.example.io --timeout=120s

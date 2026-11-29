@@ -4,9 +4,11 @@
 
 ## Requisitos
 
+Concluir a [preparação da estação e do ambiente](00-prerequisites.md) antes de iniciar. O preflight verifica as ferramentas e o cadastro antes de qualquer criação AWS.
+
 - Uma conta AWS para a plataforma e acesso administrativo autorizado para o bootstrap. Use uma role via IAM Identity Center com as permissões necessárias para provisionar a stack e acessar o cluster.
 - Uma instância do IAM Identity Center configurada, com a região primária e o ID do grupo autorizado a entrar no Argo CD.
-- Checkout do repositório e **Terraform 1.10 ou superior**, **AWS CLI v2**, Bash e **kubectl** instalados na máquina.
+- Checkout do repositório e **Terraform 1.10 ou superior**, **AWS CLI v2**, Bash, Python 3 com PyYAML, jq e **kubectl** instalados na máquina.
 - Conectividade à API do Hub a partir do terminal.
 
 ## Objetivo
@@ -33,13 +35,20 @@ Durante o bootstrap, o operador pode usar o endpoint público da API, restrito a
 
 Configurar o perfil uma vez com `aws configure sso --profile platform-hub`, selecionando a conta da plataforma e a role autorizada. Para cada sessão, fazer login e manter os comandos do guia no mesmo terminal. O lab usa `us-east-1` por padrão.
 
+<!-- make:up -->
 ```bash
+bash labs/preflight.sh --before 01
 aws sso login --profile platform-hub
+bash labs/preflight.sh --identity
 
-region=us-east-1
-aws_hub() { aws --profile platform-hub --region "$region" --no-cli-pager "$@"; }
+export HUB_REGION=us-east-1
+region="$HUB_REGION"
+source labs/hub.sh
+hub_release_revision >/dev/null
 account_id="$(aws_hub sts get-caller-identity --query Account --output text)"
+hub_check_account "$account_id" "$region" || exit 1
 state_bucket="platform-hub-tfstate-${account_id}-${region}"
+test -f foundation/stacks/platform-hub/hub.auto.tfvars || { echo "Prepare hub.auto.tfvars conforme o guia." >&2; exit 1; }
 
 printf 'Conta: %s\nRegião: %s\nBucket: %s\n' "$account_id" "$region" "$state_bucket"
 aws_hub ec2 describe-availability-zones \
@@ -47,8 +56,9 @@ aws_hub ec2 describe-availability-zones \
   --query 'AvailabilityZones[].ZoneName' --output table
 ```
 
-Conferir a conta, a região e o custo antes de criar o bucket. Para reutilizar um bucket já preparado, seguir para a configuração do backend. Se o Hub já tiver state local, seguir a [migração](../foundation/stacks/README.md#migrar-um-hub-existente-com-state-local) antes de substituir a configuração anterior.
+Conferir a conta, a região e o custo antes de criar o bucket. O bloco abaixo reutiliza o bucket existente após conferir o proprietário; falhas de acesso interrompem a instalação. Se o Hub já tiver state local, seguir a [migração](../foundation/stacks/README.md#migrar-um-hub-existente-com-state-local) antes de substituir a configuração anterior.
 
+<!-- make:up -->
 ```bash
 (
   set -e
@@ -57,13 +67,20 @@ Conferir a conta, a região e o custo antes de criar o bucket. Para reutilizar u
   if [[ "$region" != us-east-1 ]]; then
     create_region=(--create-bucket-configuration "LocationConstraint=$region")
   fi
-  aws_hub s3api create-bucket --bucket "$state_bucket" \
-    --object-ownership BucketOwnerEnforced "${create_region[@]}"
+  if result="$(aws_hub s3api head-bucket --bucket "$state_bucket" --expected-bucket-owner "$account_id" 2>&1)"; then
+    printf "Reutilizando %s\n" "$state_bucket"
+  elif [[ "$result" == *"(404)"* || "$result" == *NotFound* ]]; then
+    aws_hub s3api create-bucket --bucket "$state_bucket" \
+      --object-ownership BucketOwnerEnforced "${create_region[@]}"
+  else
+    printf "%s\n" "$result" >&2; exit 1
+  fi
 )
 ```
 
 Configurar os controles do bucket recém-criado. Se a sessão expirar antes de terminar, renovar o login e repetir este bloco.
 
+<!-- make:up -->
 ```bash
 (
   set -e
@@ -84,22 +101,25 @@ O backend versionado já define o profile `platform-hub`, a chave do state, a cr
 
 A partir da raiz do repositório, verificar o bucket e entrar na stack:
 
+<!-- make:up -->
 ```bash
 aws_hub s3api head-bucket --bucket "$state_bucket" --expected-bucket-owner "$account_id" &&
 cd foundation/stacks/platform-hub &&
 export TF_VAR_region="$region"
+test ! -f backend_override.tf || { echo "Siga a migração de backend antes de continuar." >&2; exit 1; }
 ```
 
 Se existir um `backend_override.tf` de uma instalação anterior, seguir o procedimento de [migração ou reconfiguração](../foundation/stacks/README.md#migrar-um-hub-existente-com-state-local) antes de inicializar. Não trocar o backend de um Hub existente sem conferir seu state.
 
-Reutilizar o `hub.auto.tfvars` com o IAM Identity Center e, se necessário, o CIDR autorizado para a API. O provider restringe a conta ao cadastro common.yaml; account_id é opcional para conferência adicional. A região deve coincidir com o cadastro. Remover valores antigos de conta ou região caso não correspondam à sessão atual. Em um checkout novo, usar o [exemplo de entradas](../foundation/stacks/platform-hub/hub.tfvars.example). A stack já tem defaults de rede e AZs para `us-east-1`. Para outra região, atualizar o cadastro comum e ajustar também as AZs.
+Reutilizar o `hub.auto.tfvars` com o IAM Identity Center e, se necessário, o CIDR autorizado para a API. O provider restringe a conta ao cadastro common.yaml; account_id é opcional para conferência adicional. A região deve coincidir com o cadastro. Remover valores antigos de conta ou região caso não correspondam à sessão atual. Em um checkout novo, usar o [exemplo de entradas](../foundation/stacks/platform-hub/hub.tfvars.example). O arquivo local hub.auto.tfvars deve estar preparado antes de começar. A stack já tem defaults de rede e AZs para `us-east-1`. Para outra região, atualizar o cadastro comum e ajustar também as AZs.
 
 ## 2. Provisionar a base do Hub
 
 Na pasta `foundation/stacks/platform-hub`, inicializar o Terraform, validar a configuração e gerar o plano.
 
+<!-- make:up -->
 ```bash
-terraform init -backend-config="bucket=$state_bucket" -backend-config="region=$region"
+terraform init -lockfile=readonly -backend-config="bucket=$state_bucket" -backend-config="region=$region"
 terraform validate
 terraform plan
 ```
@@ -108,6 +128,7 @@ Revisar conta, região, custo e alterações. O plano inicial deve incluir seis 
 
 Após aprovar a operação, executar na mesma pasta.
 
+<!-- make:up -->
 ```bash
 terraform apply
 ```
@@ -120,6 +141,7 @@ Em caso de falha parcial, corrigir a causa e gerar um novo plano a partir do mes
 
 Ainda no diretório da stack do Hub, conferir a conta e região e resolver o bucket e a retenção pelo cadastro comum. O bucket fica fora do lifecycle da Foundation; a stack cria a role TerraformStackExecutor e a associação EKS Pod Identity para a ServiceAccount terraformstack-executor em argo-workflows.
 
+<!-- make:up -->
 ```bash
 (
   set -euo pipefail
@@ -159,12 +181,19 @@ Atualizar o kubeconfig e consultar a API do Hub, os NodePools e a capability:
 
 A partir do diretório da stack usado na seção anterior, retornar à raiz do monorepo. A função compartilhada resolve a conta e o ARN do cluster pelo profile `platform-hub` e valida o contexto antes de usar a API.
 
+<!-- make:up -->
 ```bash
 cd ../../..
 export HUB_REGION="$region"
 source labs/hub.sh
 aws_hub eks update-kubeconfig --name platform-hub
 hub_connect
+for attempt in {1..60}; do
+  capability_status="$(aws_hub eks describe-capability --cluster-name platform-hub --capability-name argocd --query capability.status --output text)"
+  [[ "$capability_status" == ACTIVE ]] && break
+  sleep 10
+done
+test "$capability_status" = ACTIVE
 hub get nodepools
 hub get nodes
 aws_hub eks describe-capability \
@@ -178,25 +207,31 @@ A API deve responder ao `kubectl`. Os NodePools podem aparecer com zero nós at�
 
 Com a capability em `ACTIVE`, conferir a autorização da identidade gerenciada. A Access Entry é criada pela AWS; o Terraform associa a política administrativa exclusivamente ao Hub descartável.
 
+<!-- make:up -->
 ```bash
 argo_role_arn="$(aws_hub eks describe-capability \
   --cluster-name platform-hub --capability-name argocd \
   --query 'capability.roleArn' --output text)"
 aws_hub eks list-associated-access-policies \
   --cluster-name platform-hub --principal-arn "$argo_role_arn"
+test "$(aws_hub eks list-associated-access-policies --cluster-name platform-hub --principal-arn "$argo_role_arn" --query 'length(associatedAccessPolicies[?ends_with(policyArn, `/AmazonEKSClusterAdminPolicy`) && accessScope.type==`cluster`])' --output text)" = 1
 ```
 
 Confirmar a presença de `AmazonEKSClusterAdminPolicy` com escopo cluster antes de continuar. O grupo ADMIN do IAM Identity Center controla o acesso humano; não criar RBAC Kubernetes adicional para a capability.
 
 **Registrar o Hub.** O [manifest de registro](../workflow-plane/argocd/hub/bootstrap/cluster.yaml) declara um Secret de cluster do Argo CD. A função `hub_render` substitui apenas o marcador `HUB_EKS_ARN` pelo ARN resolvido por `hub_connect`, sem registrar credenciais estáticas nem identificadores reais no Git. Conferir os cadastros existentes antes de aplicar; o nome canônico é `platform-hub`. Se houver outro Secret para o mesmo ARN, interromper e revisar a migração do cadastro antes de continuar. Não duplicar o destino.
 
+<!-- make:up -->
 ```bash
 hub -n argocd get secrets -l argocd.argoproj.io/secret-type=cluster
+duplicates="$(hub -n argocd get secrets -l argocd.argoproj.io/secret-type=cluster -o json | jq -r --arg arn "$hub_arn" '[.items[] | select(.metadata.name != "platform-hub" and ((.data.server // "") | @base64d) == $arn)] | length')"
+test "$duplicates" = 0
 hub_render workflow-plane/argocd/hub/bootstrap/cluster.yaml | hub apply -f -
 ```
 
 **Criar os projetos e namespaces.** Os manifests de [namespaces](../workflow-plane/argocd/hub/bootstrap/namespaces.yaml) e [projetos](../workflow-plane/argocd/hub/bootstrap/projects.yaml) declaram os quatro AppProjects organizacionais com permissões abertas para esta POC, além dos namespaces `platform-system` e `crossplane-system`. Não há parâmetros específicos da conta nesses manifests.
 
+<!-- make:up -->
 ```bash
 hub apply -f workflow-plane/argocd/hub/bootstrap/namespaces.yaml
 hub apply -f workflow-plane/argocd/hub/bootstrap/projects.yaml
@@ -204,6 +239,7 @@ hub apply -f workflow-plane/argocd/hub/bootstrap/projects.yaml
 
 **Conferir a configuração.**
 
+<!-- make:up -->
 ```bash
 hub -n argocd get secret platform-hub -o jsonpath='{.data.server}' | base64 --decode
 printf '\n'
