@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: terraformstack-artifact-repository
+  namespace: argo-workflows
+data:
+  s3: |
+    s3:
+      bucket: STATE_BUCKET
+      endpoint: s3.amazonaws.com
+      region: STATE_REGION
+      insecure: false
+      useSDKCreds: true
+      keyFormat: artifacts/{{workflow.uid}}/{{pod.name}}
