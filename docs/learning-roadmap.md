@@ -33,7 +33,7 @@ Os quadros das fases descrevem **evidências esperadas para aceitar cada etapa**
 | Etapa | Entrega | Evidência esperada |
 | :--- | :--- | :--- |
 | **00** | [Documentação e monorepo](repository-structure.md) | Estrutura, camadas e ownership definidos |
-| **01** | [Bootstrap do Hub EKS Auto Mode](../labs/01-platform-management-cluster.md) | Bucket S3 preparado antes do Terraform. State remoto com lockfile. Rede, EKS e Argo CD gerenciado provisionados; registro por ARN, quatro AppProjects, acesso, NodePools e primeiro workload verificados |
+| **01** | [Bootstrap do Hub EKS Auto Mode](../labs/01-platform-management-cluster.md) | Bucket S3 do Hub preparado antes do Terraform. State remoto com lockfile; bucket central e Pod Identity do TerraformStack preparados. Rede, EKS e Argo CD gerenciado provisionados; registro por ARN, quatro AppProjects, acesso, NodePools e primeiro workload verificados |
 | **02** | [Primeiro sync no Argo CD gerenciado](../labs/02-argocd-central.md) | Login SSO, conferência do registro e projetos da Etapa 01 e ConfigMap sincronizado a partir de main |
 | **03** | [Argo Workflows](../labs/03-argo-workflows.md) | Chart Helm sincronizado pelo Argo CD no projeto workflow-plane; Workflow executado com Pod, resultado e logs observáveis |
 
@@ -74,7 +74,7 @@ Usar o [modelo de Environment](../foundation/environment.example.yaml) e o regis
 
 ### Etapa 12 — Identidade do executor e state
 
-Validar a identidade de origem dos Pods do Hub EKS e a role autorizada de UAT usando STS. Preparar backend S3 e locks por destino e stack. Conferir autorização, região e custo antes das operações AWS. A etapa termina com identidade e backend verificados.
+Validar a identidade de origem dos Pods do Hub EKS e a role autorizada de UAT usando STS. Reutilizar o bucket central preparado na Etapa 01 e validar chaves e locks por destino e stack. Conferir autorização, região e custo antes das operações AWS. A etapa termina com identidade e backend verificados.
 
 **Plan e apply da Etapa 13.** Usar as raízes Terraform e o contrato de execução validado no Simulator. A integração AWS precisa de perfil de execução para resolver fonte, destino, backend e identidade pelo cadastro autorizado. A revisão GitOps e os SHAs efetivos ligam o plano à configuração. O OPA encaminha um plano permitido à aprovação humana e bloqueia violações ou erro de avaliação. Os cenários de auto apply e remediação de drift na AWS entram na Etapa 29. [Raízes Terraform](../foundation/stacks/README.md) · [Contrato de execução](flows/terraformstack-execution-contract.md).
 
