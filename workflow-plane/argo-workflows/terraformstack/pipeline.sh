@@ -295,7 +295,7 @@ case "$1" in
       exit 0
     fi
     if ! "$IAC_BIN" -chdir="$root" apply -input=false -no-color -lock-timeout=30s "$approved" > "$workspace/apply.log" 2>&1; then
-      echo "$IAC_BIN apply falhou. Consulte o diagnóstico no volume da execução." >&2
+      echo "$IAC_BIN apply falhou. Consulte os logs e os artifacts autorizados da execução." >&2
       exit 1
     fi
     printf '%s\n' Applied > "$workspace/apply-status"
