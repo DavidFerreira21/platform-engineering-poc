@@ -101,7 +101,7 @@ kubectl --context "${hub_arn:?}" -n platform-system get terraformstack simulator
 kubectl --context "${hub_arn:?}" -n argo-workflows get workflows
 ```
 
-Esperado: RequireApproval e gate approval suspenso. O gate tem duração máxima de 24 horas; sem aprovação válida, a autorização deve ser rejeitada e um novo plan será necessário. Validar também a expiração do gate em um ensaio com duração reduzida e restaurar o valor de 24h antes do aceite. Na UI, abrir o nó `approval` e conferir `plan-summary` e `plan-hash` nos inputs. Selecionar **Resume**, escolher `Approve` e informar o hash conferido. O mesmo resumo continua disponível no nó após a decisão. Não alterar diretamente o status do TerraformStack nem contornar o claim. Confirmar Verified e CIDR 10.82.0.0/16. O resultado da aprovação deve corresponder ao Workflow e à revisão observados.
+Esperado: RequireApproval e gate approval suspenso. O gate tem duração máxima de 24 horas; sem aprovação válida, a autorização deve ser rejeitada e um novo plan será necessário. Validar também a expiração do gate em um ensaio com duração reduzida e restaurar o valor de 24h antes do aceite. Na UI, revisar o plano nativo nos **Logs** do nó `plan` ou abrir o artifact `plan-review`. No nó `approval`, conferir `plan-hash`, selecionar **Resume**, escolher `Approve` e informar o hash. Após a decisão, o plano continua disponível no nó `plan`. Não alterar diretamente o status do TerraformStack nem contornar o claim. Confirmar Verified e CIDR 10.82.0.0/16. O resultado da aprovação deve corresponder ao Workflow e à revisão observados.
 
 Para Deny, publicar outra revisão na mesma branch:
 
