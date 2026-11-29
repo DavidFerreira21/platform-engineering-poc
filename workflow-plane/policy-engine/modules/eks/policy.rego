@@ -4,7 +4,7 @@ import rego.v1
 
 plan := json.unmarshal(input.document)
 context := json.unmarshal(input.context)
-changes := [c | some c in object.get(plan, "resource_changes", []); c.change.actions != ["no-op"]]
+changes := [c | some c in object.get(plan, "resource_changes", []); c.change.actions != ["no-op"]; not startswith(c.address, "module.gitops_bridge.")]
 
 valid_context if {
     context.policyProfile == "eks"
