@@ -34,10 +34,11 @@ Para retomar as Etapas 02–08 em outro terminal, executar `source labs/hub.sh` 
 
 ## Instalação rápida com Makefile
 
-Pré-requisitos: Bash, Python 3 com PyYAML, jq, Git, Make, AWS CLI v2, Terraform, kubectl e Docker com buildx. Preparar o profile platform-hub e o arquivo local hub.auto.tfvars conforme a Etapa 01. Usar checkout limpo da main publicada, sem migração de backend pendente. Verificar os custos e as permissões antes de iniciar. A execução requer terminal interativo para SSO e aprovação do Terraform.
+Pré-requisitos: Bash, Python 3 com PyYAML, jq, Git, Make, AWS CLI v2, Terraform, kubectl e Docker com buildx. Preparar o profile platform-hub, cadastro das contas, referências Git e o arquivo local hub.auto.tfvars via make configure ou manualmente conforme o guia de pré-requisitos. Usar checkout limpo da main publicada, sem migração de backend pendente. Verificar os custos e as permissões antes de iniciar. A execução requer terminal interativo para SSO e aprovação do Terraform.
 
 ```bash
 make help
+make configure
 make preflight
 make status
 make show-steps
