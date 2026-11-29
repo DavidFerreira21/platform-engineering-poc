@@ -18,6 +18,8 @@ A instalação completa do Crossplane pelo catálogo e os cenários restantes do
 
 > **Nota histórica.** Os primeiros testes do Control Plane e do Workflow Plane foram feitos em `kind`. Quem quiser repetir o ensaio em um cluster local pode adaptar os manifests por conta própria.
 
+Antes do Lab 01, seguir o [guia de pré-requisitos WSL e configuração do ambiente](00-prerequisites.md).
+
 ## Como ler e reproduzir uma etapa
 
 Cada guia parte do estado alcançado pela etapa anterior. **Objetivo** e **O que será feito** delimitam a entrega. **Por que fizemos assim** explica as decisões. **O que observar** liga a configuração instalada ao resultado.
@@ -36,6 +38,8 @@ Pré-requisitos: Bash, Python 3 com PyYAML, jq, Git, Make, AWS CLI v2, Terraform
 
 ```bash
 make help
+make preflight
+make status
 make show-steps
 make check-labs
 make up-01
@@ -44,7 +48,7 @@ make up-all-steps
 # Alias: make up
 ```
 
-Os alvos up-01 a up-08 instalam apenas a etapa solicitada; as dependências anteriores precisam existir. make up ou make up-all-steps executa as oito em ordem, interrompendo na primeira falha. Não executar simultaneamente em outro terminal. Cada etapa inicia uma sessão Bash própria na raiz do monorepo. A instalação cria as Applications de demonstração dos Labs 02, 06 e 08, mas não roda smoke Pods, Workflows avulsos, testes de schema, alterações de CIDR, drift, destroy, prune ou limpeza. Esperas de disponibilidade e verificação de dependências fazem parte da instalação. A aprovação do Terraform do Hub não é automatizada; não há -auto-approve.
+Os alvos up-01 a up-08 instalam apenas a etapa solicitada; o preflight confere a presença real das dependências anteriores e interrompe em caso de falta, sem reinstalá-las. Uma demo removida durante a limpeza pode precisar ser reinstalada para retomar a montagem cumulativa. make up ou make up-all-steps executa as oito em ordem, interrompendo na primeira falha. Não executar simultaneamente em outro terminal. Cada etapa inicia uma sessão Bash própria na raiz do monorepo. A instalação cria as Applications de demonstração dos Labs 02, 06 e 08, mas não roda smoke Pods, Workflows avulsos, testes de schema, alterações de CIDR, drift, destroy, prune ou limpeza. Esperas de disponibilidade e verificação de dependências fazem parte da instalação. A aprovação do Terraform do Hub não é automatizada; não há -auto-approve.
 
 As fontes Git das Applications são fixadas no SHA publicado do checkout na instalação; as versões Helm são preservadas. Auto-sync e self-heal são habilitados, prune automático não. Alterações de revisão são explícitas para não misturar código e imagens nem disparar testes enquanto outras etapas estão em andamento. O Makefile não realiza upgrades de runtime com CRs existentes, migração de state ou teardown. Para remover recursos, seguir os guias em ordem inversa.
 
