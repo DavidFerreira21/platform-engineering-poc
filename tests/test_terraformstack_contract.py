@@ -51,6 +51,7 @@ class TerraformStackContractTest(unittest.TestCase):
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         common = yaml.safe_load((ROOT / "foundation/config/common.yaml").read_text())
+        common["platform"]["aws"]["accountId"] = "111122223333"
         platform = {"accountId": "111122223333", "region": "us-east-1",
                     "bucket": "terraformstack-tfstate-111122223333-us-east-1"}
         network = module.resolve(common, platform, "simulator", "simulator", "simulator-network")
@@ -62,9 +63,15 @@ class TerraformStackContractTest(unittest.TestCase):
             self.assertEqual(target["backend"]["bucket"], platform["bucket"])
             self.assertTrue(target["backend"]["use_lockfile"])
             self.assertTrue(target["backend"]["encrypt"])
-        self.assertTrue(uat["target"]["roleArn"].endswith(":role/TerraformExecution-uat"))
-        self.assertTrue(prod["target"]["roleArn"].endswith(":role/TerraformExecution-prod"))
+        self.assertTrue(uat["target"]["roleArn"].endswith(":role/TerraformExecution-entity-a-uat"))
+        self.assertTrue(prod["target"]["roleArn"].endswith(":role/TerraformExecution-entity-a-prod"))
         self.assertNotEqual(uat["target"]["accountId"], prod["target"]["accountId"])
+        common["entities"]["entity-b"] = {"environments": {"uat": {"accountId": "444455556666", "region": "us-east-1"}}}
+        other = module.resolve(common, platform, "entity-b", "uat", "network")
+        self.assertEqual(other["target"]["roleArn"], "arn:aws:iam::444455556666:role/TerraformExecution-entity-b-uat")
+        self.assertNotEqual(other["backend"]["key"], uat["backend"]["key"])
+        with self.assertRaises(ValueError):
+            module.resolve(common, dict(platform, accountId="777788889999"), "entity-a", "uat", "network")
         with self.assertRaises(KeyError):
             module.resolve(common, platform, "entity-a", "unknown", "network")
         with self.assertRaises(ValueError):
