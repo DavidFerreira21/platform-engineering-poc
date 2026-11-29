@@ -3,6 +3,7 @@
 
 import json
 import importlib.util
+import tempfile
 from pathlib import Path
 import unittest
 
@@ -79,6 +80,32 @@ class TerraformStackContractTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             module.resolve(common, dict(platform, bucket="untrusted-bucket"), "entity-a", "uat", "network")
 
+    def test_workspace_integrity(self):
+        spec = importlib.util.spec_from_file_location("workspace_integrity", PIPELINE / "workspace-integrity.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        with tempfile.TemporaryDirectory() as directory:
+            workspace = Path(directory)
+            root = workspace / "source" / "stack"
+            root.mkdir(parents=True)
+            for name in ("main.tf", ".terraform.lock.hcl"):
+                (root / name).write_text("original")
+            for name in ("plan.bin", "variables.tfvars.json", "plan.json", "policy-context.json"):
+                (workspace / name).write_text("original")
+            args = (workspace, "stack", "a" * 40, "b" * 64, "c" * 64)
+            original = module.manifest(*args)
+            for path in (root / "main.tf", root / ".terraform.lock.hcl", workspace / "variables.tfvars.json", workspace / "plan.bin"):
+                path.write_text("changed")
+                self.assertNotEqual(original, module.manifest(*args))
+                path.write_text("original")
+            self.assertEqual(original, module.manifest(*args))
+            (root / "unexpected.tf").write_text("extra")
+            self.assertNotEqual(original, module.manifest(*args))
+            (root / "unexpected.tf").unlink()
+            (root / "link").symlink_to("/tmp")
+            with self.assertRaises(ValueError):
+                module.manifest(*args)
+
     def test_optional_context_and_version(self):
         self.validator.validate(self.example())
         self.validator.validate(self.example(context={"anything": "any value"}))
@@ -141,6 +168,9 @@ class TerraformStackContractTest(unittest.TestCase):
             artifact = templates[name]["outputs"]["artifacts"][0]
             self.assertIn("{{workflow.uid}}", artifact["s3"]["key"])
         self.assertEqual(templates["opa"]["inputs"]["artifacts"][0]["name"], "policy-input")
+        self.assertEqual(templates["approval"]["suspend"]["duration"], "24h")
+        self.assertIn("drift-detected", {p["name"] for p in templates["plan"]["outputs"]["parameters"]})
+        self.assertIn("manifest-hash", {p["name"] for p in templates["apply"]["inputs"]["parameters"]})
         cleanup_step = template["spec"]["templates"][0]["steps"][-1][0]
         self.assertEqual(cleanup_step["continueOn"], {"failed": True, "error": True})
         self.assertEqual(templates["cleanup"]["container"]["args"], ["cleanup"])
