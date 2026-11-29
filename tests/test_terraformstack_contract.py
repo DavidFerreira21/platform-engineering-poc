@@ -47,6 +47,26 @@ class TerraformStackContractTest(unittest.TestCase):
                 self.assertEqual(manifest["spec"]["sourceRef"]["repository"], profile["repository"])
                 self.assertEqual(manifest["spec"]["context"], profile["context"])
 
+    def test_spoke_manifests_match_pipeline_profile(self):
+        profile = json.loads((PIPELINE / "aws-spoke.json").read_text(encoding="utf-8"))
+        root = TERRAFORMSTACK / "examples/spoke-uat"
+        manifests = [yaml.safe_load(path.read_text(encoding="utf-8"))
+                     for path in sorted(root.rglob("stack.yaml"))]
+        self.assertEqual({item["metadata"]["name"] for item in manifests}, set(profile["stacks"]))
+        self.assertEqual(profile["context"], {"entity": "entity-a", "environment": "uat"})
+        self.assertEqual({item["stack"] for item in profile["stacks"].values()}, {"network", "eks"})
+        for manifest in manifests:
+            name = manifest["metadata"]["name"]
+            with self.subTest(stack=name):
+                self.validator.validate(manifest)
+                self.assertEqual(manifest["metadata"]["namespace"], profile["stackNamespace"])
+                self.assertEqual(manifest["spec"]["sourceRef"]["path"], profile["stacks"][name]["path"])
+                self.assertEqual(manifest["spec"]["sourceRef"]["repository"], profile["repository"])
+                self.assertEqual(manifest["spec"]["context"], profile["context"])
+                self.assertEqual(manifest["spec"]["reconciliation"]["retryPolicy"]["strategy"], "None")
+                self.assertEqual(manifest["spec"].get("dependsOn", []),
+                                 [{"name": "entity-a-uat-network"}] if name.endswith("-eks") else [])
+
     def test_central_backend_and_role_resolution(self):
         spec = importlib.util.spec_from_file_location("resolve_target", PIPELINE / "resolve-target.py")
         module = importlib.util.module_from_spec(spec)
@@ -156,7 +176,7 @@ class TerraformStackContractTest(unittest.TestCase):
         steps = lambda name: [item["name"] for group in templates[name]["steps"] for item in group]
         self.assertEqual(steps("reconcile"), ["resolve", "prepare", "execute", "cleanup"])
         self.assertEqual(steps("execute"), ["init", "validate", "plan", "opa", "decision",
-                                            "approval", "authorize", "apply", "verify"])
+                                            "approval", "authorize", "apply", "verify", "bridge"])
         outputs = {p["globalName"] for t in templates.values()
                    for p in t.get("outputs", {}).get("parameters", []) if "globalName" in p}
         self.assertTrue(set(transport["output"].values()).issubset(outputs))
@@ -171,12 +191,26 @@ class TerraformStackContractTest(unittest.TestCase):
         self.assertEqual(templates["approval"]["suspend"]["duration"], "24h")
         self.assertIn("drift-detected", {p["name"] for p in templates["plan"]["outputs"]["parameters"]})
         self.assertIn("manifest-hash", {p["name"] for p in templates["apply"]["inputs"]["parameters"]})
+        # O Bridge de NoChanges restaura o artifact do plan verificado; o
+        # apply normal publica no verify e não executa novamente esse passo.
+        bridge_step = templates["execute"]["steps"][-1][0]
+        self.assertEqual(bridge_step["when"], "{{steps.decision.outputs.parameters.bridge-needed}} == true")
+        self.assertEqual(bridge_step["arguments"]["artifacts"], [
+            {"name": "workspace", "from": "{{steps.plan.outputs.artifacts.workspace}}"},
+        ])
+        self.assertEqual(bridge_step["arguments"]["parameters"], [
+            {"name": "manifest-hash", "value": "{{steps.plan.outputs.parameters.manifest-hash}}"},
+        ])
+        self.assertIn("bridge-needed", {p["name"] for p in templates["decision"]["outputs"]["parameters"]})
+        self.assertEqual(templates["bridge"]["container"]["args"], ["bridge"])
+        self.assertEqual(templates["bridge"]["inputs"]["artifacts"][0]["path"], "/state/{{workflow.name}}")
+        self.assertIn("execution-result", {p.get("globalName") for p in templates["bridge"]["outputs"]["parameters"]})
         cleanup_step = template["spec"]["templates"][0]["steps"][-1][0]
         self.assertEqual(cleanup_step["continueOn"], {"failed": True, "error": True})
         self.assertEqual(templates["cleanup"]["container"]["args"], ["cleanup"])
         confirmed = {p.get("globalName") for p in templates["prepare"]["outputs"]["parameters"]}
         self.assertIn(transport["output"]["resolvedSource"], confirmed)
-        for name in ["resolve", "prepare", "init", "validate", "plan", "apply", "verify", "cleanup"]:
+        for name in ["resolve", "prepare", "init", "validate", "plan", "apply", "verify", "bridge", "cleanup"]:
             self.assertEqual(templates[name]["container"]["image"], "terraformstack-runner:local")
 
 
