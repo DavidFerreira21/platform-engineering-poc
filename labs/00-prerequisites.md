@@ -65,49 +65,39 @@ docker info
 docker buildx version
 ```
 
-## 2. Preparar o repositório do aluno
+## 2. Preparar o repositório para reprodução
 
-O Argo CD e o TerraformStack precisam ler a mesma revisão Git publicada. Para uma conta diferente da referência, criar um fork público destinado exclusivamente ao laboratório (ou repositório acessível aos componentes; autenticação privada ainda não faz parte destes labs). Não publicar segredos nem informações corporativas. Clonar o fork, usar a branch main e manter origin apontando para ele. Revisar o diff antes de publicar.
+O Argo CD e o TerraformStack precisam ler a mesma revisão Git publicada. Para reproduzir a POC em outras contas, criar um fork do repositório pelo GitHub e cloná-lo. O origin deve apontar para a origem própria, não para o upstream. Usar main. O fork deve ser acessível ao Argo CD e ao executor; autenticação de repositórios privados ainda não faz parte destas etapas.
 
-No checkout, editar [common.yaml](../foundation/config/common.yaml): substituir os três Account IDs pelos IDs de contas autorizadas do próprio ambiente, preservando aspas, nomes entity-a/uat/prod, padrão das roles, backend e retenção. Os exemplos de UAT e PROD são cadastrados para as fases seguintes; Labs 01–08 não provisionam essas contas. O modelo atual exige IDs distintos e válidos para as três contas; não usar IDs de terceiros nem inventar valores. O Hub usa us-east-1; outra região requer adaptação da rede, AZs e backend, fora do aceite inicial.
+O assistente detecta origin automaticamente, incluindo remotes HTTPS e SSH no formato git@github.com. Não é necessário editar cada manifesto à mão, nem criar o fork por Makefile.
 
-Atualizar repoURL das fontes Git nas Applications em workflow-plane/argocd/demo/application.yaml e workflow-plane/argocd/hub/catalog, repository e gitOpsRepository no [perfil do Simulator](../workflow-plane/argo-workflows/terraformstack/simulator.json), e sourceRef.repository nas [solicitações do Simulator](../control-plane/terraformstack/examples/simulator/stacks.yaml). Usar a URL HTTPS do próprio fork com sufixo .git. Não alterar URLs dos charts Helm. Publicar os ajustes na main do próprio fork; a instalação exige checkout limpo e SHA publicado. O preflight confere a consistência da origem, sem reescrever arquivos. Não apontar Applications para a main do autor quando o common.yaml do aluno estiver em outra origem.
+## 3. Configurar o ambiente
 
-## 3. Configurar acesso e entradas locais
-
-Configurar o perfil local com a URL de acesso SSO, região do Identity Center, conta de plataforma e permission set autorizados:
+Após instalar as ferramentas, executar:
 
 ```bash
-aws configure sso --profile platform-hub
-aws sso login --profile platform-hub
-aws sts get-caller-identity --profile platform-hub --region us-east-1
+bash labs/preflight.sh --tools
+make configure
 ```
 
-A conta retornada deve corresponder a platform.aws.accountId. As credenciais temporárias ficam fora do repositório. O administrador deve fornecer o ARN da instância Identity Center, sua região primária e o ID do grupo ADMIN autorizado para a capability Argo CD; não são necessariamente os mesmos valores da conta e região do cluster.
+O assistente prepara o profile platform-hub com o comando nativo aws configure sso se necessário, permite reutilizar a sessão existente e usa STS para descobrir o Account ID de plataforma. Solicita os Account IDs autorizados de UAT e PROD, o ARN e a região do IAM Identity Center, o ID do grupo ADMIN autorizado e os CIDRs IPv4 de acesso público à API. Se hub.auto.tfvars já existir, permite preservá-lo, inclusive overrides; a substituição integral requer confirmação explícita.
 
-Na raiz do checkout:
+O cadastro [common.yaml](../foundation/config/common.yaml) conserva os padrões de backend S3, retenção e roles. As três contas devem ser distintas e reais; os Labs 01–08 não provisionam UAT/PROD. O Hub continua em us-east-1. Configurações de outras regiões requerem adaptação da rede, AZs e backend, fora do aceite atual.
+
+Os valores do Identity Center e CIDRs são gravados em foundation/stacks/platform-hub/hub.auto.tfvars, ignorado pelo Git, com permissão local restrita. O assistente não solicita senhas, chaves de acesso, kubeconfig ou tokens. A AWS CLI gerencia a autenticação SSO. Para acesso privado, informar CIDRs públicos vazios e preparar a rede de gestão. Não liberar 0.0.0.0/0. Para acesso pelo WSL via endpoint público, informar o IP de saída autorizado, normalmente /32.
+
+O assistente também atualiza as fontes Git das Applications, o [perfil do Simulator](../workflow-plane/argo-workflows/terraformstack/simulator.json) e as [solicitações do Simulator](../control-plane/terraformstack/examples/simulator/stacks.yaml), preservando URLs Helm e revisão dos charts. Não cria o fork, recursos AWS, commits ou pushes. Antes de publicar, revisar:
 
 ```bash
-cp -n foundation/stacks/platform-hub/hub.tfvars.example foundation/stacks/platform-hub/hub.auto.tfvars
+git status --short
+git diff
 ```
 
-Editar o arquivo local ignorado pelo Git. Exemplo de estrutura (substituir os placeholders pelos valores reais, não copiar literalmente):
+Confirmar que apenas os arquivos esperados foram alterados, que hub.auto.tfvars não está rastreado e que não há segredos ou dados corporativos. Publicar as alterações aprovadas na main do próprio repositório antes da instalação. A instalação exige checkout limpo e SHA publicado. O preflight verifica novamente a consistência das referências.
 
-```hcl
-identity_center = {
-  instance_arn = "ARN_DA_INSTANCIA"
-  region = "REGIAO_DO_IDENTITY_CENTER"
-  groups = {
-    ADMIN = ["ID_DO_GRUPO"]
-  }
-}
-# Exemplo documental: substituir pelo IP público real /32.
-api_public_access_cidrs = ["203.0.113.10/32"]
-```
+Também é possível configurar manualmente common.yaml, o profile via aws configure sso --profile platform-hub, hub.auto.tfvars com base no [exemplo](../foundation/stacks/platform-hub/hub.tfvars.example) e as referências Git. O assistente é uma conveniência, não uma dependência do provisionamento.
 
-Para acesso privado já disponível, deixar a lista pública vazia e configurar a rede de gestão conforme o guia do Hub. Nunca liberar 0.0.0.0/0. Revisar VPC CIDR, AZs, versão Kubernetes suportada e IP de saída atual. A role administrativa é derivada da sessão SSO por padrão; usar admin_role_arn apenas se houver role autorizada diferente. Não duplicar Account ID ou região no tfvars.
-
-Buckets, ARN do EKS, registry ECR, role do executor e digests são derivados ou descobertos durante a instalação. Não fornecer tokens, senhas, kubeconfigs ou chaves AWS ao Makefile.
+Buckets, ARN EKS, registry ECR, role do executor e digests são derivados ou descobertos durante a instalação.
 
 ## 4. Verificar e instalar
 
