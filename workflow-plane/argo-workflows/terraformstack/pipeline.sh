@@ -133,9 +133,21 @@ bind_state() {
 }
 
 initialize_backend() {
-  local -a backend
+  local -a backend lock=()
+  if [[ -f "$root/.terraform.lock.hcl" ]]; then lock=(-lockfile=readonly); fi
   mapfile -t backend < <(jq -r '.backend | to_entries[] | "-backend-config=\(.key)=\(.value)"' <<< "$EXECUTION_CONTEXT")
-  "$IAC_BIN" -chdir="$root" init -input=false -no-color "${backend[@]}"
+  "$IAC_BIN" -chdir="$root" init -input=false -no-color "${lock[@]}" "${backend[@]}"
+}
+
+workspace_integrity() {
+  python3 /platform/scripts/workspace-integrity.py "$workspace" "$(bound .path)" "$(bound .revision)" "$(bound .binding)" "$intent_hash"
+}
+
+verify_integrity() {
+  [[ "$MANIFEST_HASH" =~ ^[a-f0-9]{64}$ ]]
+  [[ "$(digest "$workspace/integrity.json")" == "$MANIFEST_HASH" ]]
+  workspace_integrity > /tmp/current-integrity.json
+  cmp -s "$workspace/integrity.json" /tmp/current-integrity.json
 }
 
 plan() {
@@ -234,6 +246,9 @@ case "$1" in
     digest "$workspace/plan.json" > /tmp/document-hash
     digest "$workspace/policy-context.json" > /tmp/context-hash
     printf '%s\n' "$code" > /tmp/plan-exit
+    jq '[.resource_drift[]? | select(.change.actions != ["no-op"])] | length > 0' "$workspace/plan.json" > /tmp/drift-detected
+    workspace_integrity > "$workspace/integrity.json"
+    digest "$workspace/integrity.json" > /tmp/manifest-hash
     ;;
   decision)
     if ! jq -cers --arg doc "$DOCUMENT_HASH" --arg context "$CONTEXT_HASH" \
@@ -250,7 +265,7 @@ case "$1" in
       printf '%s\n' Error > /tmp/decision
     fi
     jq -cn --arg decision "$(< /tmp/decision)" --arg hash "$PLAN_HASH" --arg package "$(policy_digest)" \
-      --argjson drift "$(jq '[.resource_drift[]? | select(.change.actions != ["no-op"])] | length > 0' "$workspace/plan.json")" '
+      --argjson drift "$DRIFT_DETECTED" '
       {phase:(if $decision == "RequireApproval" then "Waiting" else "Running" end),
        driftDetected:$drift, details:{policyDecision:$decision, planHash:$hash, policyDigest:$package}}
     ' | envelope > /tmp/execution-state
@@ -275,8 +290,14 @@ case "$1" in
     jq -cn --arg token "$PLAN_HASH" '{token:$token}' | envelope > /tmp/authorization-request
     ;;
   apply)
+    # Verificar antes de init ou qualquer execução do código restaurado.
+    if ! verify_integrity; then
+      echo "Integridade do workspace diverge do manifesto do plan." >&2
+      exit 1
+    fi
     bind_state
     initialize_backend
+    verify_integrity
     approved=/tmp/approved-plan.bin
     cp "$saved" "$approved"
     if [[ "$(digest "$approved")" != "$PLAN_HASH" ]]; then
