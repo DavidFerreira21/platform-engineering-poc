@@ -2,11 +2,11 @@
 SHELL := /bin/bash
 STEPS := 01 02 03 04 05 06 07 08
 TARGETS := $(addprefix up-,$(STEPS))
-.PHONY: help up up-all-steps $(TARGETS) show-steps check-labs
+.PHONY: help up up-all-steps $(TARGETS) show-steps check-labs preflight status
 .NOTPARALLEL:
 
 help:
-	@printf '%s\n' 'make up-01 ... up-08  Instala uma etapa (dependências já instaladas)' 'make up               Instala as etapas 01–08 em sequência' 'make up-all-steps     Mesmo que make up' 'make show-steps       Exibe os comandos, sem executar' 'make check-labs       Validação estática dos blocos de instalação'
+	@printf '%s\n' 'make preflight        Confere ferramentas, configuração e sessão' 'make status           Consulta prontidão real dos labs' 'make up-01 ... up-08  Confere dependências e instala uma etapa' 'make up               Instala as etapas 01–08 em sequência' 'make up-all-steps     Mesmo que make up' 'make show-steps       Exibe os comandos, sem executar' 'make check-labs       Validação estática dos blocos de instalação'
 
 up: up-all-steps
 
@@ -21,3 +21,11 @@ show-steps:
 
 check-labs:
 	@python3 labs/run_steps.py --check $(STEPS)
+
+preflight:
+	@bash labs/preflight.sh --tools
+	@bash labs/preflight.sh --config
+	@bash labs/preflight.sh --identity
+
+status:
+	@bash labs/preflight.sh --status
