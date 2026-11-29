@@ -7,9 +7,10 @@ O OPA avalia o JSON do Terraform plan e o contexto resolvido pela pipeline. O Wo
 ## Organização
 
 - [engine/decision.rego](engine/decision.rego): contrato de saída, agregação, cobertura e precedência.
-- [profiles/profiles.yaml](profiles/profiles.yaml): composição declarativa de módulos por perfil; exemplos de Network e EKS comentados.
+- [profiles/profiles.yaml](profiles/profiles.yaml): composição declarativa dos perfis Simulator, Network e EKS.
 - [modules/common/policy.rego](modules/common/policy.rego): regras transversais obrigatórias.
 - [modules/simulator/policy.rego](modules/simulator/policy.rego): regras do exercício local, com CIDR, identidade do ConfigMap e drift.
+- [modules/bridge/policy.rego](modules/bridge/policy.rego): cobertura explícita dos parâmetros SSM gerenciados pelo módulo Terraform, allowlist e proteção de remoção.
 - [kustomization.yaml](kustomization.yaml): pacote imutável de políticas para o Workflow.
 
 ## Criar um módulo
@@ -18,23 +19,25 @@ Cada módulo utiliza um package `policy_modules.<nome>` e publica `result` com `
 
 ## Criar um perfil
 
-O Platform Team adiciona os módulos ao pacote Kustomize e ao perfil ativo em YAML. Exemplo futuro:
+O Platform Team adiciona os módulos ao pacote Kustomize e ao perfil ativo em YAML. Perfis ativos e exemplo de extensão:
 
 ```yaml
 profiles:
   network:
     - common
     - network
+    - bridge
   eks:
     - common
     - eks
+    - bridge
   network-xpto:
     - common
     - network
     - xpto
 ```
 
-Não há regras reais AWS nesses exemplos. Somente `simulator` está ativo. O perfil de execução confiável informa `policyProfile`; o consumidor não escolhe o perfil no CRD. Perfil ausente, módulo inválido, erro OPA e mudanças sem cobertura bloqueiam a execução. Error > Deny > RequireApproval > AutoApply; NoChanges é tratado pelo engine. Destroy continua exigindo aprovação.
+Os perfis network e eks exigem aprovação humana, inclusive para parâmetros SSM. O módulo bridge cobre somente seus endereços explícitos, enquanto network e eks cobrem seus próprios recursos. O perfil network-xpto é ilustrativo. O perfil de execução confiável informa `policyProfile`; o consumidor não escolhe o perfil no CRD. Perfil ausente, módulo inválido, erro OPA e mudanças sem cobertura bloqueiam a execução. Error > Deny > RequireApproval > AutoApply; NoChanges é tratado pelo engine. Destroy continua exigindo aprovação.
 
 ## Rastreabilidade
 

@@ -14,6 +14,8 @@ O lab usa o **Hub EKS Auto Mode**. As etapas seguem a ordem de dependências do 
 | **07** | [Crossplane Core e smoke test](07-crossplane-core.md) | Core e API anteriores validados; novo sync GitOps pendente de aceite |
 | **08** | [Crossplane de ponta a ponta](08-crossplane-gitops.md) | XR e drift anteriores validados; novo aceite e prune pendentes |
 
+| **09–14** | [Foundation da spoke UAT via GitOps](09-14-uat-spoke-foundation.md) | Bootstrap IAM, Network e Management EKS; implementação pendente de aceite AWS |
+
 A instalação completa do Crossplane pelo catálogo e os cenários restantes do Simulator seguem com aceites próprios. As etapas seguintes estão no [roteiro](../docs/learning-roadmap.md).
 
 > **Nota histórica.** Os primeiros testes do Control Plane e do Workflow Plane foram feitos em `kind`. Quem quiser repetir o ensaio em um cluster local pode adaptar os manifests por conta própria.

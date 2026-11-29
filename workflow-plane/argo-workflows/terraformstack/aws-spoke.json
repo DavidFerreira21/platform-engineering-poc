@@ -1,0 +1,23 @@
+{
+  "repository": "https://github.com/DavidFerreira21/platform-engineering-poc.git",
+  "gitOpsRepository": "https://github.com/DavidFerreira21/platform-engineering-poc.git",
+  "configurationPath": "foundation/config",
+  "stackNamespace": "platform-system",
+  "context": {
+    "entity": "entity-a",
+    "environment": "uat"
+  },
+  "iac": "terraform",
+  "stacks": {
+    "entity-a-uat-network": {
+      "path": "foundation/stacks/network",
+      "stack": "network",
+      "policyProfile": "network"
+    },
+    "entity-a-uat-eks": {
+      "path": "foundation/stacks/eks",
+      "stack": "eks",
+      "policyProfile": "eks"
+    }
+  }
+}

@@ -35,3 +35,9 @@ variable "api_public_access_cidrs" {
     error_message = "Informe CIDRs válidos e específicos para o endpoint público do EKS."
   }
 }
+
+variable "spoke_minimal" {
+  description = "Perfil inicial da spoke sem KMS próprio, IRSA ou policy adicional de custom tags; Hub preserva defaults."
+  type        = bool
+  default     = false
+}

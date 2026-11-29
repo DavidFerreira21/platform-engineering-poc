@@ -1,0 +1,101 @@
+# Etapas 09–14 — Foundation da spoke UAT via GitOps
+
+[← Etapa 08](08-crossplane-gitops.md) · [Roteiro](../docs/learning-roadmap.md)
+
+## Objetivo
+
+Criar somente a role de execução como bootstrap manual na conta UAT. Depois disso, a intenção de infraestrutura vem exclusivamente do Git: Argo CD sincroniza o TerraformStack no Hub, o controller dispara o Argo Workflows e o executor assume a role de destino. Não executar terraform apply local nas spokes.
+
+## Etapas 09–10 — Preparação e aceite do Hub
+
+Antes de qualquer criação na spoke, concluir os aceites dos Labs 01–08, inclusive primeiro apply, aprovação, destroy controlado e recuperação do Simulator; XRD e reconciliação Crossplane; imagens por digest, autenticação do Pod Identity, transporte de artifacts e state no S3.
+
+Usar a main publicada que inclui esta integração. Para um Hub novo, make up instala a versão atual da pipeline. Em um Hub já instalado com versão anterior, não misturar o WorkflowTemplate com os ConfigMaps de outra revisão: concluir e drenar os Workflows do Simulator, suspender as solicitações por GitOps e sincronizar a Application da pipeline do Lab 05 para a mesma revisão aprovada. Não reinstalar o Hub, nem remover CRs ou state para fazer upgrade. Conferir os digests e a revisão antes de reativar as solicitações. O upgrade de um Hub em execução precisa de aceite próprio.
+
+Revisar os parâmetros:
+
+| Arquivo | Responsabilidade |
+| --- | --- |
+| [common.yaml](../foundation/config/common.yaml) | Contas, regiões, bucket central e padrão das roles |
+| [network.yaml](../foundation/config/entity-a/uat/network.yaml) | CIDR e AZs da UAT; sobrescritas de Network |
+| [eks.yaml](../foundation/config/entity-a/uat/eks.yaml) | Perfis EKS habilitados, versão Kubernetes e acesso privado |
+| [Perfil AWS](../workflow-plane/argo-workflows/terraformstack/aws-spoke.json) | Repositório, paths, contexto, nomes das stacks e políticas autorizadas |
+
+O padrão continua usando os módulos Configuration, Network e EKS. Cada raiz seleciona os outputs e chama o módulo [GitOps Bridge](../foundation/modules/gitops-bridge/README.md); os módulos de infraestrutura continuam independentes e o Workflow permanece genérico. A primeira instalação habilita Management; Non-PCI fica para a Etapa 15 e PCI para a Etapa 30. O perfil inicial da spoke usa criptografia padrão do EKS, Pod Identity, sem chave KMS dedicada ou IRSA. O Hub mantém seu perfil existente. Validar versões, permissões, cotas e custos de NAT, EKS, nodes e logs antes do apply.
+
+## Etapa 11 — Bootstrap da role em UAT
+
+Configurar e renovar as sessões do operador na plataforma e na conta UAT. O operador da UAT deve ter autorização explícita para gerenciar a role e sua policy inline.
+
+```bash
+aws configure sso --profile entity-a-uat
+aws sso login --profile entity-a-uat
+aws sso login --profile platform-hub
+python3 foundation/scripts/bootstrap-uat.py
+python3 foundation/scripts/bootstrap-uat.py --check
+```
+
+O script compara as identidades STS com o cadastro comum, deriva o ARN IAM da sessão administrativa e prepara a role TerraformExecution-entity-a-uat. A trust permite somente a role TerraformStackExecutor da plataforma cadastrada. A policy limita ações aos serviços de Network/EKS, região e prefixos IAM/SSM aplicáveis. A role administrativa do operador fica registrada em tag da role de execução, para criar a Access Entry EKS sem publicar ARN de usuário no Git.
+
+Revisar a policy antes de digitar CREATE-UAT. O script não cria VPC, EKS, buckets ou recursos de aplicação; não usa AdministratorAccess. O escopo EC2 regional inclui operações em recursos da conta e não representa isolamento de produção entre VPCs. Usar conta UAT dedicada ao laboratório e revisar SCPs, boundaries, permissões IAM e service-linked roles. Se já existir uma role com trust, tags ou policies extras divergentes, interromper e revisar.
+
+## Etapa 12 — Identidade e runtime da spoke
+
+```bash
+source labs/hub.sh
+hub_connect
+hub -n argo-workflows get workflowtemplate terraformstack
+hub -n argo-workflows get configmap
+hub_render_app workflow-plane/argocd/hub/catalog/spoke-uat/terraformstack-uat-runtime.yaml | hub apply -f -
+hub_wait_app terraformstack-uat-runtime
+```
+
+Confirmar que o WorkflowTemplate monta o ConfigMap imutável com aws-spoke.json e os perfis OPA Network/EKS. A Application acima concede à service account do executor acesso somente às duas solicitações UAT e ao patch de claim em status.
+
+O primeiro Workflow de Network confirma a sessão do Hub e tenta assumir a role UAT ainda em resolve, antes de init e plan. O provider AWS assume a role de destino; o backend S3 e os artifacts continuam na identidade Pod Identity da plataforma. O resolvedor seleciona as chaves backend/entity-a/uat/network/terraform.tfstate e backend/entity-a/uat/eks/terraform.tfstate, com locking nativo. Não há bucket de state na UAT.
+
+## Etapa 13 — Network
+
+```bash
+hub_render_app workflow-plane/argocd/hub/catalog/spoke-uat/entity-a-uat-network.yaml | hub apply -f -
+hub_wait_app entity-a-uat-network 900 synced
+hub -n platform-system get terraformstack entity-a-uat-network -o yaml
+hub -n argo-workflows get workflows
+```
+
+Na UI do Argo Workflows, revisar o plan, conta, região, revisão e hash; aprovar apenas o plano esperado pelo gate. O auto-sync entrega a solicitação, mas não autoriza automaticamente o apply AWS. A política inicial exige aprovação para mudanças e bloqueia recursos fora do escopo, CIDR público e delete/replacement em apply. Destroy explícito é separado e também exige aprovação.
+
+```bash
+hub -n platform-system wait terraformstack/entity-a-uat-network --for=condition=Ready --timeout=60m
+aws --profile entity-a-uat --region "$(python3 -c 'import yaml; print(yaml.safe_load(open("foundation/config/common.yaml"))["entities"]["entity-a"]["environments"]["uat"]["region"])')" ssm get-parameters-by-path --path /platform/entity-a/uat/network --recursive --query 'Parameters[].Name' --output table
+```
+
+Esperado: VPC, 12 subnets privadas em quatro grupos e, quando NAT habilitado, subnet pública adicional de egress, IGW e NAT; ID da VPC e quatro listas CSV de subnets no Parameter Store UAT. A raiz Network seleciona os cinco outputs e instancia o módulo Terraform GitOps Bridge, que gerencia SSM durante o mesmo apply. Falha de SSM impede Ready; drift ou parâmetro ausente aparece no próximo plan. O verify normal verifica convergência.
+
+## Etapa 14 — EKS Management
+
+Somente após Network Ready e conferência dos cinco parâmetros de rede:
+
+```bash
+hub_render_app workflow-plane/argocd/hub/catalog/spoke-uat/entity-a-uat-eks.yaml | hub apply -f -
+hub_wait_app entity-a-uat-eks 900 synced
+hub -n platform-system get terraformstack entity-a-uat-eks -o yaml
+hub -n argo-workflows get workflows
+```
+
+A stack depende de Network e lê os outputs publicados via data sources SSM com o provider da UAT. O módulo EKS usa web-nonpci para Management, endpoint privado, Auto Mode e Access Entry administrativa. Se a versão Kubernetes estiver nula, resolve a mais recente em suporte padrão na região; fixar a versão no YAML para controlar upgrades. Não habilitar Non-PCI ou PCI neste apply.
+
+Revisar e aprovar o plan no Argo Workflows, depois:
+
+```bash
+hub -n platform-system wait terraformstack/entity-a-uat-eks --for=condition=Ready --timeout=90m
+aws --profile entity-a-uat --region "$(python3 -c 'import yaml; print(yaml.safe_load(open("foundation/config/common.yaml"))["entities"]["entity-a"]["environments"]["uat"]["region"])')" eks describe-cluster --name entity-a-uat-management --query 'cluster.{status:status,version:version,private:resourcesVpcConfig.endpointPrivateAccess,public:resourcesVpcConfig.endpointPublicAccess}' --output table
+```
+
+Esperado: cluster ACTIVE, API privada e parâmetros eks/management/cluster-name e eks/management/cluster-endpoint publicados na UAT. Acesso kubectl requer conectividade privada autorizada; o onboarding multicluster e os add-ons serão entregues posteriormente, não criar exposição pública para contornar conectividade.
+
+## Desmontagem e limitações
+
+Antes de teardown do Hub, publicar intenções explícitas de destroy primeiro do EKS, depois de Network, revisar os planos, aprovar e comprovar ausência dos recursos. Não excluir Application, CR, role, state ou binding para substituir destroy. Parâmetros SSM gerenciados são removidos pelo destroy Terraform aprovado de cada stack. Antes da destruição, verificar consumidores e dependências. Retain preserva recursos e state. Não remover a flag ou chaves como atalho: a política inicial bloqueia deletes em apply. Preservar a role até o término. A Etapa 17 comprova o consumo do Bridge também por ESO; sua instalação não faz parte deste primeiro provisionamento.
+
+**Aceite pendente:** nenhum apply AWS destas etapas foi realizado. Validar a role com STS e provider real, permissões efetivas, propagação IAM, planos OPA, dependência, disponibilidade, publicação SSM e teardown na conta UAT. Não executar apply fora do fluxo GitOps. O comando make up continua restrito a 01–08.

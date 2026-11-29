@@ -62,11 +62,13 @@ def repository_references(root=ROOT):
                 if src and not src.get("chart")]
         if refs:
             yield path, "repoURL", refs
-    path = root / "workflow-plane/argo-workflows/terraformstack/simulator.json"
-    profile = json.loads(path.read_text())
-    yield path, "profile", [profile["repository"], profile["gitOpsRepository"]]
+    for name in ("simulator.json", "aws-spoke.json"):
+        path = root / "workflow-plane/argo-workflows/terraformstack" / name
+        profile = json.loads(path.read_text())
+        yield path, "profile", [profile["repository"], profile["gitOpsRepository"]]
     paths = [root / "control-plane/terraformstack/examples/simulator/stacks.yaml"]
     paths.extend(sorted((root / "control-plane/terraformstack/examples/validation").glob("*.yaml")))
+    paths.extend(sorted((root / "control-plane/terraformstack/examples/spoke-uat").rglob("stack.yaml")))
     for path in paths:
         refs = [doc["spec"]["sourceRef"]["repository"]
                 for doc in yaml.safe_load_all(path.read_text())

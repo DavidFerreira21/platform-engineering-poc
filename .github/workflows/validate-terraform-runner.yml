@@ -78,7 +78,7 @@ jobs:
           docs = list(yaml.safe_load_all(open("/tmp/terraformstack.yaml")))
           cm = next(d for d in docs if d and d["kind"] == "ConfigMap" and d["metadata"]["name"].startswith("terraformstack-policy-"))
           wf = next(d for d in docs if d and d["kind"] == "WorkflowTemplate")
-          assert set(cm["data"]) == {"decision.rego", "common.rego", "simulator.rego", "profiles.yaml"}
+          assert set(cm["data"]) == {"decision.rego", "common.rego", "simulator.rego", "network.rego", "eks.rego", "bridge.rego", "profiles.yaml"}
           assert cm["immutable"] is True
           assert next(v for v in wf["spec"]["volumes"] if v["name"] == "policy")["configMap"]["name"] == cm["metadata"]["name"]
 

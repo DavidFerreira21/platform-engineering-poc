@@ -45,18 +45,25 @@ locals {
   config = module.configuration.values.network
   name   = "${var.entity}-${var.environment}"
 }
-variable "azs" { type = list(string) }
+variable "azs" {
+  type    = list(string)
+  default = null
+}
 module "network" {
   source = "../../modules/network"
   name   = local.name
-  azs    = var.azs
+  azs    = var.azs != null ? var.azs : local.config.azs
   config = local.config
 }
 output "vpc_id" { value = module.network.vpc_id }
 output "subnets" { value = module.network.subnets }
-output "bridge_parameters" {
-  value = local.config.publishParameterStore ? merge(
-    { "network/vpc-id" = module.network.vpc_id },
-    { for group, ids in module.network.subnets : "network/${group}-subnet-ids" => join(",", ids) }
-  ) : {}
+module "gitops_bridge" {
+  source  = "../../modules/gitops-bridge"
+  enabled = local.config.publishParameterStore
+  prefix  = "/platform/${var.entity}/${var.environment}/network"
+  parameters = merge(
+    { "vpc-id" = module.network.vpc_id },
+    { for group, ids in module.network.subnets : "${group}-subnet-ids" => join(",", ids) }
+  )
 }
+output "bridge_parameter_names" { value = module.gitops_bridge.parameter_names }

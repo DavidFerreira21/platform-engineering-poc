@@ -27,6 +27,16 @@ resolve() {
   : > /tmp/execution-result
   : > /tmp/execution-context
   slot="$(value .intent.stack)"
+  local aws_stack=""
+  case "$slot" in
+    entity-a-uat-network|entity-a-uat-eks)
+      jq -e --arg slot "$slot" '
+        .stacks[$slot] as $stack | select($stack != null) | del(.stacks) + $stack + {slots:[$slot]}
+      ' /platform/profile/aws-spoke.json > /tmp/aws-profile.json
+      profile=/tmp/aws-profile.json
+      aws_stack="$(jq -er .stack "$profile")"
+      ;;
+  esac
   repository="$(value .intent.sourceRef.repository)"
   path="$(value .intent.sourceRef.path)"
   if ! jq -e --arg repo "$repository" --arg path "$path" \
@@ -43,11 +53,26 @@ resolve() {
   local target account
   account="$(aws sts get-caller-identity --region "$(jq -er .region /platform/platform/platform.json)" --query Account --output text)"
   [[ "$account" == "$(jq -er .accountId /platform/platform/platform.json)" ]] || { block BackendIdentityMismatch 'Identidade AWS não corresponde à conta da plataforma.'; return; }
-  target="$(python3 /platform/scripts/resolve-target.py /platform/common/common.yaml /platform/platform/platform.json simulator "$slot")"
-  resolved="$(jq -ceS --arg slot "$slot" --argjson target "$target" '
-    {repository, path, configurationPath, backend:$target.backend, backendAccount:$target.backendAccount, policyProfile, iac, context,
-     stackNamespace, target:.context,
-     variables:{slot:$slot, namespace:.resourceNamespace}}' "$profile")"
+  if [[ -n "$aws_stack" ]]; then
+    target="$(python3 /platform/scripts/resolve-target.py /platform/common/common.yaml /platform/platform/platform.json entity-a uat "$aws_stack")"
+    local assumed expected_arn
+    expected_arn="arn:aws:sts::$(jq -er .target.accountId <<<"$target"):assumed-role/$(jq -er '.target.roleArn | split("/")[-1]' <<<"$target")/terraformstack-identity"
+    if ! assumed="$(aws sts assume-role --role-arn "$(jq -er .target.roleArn <<<"$target")" --role-session-name terraformstack-identity --duration-seconds 900 --query AssumedRoleUser.Arn --output text)" || [[ "$assumed" != "$expected_arn" ]]; then
+      block TargetIdentityMismatch 'Não foi possível assumir a role autorizada da spoke.'
+      return
+    fi
+    resolved="$(jq -ceS --argjson target "$target" '
+      {repository, path, configurationPath, backend:$target.backend, backendAccount:$target.backendAccount,
+       policyProfile, iac, context, stackNamespace, target:$target.target,
+       variables:{entity:.context.entity, environment:.context.environment, region:$target.target.region,
+                  account_id:$target.target.accountId, execution_role_arn:$target.target.roleArn}}' "$profile")"
+  else
+    target="$(python3 /platform/scripts/resolve-target.py /platform/common/common.yaml /platform/platform/platform.json simulator "$slot")"
+    resolved="$(jq -ceS --arg slot "$slot" --argjson target "$target" '
+      {repository, path, configurationPath, backend:$target.backend, backendAccount:$target.backendAccount, policyProfile, iac, context,
+       stackNamespace, target:.context,
+       variables:{slot:$slot, namespace:.resourceNamespace}}' "$profile")"
+  fi
   binding="$(printf '%s' "$resolved" | sha256sum | cut -d ' ' -f 1)"
   if [[ -n "$(value '.binding // ""')" && "$(value .binding)" != "$binding" ]]; then
     block BindingChanged 'O perfil efetivo diverge do vínculo registrado para a stack.'
@@ -219,8 +244,12 @@ case "$1" in
     real_root="$(realpath -e "$root")"
     config_root="$(realpath -e "$workspace/source/$(bound .configurationPath)")"
     [[ "$real_root" == "$workspace/source/"* && "$config_root" == "$workspace/source/"* ]]
-    jq -e --arg path "$config_root" '.variables + {config_root: $path}' \
-      <<< "$EXECUTION_CONTEXT" > "$workspace/variables.tfvars.json"
+    if [[ "$(bound '.target.type // ""')" == aws ]]; then
+      jq -e .variables <<< "$EXECUTION_CONTEXT" > "$workspace/variables.tfvars.json"
+    else
+      jq -e --arg path "$config_root" '.variables + {config_root: $path}' \
+        <<< "$EXECUTION_CONTEXT" > "$workspace/variables.tfvars.json"
+    fi
     printf '%s\n' true > /tmp/allowed
     ;;
   init)
@@ -283,7 +312,7 @@ case "$1" in
         fi
         ;;
       NoChanges) result NoChanges PlanNoChanges 'O plano não contém alterações.'; exit 0 ;;
-      Deny) result Blocked PolicyDenied 'A política do Simulator bloqueou a alteração.'; exit 0 ;;
+      Deny) result Blocked PolicyDenied 'A política do perfil bloqueou a alteração.'; exit 0 ;;
       *) result Blocked PolicyError 'Decisão OPA inválida ou incompatível com o plano.'; exit 0 ;;
     esac
     printf '%s\n' "$PLAN_HASH" > /tmp/apply-request

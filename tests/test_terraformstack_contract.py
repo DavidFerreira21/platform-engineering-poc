@@ -47,6 +47,26 @@ class TerraformStackContractTest(unittest.TestCase):
                 self.assertEqual(manifest["spec"]["sourceRef"]["repository"], profile["repository"])
                 self.assertEqual(manifest["spec"]["context"], profile["context"])
 
+    def test_spoke_manifests_match_pipeline_profile(self):
+        profile = json.loads((PIPELINE / "aws-spoke.json").read_text(encoding="utf-8"))
+        root = TERRAFORMSTACK / "examples/spoke-uat"
+        manifests = [yaml.safe_load(path.read_text(encoding="utf-8"))
+                     for path in sorted(root.rglob("stack.yaml"))]
+        self.assertEqual({item["metadata"]["name"] for item in manifests}, set(profile["stacks"]))
+        self.assertEqual(profile["context"], {"entity": "entity-a", "environment": "uat"})
+        self.assertEqual({item["stack"] for item in profile["stacks"].values()}, {"network", "eks"})
+        for manifest in manifests:
+            name = manifest["metadata"]["name"]
+            with self.subTest(stack=name):
+                self.validator.validate(manifest)
+                self.assertEqual(manifest["metadata"]["namespace"], profile["stackNamespace"])
+                self.assertEqual(manifest["spec"]["sourceRef"]["path"], profile["stacks"][name]["path"])
+                self.assertEqual(manifest["spec"]["sourceRef"]["repository"], profile["repository"])
+                self.assertEqual(manifest["spec"]["context"], profile["context"])
+                self.assertEqual(manifest["spec"]["reconciliation"]["retryPolicy"]["strategy"], "None")
+                self.assertEqual(manifest["spec"].get("dependsOn", []),
+                                 [{"name": "entity-a-uat-network"}] if name.endswith("-eks") else [])
+
     def test_central_backend_and_role_resolution(self):
         spec = importlib.util.spec_from_file_location("resolve_target", PIPELINE / "resolve-target.py")
         module = importlib.util.module_from_spec(spec)
@@ -171,6 +191,11 @@ class TerraformStackContractTest(unittest.TestCase):
         self.assertEqual(templates["approval"]["suspend"]["duration"], "24h")
         self.assertIn("drift-detected", {p["name"] for p in templates["plan"]["outputs"]["parameters"]})
         self.assertIn("manifest-hash", {p["name"] for p in templates["apply"]["inputs"]["parameters"]})
+        self.assertNotIn("bridge", templates)
+        self.assertNotIn("bridge-needed", {p["name"] for p in templates["decision"]["outputs"]["parameters"]})
+        script = (PIPELINE / "pipeline.sh").read_text(encoding="utf-8")
+        self.assertNotIn("publish_bridge", script)
+        self.assertNotIn("bridge_parameters", script)
         cleanup_step = template["spec"]["templates"][0]["steps"][-1][0]
         self.assertEqual(cleanup_step["continueOn"], {"failed": True, "error": True})
         self.assertEqual(templates["cleanup"]["container"]["args"], ["cleanup"])

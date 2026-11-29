@@ -55,9 +55,8 @@ jobs:
           test -x "$assets/etcd"
           export KUBEBUILDER_ASSETS="$assets"
           go test -race -count=1 ./internal/controller -run TestEnvtest
-      - name: Validar utilitário de publicação do GitOps Bridge
-        run: |
-          python3 -m py_compile foundation/scripts/publish-bridge-outputs.py
+      - name: Validar sintaxe do bootstrap UAT
+        run: python3 -m py_compile foundation/scripts/bootstrap-uat.py
       - name: Instalar Terraform para validar o Simulator
         uses: hashicorp/setup-terraform@v3
         with:
