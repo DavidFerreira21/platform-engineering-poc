@@ -75,5 +75,8 @@ jobs:
           import yaml
           environment = yaml.safe_load(Path("foundation/environment.example.yaml").read_text())
           assert environment["entity"] and environment["environment"]
-          assert environment["aws"]["region"]
+          common = yaml.safe_load(Path("foundation/config/common.yaml").read_text())
+          target = common["entities"][environment["entity"]]["environments"][environment["environment"]]
+          assert target["region"] and target["accountId"]
+          assert common["terraform"]["backend"]["use_lockfile"]
           PY
