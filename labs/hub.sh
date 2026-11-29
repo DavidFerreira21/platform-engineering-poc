@@ -46,7 +46,7 @@ hub_check_account() {
 
 # Fixar fontes Git na revisão publicada do checkout, sem alterar versões Helm.
 # Atualizações deliberadas são feitas reaplicando a Application na nova revisão.
-hub_render_app() {
+hub_release_revision() {
   local revision remote
   revision="$(git rev-parse HEAD)" || return
   remote="$(git ls-remote --exit-code origin refs/heads/main | cut -f1)" || return
@@ -54,21 +54,31 @@ hub_render_app() {
     printf 'Use checkout limpo da main publicada para registrar Applications.\n' >&2
     return 1
   fi
+  printf '%s\n' "$revision"
+}
+
+hub_render_app() {
+  local revision
+  revision="$(hub_release_revision)" || return
   hub_render "$1" | sed "s|targetRevision: main$|targetRevision: $revision|g"
 }
 
 # Esperar comparação/sync e saúde; não disparar uma sincronização manual.
 hub_wait_app() {
-  local app="$1" seconds="${2:-600}" start=$SECONDS document
+  local app="$1" seconds="${2:-600}" mode="${3:-healthy}" start=$SECONDS document
   while (( SECONDS - start < seconds )); do
-    document="$(hub -n argocd get application "$app" -o json)" || return
-    if jq -e '
+    document="$(hub -n argocd get application "$app" -o json --request-timeout=20s)" || return
+    if jq -e --arg mode "$mode" '
       .spec as $spec |
-      (.status.sync.comparedTo.source == $spec.source or
-       .status.sync.comparedTo.sources == $spec.sources) and
+      (.status.sync.comparedTo.destination.server == $spec.destination.server) and
+      (.status.sync.comparedTo.destination.namespace == $spec.destination.namespace) and
       (if $spec.sources then .status.sync.comparedTo.sources == $spec.sources
        else .status.sync.comparedTo.source == $spec.source end) and
-      .status.sync.status == "Synced" and .status.health.status == "Healthy" and
+      (.status.sync.status == "Synced") and
+      (if $spec.sources then
+         ([ $spec.sources[].targetRevision ] == .status.sync.revisions)
+       else $spec.source.targetRevision == .status.sync.revision end) and
+      ($mode == "synced" or .status.health.status == "Healthy") and
       (.status.operationState.phase != "Running") and
       ((.status.conditions // []) | all(.type != "ComparisonError" and .type != "SyncError"))
     ' <<<"$document" >/dev/null; then
