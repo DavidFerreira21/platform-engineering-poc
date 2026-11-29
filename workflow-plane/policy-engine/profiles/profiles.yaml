@@ -8,6 +8,8 @@ profiles:
   network:
     - common
     - network
+    - bridge
   eks:
     - common
     - eks
+    - bridge
