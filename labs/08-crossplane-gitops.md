@@ -12,7 +12,7 @@ Sincronizar o XR, validar seu schema, atualizar a intenção via Git, provocar d
 
 ## Por que fizemos assim
 
-A Application acompanha exclusivamente [demo/instances](../control-plane/crossplane/demo/instances). A API e a Composition têm lifecycle separado. O ConfigMap composto pertence ao Crossplane, não à Application do XR.
+A Application acompanha exclusivamente [demo/instances](../control-plane/crossplane/demo/instances/xr.yaml). A API e a Composition têm lifecycle separado. O ConfigMap composto pertence ao Crossplane, não à Application do XR.
 
 ## 1. Registrar e sincronizar
 
