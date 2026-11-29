@@ -14,7 +14,7 @@ Validar que o Argo CD gerenciado consegue ler o Git e sincronizar um recurso no 
 
 ## Por que fizemos assim
 
-A stack da Etapa 01 já cria a capability. Nesta etapa, comprovamos a entrega de ponta a ponta. O registro por ARN permite que o Argo CD reconheça o EKS como destino. O AppProject limita o repositório, o namespace e o tipo de recurso permitidos. O Terraform associa `AmazonEKSClusterAdminPolicy` à Access Entry automática da capability exclusivamente no Hub descartável. Os AppProjects continuam limitando as Applications; a identidade do Argo CD tem acesso administrativo ao Hub. Não replicar essa política nas spokes. [Registro de clusters](https://docs.aws.amazon.com/eks/latest/userguide/argocd-register-clusters.html) · [Permissões do Argo CD](https://docs.aws.amazon.com/eks/latest/userguide/argocd-permissions.html)
+A stack da Etapa 01 já cria a capability. Nesta etapa, comprovamos a entrega de ponta a ponta. O registro por ARN permite que o Argo CD reconheça o EKS como destino. Os quatro AppProjects organizam as Applications por plano arquitetural, com permissões abertas no laboratório. O Terraform associa `AmazonEKSClusterAdminPolicy` à Access Entry automática da capability exclusivamente no Hub descartável. Os AppProjects não constituem isolamento de segurança nesta etapa; a identidade do Argo CD tem acesso administrativo ao Hub. Não replicar essa política nas spokes. [Registro de clusters](https://docs.aws.amazon.com/eks/latest/userguide/argocd-register-clusters.html) · [Permissões do Argo CD](https://docs.aws.amazon.com/eks/latest/userguide/argocd-permissions.html)
 
 ## 1. Conferir a capability e o destino
 
@@ -60,10 +60,10 @@ Confirmar a presença de `AmazonEKSClusterAdminPolicy` com escopo cluster. Se o 
 
 ## 3. Sincronizar o ConfigMap
 
-Usar os manifests canônicos do [AppProject](../workflow-plane/argocd/bootstrap/project.yaml) e da [Application](../workflow-plane/argocd/bootstrap/application.yaml), resolvendo o ARN do destino na sessão atual. A Application lê `workflow-plane/argocd/demo` na branch `main`.
+Cadastrar os quatro AppProjects compartilhados com o [bootstrap](../workflow-plane/argocd/hub/bootstrap.yaml) e registrar a [Application](../workflow-plane/argocd/bootstrap/application.yaml) no projeto `workflow-plane`, resolvendo o ARN do destino na sessão atual. A Application lê `workflow-plane/argocd/demo` na branch `main`.
 
 ```bash
-hub_render workflow-plane/argocd/bootstrap/project.yaml | hub apply -f -
+hub apply -f workflow-plane/argocd/hub/bootstrap.yaml
 hub_render workflow-plane/argocd/bootstrap/application.yaml | hub apply -f -
 ```
 
@@ -90,12 +90,11 @@ Em 28/11/2026, o Argo CD concluiu o sync manual com `Synced`, `Healthy` e opera�
 
 ## Limpar o exercício
 
-Remover a Application, o ConfigMap e o AppProject. Preservar o cadastro do Hub e o namespace para os próximos componentes.
+Remover somente a Application e o ConfigMap de teste. Preservar os quatro AppProjects compartilhados, o cadastro do Hub e os namespaces.
 
 ```bash
 hub -n argocd delete application lab02-gitops-demo --ignore-not-found
 hub -n platform-system delete configmap lab02-gitops-demo --ignore-not-found
-hub -n argocd delete appproject lab02 --ignore-not-found
 ```
 
-Depois do primeiro sync, registrar os AppProjects e as Applications de cada componente conforme o [ciclo das Applications no Hub](../workflow-plane/argocd/hub/README.md#ciclo-das-applications). A [Etapa 03](03-argo-workflows.md) acompanha a instalação e o aceite do primeiro add-on.
+Depois do primeiro sync, registrar as Applications de cada componente conforme o [ciclo das Applications no Hub](../workflow-plane/argocd/hub/README.md#ciclo-das-applications). A [Etapa 03](03-argo-workflows.md) acompanha a instalação e o aceite do primeiro add-on.
