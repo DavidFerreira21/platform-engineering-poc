@@ -10,7 +10,7 @@ Conectar ao Hub, confirmar as duas Applications e revisar as stacks, execuções
 source labs/hub.sh
 hub_connect
 hub -n platform-system get terraformstacks
-hub -n argo-workflows get workflows,pvc
+hub -n argo-workflows get workflows
 hub -n argocd get applications terraformstack-simulator terraformstack-simulator-runtime
 ```
 
@@ -40,23 +40,14 @@ hub -n platform-system delete terraformstack simulator-dependent simulator-netwo
 hub -n platform-system get terraformstacks
 ```
 
-Revisar Workflows terminais pertencentes ao Simulator; preservar evidências necessárias e excluir somente os Workflows do exercício pelo nome, aguardando seus Pods terminarem. Registrar os PVs e volumeHandles associados aos dois PVCs:
-
-```bash
-hub -n argo-workflows get pvc simulator-network simulator-dependent -o wide
-hub get pv -o custom-columns='NAME:.metadata.name,CLAIM:.spec.claimRef.name,NAMESPACE:.spec.claimRef.namespace,VOLUME:.spec.csi.volumeHandle'
-```
-
-Somente depois de verificar destroy, ausência de consumidores e autorizar a perda do state local, remover a Application auxiliar sem cascata e excluir os manifests na ordem de dependências:
+Revisar Workflows terminais do Simulator e preservar evidências necessárias. Excluir somente os Workflows do exercício pelo nome. Remover a Application auxiliar sem cascata e seus manifests após confirmar ausência de consumidores:
 
 ```bash
 hub -n argocd delete application terraformstack-simulator-runtime --ignore-not-found --wait=true --timeout=120s
-hub -n argo-workflows delete pvc simulator-dependent simulator-network --ignore-not-found --wait=true --timeout=300s
 hub delete -k control-plane/terraformstack/examples/simulator/runtime --ignore-not-found --wait=true --timeout=300s
-hub get pv
 ```
 
-Conferir na AWS os IDs de volume registrados, aguardando a exclusão pelo reclaimPolicy Delete. Não excluir volumes desconhecidos. Preservar o runtime, API e ECR. Retornar ao checkout main quando terminar o ensaio. A exclusão definitiva das branches de teste é opcional.
+Preservar bucket, state versionado e marcador de binding. Artifacts expiram conforme lifecycle. Se existirem PVCs de instalação antiga, interromper e concluir destroy com o runtime antigo ou migração explícita do state antes de removê-los. Não excluir state para contornar BindingChanged. Retornar ao checkout main.
 
 ## Etapa 05 — Remover o runtime
 
@@ -70,7 +61,7 @@ hub -n argo-workflows get workflows,pvc
 hub -n argocd get applications
 ```
 
-A infraestrutura do Simulator deve ter sido removida conforme a Etapa 06 abaixo, ou nunca instalada. Na UI, conferir que as Applications do runtime não têm sync ativo e que não serão recriadas automaticamente. Excluir primeiro o controller, com cascata explicitamente autorizada na UI do Argo CD; aguardar a remoção dos recursos gerenciados. Depois excluir a pipeline da mesma forma. Não usar exclusão não-cascata como substituto para remover os recursos. Conferir:
+A infraestrutura Kubernetes do Simulator deve ter sido removida conforme a Etapa 06 abaixo, ou nunca instalada. Na UI, conferir que as Applications do runtime não têm sync ativo e que não serão recriadas automaticamente. Excluir primeiro o controller, com cascata explicitamente autorizada na UI do Argo CD; aguardar a remoção dos recursos gerenciados. Depois excluir a pipeline da mesma forma. Não usar exclusão não-cascata como substituto para remover os recursos. Conferir:
 
 ```bash
 hub -n argocd get applications
@@ -81,7 +72,7 @@ hub -n platform-system get configmaps,serviceaccounts,roles,rolebindings,leases
 hub -n argo-workflows get configmaps,serviceaccounts,roles,rolebindings
 ```
 
-Revisar resíduos do runtime, incluindo ConfigMaps imutáveis antigos e a Lease gerada pelo controller. Excluir apenas objetos comprovadamente pertencentes ao runtime e sem consumidores. Preservar Argo Workflows, os AppProjects, a API TerraformStack, ECR e backend. Prosseguir para a Etapa 04.
+Revisar resíduos do runtime, incluindo ConfigMaps imutáveis antigos e a Lease gerada pelo controller. Excluir apenas objetos comprovadamente pertencentes ao runtime e sem consumidores. Após remover a pipeline, excluir os ConfigMaps de bootstrap terraformstack-artifact-repository e terraformstack-platform se não houver outros consumidores. Preservar Argo Workflows, os AppProjects, a API TerraformStack, ECR e ambos os buckets. Prosseguir para a Etapa 04.
 
 ## Etapa 04 — Remover a API
 
