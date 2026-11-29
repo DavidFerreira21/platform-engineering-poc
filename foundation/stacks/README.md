@@ -29,7 +29,7 @@ Comparar o inventário com o anterior e revisar o plano antes de aplicar. Se hou
 
 ### Desmontar o Hub e remover o bucket
 
-Usar o mesmo perfil, região e backend do provisionamento. Renovar o SSO se necessário e conferir a conta com os comandos da [Etapa 01](../../labs/01-platform-management-cluster.md#1-preparar-a-sessão-e-o-bucket-de-state). Com o cluster ainda acessível, remover os recursos do lab criados fora dessa stack, como volumes persistentes e load balancers gerenciados pelo Kubernetes. Manter os backends das spokes separados do bucket descartável do Hub.
+Usar o mesmo perfil, região e backend do provisionamento. Renovar o SSO se necessário e conferir a conta com os comandos da [Etapa 01](../../labs/01-platform-management-cluster.md#1-preparar-a-sessão-e-o-bucket-de-state). Com o cluster ainda acessível, seguir o [teardown do Argo CD e Hub](../../workflow-plane/argocd/hub/teardown.md), incluindo a limpeza dos recursos de etapas posteriores, volumes persistentes e load balancers gerenciados pelo Kubernetes. Manter os backends das spokes separados do bucket do Hub.
 
 Na pasta `foundation/stacks/platform-hub`, confirmar que o backend inicializado corresponde ao bucket, à região e à chave usados no provisionamento. Caso precise inicializar novamente, usar `terraform init -backend-config="bucket=$state_bucket" -backend-config="region=$region"`. Revisar os recursos e o destino do plano de destruição.
 
@@ -43,7 +43,7 @@ Após aprovar, confirmar o plano que o Terraform apresentar.
 terraform destroy
 ```
 
-Depois de `Destroy complete!`, confirmar que não há outras execuções usando o backend. O bloco abaixo confere que o state do Hub está vazio, apaga o histórico de versões de `terraform.tfstate` e `.tflock` e exclui o bucket. A exclusão do histórico é definitiva. Se quiser guardá-lo, exportar o state antes do `destroy`. [Exclusão de buckets no S3](https://docs.aws.amazon.com/cli/latest/reference/s3api/delete-bucket.html)
+Depois de `Destroy complete!`, o ciclo normal termina: preservar o bucket de state e os repositórios ECR para a próxima montagem. Somente para uma exclusão definitiva e autorizada do backend, confirmar que não há outras execuções usando o backend. O bloco abaixo confere que o state do Hub está vazio, apaga o histórico de versões de `terraform.tfstate` e `.tflock` e exclui o bucket. A exclusão do histórico é definitiva. Se quiser guardá-lo, exportar o state antes do `destroy`. [Exclusão de buckets no S3](https://docs.aws.amazon.com/cli/latest/reference/s3api/delete-bucket.html)
 
 ```bash
 (
