@@ -27,6 +27,16 @@ resolve() {
   : > /tmp/execution-result
   : > /tmp/execution-context
   slot="$(value .intent.stack)"
+  local aws_stack=""
+  case "$slot" in
+    entity-a-uat-network|entity-a-uat-eks)
+      jq -e --arg slot "$slot" '
+        .stacks[$slot] as $stack | select($stack != null) | del(.stacks) + $stack + {slots:[$slot]}
+      ' /platform/profile/aws-spoke.json > /tmp/aws-profile.json
+      profile=/tmp/aws-profile.json
+      aws_stack="$(jq -er .stack "$profile")"
+      ;;
+  esac
   repository="$(value .intent.sourceRef.repository)"
   path="$(value .intent.sourceRef.path)"
   if ! jq -e --arg repo "$repository" --arg path "$path" \
@@ -43,11 +53,20 @@ resolve() {
   local target account
   account="$(aws sts get-caller-identity --region "$(jq -er .region /platform/platform/platform.json)" --query Account --output text)"
   [[ "$account" == "$(jq -er .accountId /platform/platform/platform.json)" ]] || { block BackendIdentityMismatch 'Identidade AWS não corresponde à conta da plataforma.'; return; }
-  target="$(python3 /platform/scripts/resolve-target.py /platform/common/common.yaml /platform/platform/platform.json simulator "$slot")"
-  resolved="$(jq -ceS --arg slot "$slot" --argjson target "$target" '
-    {repository, path, configurationPath, backend:$target.backend, backendAccount:$target.backendAccount, policyProfile, iac, context,
-     stackNamespace, target:.context,
-     variables:{slot:$slot, namespace:.resourceNamespace}}' "$profile")"
+  if [[ -n "$aws_stack" ]]; then
+    target="$(python3 /platform/scripts/resolve-target.py /platform/common/common.yaml /platform/platform/platform.json entity-a uat "$aws_stack")"
+    resolved="$(jq -ceS --argjson target "$target" '
+      {repository, path, configurationPath, backend:$target.backend, backendAccount:$target.backendAccount,
+       policyProfile, iac, context, stackNamespace, target:$target.target,
+       variables:{entity:.context.entity, environment:.context.environment, region:$target.target.region,
+                  account_id:$target.target.accountId, execution_role_arn:$target.target.roleArn}}' "$profile")"
+  else
+    target="$(python3 /platform/scripts/resolve-target.py /platform/common/common.yaml /platform/platform/platform.json simulator "$slot")"
+    resolved="$(jq -ceS --arg slot "$slot" --argjson target "$target" '
+      {repository, path, configurationPath, backend:$target.backend, backendAccount:$target.backendAccount, policyProfile, iac, context,
+       stackNamespace, target:.context,
+       variables:{slot:$slot, namespace:.resourceNamespace}}' "$profile")"
+  fi
   binding="$(printf '%s' "$resolved" | sha256sum | cut -d ' ' -f 1)"
   if [[ -n "$(value '.binding // ""')" && "$(value .binding)" != "$binding" ]]; then
     block BindingChanged 'O perfil efetivo diverge do vínculo registrado para a stack.'
@@ -205,6 +224,24 @@ claim() {
   return 1
 }
 
+# A identidade AWS do backend permanece intacta. A sessão de destino
+# existe exclusivamente no subprocesso do publicador após verificar o plan.
+publish_bridge() (
+  [[ "$(bound '.target.type // ""')" == aws && "$operation" == apply ]] || exit 0
+  local credentials
+  "$IAC_BIN" -chdir="$root" output -json bridge_parameters > /tmp/bridge-parameters.json
+  credentials="$(aws sts assume-role --role-arn "$(bound .target.roleArn)" \
+    --role-session-name "bridge-${WORKFLOW:0:50}" --duration-seconds 900 --output json)"
+  export AWS_ACCESS_KEY_ID="$(jq -er .Credentials.AccessKeyId <<<"$credentials")"
+  export AWS_SECRET_ACCESS_KEY="$(jq -er .Credentials.SecretAccessKey <<<"$credentials")"
+  export AWS_SESSION_TOKEN="$(jq -er .Credentials.SessionToken <<<"$credentials")"
+  unset credentials
+  python3 "$workspace/source/foundation/scripts/publish-bridge-outputs.py" \
+    --entity "$(bound .context.entity)" --environment "$(bound .context.environment)" \
+    --region "$(bound .target.region)" --account-id "$(bound .target.accountId)" \
+    --stack "$(bound .policyProfile)" < /tmp/bridge-parameters.json
+)
+
 case "$1" in
   prepare)
     : > /tmp/execution-result
@@ -219,8 +256,12 @@ case "$1" in
     real_root="$(realpath -e "$root")"
     config_root="$(realpath -e "$workspace/source/$(bound .configurationPath)")"
     [[ "$real_root" == "$workspace/source/"* && "$config_root" == "$workspace/source/"* ]]
-    jq -e --arg path "$config_root" '.variables + {config_root: $path}' \
-      <<< "$EXECUTION_CONTEXT" > "$workspace/variables.tfvars.json"
+    if [[ "$(bound '.target.type // ""')" == aws ]]; then
+      jq -e .variables <<< "$EXECUTION_CONTEXT" > "$workspace/variables.tfvars.json"
+    else
+      jq -e --arg path "$config_root" '.variables + {config_root: $path}' \
+        <<< "$EXECUTION_CONTEXT" > "$workspace/variables.tfvars.json"
+    fi
     printf '%s\n' true > /tmp/allowed
     ;;
   init)
@@ -269,6 +310,11 @@ case "$1" in
       {phase:(if $decision == "RequireApproval" then "Waiting" else "Running" end),
        driftDetected:$drift, details:{policyDecision:$decision, planHash:$hash, policyDigest:$package}}
     ' | envelope > /tmp/execution-state
+    if [[ "$(bound '.target.type // ""')" == aws && "$(</tmp/decision)" == NoChanges ]]; then
+      echo true > /tmp/bridge-needed
+    else
+      echo false > /tmp/bridge-needed
+    fi
     ;;
   authorize)
     printf '%s\n' none > /tmp/apply-request
@@ -282,7 +328,11 @@ case "$1" in
           exit 0
         fi
         ;;
-      NoChanges) result NoChanges PlanNoChanges 'O plano não contém alterações.'; exit 0 ;;
+      NoChanges)
+        if [[ "$(bound '.target.type // ""')" != aws ]]; then
+          result NoChanges PlanNoChanges 'O plano não contém alterações.'
+        fi
+        exit 0 ;;
       Deny) result Blocked PolicyDenied 'A política do Simulator bloqueou a alteração.'; exit 0 ;;
       *) result Blocked PolicyError 'Decisão OPA inválida ou incompatível com o plano.'; exit 0 ;;
     esac
@@ -335,7 +385,18 @@ case "$1" in
       echo "Plan pós-apply ainda apresenta mudanças." >&2
       exit 1
     fi
+    publish_bridge
     result Verified PlanVerified 'O plano aplicado foi verificado.'
+    ;;
+  bridge)
+    # Recuperação idempotente de publicação parcial mesmo quando não há novo apply.
+    verify_integrity
+    bind_state
+    initialize_backend
+    verify_integrity
+    [[ "$(plan "$workspace/verify.bin")" == 0 ]]
+    publish_bridge
+    result NoChanges PlanNoChanges 'Plano sem mudanças; Bridge conferido.'
     ;;
   cleanup)
     [[ "$WORKFLOW" =~ ^tf-[a-z0-9][a-z0-9-]*$ ]]
