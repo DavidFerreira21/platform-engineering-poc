@@ -31,28 +31,17 @@ Na raiz do repositório, criar o profile de UAT a partir do cadastro. Se a sess�
 make profiles PROFILE=entity-a-uat
 ```
 
-Criar a role na UAT. O JSON de trust autoriza o executor do Hub. A tag aponta para a role SSO que receberá a Access Entry do EKS Management. Se a role de execução já foi criada, seguir para o anexo da policy. [JSON de trust](../foundation/iam/executor/target-trust.json)
+Preparar o JSON local e criar a role na UAT. O Make usa a conta do Hub cadastrada na trust e resolve a role SSO de UAT para a futura Access Entry do EKS. Se a role de execução já existe, seguir para o anexo da policy. [Template de trust](../foundation/iam/executor/target-trust.json)
 
 ```bash
-(
-  set -euo pipefail
-  platform_account="$(aws configure get sso_account_id --profile platform-hub)"
-  permission_set="$(aws configure get sso_role_name --profile entity-a-uat)"
-  admin_arn="$(aws iam list-roles --profile entity-a-uat --path-prefix /aws-reserved/sso.amazonaws.com/ \
-    --query "Roles[?starts_with(RoleName, 'AWSReservedSSO_${permission_set}_')].Arn" --output json |
-    jq -er 'if length == 1 then .[0] else error("Confira a role SSO do permission set na UAT.") end')"
-
-  aws iam create-role --profile entity-a-uat --role-name TerraformExecution-entity-a-uat \
-    --assume-role-policy-document "$(sed "s/PLATFORM_ACCOUNT_ID/$platform_account/g" foundation/iam/executor/target-trust.json)" \
-    --tags Key=Project,Value=platform-engineering-poc Key=Entity,Value=entity-a \
-    Key=Environment,Value=uat "Key=PlatformAdminRoleArn,Value=$admin_arn"
-)
+make prepare-uat-role &&
+  aws iam create-role --profile entity-a-uat --cli-input-json file://foundation/iam/executor/uat-role.local.json
 ```
 
-Na conta UAT dedicada à POC, anexar a policy gerenciada e conferir se ela aparece na lista. [AdministratorAccess](https://docs.aws.amazon.com/aws-managed-policy/latest/reference/AdministratorAccess.html)
+Anexar `AdministratorAccess` na conta UAT dedicada à POC e conferir o resultado. [JSON de anexo](../foundation/iam/executor/uat-admin-attachment.json) · [Policy gerenciada](https://docs.aws.amazon.com/aws-managed-policy/latest/reference/AdministratorAccess.html)
 
 ```bash
-aws iam attach-role-policy --profile entity-a-uat --role-name TerraformExecution-entity-a-uat --policy-arn arn:aws:iam::aws:policy/AdministratorAccess
+aws iam attach-role-policy --profile entity-a-uat --cli-input-json file://foundation/iam/executor/uat-admin-attachment.json
 aws iam list-attached-role-policies --profile entity-a-uat --role-name TerraformExecution-entity-a-uat --output table
 ```
 

@@ -20,6 +20,7 @@ REGION = "us-east-1"
 PROFILE = "platform-hub"
 COMMON = Path("foundation/config/common.yaml")
 TFVARS = Path("foundation/stacks/platform-hub/hub.auto.tfvars")
+EXECUTOR_IAM = Path("foundation/iam/executor")
 
 
 def ask(label, default=None, validate=lambda v: bool(v)):
@@ -85,6 +86,31 @@ def configure_profiles(common, profile=""):
                              ("sso_role_name", account["permissionSet"]), ("region", account["region"])):
             aws("configure", "set", field, value, "--profile", name)
         print(f"Profile {name} configurado com a sessão {session}.")
+
+
+def prepare_uat_role(common):
+    validate_common(common)
+    target = common["entities"]["entity-a"]["environments"]["uat"]
+    flags = ("--profile", "entity-a-uat", "--region", target["region"], "--output", "json", "--no-cli-pager")
+    caller = json.loads(aws("sts", "get-caller-identity", *flags, capture=True).stdout)
+    require(caller["Account"] == target["accountId"], "O profile entity-a-uat aponta para outra conta.")
+    role_prefix = f"AWSReservedSSO_{target['permissionSet']}_"
+    match = re.fullmatch(
+        f"arn:aws:sts::{target['accountId']}:assumed-role/({re.escape(role_prefix)}[A-Za-z0-9]+)/[^/]+",
+        caller["Arn"],
+    )
+    require(match is not None, "A sessão UAT não usa o permission set cadastrado.")
+    admin_role = json.loads(aws("iam", "get-role", "--role-name", match[1], *flags, capture=True).stdout)
+    trust = (ROOT / EXECUTOR_IAM / "target-trust.json").read_text()
+    trust = json.loads(trust.replace("PLATFORM_ACCOUNT_ID", common["platform"]["aws"]["accountId"]))
+    name = common["terraform"]["execution"]["roleNamePattern"].format(entity="entity-a", environment="uat")
+    tags = {"Project": "platform-engineering-poc", "Entity": "entity-a", "Environment": "uat",
+            "PlatformAdminRoleArn": admin_role["Role"]["Arn"]}
+    payload = {"RoleName": name, "AssumeRolePolicyDocument": json.dumps(trust),
+               "Tags": [{"Key": key, "Value": value} for key, value in tags.items()]}
+    output = EXECUTOR_IAM / "uat-role.local.json"
+    write(ROOT / output, json.dumps(payload, indent=2) + "\n", local=True)
+    print(f"Entrada preparada em {output}.")
 
 
 def build_common(original, platform_account, uat_account, prod_account, sso=None, permission_sets=None):
@@ -253,12 +279,16 @@ def main():
 if __name__ == "__main__":
     try:
         parser = argparse.ArgumentParser(description=__doc__)
-        parser.add_argument("--profiles", metavar="PROFILE", help="Configura um profile ou todos se vazio.")
+        mode = parser.add_mutually_exclusive_group()
+        mode.add_argument("--profiles", metavar="PROFILE", help="Configura um profile ou todos se vazio.")
+        mode.add_argument("--prepare-uat-role", action="store_true", help="Gera o JSON local de criação da role UAT.")
         args = parser.parse_args()
-        if args.profiles is None:
-            main()
-        else:
+        if args.prepare_uat_role:
+            prepare_uat_role(yaml.safe_load((ROOT / COMMON).read_text()))
+        elif args.profiles is not None:
             configure_profiles(yaml.safe_load((ROOT / COMMON).read_text()), args.profiles)
+        else:
+            main()
     except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError, yaml.YAMLError,
             EOFError, KeyboardInterrupt) as exc:
         print(f"\n[ERRO] Configuração não concluída: {exc}", file=sys.stderr)
