@@ -82,7 +82,7 @@ hub -n platform-system get terraformstack simulator-network -o yaml
 hub -n argo-workflows get workflows
 ```
 
-Esperado: RequireApproval e gate approval suspenso. Antes de aprovar, verificar a intenção e o plano. Na UI, selecionar o nó approval, Resume, Approve e informar o hash de status.result.details.planHash. Não alterar diretamente o status do TerraformStack nem contornar o claim. Confirmar Verified e CIDR 10.82.0.0/16. O resultado da aprovação deve corresponder ao Workflow e à revisão observados.
+Esperado: RequireApproval e gate approval suspenso. O gate tem duração máxima de 24 horas; sem aprovação válida, a autorização deve ser rejeitada e um novo plan será necessário. Validar também a expiração do gate em um ensaio com duração reduzida e restaurar o valor de 24h antes do aceite. Antes de aprovar, verificar a intenção e o plano. Na UI, selecionar o nó approval, Resume, Approve e informar o hash de status.result.details.planHash. Não alterar diretamente o status do TerraformStack nem contornar o claim. Confirmar Verified e CIDR 10.82.0.0/16. O resultado da aprovação deve corresponder ao Workflow e à revisão observados.
 
 Para Deny, publicar outra revisão na mesma branch:
 
@@ -130,6 +130,8 @@ Durante a execução de plan/apply, observar a criação e remoção transitóri
 Seguir o [teardown do Simulator](../control-plane/terraformstack/teardown.md#etapa-06--remover-o-simulator). Publicar intenção de destroy explícita na branch de ensaio, primeiro da dependente e depois da Network, sincronizar e aprovar os respectivos planos. Só depois da confirmação de Destroyed/Verified e ausência dos ConfigMaps remover solicitações, Applications e recursos auxiliares. Não excluir state para substituir destroy.
 
 ## O que observar
+
+O apply confere o manifesto de integridade do workspace (fonte, variáveis, lockfile, plano, contexto e binding) contra o hash publicado pelo plan, antes do init. Os artifacts permanecem no S3 por sete dias. Validar no EKS o acesso pelos containers main, init e wait do Argo, incluindo o download e upload dos artifacts via Pod Identity.
 
 | Cenário | Resultado esperado |
 | --- | --- |
