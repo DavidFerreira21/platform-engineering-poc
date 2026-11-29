@@ -40,7 +40,9 @@ resolve() {
     block ContextNotAllowed 'O contexto e a identidade da stack não estão autorizados pelo perfil.'
     return
   fi
-  local target
+  local target account
+  account="$(aws sts get-caller-identity --query Account --output text)"
+  [[ "$account" == "$(jq -er .accountId /platform/platform/platform.json)" ]] || { block BackendIdentityMismatch 'Identidade AWS não corresponde à conta da plataforma.'; return; }
   target="$(python3 /platform/scripts/resolve-target.py /platform/common/common.yaml /platform/platform/platform.json simulator "$slot")"
   resolved="$(jq -ceS --arg slot "$slot" --argjson target "$target" '
     {repository, path, configurationPath, backend:$target.backend, backendAccount:$target.backendAccount, policyProfile, iac, context,
