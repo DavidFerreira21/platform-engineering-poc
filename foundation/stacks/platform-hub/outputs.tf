@@ -24,3 +24,11 @@ output "argocd" {
     server_url          = module.argocd[0].server_url
   }
 }
+
+output "terraformstack_bucket" {
+  value = local.terraformstack_bucket
+}
+
+output "terraformstack_artifact_retention_days" {
+  value = local.terraformstack_common.terraform.artifacts.retentionDays
+}
