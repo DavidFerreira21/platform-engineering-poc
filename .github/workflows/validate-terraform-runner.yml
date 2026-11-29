@@ -102,7 +102,8 @@ jobs:
               args = opa["args"]
               result = subprocess.run([
                   "docker", "run", "--rm", "--entrypoint", opa["command"][0],
-                  "--volume", f"{policy}:/platform/policy:ro", "--volume", f"{state}:/state:ro",
+                  "--volume", f"{policy}:/platform/policy:ro",
+                  "--volume", f"{run / 'policy-input.json'}:/tmp/policy-input.json:ro",
                   opa["image"], *args,
               ], stdout=subprocess.PIPE, text=True, check=True)
               assert json.loads(result.stdout)["decision"] == "NoChanges"
