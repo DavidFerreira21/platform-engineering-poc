@@ -1,8 +1,6 @@
 entity: entity-a
 environment: prod
-aws:
-  accountId: "793668643009"
-  region: us-east-1
+# Conta e região: foundation/config/common.yaml.
 foundation:
   networkBaseline: true
 core:
