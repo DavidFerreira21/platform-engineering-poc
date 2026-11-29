@@ -55,6 +55,12 @@ resolve() {
   [[ "$account" == "$(jq -er .accountId /platform/platform/platform.json)" ]] || { block BackendIdentityMismatch 'Identidade AWS não corresponde à conta da plataforma.'; return; }
   if [[ -n "$aws_stack" ]]; then
     target="$(python3 /platform/scripts/resolve-target.py /platform/common/common.yaml /platform/platform/platform.json entity-a uat "$aws_stack")"
+    local assumed expected_arn
+    expected_arn="arn:aws:sts::$(jq -er .target.accountId <<<"$target"):assumed-role/$(jq -er '.target.roleArn | split("/")[-1]' <<<"$target")/terraformstack-identity"
+    if ! assumed="$(aws sts assume-role --role-arn "$(jq -er .target.roleArn <<<"$target")" --role-session-name terraformstack-identity --duration-seconds 900 --query AssumedRoleUser.Arn --output text)" || [[ "$assumed" != "$expected_arn" ]]; then
+      block TargetIdentityMismatch 'Não foi possível assumir a role autorizada da spoke.'
+      return
+    fi
     resolved="$(jq -ceS --argjson target "$target" '
       {repository, path, configurationPath, backend:$target.backend, backendAccount:$target.backendAccount,
        policyProfile, iac, context, stackNamespace, target:$target.target,
@@ -232,9 +238,10 @@ publish_bridge() (
   "$IAC_BIN" -chdir="$root" output -json bridge_parameters > /tmp/bridge-parameters.json
   credentials="$(aws sts assume-role --role-arn "$(bound .target.roleArn)" \
     --role-session-name "bridge-${WORKFLOW:0:50}" --duration-seconds 900 --output json)"
-  export AWS_ACCESS_KEY_ID="$(jq -er .Credentials.AccessKeyId <<<"$credentials")"
-  export AWS_SECRET_ACCESS_KEY="$(jq -er .Credentials.SecretAccessKey <<<"$credentials")"
-  export AWS_SESSION_TOKEN="$(jq -er .Credentials.SessionToken <<<"$credentials")"
+  AWS_ACCESS_KEY_ID="$(jq -er .Credentials.AccessKeyId <<<"$credentials")"
+  AWS_SECRET_ACCESS_KEY="$(jq -er .Credentials.SecretAccessKey <<<"$credentials")"
+  AWS_SESSION_TOKEN="$(jq -er .Credentials.SessionToken <<<"$credentials")"
+  export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
   unset credentials
   python3 "$workspace/source/foundation/scripts/publish-bridge-outputs.py" \
     --entity "$(bound .context.entity)" --environment "$(bound .context.environment)" \
