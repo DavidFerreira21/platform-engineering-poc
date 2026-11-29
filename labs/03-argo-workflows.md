@@ -20,6 +20,7 @@ Na raiz do monorepo, usar o mesmo profile e região das etapas anteriores. O Hub
 
 <!-- make:up -->
 ```bash
+bash labs/preflight.sh --before 03
 source labs/hub.sh
 hub_connect
 hub -n argocd get appproject workflow-plane
