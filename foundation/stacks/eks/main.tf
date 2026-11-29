@@ -45,24 +45,61 @@ locals {
   config = module.configuration.values.eks
   name   = "${var.entity}-${var.environment}"
 }
-variable "vpc_id" { type = string }
-variable "subnets" { type = map(list(string)) }
-variable "kubernetes_version" { type = string }
+# A execução GitOps consome a rede verificada pelo Bridge na própria conta.
+variable "vpc_id" {
+  type    = string
+  default = null
+}
+variable "subnets" {
+  type    = map(list(string))
+  default = null
+}
+variable "kubernetes_version" {
+  type    = string
+  default = null
+}
+locals {
+  bridge_prefix = "/platform/${var.entity}/${var.environment}/network"
+  subnet_groups = toset(["web-nonpci", "web-pci", "database-nonpci", "database-pci"])
+  role_name     = var.execution_role_arn == null ? "" : element(reverse(split("/", var.execution_role_arn)), 0)
+  version       = var.kubernetes_version != null ? var.kubernetes_version : format("1.%d", max([for version in data.aws_eks_cluster_versions.standard[0].cluster_versions : tonumber(split(".", version.cluster_version)[1])]...))
+}
+data "aws_ssm_parameter" "vpc" {
+  count = var.vpc_id == null ? 1 : 0
+  name  = "${local.bridge_prefix}/vpc-id"
+}
+data "aws_ssm_parameter" "subnets" {
+  for_each = var.subnets == null ? local.subnet_groups : toset([])
+  name     = "${local.bridge_prefix}/${each.key}-subnet-ids"
+}
+data "aws_eks_cluster_versions" "standard" {
+  count          = var.kubernetes_version == null ? 1 : 0
+  version_status = "STANDARD_SUPPORT"
+}
+data "aws_iam_role" "execution" {
+  count = var.admin_role_arn == null && var.execution_role_arn != null ? 1 : 0
+  name  = local.role_name
+}
 variable "api_client_cidrs" {
   description = "CIDRs privados autorizados a acessar a API via HTTPS a partir da rede de gestão."
   type        = list(string)
+  default     = []
 }
-variable "admin_role_arn" { type = string }
+variable "admin_role_arn" {
+  type    = string
+  default = null
+}
 module "eks" {
   source             = "../../modules/eks"
   name               = local.name
   api_client_cidrs   = var.api_client_cidrs
   clusters           = local.config.clusters
   private_endpoint   = local.config.networking.privateEndpoint
-  kubernetes_version = var.kubernetes_version
-  admin_role_arn     = var.admin_role_arn
-  vpc_id             = var.vpc_id
-  subnets            = var.subnets
+  kubernetes_version = local.version
+  admin_role_arn     = var.admin_role_arn != null ? var.admin_role_arn : data.aws_iam_role.execution[0].tags["PlatformAdminRoleArn"]
+  spoke_minimal      = true
+  vpc_id             = var.vpc_id != null ? var.vpc_id : nonsensitive(data.aws_ssm_parameter.vpc[0].value)
+  subnets            = var.subnets != null ? var.subnets : { for group, parameter in data.aws_ssm_parameter.subnets : group => split(",", nonsensitive(parameter.value)) }
 }
 output "clusters" { value = module.eks.clusters }
 output "bridge_parameters" {
