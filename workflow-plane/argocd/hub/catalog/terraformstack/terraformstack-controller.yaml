@@ -15,3 +15,8 @@ spec:
   destination:
     server: HUB_EKS_ARN
     namespace: platform-system
+  syncPolicy:
+    automated:
+      enabled: true
+      prune: false
+      selfHeal: true
