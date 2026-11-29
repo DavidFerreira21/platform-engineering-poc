@@ -65,7 +65,7 @@ Conferir os pré-requisitos da conta de plataforma e consolidar os aceites do Hu
 | **14** | EKS Management em UAT | Consumir outputs verificados de Network e exigir dependência `Ready`. Aplicar o perfil Management, testar acesso privado e iniciar o onboarding |
 | **15** | EKS Non-PCI em UAT | Habilitar Non-PCI na mesma raiz EKS. Verificar dependências, IAM e outputs. PCI segue para a Etapa 30 |
 | **16** | Platform GitOps multicluster e add-ons | Criar Access Entries, registrar ARNs e labels, comprovar sincronização de APIs privadas entre VPCs isoladas pela EKS Capability for Argo CD. ApplicationSets entregam add-ons por perfil. Argo CD local recebe destinos autorizados na própria VPC. A instalação dos componentes de observabilidade em UAT entra nas Etapas 26–27. [ADR-0008](adr/0008-managed-argocd-connectivity.md) |
-| **17** | GitOps Bridge | Comprovar consumo via ESO no Management EKS dos outputs allowlisted publicados pelas Etapas 13–14 após verify |
+| **17** | GitOps Bridge | Comprovar consumo via ESO no Management EKS dos outputs allowlisted gerenciados pelas raízes Terraform nas Etapas 13–14 |
 | **18** | Smoke test HTTP do Non-PCI | Argo CD local sincroniza workload mínimo, verifica serviço e remove os recursos do teste |
 
 ### Etapa 11 — Registro de UAT
@@ -76,7 +76,7 @@ Seguir o [guia operacional das Etapas 09–14](../labs/09-14-uat-spoke-foundatio
 
 Validar a identidade de origem dos Pods do Hub EKS e a role autorizada de UAT usando STS. Reutilizar o bucket central preparado na Etapa 01 e validar chaves e locks por destino e stack. Conferir autorização, região e custo antes das operações AWS. A etapa termina com identidade e backend verificados.
 
-**Plan e apply da Etapa 13.** Usar as raízes Terraform e o contrato de execução validado no Simulator. O perfil AWS restringe fonte, destino, backend e identidade ao cadastro autorizado de UAT; a publicação do Bridge ocorre após verify das stacks de Network e EKS. O aceite operacional ainda está pendente. A revisão GitOps e os SHAs efetivos ligam o plano à configuração. O OPA encaminha um plano permitido à aprovação humana e bloqueia violações ou erro de avaliação. Os cenários de auto apply e remediação de drift na AWS entram na Etapa 29. [Raízes Terraform](../foundation/stacks/README.md) · [Contrato de execução](flows/terraformstack-execution-contract.md).
+**Plan e apply da Etapa 13.** Usar as raízes Terraform e o contrato de execução validado no Simulator. O perfil AWS restringe fonte, destino, backend e identidade ao cadastro autorizado de UAT; o módulo Terraform GitOps Bridge integra os parâmetros SSM ao plan, apply e state das stacks de Network e EKS. O aceite operacional ainda está pendente. A revisão GitOps e os SHAs efetivos ligam o plano à configuração. O OPA encaminha um plano permitido à aprovação humana e bloqueia violações ou erro de avaliação. Os cenários de auto apply e remediação de drift na AWS entram na Etapa 29. [Raízes Terraform](../foundation/stacks/README.md) · [Contrato de execução](flows/terraformstack-execution-contract.md).
 
 **Marco da fase.** O Hub EKS conduz o TerraformStack de UAT. Management e Non-PCI passam pelo GitOps, e o smoke test confirma a entrega antes da aplicação de negócio. A definição de perfil e os testes de isolamento governam o avanço de PCI e PROD.
 
