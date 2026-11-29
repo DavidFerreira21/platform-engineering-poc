@@ -79,6 +79,7 @@ class TerraformStackContractTest(unittest.TestCase):
         dependent = module.resolve(common, platform, "simulator", "simulator", "simulator-dependent")
         uat = module.resolve(common, platform, "entity-a", "uat", "network")
         prod = module.resolve(common, platform, "entity-a", "prod", "eks")
+        local = module.resolve(common, platform, "platform", "hub", "network")
         self.assertEqual(len({x["backend"]["key"] for x in (network, dependent, uat, prod)}), 4)
         for target in (network, dependent, uat, prod):
             self.assertEqual(target["backend"]["bucket"], platform["bucket"])
@@ -86,6 +87,8 @@ class TerraformStackContractTest(unittest.TestCase):
             self.assertTrue(target["backend"]["encrypt"])
         self.assertTrue(uat["target"]["roleArn"].endswith(":role/TerraformExecution-entity-a-uat"))
         self.assertTrue(prod["target"]["roleArn"].endswith(":role/TerraformExecution-entity-a-prod"))
+        self.assertEqual(local["target"]["roleArn"], "arn:aws:iam::111122223333:role/TerraformExecution-platform-hub")
+        self.assertEqual(local["backend"]["key"], "backend/platform/hub/network/terraform.tfstate")
         self.assertNotEqual(uat["target"]["accountId"], prod["target"]["accountId"])
         common["entities"]["entity-b"] = {"environments": {"uat": {"accountId": "444455556666", "region": "us-east-1"}}}
         other = module.resolve(common, platform, "entity-b", "uat", "network")

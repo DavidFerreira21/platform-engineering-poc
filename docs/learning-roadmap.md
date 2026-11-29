@@ -59,8 +59,8 @@ Conferir os pré-requisitos da conta de plataforma e consolidar os aceites do Hu
 | :--- | :--- | :--- |
 | **09** | Foundation e módulos para as spokes | Conferir o escopo do state do executor, os destinos e os planos das raízes reutilizáveis de Network e EKS |
 | **10** | Aceite operacional do Hub EKS | Consolidar as evidências de TerraformStack e Crossplane, acesso ao Git e aos registries, imagens por digest e armazenamento antes do primeiro apply de spoke |
-| **11** | Registro de UAT | Validar o registro de destino, conta, região, acesso humano por IAM Identity Center e STS |
-| **12** | Identidade do executor e state | Provar a sessão temporária do Pod no Hub EKS, assunção da role UAT, bloqueio de destino indevido e operação do backend S3 com locking |
+| **11** | Registro de UAT | Validar o profile de UAT e preparar as roles Client e Execution da conta |
+| **12** | Identidade do executor e state | Conferir o RBAC de claim compartilhado e usar o primeiro Workflow de Network para comprovar a cadeia de roles até a Execution UAT |
 | **13** | Network e primeiro apply da spoke UAT | Resolver revisões imutáveis e aplicar o mesmo plan aprovado. Verificar e disponibilizar ID da VPC e sub-redes para EKS |
 | **14** | EKS Management em UAT | Consumir outputs verificados de Network e exigir dependência `Ready`. Aplicar o perfil Management, testar acesso privado e iniciar o onboarding |
 | **15** | EKS Non-PCI em UAT | Habilitar Non-PCI na mesma raiz EKS. Verificar dependências, IAM e outputs. PCI segue para a Etapa 30 |
@@ -74,7 +74,7 @@ Seguir o [guia operacional das Etapas 09–14](../labs/09-14-uat-spoke-foundatio
 
 ### Etapa 12 — Identidade do executor e state
 
-Validar a identidade de origem dos Pods do Hub EKS e a role autorizada de UAT usando STS. Reutilizar o bucket central preparado na Etapa 01 e validar chaves e locks por destino e stack. Conferir autorização, região e custo antes das operações AWS. A etapa termina com identidade e backend verificados.
+Conferir o RBAC compartilhado instalado na Etapa 05. O primeiro Workflow confirma a Client da Plataforma e a assunção da Client e da Execution de UAT usando STS. Reutilizar o bucket central preparado na Etapa 01 e validar chaves e locks por destino e stack. Conferir autorização, região e custo antes das operações AWS. A etapa termina com identidade e backend verificados.
 
 **Plan e apply da Etapa 13.** Usar as raízes Terraform e o contrato de execução validado no Simulator. O perfil AWS restringe fonte, destino, backend e identidade ao cadastro autorizado de UAT; o módulo Terraform GitOps Bridge integra os parâmetros SSM ao plan, apply e state das stacks de Network e EKS. O aceite operacional ainda está pendente. A revisão GitOps e os SHAs efetivos ligam o plano à configuração. O OPA encaminha um plano permitido à aprovação humana e bloqueia violações ou erro de avaliação. Os cenários de auto apply e remediação de drift na AWS entram na Etapa 29. [Raízes Terraform](../foundation/stacks/README.md) · [Contrato de execução](flows/terraformstack-execution-contract.md).
 

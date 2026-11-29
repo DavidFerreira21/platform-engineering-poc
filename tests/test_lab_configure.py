@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(ROOT / "labs"))
 from check_config import github_url, repository_references, validate_common
-from configure import build_common, repository_changes, update_target_trust, valid_cidr
+from configure import build_common, repository_changes, update_client_policy, update_target_trust, valid_cidr
 
 
 class ConfigureTests(unittest.TestCase):
@@ -73,10 +73,15 @@ class ConfigureTests(unittest.TestCase):
         statement = expected["Statement"][0]
         statement["Principal"]["AWS"] = f"arn:aws:iam::{account}:root"
         statement["Condition"]["ArnEquals"]["aws:PrincipalArn"] = (
-            f"arn:aws:iam::{account}:role/TerraformStackExecutor"
+            f"arn:aws:iam::{account}:role/TerraformClient"
         )
         self.assertEqual(json.loads(updated), expected)
         self.assertEqual(update_target_trust(updated, account), updated)
+        original_policy = (ROOT / "foundation/iam/executor/uat-client-policy.json").read_text()
+        updated_policy = update_client_policy(original_policy, account)
+        self.assertEqual(json.loads(updated_policy)["Statement"][0]["Resource"],
+                         f"arn:aws:iam::{account}:role/TerraformExecution-entity-a-uat")
+        self.assertEqual(update_client_policy(updated_policy, account), updated_policy)
 
     def test_cidr(self):
         self.assertTrue(valid_cidr(""))

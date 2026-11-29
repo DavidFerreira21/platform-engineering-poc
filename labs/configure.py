@@ -88,17 +88,27 @@ def configure_profiles(common, profile=""):
         print(f"Profile {name} configurado com a sessão {session}.")
 
 
-def update_target_trust(original, platform_account):
+def update_target_trust(original, account):
     trust = json.loads(original)
     statement = trust["Statement"][0]
-    principal = f"arn:aws:iam::{platform_account}:root"
-    executor = f"arn:aws:iam::{platform_account}:role/TerraformStackExecutor"
+    principal = f"arn:aws:iam::{account}:root"
+    client = f"arn:aws:iam::{account}:role/TerraformClient"
     condition = statement["Condition"]["ArnEquals"]
-    if statement["Principal"]["AWS"] == principal and condition["aws:PrincipalArn"] == executor:
+    if statement["Principal"]["AWS"] == principal and condition["aws:PrincipalArn"] == client:
         return original
     statement["Principal"]["AWS"] = principal
-    condition["aws:PrincipalArn"] = executor
+    condition["aws:PrincipalArn"] = client
     return json.dumps(trust, indent=2) + "\n"
+
+
+def update_client_policy(original, account):
+    policy = json.loads(original)
+    statement = policy["Statement"][0]
+    execution = f"arn:aws:iam::{account}:role/TerraformExecution-entity-a-uat"
+    if statement["Resource"] == execution:
+        return original
+    statement["Resource"] = execution
+    return json.dumps(policy, indent=2) + "\n"
 
 
 def prepare_uat_role(common):
@@ -252,11 +262,16 @@ def main():
     changes = repository_changes(ROOT, origin)
     if common != original:
         changes[common_path] = common
-    trust_path = ROOT / EXECUTOR_IAM / "target-trust.json"
-    original_trust = trust_path.read_text()
-    trust = update_target_trust(original_trust, platform)
-    if trust != original_trust:
-        changes[trust_path] = trust
+    for name, update, account in (
+        ("uat-client-trust.json", update_target_trust, platform),
+        ("target-trust.json", update_target_trust, uat),
+        ("uat-client-policy.json", update_client_policy, uat),
+    ):
+        path = ROOT / EXECUTOR_IAM / name
+        previous = path.read_text()
+        updated = update(previous, account)
+        if updated != previous:
+            changes[path] = updated
     local = None
     if local_path.exists():
         if not same_platform:

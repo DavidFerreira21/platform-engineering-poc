@@ -4,12 +4,12 @@
     {
       "Effect": "Allow",
       "Principal": {
-        "AWS": "arn:aws:iam::615392332075:root"
+        "AWS": "arn:aws:iam::892639601999:root"
       },
-      "Action": "sts:AssumeRole",
+      "Action": ["sts:AssumeRole", "sts:TagSession"],
       "Condition": {
         "ArnEquals": {
-          "aws:PrincipalArn": "arn:aws:iam::615392332075:role/TerraformStackExecutor"
+          "aws:PrincipalArn": "arn:aws:iam::892639601999:role/TerraformClient"
         }
       }
     }

@@ -3,3 +3,4 @@ kind: Kustomization
 resources:
   - ../../controller
   - admission.yaml
+  - executor-claim.yaml
