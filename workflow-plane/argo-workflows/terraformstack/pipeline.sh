@@ -230,25 +230,6 @@ claim() {
   return 1
 }
 
-# A identidade AWS do backend permanece intacta. A sessão de destino
-# existe exclusivamente no subprocesso do publicador após verificar o plan.
-publish_bridge() (
-  [[ "$(bound '.target.type // ""')" == aws && "$operation" == apply ]] || exit 0
-  local credentials
-  "$IAC_BIN" -chdir="$root" output -json bridge_parameters > /tmp/bridge-parameters.json
-  credentials="$(aws sts assume-role --role-arn "$(bound .target.roleArn)" \
-    --role-session-name "bridge-${WORKFLOW:0:50}" --duration-seconds 900 --output json)"
-  AWS_ACCESS_KEY_ID="$(jq -er .Credentials.AccessKeyId <<<"$credentials")"
-  AWS_SECRET_ACCESS_KEY="$(jq -er .Credentials.SecretAccessKey <<<"$credentials")"
-  AWS_SESSION_TOKEN="$(jq -er .Credentials.SessionToken <<<"$credentials")"
-  export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
-  unset credentials
-  python3 "$workspace/source/foundation/scripts/publish-bridge-outputs.py" \
-    --entity "$(bound .context.entity)" --environment "$(bound .context.environment)" \
-    --region "$(bound .target.region)" --account-id "$(bound .target.accountId)" \
-    --stack "$(bound .policyProfile)" < /tmp/bridge-parameters.json
-)
-
 case "$1" in
   prepare)
     : > /tmp/execution-result
@@ -317,11 +298,6 @@ case "$1" in
       {phase:(if $decision == "RequireApproval" then "Waiting" else "Running" end),
        driftDetected:$drift, details:{policyDecision:$decision, planHash:$hash, policyDigest:$package}}
     ' | envelope > /tmp/execution-state
-    if [[ "$(bound '.target.type // ""')" == aws && "$(</tmp/decision)" == NoChanges ]]; then
-      echo true > /tmp/bridge-needed
-    else
-      echo false > /tmp/bridge-needed
-    fi
     ;;
   authorize)
     printf '%s\n' none > /tmp/apply-request
@@ -335,11 +311,7 @@ case "$1" in
           exit 0
         fi
         ;;
-      NoChanges)
-        if [[ "$(bound '.target.type // ""')" != aws ]]; then
-          result NoChanges PlanNoChanges 'O plano não contém alterações.'
-        fi
-        exit 0 ;;
+      NoChanges) result NoChanges PlanNoChanges 'O plano não contém alterações.'; exit 0 ;;
       Deny) result Blocked PolicyDenied 'A política do perfil bloqueou a alteração.'; exit 0 ;;
       *) result Blocked PolicyError 'Decisão OPA inválida ou incompatível com o plano.'; exit 0 ;;
     esac
@@ -392,18 +364,7 @@ case "$1" in
       echo "Plan pós-apply ainda apresenta mudanças." >&2
       exit 1
     fi
-    publish_bridge
     result Verified PlanVerified 'O plano aplicado foi verificado.'
-    ;;
-  bridge)
-    # Recuperação idempotente de publicação parcial mesmo quando não há novo apply.
-    verify_integrity
-    bind_state
-    initialize_backend
-    verify_integrity
-    [[ "$(plan "$workspace/verify.bin")" == 0 ]]
-    publish_bridge
-    result NoChanges PlanNoChanges 'Plano sem mudanças; Bridge conferido.'
     ;;
   cleanup)
     [[ "$WORKFLOW" =~ ^tf-[a-z0-9][a-z0-9-]*$ ]]
