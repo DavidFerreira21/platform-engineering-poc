@@ -41,7 +41,7 @@ resolve() {
     return
   fi
   local target account
-  account="$(aws sts get-caller-identity --query Account --output text)"
+  account="$(aws sts get-caller-identity --region "$(jq -er .region /platform/platform/platform.json)" --query Account --output text)"
   [[ "$account" == "$(jq -er .accountId /platform/platform/platform.json)" ]] || { block BackendIdentityMismatch 'Identidade AWS não corresponde à conta da plataforma.'; return; }
   target="$(python3 /platform/scripts/resolve-target.py /platform/common/common.yaml /platform/platform/platform.json simulator "$slot")"
   resolved="$(jq -ceS --arg slot "$slot" --argjson target "$target" '
@@ -98,6 +98,8 @@ IAC_BIN="$(bound .iac)"
 case "$IAC_BIN" in terraform|tofu) ;; *) exit 2 ;; esac
 export IAC_BIN
 export TF_DATA_DIR=/tmp/terraform-data TF_WORKSPACE=default
+export AWS_REGION="$(bound .backend.region)"
+export AWS_DEFAULT_REGION="$AWS_REGION"
 # Cada Pod tem filesystem efêmero; artifacts restauram o mesmo caminho absoluto.
 
 checkout() {
@@ -210,13 +212,16 @@ case "$1" in
     printf '%s\n' true > /tmp/allowed
     ;;
   init)
+    bind_state
     initialize_backend
     ;;
   validate)
+    bind_state
     initialize_backend
     "$IAC_BIN" -chdir="$root" validate -no-color
     ;;
   plan)
+    bind_state
     initialize_backend
     code="$(plan "$saved")"
     "$IAC_BIN" -chdir="$root" show -json "$saved" > "$workspace/plan.json"
