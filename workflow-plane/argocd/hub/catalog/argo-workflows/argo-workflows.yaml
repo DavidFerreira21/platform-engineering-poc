@@ -1,0 +1,23 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: argo-workflows
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: workflow-plane
+  sources:
+    - repoURL: https://argoproj.github.io/argo-helm
+      chart: argo-workflows
+      targetRevision: 2.0.18
+      helm:
+        releaseName: argo-workflows
+        valueFiles:
+          - $values/workflow-plane/argo-workflows/helm/values.yaml
+    - repoURL: https://github.com/DavidFerreira21/platform-engineering-poc.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: HUB_EKS_ARN
+    namespace: argo-workflows

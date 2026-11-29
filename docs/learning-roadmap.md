@@ -35,7 +35,7 @@ Os quadros das fases descrevem **evidências esperadas para aceitar cada etapa**
 | **00** | [Documentação e monorepo](repository-structure.md) | Estrutura, camadas e ownership definidos |
 | **01** | [Bootstrap do Hub EKS Auto Mode](../labs/01-platform-management-cluster.md) | Bucket S3 preparado antes do Terraform. State remoto com lockfile. Rede, EKS e Argo CD gerenciado provisionados; registro por ARN, quatro AppProjects, acesso, NodePools e primeiro workload verificados |
 | **02** | [Primeiro sync no Argo CD gerenciado](../labs/02-argocd-central.md) | Login SSO, conferência do registro e projetos da Etapa 01 e ConfigMap sincronizado a partir de main |
-| **03** | [Argo Workflows](../labs/03-argo-workflows.md) | Workflow executado com Pod, resultado e logs observáveis |
+| **03** | [Argo Workflows](../labs/03-argo-workflows.md) | Chart Helm sincronizado pelo Argo CD no projeto workflow-plane; Workflow executado com Pod, resultado e logs observáveis |
 
 ## Fase 2 — Control Plane no Hub
 
