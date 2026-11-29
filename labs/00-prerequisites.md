@@ -88,7 +88,7 @@ O ARN da instância, a região e o grupo usados pelo Argo CD e os CIDRs ficam no
 
 Com a sessão local cadastrada, `make profiles` prepara `platform-hub`, `entity-a-uat` e `entity-a-prod` a partir do `common.yaml`. Use `make profiles PROFILE=entity-a-uat` para preparar só UAT. Em outra máquina, cadastre a sessão uma vez com `aws configure sso-session`, usando o nome e a região do cadastro. O login da sessão pode ser compartilhado pelos três profiles. [Configuração de SSO da AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sso.html)
 
-O assistente também atualiza as fontes Git das Applications, o [perfil do Simulator](../workflow-plane/argo-workflows/terraformstack/simulator.json) e as [solicitações do Simulator](../control-plane/terraformstack/examples/simulator/stacks.yaml), preservando URLs Helm e revisão dos charts. Não cria o fork, recursos AWS, commits ou pushes. Antes de publicar, revisar:
+O assistente também atualiza as fontes Git do lab e grava o ID da conta de plataforma nos dois ARNs do [JSON da trust UAT](../foundation/iam/executor/target-trust.json). Antes de publicar, revisar:
 
 ```bash
 git status --short
@@ -97,9 +97,18 @@ git diff
 
 Confirmar que apenas os arquivos esperados foram alterados, que hub.auto.tfvars não está rastreado e que não há segredos ou dados corporativos. Publicar as alterações aprovadas na main do próprio repositório antes da instalação. A instalação exige checkout limpo e SHA publicado. O preflight verifica novamente a consistência das referências.
 
-Também é possível configurar manualmente common.yaml, o profile via aws configure sso --profile platform-hub, hub.auto.tfvars com base no [exemplo](../foundation/stacks/platform-hub/hub.tfvars.example) e as referências Git. O assistente é uma conveniência, não uma dependência do provisionamento.
+Também é possível configurar manualmente `common.yaml`, o profile, os dois ARNs da trust, as referências Git e o `hub.auto.tfvars`. [Exemplo de tfvars](../foundation/stacks/platform-hub/hub.tfvars.example)
 
 Buckets, ARN EKS, registry ECR, role do executor e digests são derivados ou descobertos durante a instalação.
+
+### Preparar o acesso à UAT
+
+Para continuar até a Etapa 11, preparar o profile e o arquivo local de tags. O arquivo inclui o ARN da role SSO que receberá a Access Entry do EKS Management. Se a sessão compartilhada expirou, renovar com `aws sso login --profile entity-a-uat` antes de preparar as tags.
+
+```bash
+make profiles PROFILE=entity-a-uat
+make prepare-uat-role
+```
 
 ## 4. Verificar e instalar
 

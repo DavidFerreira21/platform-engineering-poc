@@ -88,6 +88,19 @@ def configure_profiles(common, profile=""):
         print(f"Profile {name} configurado com a sessão {session}.")
 
 
+def update_target_trust(original, platform_account):
+    trust = json.loads(original)
+    statement = trust["Statement"][0]
+    principal = f"arn:aws:iam::{platform_account}:root"
+    executor = f"arn:aws:iam::{platform_account}:role/TerraformStackExecutor"
+    condition = statement["Condition"]["ArnEquals"]
+    if statement["Principal"]["AWS"] == principal and condition["aws:PrincipalArn"] == executor:
+        return original
+    statement["Principal"]["AWS"] = principal
+    condition["aws:PrincipalArn"] = executor
+    return json.dumps(trust, indent=2) + "\n"
+
+
 def prepare_uat_role(common):
     validate_common(common)
     target = common["entities"]["entity-a"]["environments"]["uat"]
@@ -101,14 +114,10 @@ def prepare_uat_role(common):
     )
     require(match is not None, "A sessão UAT não usa o permission set cadastrado.")
     admin_role = json.loads(aws("iam", "get-role", "--role-name", match[1], *flags, capture=True).stdout)
-    trust = (ROOT / EXECUTOR_IAM / "target-trust.json").read_text()
-    trust = json.loads(trust.replace("PLATFORM_ACCOUNT_ID", common["platform"]["aws"]["accountId"]))
-    name = common["terraform"]["execution"]["roleNamePattern"].format(entity="entity-a", environment="uat")
     tags = {"Project": "platform-engineering-poc", "Entity": "entity-a", "Environment": "uat",
             "PlatformAdminRoleArn": admin_role["Role"]["Arn"]}
-    payload = {"RoleName": name, "AssumeRolePolicyDocument": json.dumps(trust),
-               "Tags": [{"Key": key, "Value": value} for key, value in tags.items()]}
-    output = EXECUTOR_IAM / "uat-role.local.json"
+    payload = [{"Key": key, "Value": value} for key, value in tags.items()]
+    output = EXECUTOR_IAM / "uat-role-tags.local.json"
     write(ROOT / output, json.dumps(payload, indent=2) + "\n", local=True)
     print(f"Entrada preparada em {output}.")
 
@@ -243,6 +252,11 @@ def main():
     changes = repository_changes(ROOT, origin)
     if common != original:
         changes[common_path] = common
+    trust_path = ROOT / EXECUTOR_IAM / "target-trust.json"
+    original_trust = trust_path.read_text()
+    trust = update_target_trust(original_trust, platform)
+    if trust != original_trust:
+        changes[trust_path] = trust
     local = None
     if local_path.exists():
         if not same_platform:
@@ -281,7 +295,7 @@ if __name__ == "__main__":
         parser = argparse.ArgumentParser(description=__doc__)
         mode = parser.add_mutually_exclusive_group()
         mode.add_argument("--profiles", metavar="PROFILE", help="Configura um profile ou todos se vazio.")
-        mode.add_argument("--prepare-uat-role", action="store_true", help="Gera o JSON local de criação da role UAT.")
+        mode.add_argument("--prepare-uat-role", action="store_true", help="Gera o JSON local de tags da role UAT.")
         args = parser.parse_args()
         if args.prepare_uat_role:
             prepare_uat_role(yaml.safe_load((ROOT / COMMON).read_text()))

@@ -1,4 +1,0 @@
-{
-  "RoleName": "TerraformExecution-entity-a-uat",
-  "PolicyArn": "arn:aws:iam::aws:policy/AdministratorAccess"
-}

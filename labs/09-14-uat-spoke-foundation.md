@@ -25,24 +25,21 @@ O padrão continua usando os módulos Configuration, Network e EKS. Cada raiz se
 
 ## Etapa 11 — Bootstrap da role em UAT
 
-Na raiz do repositório, criar o profile de UAT a partir do cadastro. Se a sessão SSO expirou, renovar com `aws sso login --profile entity-a-uat`. [Cadastro do lab](../foundation/config/common.yaml)
+Com o profile `entity-a-uat` e as tags preparados na Etapa 00, criar a role e aplicar a policy administrativa na conta UAT dedicada à POC. A trust usa a conta do Hub indicada no JSON. Se a role já existe com a policy gerenciada `AdministratorAccess`, seguir para a Etapa 12. [Preparação da UAT](00-prerequisites.md#preparar-o-acesso-à-uat) · [Trust](../foundation/iam/executor/target-trust.json) · [Policy administrativa](../foundation/iam/executor/uat-admin-policy.json)
 
 ```bash
-make profiles PROFILE=entity-a-uat
+aws iam create-role --profile entity-a-uat --role-name TerraformExecution-entity-a-uat \
+  --assume-role-policy-document file://foundation/iam/executor/target-trust.json \
+  --tags file://foundation/iam/executor/uat-role-tags.local.json
+aws iam put-role-policy --profile entity-a-uat --role-name TerraformExecution-entity-a-uat \
+  --policy-name TerraformStackUATAdmin --policy-document file://foundation/iam/executor/uat-admin-policy.json
 ```
 
-Preparar o JSON local e criar a role na UAT. O Make usa a conta do Hub cadastrada na trust e resolve a role SSO de UAT para a futura Access Entry do EKS. Se a role de execução já existe, seguir para o anexo da policy. [Template de trust](../foundation/iam/executor/target-trust.json)
+Conferir se a role recebeu o documento de permissões administrativas.
 
 ```bash
-make prepare-uat-role &&
-  aws iam create-role --profile entity-a-uat --cli-input-json file://foundation/iam/executor/uat-role.local.json
-```
-
-Anexar `AdministratorAccess` na conta UAT dedicada à POC e conferir o resultado. [JSON de anexo](../foundation/iam/executor/uat-admin-attachment.json) · [Policy gerenciada](https://docs.aws.amazon.com/aws-managed-policy/latest/reference/AdministratorAccess.html)
-
-```bash
-aws iam attach-role-policy --profile entity-a-uat --cli-input-json file://foundation/iam/executor/uat-admin-attachment.json
-aws iam list-attached-role-policies --profile entity-a-uat --role-name TerraformExecution-entity-a-uat --output table
+aws iam get-role-policy --profile entity-a-uat --role-name TerraformExecution-entity-a-uat \
+  --policy-name TerraformStackUATAdmin --query PolicyDocument
 ```
 
 ## Etapa 12 — Identidade e runtime da spoke

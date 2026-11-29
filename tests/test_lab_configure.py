@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(ROOT / "labs"))
 from check_config import github_url, repository_references, validate_common
-from configure import build_common, repository_changes, valid_cidr
+from configure import build_common, repository_changes, update_target_trust, valid_cidr
 
 
 class ConfigureTests(unittest.TestCase):
@@ -64,6 +64,19 @@ class ConfigureTests(unittest.TestCase):
             for _, _, refs in repository_references(root):
                 self.assertTrue(all(ref == destination for ref in refs))
             self.assertEqual(repository_changes(root, destination), {})
+
+    def test_fork_rewrites_platform_account_in_both_trust_arns(self):
+        original = (ROOT / "foundation/iam/executor/target-trust.json").read_text()
+        account = "111122223333"
+        updated = update_target_trust(original, account)
+        expected = json.loads(original)
+        statement = expected["Statement"][0]
+        statement["Principal"]["AWS"] = f"arn:aws:iam::{account}:root"
+        statement["Condition"]["ArnEquals"]["aws:PrincipalArn"] = (
+            f"arn:aws:iam::{account}:role/TerraformStackExecutor"
+        )
+        self.assertEqual(json.loads(updated), expected)
+        self.assertEqual(update_target_trust(updated, account), updated)
 
     def test_cidr(self):
         self.assertTrue(valid_cidr(""))
