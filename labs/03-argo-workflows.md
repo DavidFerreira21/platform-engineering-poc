@@ -4,54 +4,73 @@
 
 ## Objetivo
 
-Executar um Workflow simples e conferir a fase e os logs no Hub EKS.
+Instalar o Argo Workflows pelo Argo CD central e comprovar a execução de um Workflow simples no Hub EKS.
 
 ## O que será feito
 
-Instalar o Argo Workflows com Helm, executar um Pod BusyBox e remover o Workflow de teste.
+Registrar a Application no projeto `workflow-plane`, sincronizar o chart Helm oficial com os values versionados, verificar o controller e executar um Workflow descartável.
 
 ## Por que fizemos assim
 
-O Platform Team usa o chart oficial para instalar os CRDs, o RBAC, o controller e o Argo Server. O teste isola a execução básica antes de usar o motor com TerraformStack.
+O Argo CD administra o lifecycle dos add-ons da plataforma. A Application usa duas fontes: o chart Helm oficial 2.0.18 e o [values.yaml](../workflow-plane/argo-workflows/helm/values.yaml) do monorepo. O chart instala CRDs, controller, servidor e RBAC próprio. A identidade da capability possui a Access Policy administrativa do Hub; não adicionar RBAC específico ao Argo CD. O smoke test isola a execução básica antes de introduzir TerraformStack. [Helm multi-source na EKS Capability](https://docs.aws.amazon.com/eks/latest/userguide/argocd-create-application.html).
 
-## 1. Instalar e executar
+## 1. Conectar e preparar o namespace
 
-Na raiz do repositório, reutilizar a sessão AWS e o kubeconfig da Etapa 02.
+Na raiz do monorepo, usar o mesmo profile e região das etapas anteriores. O Hub deve estar registrado e o projeto `workflow-plane` disponível.
 
 ```bash
 source labs/hub.sh
 hub_connect
-helm upgrade --install argo-workflows argo-workflows \
-  --repo https://argoproj.github.io/argo-helm --version 2.0.18 \
-  --kube-context "$hub_arn" --namespace argo-workflows --create-namespace \
-  -f workflow-plane/argo-workflows/helm/values.yaml \
-  --timeout 5m --wait
-
-hub -n argo-workflows create -f - <<'EOF_WORKFLOW'
-apiVersion: argoproj.io/v1alpha1
-kind: Workflow
-metadata:
-  name: hub-workflow-smoke
-spec:
-  serviceAccountName: argo-workflow
-  entrypoint: smoke
-  templates:
-    - name: smoke
-      container:
-        image: busybox:1.37.0
-        command: [sh, -ec]
-        args: ['echo "Workflow executado no Hub EKS"']
-EOF_WORKFLOW
-hub -n argo-workflows wait --for=jsonpath='{.status.phase}'=Succeeded \
-  workflow/hub-workflow-smoke --timeout=180s
-hub -n argo-workflows logs -l workflows.argoproj.io/workflow=hub-workflow-smoke -c main
-hub -n argo-workflows delete workflow hub-workflow-smoke
+hub -n argocd get appproject workflow-plane
+hub apply -f workflow-plane/argo-workflows/helm/namespace.yaml
 ```
+
+Em um Hub que já recebeu uma instalação por Helm CLI, não executar este procedimento como migração automática. Revisar ownership e planejar a transição separadamente. O caminho principal assume um Hub limpo.
+
+## 2. Registrar e sincronizar a Application
+
+O [manifest da Application](../workflow-plane/argocd/hub/catalog/argo-workflows/argo-workflows.yaml) fixa a versão do chart, usa os values do Git e resolve o destino por ARN.
+
+```bash
+hub_render workflow-plane/argocd/hub/catalog/argo-workflows/argo-workflows.yaml | hub apply -f -
+```
+
+Na interface do Argo CD, abrir `argo-workflows`, conferir o projeto, ARN, versão do chart, revisão Git e diff. Executar **Sync** manual. Não habilitar prune automático nesta etapa.
+
+```bash
+hub -n argocd get application argo-workflows
+hub wait --for=condition=Established crd/workflows.argoproj.io crd/workflowtemplates.argoproj.io --timeout=180s
+hub -n argo-workflows get deployments,pods,serviceaccounts
+hub -n argo-workflows wait --for=condition=Available deployment --all --timeout=300s
+```
+
+A Application deve ficar `Synced` e `Healthy`. Se a comparação ou sincronização falhar, conferir `hub -n argocd describe application argo-workflows`, a associação da Access Policy e os detalhes da operação na UI. Não contornar o erro instalando em paralelo pelo Helm CLI.
+
+## 3. Executar e verificar o Workflow
+
+O [manifest do exercício](../workflow-plane/argo-workflows/demo/workflow.yaml) usa a ServiceAccount criada pelo chart e um Pod BusyBox.
+
+```bash
+hub -n argo-workflows get serviceaccount argo-workflow
+hub create -f workflow-plane/argo-workflows/demo/workflow.yaml
+hub -n argo-workflows wait --for=jsonpath='{.status.phase}'=Succeeded workflow/hub-workflow-smoke --timeout=240s
+hub -n argo-workflows logs -l workflows.argoproj.io/workflow=hub-workflow-smoke -c main
+```
+
+Se falhar, consultar `hub -n argo-workflows describe workflow hub-workflow-smoke` e os Pods do Workflow. Antes de repetir, limpar a execução anterior.
 
 ## O que observar
 
-O Workflow chega a `Succeeded` e os logs mostram `Workflow executado no Hub EKS`. A instalação Helm fica disponível para a Etapa 05.
+O Workflow chega a `Succeeded` e os logs mostram `Workflow executado no Hub EKS`. A Application permanece instalada para a Etapa 05.
+
+## Limpar o exercício
+
+```bash
+hub -n argo-workflows delete workflow hub-workflow-smoke --ignore-not-found --wait=true --timeout=120s
+```
+
+Para desmontar também o componente, seguir o [teardown do Argo Workflows](../workflow-plane/argo-workflows/teardown.md) antes de desmontar o Hub.
 
 ## Evidência no Hub EKS
 
-Em 28/11/2026, o chart 2.0.18 foi instalado no Hub limpo. O Workflow chegou a `Succeeded` e o log exibiu a mensagem esperada.
+Em 28/11/2026, o chart 2.0.18 foi instalado no Hub limpo pelo Helm CLI. O Workflow chegou a `Succeeded` e o log exibiu a mensagem esperada. A instalação pelo Argo CD com a nova autorização, o smoke test e o teardown ainda precisam de aceite no EKS.
