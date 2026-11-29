@@ -24,5 +24,9 @@ spec:
     - {group: "", kind: Secret, namespace: crossplane-system, name: crossplane-tls-client, jsonPointers: [/data]}
     - {group: "", kind: Secret, namespace: crossplane-system, name: crossplane-tls-server, jsonPointers: [/data]}
   syncPolicy:
+    automated:
+      enabled: true
+      prune: false
+      selfHeal: true
     syncOptions:
       - RespectIgnoreDifferences=true
