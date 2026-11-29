@@ -26,6 +26,7 @@ jobs:
         run: |
           python3 -m pip install --disable-pip-version-check PyYAML jsonschema
           python3 -m unittest discover -s tests -p 'test_terraformstack_contract.py'
+          python3 -B -m unittest discover -s tests -p 'test_lab_configure.py'
       - uses: actions/setup-go@v5
         with:
           go-version: '1.24.x'
