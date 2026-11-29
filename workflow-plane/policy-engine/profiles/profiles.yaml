@@ -5,14 +5,9 @@ profiles:
     - common
     - simulator
 
-# Exemplos FUTUROS (não ativar antes de implementar e testar os módulos):
-# network:
-#   - common
-#   - network
-# eks:
-#   - common
-#   - eks
-# network-xpto:
-#   - common
-#   - network
-#   - xpto
+  network:
+    - common
+    - network
+  eks:
+    - common
+    - eks
