@@ -14,7 +14,7 @@ hub -n argo-workflows get workflows
 hub -n argocd get applications terraformstack-simulator terraformstack-simulator-runtime
 ```
 
-Na branch de ensaio da Etapa 06, manter o baseline aprovado e editar primeiro apenas simulator-dependent em control-plane/terraformstack/examples/simulator/stacks.yaml: definir suspend: false e lifecycle.destroy: true. Publicar a revisão, selecionar o SHA na Application terraformstack-simulator e executar Sync manual após revisar o diff. Se a dependente nunca foi executada, verificar a inexistência de recurso e state antes de decidir se é necessário exercitar seu destroy.
+Na branch de ensaio da Etapa 06, manter o baseline aprovado e editar primeiro apenas simulator-dependent em control-plane/terraformstack/examples/simulator/stacks.yaml: definir suspend: false e lifecycle.destroy: true. Publicar a revisão, revisar a intenção de destroy e selecionar o SHA na Application terraformstack-simulator; o auto-sync entrega a intenção. A aprovação do plano de destroy continua explícita no Workflow. Se a dependente nunca foi executada, verificar a inexistência de recurso e state antes de decidir se é necessário exercitar seu destroy.
 
 ```bash
 git add control-plane/terraformstack/examples/simulator/stacks.yaml
