@@ -26,7 +26,7 @@ hub_connect
 aws_hub eks describe-capability \
   --cluster-name platform-hub --capability-name argocd \
   --query 'capability.{Status:status,Issues:health.issues,URL:configuration.argoCd.serverUrl}'
-hub -n argocd get applications,appprojects
+hub -n argocd get applications
 ```
 
 Com a capability em `ACTIVE`, abra a URL retornada, autentique-se pelo IAM Identity Center e confirme que o grupo autorizado consegue abrir a interface. Se houver falha no login, confira o mapeamento do grupo e o estado retornado em `Issues`.
@@ -43,10 +43,10 @@ Confirmar os quatro projetos e o ARN do Hub. Se estiverem ausentes, concluir o b
 
 ## 3. Sincronizar o ConfigMap
 
-Registrar a [Application](../workflow-plane/argocd/bootstrap/application.yaml) no projeto `workflow-plane`, resolvendo o ARN do destino na sessão atual. A Application lê `workflow-plane/argocd/demo` na branch `main`.
+Registrar a [Application](../workflow-plane/argocd/demo/application.yaml) no projeto `workflow-plane`, resolvendo o ARN do destino na sessão atual. A Application lê `workflow-plane/argocd/demo/manifests` na branch `main`.
 
 ```bash
-hub_render workflow-plane/argocd/bootstrap/application.yaml | hub apply -f -
+hub_render workflow-plane/argocd/demo/application.yaml | hub apply -f -
 ```
 
 Abra `lab02-gitops-demo` na UI. Confira o commit, o destino `platform-system` e o diff do ConfigMap. Selecione **Sync → Synchronize** e consulte o resultado:
@@ -75,8 +75,8 @@ Em 28/11/2026, o Argo CD concluiu o sync manual com `Synced`, `Healthy` e opera�
 Remover somente a Application e o ConfigMap de teste. Preservar os quatro AppProjects compartilhados, o cadastro do Hub e os namespaces.
 
 ```bash
-hub -n argocd delete application lab02-gitops-demo --ignore-not-found
-hub -n platform-system delete configmap lab02-gitops-demo --ignore-not-found
+hub -n argocd delete application lab02-gitops-demo --ignore-not-found --wait=true --timeout=120s
+hub -n platform-system delete configmap lab02-gitops-demo --ignore-not-found --wait=true --timeout=120s
 ```
 
-Depois do primeiro sync, registrar as Applications de cada componente conforme o [ciclo das Applications no Hub](../workflow-plane/argocd/hub/README.md#ciclo-das-applications). A [Etapa 03](03-argo-workflows.md) acompanha a instalação e o aceite do primeiro add-on.
+Para desmontar também o Hub, seguir o [teardown](../workflow-plane/argocd/hub/teardown.md). Para continuar, registrar as Applications de cada componente conforme o [ciclo das Applications no Hub](../workflow-plane/argocd/hub/README.md#ciclo-das-applications). A [Etapa 03](03-argo-workflows.md) acompanha a instalação e o aceite do primeiro add-on.
