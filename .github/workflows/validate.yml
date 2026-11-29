@@ -20,6 +20,8 @@ jobs:
         run: |
           make check-labs
           bash -n labs/hub.sh
+          bash -n labs/preflight.sh
+          python3 -m py_compile labs/check_config.py
       - name: Validar contrato TerraformStack e manifests
         run: |
           python3 -m pip install --disable-pip-version-check PyYAML jsonschema
