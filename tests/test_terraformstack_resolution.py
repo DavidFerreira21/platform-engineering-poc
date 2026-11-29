@@ -1,4 +1,3 @@
-import yaml
 #!/usr/bin/env python3
 """Exercita a resolução Git no mesmo runner usado pelo Workflow."""
 
@@ -8,6 +7,8 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 PIPELINE = ROOT / "workflow-plane/argo-workflows/terraformstack"
