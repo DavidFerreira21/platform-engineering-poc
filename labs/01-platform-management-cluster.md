@@ -40,8 +40,9 @@ aws sso login --profile platform-hub
 export HUB_REGION=us-east-1
 region="$HUB_REGION"
 source labs/hub.sh
+hub_release_revision >/dev/null
 account_id="$(aws_hub sts get-caller-identity --query Account --output text)"
-hub_check_account "$account_id" "$region"
+hub_check_account "$account_id" "$region" || exit 1
 state_bucket="platform-hub-tfstate-${account_id}-${region}"
 test -f foundation/stacks/platform-hub/hub.auto.tfvars || { echo "Prepare hub.auto.tfvars conforme o guia." >&2; exit 1; }
 
@@ -114,7 +115,7 @@ Na pasta `foundation/stacks/platform-hub`, inicializar o Terraform, validar a co
 
 <!-- make:up -->
 ```bash
-terraform init -backend-config="bucket=$state_bucket" -backend-config="region=$region"
+terraform init -lockfile=readonly -backend-config="bucket=$state_bucket" -backend-config="region=$region"
 terraform validate
 terraform plan
 ```
