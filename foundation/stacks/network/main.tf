@@ -62,8 +62,8 @@ module "gitops_bridge" {
   enabled = local.config.publishParameterStore
   prefix  = "/platform/${var.entity}/${var.environment}/network"
   parameters = merge(
-    { "network/vpc-id" = module.network.vpc_id },
-    { for group, ids in module.network.subnets : "network/${group}-subnet-ids" => join(",", ids) }
+    { "vpc-id" = module.network.vpc_id },
+    { for group, ids in module.network.subnets : "${group}-subnet-ids" => join(",", ids) }
   )
 }
 output "bridge_parameter_names" { value = module.gitops_bridge.parameter_names }
