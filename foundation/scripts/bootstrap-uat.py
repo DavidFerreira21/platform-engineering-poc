@@ -86,7 +86,8 @@ def policy(account, region, entity, environment, execution_role):
                    "logs:DeleteRetentionPolicy", "logs:TagResource", "logs:UntagResource",
                    "logs:ListTagsForResource", "logs:TagLogGroup", "logs:UntagLogGroup",
                    "logs:ListTagsLogGroup"], f"arn:aws:logs:{region}:{account}:log-group:/aws/eks/{prefix}-*/cluster*", scope),
-        statement(["ssm:GetParameter", "ssm:GetParameters", "ssm:PutParameter"],
+        statement(["ssm:DescribeParameters"], "*", scope),
+        statement(["ssm:GetParameter", "ssm:GetParameters", "ssm:PutParameter", "ssm:DeleteParameter", "ssm:AddTagsToResource", "ssm:RemoveTagsFromResource", "ssm:ListTagsForResource"],
                   [f"arn:aws:ssm:{region}:{account}:parameter/platform/{entity}/{environment}/{part}/*"
                    for part in ("network", "eks")], scope),
     ]}
