@@ -1,4 +1,8 @@
-# Cadastro confiável do Platform Team. A conta da plataforma é resolvida por STS.
+# Cadastro confiável do Platform Team. Conferir a conta da plataforma por STS.
+platform:
+  aws:
+    accountId: "615392332075"
+    region: us-east-1
 terraform:
   backend:
     type: s3
@@ -10,7 +14,7 @@ terraform:
     prefix: artifacts
     retentionDays: 7
   execution:
-    roleNamePattern: TerraformExecution-{environment}
+    roleNamePattern: TerraformExecution-{entity}-{environment}
 entities:
   entity-a:
     environments:
