@@ -25,9 +25,9 @@ O GitOps abrange quatro fluxos complementares:
 
 ## 2. Bootstrap do Control Plane
 
-A [Etapa 01](../../labs/01-platform-management-cluster.md) usa a stack Terraform `platform-hub` para provisionar o cluster e a **EKS Capability for Argo CD** com IAM Identity Center. A [Etapa 02](../../labs/02-argocd-central.md) registra o Hub por ARN, configura permissões e sincroniza o primeiro recurso do Git.
+A [Etapa 01](../../labs/01-platform-management-cluster.md) usa a stack Terraform `platform-hub` para provisionar o cluster e a **EKS Capability for Argo CD** com IAM Identity Center. A [Etapa 02](../../labs/02-argocd-central.md) registra o Hub por ARN, verifica a política administrativa local provisionada pelo Terraform e sincroniza o primeiro recurso do Git.
 
-O catálogo em `workflow-plane/argocd/hub/catalog/` organiza as Applications por componente. O bootstrap registra os AppProjects. O RBAC de leitura permite que a capability compare os recursos. Registrar cada Application no Hub com o destino por ARN e inspecionar revisão, destino e diff antes do sync manual. [Cadastro e sincronização no Hub](../../workflow-plane/argocd/hub/README.md#ciclo-das-applications)
+O catálogo em `workflow-plane/argocd/hub/catalog/` organiza as Applications por componente. O bootstrap registra os AppProjects. A política de acesso do Hub permite que a capability compare e sincronize os recursos; os AppProjects limitam as Applications. Registrar cada Application no Hub com o destino por ARN e inspecionar revisão, destino e diff antes do sync manual. [Cadastro e sincronização no Hub](../../workflow-plane/argocd/hub/README.md#ciclo-das-applications)
 
 ## 3. Platform GitOps — governança dos add-ons
 
