@@ -18,6 +18,7 @@ A Application acompanha exclusivamente [demo/instances](../control-plane/crosspl
 
 <!-- make:up -->
 ```bash
+bash labs/preflight.sh --before 08
 source labs/hub.sh
 hub_connect
 hub_render_app workflow-plane/argocd/hub/catalog/crossplane/crossplane-demo.yaml | hub apply -f -
