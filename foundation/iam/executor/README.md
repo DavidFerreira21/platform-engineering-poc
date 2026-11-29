@@ -6,7 +6,7 @@ O [resolvedor](../../../workflow-plane/argo-workflows/terraformstack/resolve-tar
 
 ## Etapa 12 — Trust cross-account
 
-O bootstrap da UAT usa o profile `entity-a-uat` para criar `TerraformExecution-entity-a-uat` e anexar a policy gerenciada `AdministratorAccess` na conta dedicada à POC. A trust usa o principal da conta de plataforma com a condição `aws:PrincipalArn` igual ao ARN exato de `TerraformStackExecutor`. A condição preserva a relação quando a role do Hub é recriada. O acesso ao bucket central permanece na identidade do Hub. O bootstrap de PROD segue o aceite próprio desse ambiente. [Bootstrap UAT](../../../labs/09-14-uat-spoke-foundation.md#etapa-11--bootstrap-da-role-em-uat) · [Template de trust](target-trust.json)
+O bootstrap cria `TerraformExecution-entity-a-uat` com o profile `entity-a-uat` e aplica a policy inline administrativa na conta dedicada à POC. A trust registra a conta de plataforma e usa `aws:PrincipalArn` para restringir a assunção à role `TerraformStackExecutor`. O `make configure` atualiza os dois ARNs quando a conta de plataforma muda. O acesso ao bucket central permanece na identidade do Hub. [Bootstrap UAT](../../../labs/09-14-uat-spoke-foundation.md#etapa-11--bootstrap-da-role-em-uat) · [Trust](target-trust.json) · [Policy administrativa](uat-admin-policy.json)
 
 As raízes Network e EKS gerenciam os parâmetros do GitOps Bridge no SSM usando a role de destino. O Workflow mantém a mesma identidade durante a execução.
 

@@ -19,25 +19,32 @@ A Application acompanha exclusivamente [demo/instances](../control-plane/crosspl
 <!-- make:up -->
 ```bash
 bash labs/preflight.sh --before 08
-source labs/hub.sh
-hub_connect
-hub_render_app workflow-plane/argocd/hub/catalog/crossplane/crossplane-demo.yaml | hub apply -f -
-hub_wait_app crossplane-demo 600 synced
+region="${HUB_REGION:-us-east-1}"
+hub_arn="$(aws --profile platform-hub --region "$region" --no-cli-pager eks describe-cluster \
+  --name platform-hub --query cluster.arn --output text)"
+kubectl --context "${hub_arn:?}" get --raw=/readyz
+revision="$(git rev-parse HEAD)"
+sed -e "s|HUB_EKS_ARN|${hub_arn:?}|g" -e "s|targetRevision: main$|targetRevision: ${revision:?}|g" \
+  workflow-plane/argocd/hub/catalog/crossplane/crossplane-demo.yaml | kubectl --context "${hub_arn:?}" apply -f -
+kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.revision}=$revision" \
+  application/crossplane-demo --timeout=10m
+kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.status}=Synced" \
+  application/crossplane-demo --timeout=10m
 ```
 
 O registro dispara auto-sync do XR; conferir revisão e destino.
 
 ```bash
-hub -n platform-system wait labmessage/lab03-demo --for=condition=Ready --timeout=150s
-cm="$(hub -n platform-system get labmessage lab03-demo -o jsonpath='{.spec.crossplane.resourceRefs[0].name}')"
-hub -n platform-system get configmap "$cm" -o 'jsonpath={.data.mensagem}{"\n"}'
-uid="$(hub -n platform-system get configmap "$cm" -o jsonpath='{.metadata.uid}')"
+kubectl --context "${hub_arn:?}" -n platform-system wait labmessage/lab03-demo --for=condition=Ready --timeout=150s
+cm="$(kubectl --context "${hub_arn:?}" -n platform-system get labmessage lab03-demo -o jsonpath='{.spec.crossplane.resourceRefs[0].name}')"
+kubectl --context "${hub_arn:?}" -n platform-system get configmap "$cm" -o 'jsonpath={.data.mensagem}{"\n"}'
+uid="$(kubectl --context "${hub_arn:?}" -n platform-system get configmap "$cm" -o jsonpath='{.metadata.uid}')"
 ```
 
 ## 2. Validar o contrato
 
 ```bash
-hub create --dry-run=server -f control-plane/crossplane/demo/validation/invalid-message.yaml
+kubectl --context "${hub_arn:?}" create --dry-run=server -f control-plane/crossplane/demo/validation/invalid-message.yaml
 ```
 
 Esperado: rejeição de spec.message vazio; não aceitar erro de autenticação como evidência de validação. O XR válido foi aceito no início desta etapa.
@@ -53,21 +60,21 @@ git add control-plane/crossplane/demo/instances/xr.yaml
 git commit -m 'Lab 08: atualiza intenção do XR'
 git push -u origin lab08/update-message
 revision="$(git rev-parse HEAD)"
-hub -n argocd patch application crossplane-demo --type merge -p "{\"spec\":{\"source\":{\"targetRevision\":\"$revision\"}}}"
+kubectl --context "${hub_arn:?}" -n argocd patch application crossplane-demo --type merge -p "{\"spec\":{\"source\":{\"targetRevision\":\"$revision\"}}}"
 ```
 
 A alteração de targetRevision dispara auto-sync. Conferir o conteúdo e a preservação do UID:
 
 ```bash
-hub -n platform-system wait --for=jsonpath='{.data.mensagem}'=mensagem-atualizada-pelo-git "configmap/$cm" --timeout=150s
-test "$(hub -n platform-system get configmap "$cm" -o jsonpath='{.metadata.uid}')" = "$uid"
+kubectl --context "${hub_arn:?}" -n platform-system wait --for=jsonpath='{.data.mensagem}'=mensagem-atualizada-pelo-git "configmap/$cm" --timeout=150s
+test "$(kubectl --context "${hub_arn:?}" -n platform-system get configmap "$cm" -o jsonpath='{.metadata.uid}')" = "$uid"
 ```
 
 ## 4. Testar drift
 
 ```bash
-hub -n platform-system patch configmap "$cm" --type merge -p '{"data":{"mensagem":"drift-do-lab"}}'
-hub -n platform-system wait --for=jsonpath='{.data.mensagem}'=mensagem-atualizada-pelo-git "configmap/$cm" --timeout=150s
+kubectl --context "${hub_arn:?}" -n platform-system patch configmap "$cm" --type merge -p '{"data":{"mensagem":"drift-do-lab"}}'
+kubectl --context "${hub_arn:?}" -n platform-system wait --for=jsonpath='{.data.mensagem}'=mensagem-atualizada-pelo-git "configmap/$cm" --timeout=150s
 ```
 
 O Crossplane deve restaurar o valor desejado sem novo sync do Argo CD.
@@ -77,15 +84,15 @@ O Crossplane deve restaurar o valor desejado sem novo sync do Argo CD.
 Selecionar a origem alternativa, versionada na mesma revisão, que não contém o XR. Ela contém apenas um ConfigMap marcador para garantir um diretório Git válido. Não alterar a API.
 
 ```bash
-hub -n argocd patch application crossplane-demo --type merge -p '{"spec":{"source":{"path":"control-plane/crossplane/demo/empty"}}}'
+kubectl --context "${hub_arn:?}" -n argocd patch application crossplane-demo --type merge -p '{"spec":{"source":{"path":"control-plane/crossplane/demo/empty"}}}'
 ```
 
 Na UI, confirmar que somente o XR será podado (o marcador pode já ter sido criado pelo auto-sync). Executar Sync manual com Prune habilitado explicitamente. Aguardar:
 
 ```bash
-hub -n platform-system wait --for=delete labmessage/lab03-demo --timeout=180s
-hub -n platform-system wait --for=delete "configmap/$cm" --timeout=180s
-hub -n argocd get applications crossplane-core crossplane-demo-api
+kubectl --context "${hub_arn:?}" -n platform-system wait --for=delete labmessage/lab03-demo --timeout=180s
+kubectl --context "${hub_arn:?}" -n platform-system wait --for=delete "configmap/$cm" --timeout=180s
+kubectl --context "${hub_arn:?}" -n argocd get applications crossplane-core crossplane-demo-api
 ```
 
 O Core e a API permanecem disponíveis. O exercício não exige excluir a Composition nem o XRD.
@@ -93,8 +100,8 @@ O Core e a API permanecem disponíveis. O exercício não exige excluir a Compos
 ## Limpar o exercício
 
 ```bash
-hub -n argocd delete application crossplane-demo --ignore-not-found --wait=true --timeout=120s
-hub -n platform-system delete configmap crossplane-demo-prune-marker --ignore-not-found
+kubectl --context "${hub_arn:?}" -n argocd delete application crossplane-demo --ignore-not-found --wait=true --timeout=120s
+kubectl --context "${hub_arn:?}" -n platform-system delete configmap crossplane-demo-prune-marker --ignore-not-found
 git switch main
 ```
 

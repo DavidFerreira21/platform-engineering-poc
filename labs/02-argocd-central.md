@@ -23,12 +23,15 @@ Execute da raiz do repositório com o perfil `platform-hub` autenticado. Confira
 <!-- make:up -->
 ```bash
 bash labs/preflight.sh --before 02
-source labs/hub.sh
-hub_connect
-aws_hub eks describe-capability \
+region="${HUB_REGION:-us-east-1}"
+hub_arn="$(aws --profile platform-hub --region "$region" --no-cli-pager eks describe-cluster \
+  --name platform-hub --query cluster.arn --output text)"
+kubectl --context "${hub_arn:?}" get --raw=/readyz
+revision="$(git rev-parse HEAD)"
+aws --profile platform-hub --region "$region" --no-cli-pager eks describe-capability \
   --cluster-name platform-hub --capability-name argocd \
   --query 'capability.{Status:status,Issues:health.issues,URL:configuration.argoCd.serverUrl}'
-hub -n argocd get applications
+kubectl --context "${hub_arn:?}" -n argocd get applications
 ```
 
 Com a capability em `ACTIVE`, abra a URL retornada, autentique-se pelo IAM Identity Center e confirme que o grupo autorizado consegue abrir a interface. Se houver falha no login, confira o mapeamento do grupo e o estado retornado em `Issues`.
@@ -37,8 +40,8 @@ Com a capability em `ACTIVE`, abra a URL retornada, autentique-se pelo IAM Ident
 
 <!-- make:up -->
 ```bash
-hub -n argocd get appprojects
-hub -n argocd get secret platform-hub -o jsonpath='{.data.server}' | base64 --decode
+kubectl --context "${hub_arn:?}" -n argocd get appprojects
+kubectl --context "${hub_arn:?}" -n argocd get secret platform-hub -o jsonpath='{.data.server}' | base64 --decode
 printf '\n'
 ```
 
@@ -50,21 +53,27 @@ Registrar a [Application](../workflow-plane/argocd/demo/application.yaml) no pro
 
 <!-- make:up -->
 ```bash
-hub_render_app workflow-plane/argocd/demo/application.yaml | hub apply -f -
-hub_wait_app lab02-gitops-demo
+sed -e "s|HUB_EKS_ARN|${hub_arn:?}|g" -e "s|targetRevision: main$|targetRevision: ${revision:?}|g" \
+  workflow-plane/argocd/demo/application.yaml | kubectl --context "${hub_arn:?}" apply -f -
+kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.revision}=$revision" \
+  application/lab02-gitops-demo --timeout=10m
+kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.status}=Synced" \
+  application/lab02-gitops-demo --timeout=10m
+kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.health.status}=Healthy" \
+  application/lab02-gitops-demo --timeout=10m
 ```
 
 O cadastro dispara o auto-sync; a espera acima confirma Synced/Healthy. Confira o commit e o ConfigMap:
 
 <!-- make:up -->
 ```bash
-hub -n argocd get application lab02-gitops-demo \
+kubectl --context "${hub_arn:?}" -n argocd get application lab02-gitops-demo \
   -o 'custom-columns=SYNC:.status.sync.status,HEALTH:.status.health.status,REVISION:.status.sync.revision'
-hub -n platform-system get configmap lab02-gitops-demo \
+kubectl --context "${hub_arn:?}" -n platform-system get configmap lab02-gitops-demo \
   -o 'jsonpath={.data.mensagem}{"\n"}'
 ```
 
-Se a Application não resolver o Git ou o destino, confira `hub -n argocd describe application lab02-gitops-demo`. Em caso de `Forbidden`, verifique a associação da Access Policy na Etapa 01 e o projeto indicado na Application.
+Se a Application não resolver o Git ou o destino, confira `kubectl --context "${hub_arn:?}" -n argocd describe application lab02-gitops-demo`. Em caso de `Forbidden`, verifique a associação da Access Policy na Etapa 01 e o projeto indicado na Application.
 
 ## Evidência no Hub EKS
 
@@ -81,8 +90,8 @@ Em 28/11/2026, o Argo CD concluiu o sync manual com `Synced`, `Healthy` e opera�
 Remover somente a Application e o ConfigMap de teste. Preservar os quatro AppProjects compartilhados, o cadastro do Hub e os namespaces.
 
 ```bash
-hub -n argocd delete application lab02-gitops-demo --ignore-not-found --wait=true --timeout=120s
-hub -n platform-system delete configmap lab02-gitops-demo --ignore-not-found --wait=true --timeout=120s
+kubectl --context "${hub_arn:?}" -n argocd delete application lab02-gitops-demo --ignore-not-found --wait=true --timeout=120s
+kubectl --context "${hub_arn:?}" -n platform-system delete configmap lab02-gitops-demo --ignore-not-found --wait=true --timeout=120s
 ```
 
 Para desmontar também o Hub, seguir o [teardown](../workflow-plane/argocd/hub/teardown.md). Para continuar, registrar as Applications de cada componente conforme o [ciclo das Applications no Hub](../workflow-plane/argocd/hub/README.md#ciclo-das-applications). A [Etapa 03](03-argo-workflows.md) acompanha a instalação e o aceite do primeiro add-on.

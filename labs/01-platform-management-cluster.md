@@ -39,19 +39,15 @@ Configurar o perfil uma vez com `aws configure sso --profile platform-hub`, sele
 ```bash
 bash labs/preflight.sh --before 01
 aws sso login --profile platform-hub
-bash labs/preflight.sh --identity
+bash labs/preflight.sh --identity || exit 1
 
-export HUB_REGION=us-east-1
-region="$HUB_REGION"
-source labs/hub.sh
-hub_release_revision >/dev/null
-account_id="$(aws_hub sts get-caller-identity --query Account --output text)"
-hub_check_account "$account_id" "$region" || exit 1
+region="${HUB_REGION:-us-east-1}"
+account_id="$(aws --profile platform-hub --region "$region" --no-cli-pager sts get-caller-identity --query Account --output text)"
 state_bucket="platform-hub-tfstate-${account_id}-${region}"
 test -f foundation/stacks/platform-hub/hub.auto.tfvars || { echo "Prepare hub.auto.tfvars conforme o guia." >&2; exit 1; }
 
 printf 'Conta: %s\nRegião: %s\nBucket: %s\n' "$account_id" "$region" "$state_bucket"
-aws_hub ec2 describe-availability-zones \
+aws --profile platform-hub --region "$region" --no-cli-pager ec2 describe-availability-zones \
   --filters Name=state,Values=available Name=zone-type,Values=availability-zone \
   --query 'AvailabilityZones[].ZoneName' --output table
 ```
@@ -67,10 +63,10 @@ Conferir a conta, a região e o custo antes de criar o bucket. O bloco abaixo re
   if [[ "$region" != us-east-1 ]]; then
     create_region=(--create-bucket-configuration "LocationConstraint=$region")
   fi
-  if result="$(aws_hub s3api head-bucket --bucket "$state_bucket" --expected-bucket-owner "$account_id" 2>&1)"; then
+  if result="$(aws --profile platform-hub --region "$region" --no-cli-pager s3api head-bucket --bucket "$state_bucket" --expected-bucket-owner "$account_id" 2>&1)"; then
     printf "Reutilizando %s\n" "$state_bucket"
   elif [[ "$result" == *"(404)"* || "$result" == *NotFound* ]]; then
-    aws_hub s3api create-bucket --bucket "$state_bucket" \
+    aws --profile platform-hub --region "$region" --no-cli-pager s3api create-bucket --bucket "$state_bucket" \
       --object-ownership BucketOwnerEnforced "${create_region[@]}"
   else
     printf "%s\n" "$result" >&2; exit 1
@@ -84,12 +80,12 @@ Configurar os controles do bucket recém-criado. Se a sessão expirar antes de t
 ```bash
 (
   set -e
-  aws_hub s3api put-public-access-block --bucket "$state_bucket" \
+  aws --profile platform-hub --region "$region" --no-cli-pager s3api put-public-access-block --bucket "$state_bucket" \
     --expected-bucket-owner "$account_id" --public-access-block-configuration \
     BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
-  aws_hub s3api put-bucket-versioning --bucket "$state_bucket" \
+  aws --profile platform-hub --region "$region" --no-cli-pager s3api put-bucket-versioning --bucket "$state_bucket" \
     --expected-bucket-owner "$account_id" --versioning-configuration Status=Enabled
-  aws_hub s3api put-bucket-policy --bucket "$state_bucket" \
+  aws --profile platform-hub --region "$region" --no-cli-pager s3api put-bucket-policy --bucket "$state_bucket" \
     --expected-bucket-owner "$account_id" --policy "$(cat <<EOF_POLICY
 {"Version":"2012-10-17","Statement":[{"Sid":"DenyInsecureTransport","Effect":"Deny","Principal":"*","Action":"s3:*","Resource":["arn:aws:s3:::$state_bucket","arn:aws:s3:::$state_bucket/*"],"Condition":{"Bool":{"aws:SecureTransport":"false"}}}]}
 EOF_POLICY
@@ -103,7 +99,7 @@ A partir da raiz do repositório, verificar o bucket e entrar na stack:
 
 <!-- make:up -->
 ```bash
-aws_hub s3api head-bucket --bucket "$state_bucket" --expected-bucket-owner "$account_id" &&
+aws --profile platform-hub --region "$region" --no-cli-pager s3api head-bucket --bucket "$state_bucket" --expected-bucket-owner "$account_id" &&
 cd foundation/stacks/platform-hub &&
 export TF_VAR_region="$region"
 test ! -f backend_override.tf || { echo "Siga a migração de backend antes de continuar." >&2; exit 1; }
@@ -145,31 +141,31 @@ Ainda no diretório da stack do Hub, conferir a conta e região e resolver o buc
 ```bash
 (
   set -euo pipefail
-  test "$(aws_hub sts get-caller-identity --query Account --output text)" = "$account_id"
+  test "$(aws --profile platform-hub --region "$region" --no-cli-pager sts get-caller-identity --query Account --output text)" = "$account_id"
   stack_bucket="$(terraform output -raw terraformstack_bucket)"
   retention="$(terraform output -raw terraformstack_artifact_retention_days)"
   [[ "$stack_bucket" == "terraformstack-tfstate-$account_id-$region" ]]
   [[ "$retention" =~ ^[0-9]+$ && "$retention" -ge 7 ]]
-  if result="$(aws_hub s3api head-bucket --bucket "$stack_bucket" --expected-bucket-owner "$account_id" 2>&1)"; then
+  if result="$(aws --profile platform-hub --region "$region" --no-cli-pager s3api head-bucket --bucket "$stack_bucket" --expected-bucket-owner "$account_id" 2>&1)"; then
     printf 'Reutilizando %s\n' "$stack_bucket"
   elif [[ "$result" == *"(404)"* || "$result" == *NotFound* ]]; then
     args=()
     if [[ "$region" != us-east-1 ]]; then
       args=(--create-bucket-configuration "LocationConstraint=$region")
     fi
-    aws_hub s3api create-bucket --bucket "$stack_bucket" --object-ownership BucketOwnerEnforced "${args[@]}"
+    aws --profile platform-hub --region "$region" --no-cli-pager s3api create-bucket --bucket "$stack_bucket" --object-ownership BucketOwnerEnforced "${args[@]}"
   else
     printf '%s\n' "$result" >&2
     exit 1
   fi
-  aws_hub s3api put-bucket-ownership-controls --bucket "$stack_bucket" --expected-bucket-owner "$account_id" --ownership-controls 'Rules=[{ObjectOwnership=BucketOwnerEnforced}]'
-  aws_hub s3api put-public-access-block --bucket "$stack_bucket" --expected-bucket-owner "$account_id" --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
-  aws_hub s3api put-bucket-versioning --bucket "$stack_bucket" --expected-bucket-owner "$account_id" --versioning-configuration Status=Enabled
-  aws_hub s3api put-bucket-encryption --bucket "$stack_bucket" --expected-bucket-owner "$account_id" --server-side-encryption-configuration '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"AES256"}}]}'
-  aws_hub s3api put-bucket-policy --bucket "$stack_bucket" --expected-bucket-owner "$account_id" --policy "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Sid\":\"DenyInsecureTransport\",\"Effect\":\"Deny\",\"Principal\":\"*\",\"Action\":\"s3:*\",\"Resource\":[\"arn:aws:s3:::$stack_bucket\",\"arn:aws:s3:::$stack_bucket/*\"],\"Condition\":{\"Bool\":{\"aws:SecureTransport\":\"false\"}}}]}"
-  aws_hub s3api put-bucket-lifecycle-configuration --bucket "$stack_bucket" --expected-bucket-owner "$account_id" --lifecycle-configuration "{\"Rules\":[{\"ID\":\"expire-artifacts\",\"Status\":\"Enabled\",\"Filter\":{\"Prefix\":\"artifacts/\"},\"Expiration\":{\"Days\":$retention},\"NoncurrentVersionExpiration\":{\"NoncurrentDays\":$retention},\"AbortIncompleteMultipartUpload\":{\"DaysAfterInitiation\":1}},{\"ID\":\"remove-artifact-delete-markers\",\"Status\":\"Enabled\",\"Filter\":{\"Prefix\":\"artifacts/\"},\"Expiration\":{\"ExpiredObjectDeleteMarker\":true}}]}"
-  aws_hub s3api get-bucket-versioning --bucket "$stack_bucket" --expected-bucket-owner "$account_id"
-  aws_hub s3api get-bucket-lifecycle-configuration --bucket "$stack_bucket" --expected-bucket-owner "$account_id"
+  aws --profile platform-hub --region "$region" --no-cli-pager s3api put-bucket-ownership-controls --bucket "$stack_bucket" --expected-bucket-owner "$account_id" --ownership-controls 'Rules=[{ObjectOwnership=BucketOwnerEnforced}]'
+  aws --profile platform-hub --region "$region" --no-cli-pager s3api put-public-access-block --bucket "$stack_bucket" --expected-bucket-owner "$account_id" --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+  aws --profile platform-hub --region "$region" --no-cli-pager s3api put-bucket-versioning --bucket "$stack_bucket" --expected-bucket-owner "$account_id" --versioning-configuration Status=Enabled
+  aws --profile platform-hub --region "$region" --no-cli-pager s3api put-bucket-encryption --bucket "$stack_bucket" --expected-bucket-owner "$account_id" --server-side-encryption-configuration '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"AES256"}}]}'
+  aws --profile platform-hub --region "$region" --no-cli-pager s3api put-bucket-policy --bucket "$stack_bucket" --expected-bucket-owner "$account_id" --policy "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Sid\":\"DenyInsecureTransport\",\"Effect\":\"Deny\",\"Principal\":\"*\",\"Action\":\"s3:*\",\"Resource\":[\"arn:aws:s3:::$stack_bucket\",\"arn:aws:s3:::$stack_bucket/*\"],\"Condition\":{\"Bool\":{\"aws:SecureTransport\":\"false\"}}}]}"
+  aws --profile platform-hub --region "$region" --no-cli-pager s3api put-bucket-lifecycle-configuration --bucket "$stack_bucket" --expected-bucket-owner "$account_id" --lifecycle-configuration "{\"Rules\":[{\"ID\":\"expire-artifacts\",\"Status\":\"Enabled\",\"Filter\":{\"Prefix\":\"artifacts/\"},\"Expiration\":{\"Days\":$retention},\"NoncurrentVersionExpiration\":{\"NoncurrentDays\":$retention},\"AbortIncompleteMultipartUpload\":{\"DaysAfterInitiation\":1}},{\"ID\":\"remove-artifact-delete-markers\",\"Status\":\"Enabled\",\"Filter\":{\"Prefix\":\"artifacts/\"},\"Expiration\":{\"ExpiredObjectDeleteMarker\":true}}]}"
+  aws --profile platform-hub --region "$region" --no-cli-pager s3api get-bucket-versioning --bucket "$stack_bucket" --expected-bucket-owner "$account_id"
+  aws --profile platform-hub --region "$region" --no-cli-pager s3api get-bucket-lifecycle-configuration --bucket "$stack_bucket" --expected-bucket-owner "$account_id"
 )
 ```
 
@@ -179,24 +175,24 @@ Usar este procedimento somente para o bucket dedicado da POC, após revisar even
 
 Atualizar o kubeconfig e consultar a API do Hub, os NodePools e a capability:
 
-A partir do diretório da stack usado na seção anterior, retornar à raiz do monorepo. A função compartilhada resolve a conta e o ARN do cluster pelo profile `platform-hub` e valida o contexto antes de usar a API.
+A partir do diretório da stack usado na seção anterior, retornar à raiz do monorepo. O profile `platform-hub` atualiza o kubeconfig e fornece o ARN usado no contexto do `kubectl`.
 
 <!-- make:up -->
 ```bash
 cd ../../..
-export HUB_REGION="$region"
-source labs/hub.sh
-aws_hub eks update-kubeconfig --name platform-hub
-hub_connect
+aws --profile platform-hub --region "$region" --no-cli-pager eks update-kubeconfig --name platform-hub
+hub_arn="$(aws --profile platform-hub --region "$region" --no-cli-pager eks describe-cluster \
+  --name platform-hub --query cluster.arn --output text)"
+kubectl --context "${hub_arn:?}" get --raw=/readyz
 for attempt in {1..60}; do
-  capability_status="$(aws_hub eks describe-capability --cluster-name platform-hub --capability-name argocd --query capability.status --output text)"
+  capability_status="$(aws --profile platform-hub --region "$region" --no-cli-pager eks describe-capability --cluster-name platform-hub --capability-name argocd --query capability.status --output text)"
   [[ "$capability_status" == ACTIVE ]] && break
   sleep 10
 done
 test "$capability_status" = ACTIVE
-hub get nodepools
-hub get nodes
-aws_hub eks describe-capability \
+kubectl --context "${hub_arn:?}" get nodepools
+kubectl --context "${hub_arn:?}" get nodes
+aws --profile platform-hub --region "$region" --no-cli-pager eks describe-capability \
   --cluster-name platform-hub --capability-name argocd \
   --query 'capability.{Status:status,Issues:health.issues,URL:configuration.argoCd.serverUrl}'
 ```
@@ -209,42 +205,42 @@ Com a capability em `ACTIVE`, conferir a autorização da identidade gerenciada.
 
 <!-- make:up -->
 ```bash
-argo_role_arn="$(aws_hub eks describe-capability \
+argo_role_arn="$(aws --profile platform-hub --region "$region" --no-cli-pager eks describe-capability \
   --cluster-name platform-hub --capability-name argocd \
   --query 'capability.roleArn' --output text)"
-aws_hub eks list-associated-access-policies \
+aws --profile platform-hub --region "$region" --no-cli-pager eks list-associated-access-policies \
   --cluster-name platform-hub --principal-arn "$argo_role_arn"
-test "$(aws_hub eks list-associated-access-policies --cluster-name platform-hub --principal-arn "$argo_role_arn" --query 'length(associatedAccessPolicies[?ends_with(policyArn, `/AmazonEKSClusterAdminPolicy`) && accessScope.type==`cluster`])' --output text)" = 1
+test "$(aws --profile platform-hub --region "$region" --no-cli-pager eks list-associated-access-policies --cluster-name platform-hub --principal-arn "$argo_role_arn" --query 'length(associatedAccessPolicies[?ends_with(policyArn, `/AmazonEKSClusterAdminPolicy`) && accessScope.type==`cluster`])' --output text)" = 1
 ```
 
 Confirmar a presença de `AmazonEKSClusterAdminPolicy` com escopo cluster antes de continuar. O grupo ADMIN do IAM Identity Center controla o acesso humano; não criar RBAC Kubernetes adicional para a capability.
 
-**Registrar o Hub.** O [manifest de registro](../workflow-plane/argocd/hub/bootstrap/cluster.yaml) declara um Secret de cluster do Argo CD. A função `hub_render` substitui apenas o marcador `HUB_EKS_ARN` pelo ARN resolvido por `hub_connect`, sem registrar credenciais estáticas nem identificadores reais no Git. Conferir os cadastros existentes antes de aplicar; o nome canônico é `platform-hub`. Se houver outro Secret para o mesmo ARN, interromper e revisar a migração do cadastro antes de continuar. Não duplicar o destino.
+**Registrar o Hub.** O [manifest de registro](../workflow-plane/argocd/hub/bootstrap/cluster.yaml) declara um Secret de cluster do Argo CD. O `sed` preenche o marcador `HUB_EKS_ARN` com o ARN descoberto na seção anterior. Conferir os cadastros existentes antes de aplicar; o nome canônico é `platform-hub`. Se houver outro Secret para o mesmo ARN, interromper e revisar a migração do cadastro antes de continuar. Não duplicar o destino.
 
 <!-- make:up -->
 ```bash
-hub -n argocd get secrets -l argocd.argoproj.io/secret-type=cluster
-duplicates="$(hub -n argocd get secrets -l argocd.argoproj.io/secret-type=cluster -o json | jq -r --arg arn "$hub_arn" '[.items[] | select(.metadata.name != "platform-hub" and ((.data.server // "") | @base64d) == $arn)] | length')"
+kubectl --context "${hub_arn:?}" -n argocd get secrets -l argocd.argoproj.io/secret-type=cluster
+duplicates="$(kubectl --context "${hub_arn:?}" -n argocd get secrets -l argocd.argoproj.io/secret-type=cluster -o json | jq -r --arg arn "$hub_arn" '[.items[] | select(.metadata.name != "platform-hub" and ((.data.server // "") | @base64d) == $arn)] | length')"
 test "$duplicates" = 0
-hub_render workflow-plane/argocd/hub/bootstrap/cluster.yaml | hub apply -f -
+sed "s|HUB_EKS_ARN|${hub_arn:?}|g" workflow-plane/argocd/hub/bootstrap/cluster.yaml | kubectl --context "${hub_arn:?}" apply -f -
 ```
 
 **Criar os projetos e namespaces.** Os manifests de [namespaces](../workflow-plane/argocd/hub/bootstrap/namespaces.yaml) e [projetos](../workflow-plane/argocd/hub/bootstrap/projects.yaml) declaram os quatro AppProjects organizacionais com permissões abertas para esta POC, além dos namespaces `platform-system` e `crossplane-system`. Não há parâmetros específicos da conta nesses manifests.
 
 <!-- make:up -->
 ```bash
-hub apply -f workflow-plane/argocd/hub/bootstrap/namespaces.yaml
-hub apply -f workflow-plane/argocd/hub/bootstrap/projects.yaml
+kubectl --context "${hub_arn:?}" apply -f workflow-plane/argocd/hub/bootstrap/namespaces.yaml
+kubectl --context "${hub_arn:?}" apply -f workflow-plane/argocd/hub/bootstrap/projects.yaml
 ```
 
 **Conferir a configuração.**
 
 <!-- make:up -->
 ```bash
-hub -n argocd get secret platform-hub -o jsonpath='{.data.server}' | base64 --decode
+kubectl --context "${hub_arn:?}" -n argocd get secret platform-hub -o jsonpath='{.data.server}' | base64 --decode
 printf '\n'
-hub -n argocd get appprojects
-hub get namespace platform-system crossplane-system
+kubectl --context "${hub_arn:?}" -n argocd get appprojects
+kubectl --context "${hub_arn:?}" get namespace platform-system crossplane-system
 ```
 
 O ARN exibido deve corresponder a `$hub_arn`. Conferir os projetos `control-plane`, `workflow-plane`, `data-plane` e `observability-plane`. Abrir a URL da capability, entrar com IAM Identity Center e confirmar o Hub em **Settings → Clusters**. A Etapa 02 exercita o primeiro sync sem modificar essa base compartilhada.
@@ -254,17 +250,17 @@ O ARN exibido deve corresponder a `$hub_arn`. Conferir os projetos `control-plan
 Com o Hub e o contexto conferidos, criar um Pod descartável para testar que a imagem é baixada, que o Pod é agendado e que o DNS do cluster e a saída HTTP funcionam:
 
 ```bash
-hub -n default run hub-network-smoke --image=busybox:1.37.0 --restart=Never --command -- \
+kubectl --context "${hub_arn:?}" -n default run hub-network-smoke --image=busybox:1.37.0 --restart=Never --command -- \
   sh -ec 'nslookup kubernetes.default.svc.cluster.local; wget -q -O /dev/null http://example.com'
-hub -n default wait --for=jsonpath='{.status.phase}'=Succeeded pod/hub-network-smoke --timeout=8m
-hub -n default logs hub-network-smoke
-hub get nodes
+kubectl --context "${hub_arn:?}" -n default wait --for=jsonpath='{.status.phase}'=Succeeded pod/hub-network-smoke --timeout=8m
+kubectl --context "${hub_arn:?}" -n default logs hub-network-smoke
+kubectl --context "${hub_arn:?}" get nodes
 ```
 
-Se o Pod ficar em `Pending`, consultar `hub -n default describe pod hub-network-smoke` e `hub get nodeclaims`. Se o teste falhar depois de agendado, conferir os logs do Pod. Ao terminar, remover apenas o Pod de teste:
+Se o Pod ficar em `Pending`, consultar `kubectl --context "${hub_arn:?}" -n default describe pod hub-network-smoke` e `kubectl --context "${hub_arn:?}" get nodeclaims`. Se o teste falhar depois de agendado, conferir os logs do Pod. Ao terminar, remover apenas o Pod de teste:
 
 ```bash
-hub -n default delete pod hub-network-smoke --ignore-not-found
+kubectl --context "${hub_arn:?}" -n default delete pod hub-network-smoke --ignore-not-found
 ```
 
 ## Desmontar o Hub

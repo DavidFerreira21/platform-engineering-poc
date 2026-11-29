@@ -28,7 +28,7 @@ Cada guia parte do estado alcançado pela etapa anterior. **Objetivo** e **O que
 
 Os guias apresentam os comandos em sequência, com descoberta automática de valores e manifests versionados. O provisionamento não depende de Makefile. O Makefile executa exatamente os blocos Bash marcados com `<!-- make:up -->` nos guias, em ordem; os demais blocos são exercícios manuais.
 
-Para retomar as Etapas 02–08 em outro terminal, executar `source labs/hub.sh` e `hub_connect` na raiz do repositório. A função resolve a conta e o ARN do Hub usando o perfil autenticado. [Funções do Hub](hub.sh)
+Na raiz do repositório, execute os blocos de cada etapa no mesmo terminal. O primeiro bloco de conexão consulta o ARN com `aws eks describe-cluster`. Os comandos de Kubernetes usam esse ARN como contexto. Em outro terminal, repita as linhas que definem `region`, `hub_arn` e, para registrar uma Application, `revision`. Nos Labs 02–08, o preflight inicial confere o checkout publicado, a conta e as dependências já instaladas.
 
 - **Observar.** Use consultas, eventos e logs para conferir as dependências e os sinais do sistema.
 - **Sincronizar.** Confira a revisão e o destino antes do cadastro; a Application sincroniza automaticamente e aguarda prontidão. Prune é manual. Reutilize os manifests canônicos dos blocos.

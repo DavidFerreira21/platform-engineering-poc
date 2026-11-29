@@ -20,6 +20,7 @@ REGION = "us-east-1"
 PROFILE = "platform-hub"
 COMMON = Path("foundation/config/common.yaml")
 TFVARS = Path("foundation/stacks/platform-hub/hub.auto.tfvars")
+EXECUTOR_IAM = Path("foundation/iam/executor")
 
 
 def ask(label, default=None, validate=lambda v: bool(v)):
@@ -85,6 +86,40 @@ def configure_profiles(common, profile=""):
                              ("sso_role_name", account["permissionSet"]), ("region", account["region"])):
             aws("configure", "set", field, value, "--profile", name)
         print(f"Profile {name} configurado com a sessão {session}.")
+
+
+def update_target_trust(original, platform_account):
+    trust = json.loads(original)
+    statement = trust["Statement"][0]
+    principal = f"arn:aws:iam::{platform_account}:root"
+    executor = f"arn:aws:iam::{platform_account}:role/TerraformStackExecutor"
+    condition = statement["Condition"]["ArnEquals"]
+    if statement["Principal"]["AWS"] == principal and condition["aws:PrincipalArn"] == executor:
+        return original
+    statement["Principal"]["AWS"] = principal
+    condition["aws:PrincipalArn"] = executor
+    return json.dumps(trust, indent=2) + "\n"
+
+
+def prepare_uat_role(common):
+    validate_common(common)
+    target = common["entities"]["entity-a"]["environments"]["uat"]
+    flags = ("--profile", "entity-a-uat", "--region", target["region"], "--output", "json", "--no-cli-pager")
+    caller = json.loads(aws("sts", "get-caller-identity", *flags, capture=True).stdout)
+    require(caller["Account"] == target["accountId"], "O profile entity-a-uat aponta para outra conta.")
+    role_prefix = f"AWSReservedSSO_{target['permissionSet']}_"
+    match = re.fullmatch(
+        f"arn:aws:sts::{target['accountId']}:assumed-role/({re.escape(role_prefix)}[A-Za-z0-9]+)/[^/]+",
+        caller["Arn"],
+    )
+    require(match is not None, "A sessão UAT não usa o permission set cadastrado.")
+    admin_role = json.loads(aws("iam", "get-role", "--role-name", match[1], *flags, capture=True).stdout)
+    tags = {"Project": "platform-engineering-poc", "Entity": "entity-a", "Environment": "uat",
+            "PlatformAdminRoleArn": admin_role["Role"]["Arn"]}
+    payload = [{"Key": key, "Value": value} for key, value in tags.items()]
+    output = EXECUTOR_IAM / "uat-role-tags.local.json"
+    write(ROOT / output, json.dumps(payload, indent=2) + "\n", local=True)
+    print(f"Entrada preparada em {output}.")
 
 
 def build_common(original, platform_account, uat_account, prod_account, sso=None, permission_sets=None):
@@ -217,6 +252,11 @@ def main():
     changes = repository_changes(ROOT, origin)
     if common != original:
         changes[common_path] = common
+    trust_path = ROOT / EXECUTOR_IAM / "target-trust.json"
+    original_trust = trust_path.read_text()
+    trust = update_target_trust(original_trust, platform)
+    if trust != original_trust:
+        changes[trust_path] = trust
     local = None
     if local_path.exists():
         if not same_platform:
@@ -253,12 +293,16 @@ def main():
 if __name__ == "__main__":
     try:
         parser = argparse.ArgumentParser(description=__doc__)
-        parser.add_argument("--profiles", metavar="PROFILE", help="Configura um profile ou todos se vazio.")
+        mode = parser.add_mutually_exclusive_group()
+        mode.add_argument("--profiles", metavar="PROFILE", help="Configura um profile ou todos se vazio.")
+        mode.add_argument("--prepare-uat-role", action="store_true", help="Gera o JSON local de tags da role UAT.")
         args = parser.parse_args()
-        if args.profiles is None:
-            main()
-        else:
+        if args.prepare_uat_role:
+            prepare_uat_role(yaml.safe_load((ROOT / COMMON).read_text()))
+        elif args.profiles is not None:
             configure_profiles(yaml.safe_load((ROOT / COMMON).read_text()), args.profiles)
+        else:
+            main()
     except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError, yaml.YAMLError,
             EOFError, KeyboardInterrupt) as exc:
         print(f"\n[ERRO] Configuração não concluída: {exc}", file=sys.stderr)
