@@ -29,7 +29,7 @@ hub_render_app workflow-plane/argocd/hub/catalog/terraformstack/terraformstack-c
 hub_wait_app terraformstack-crd
 ```
 
-Abrir `terraformstack-crd` no Argo CD, conferir o projeto, destino por ARN, revisão Git e diff. A [Application](../workflow-plane/argocd/hub/catalog/terraformstack/terraformstack-crd.yaml) aponta exclusivamente para o diretório do CRD, sem Helm. Executar **Sync** manual.
+Abrir `terraformstack-crd` no Argo CD, conferir o projeto, destino por ARN, revisão Git e diff. A [Application](../workflow-plane/argocd/hub/catalog/terraformstack/terraformstack-crd.yaml) aponta exclusivamente para o diretório do CRD, sem Helm. A sincronização ocorre automaticamente ao registrar a Application.
 
 O CRD tem as anotações `Prune=false,Delete=false` em `argocd.argoproj.io/sync-options`. A Application não tem finalizer de cascata. Essas proteções preservam a API quando o manifesto deixa de ser desejado ou a Application é removida pelo Argo CD. Não protegem contra uma exclusão explícita por um operador Kubernetes.
 
