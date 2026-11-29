@@ -25,8 +25,7 @@ def github_url(url):
     return url.removesuffix(".git") + ".git"
 
 
-def check():
-    common = yaml.safe_load((ROOT / "foundation/config/common.yaml").read_text())
+def validate_common(common):
     platform = common["platform"]["aws"]
     ids = [platform["accountId"]]
     require(platform["region"] == "us-east-1",
@@ -43,23 +42,46 @@ def check():
             and tf["artifacts"] == {"prefix": "artifacts", "retentionDays": 7}
             and tf["execution"]["roleNamePattern"] == "TerraformExecution-{entity}-{environment}",
             "Preserve o contrato de backend, artifacts e roles da POC.")
-    origin = github_url(subprocess.check_output(["git", "remote", "get-url", "origin"], cwd=ROOT, text=True))
-    paths = [ROOT / "workflow-plane/argocd/demo/application.yaml"]
-    paths.extend((ROOT / "workflow-plane/argocd/hub/catalog").rglob("*.yaml"))
+
+
+
+def origin_url(root=ROOT):
+    return github_url(subprocess.check_output(["git", "remote", "get-url", "origin"], cwd=root, text=True))
+
+
+def repository_references(root=ROOT):
+    """Lista apenas campos Git efetivos; preserva URLs dos charts e exemplos históricos."""
+    paths = [root / "workflow-plane/argocd/demo/application.yaml"]
+    paths.extend(sorted((root / "workflow-plane/argocd/hub/catalog").rglob("*.yaml")))
     for path in paths:
         doc = yaml.safe_load(path.read_text())
-        if doc.get("kind") != "Application":
+        if not doc or doc.get("kind") != "Application":
             continue
         spec = doc["spec"]
-        for src in spec.get("sources", [spec.get("source")]):
-            if src and not src.get("chart"):
-                require(github_url(src["repoURL"]) == origin,
-                        f"Atualize repoURL para seu origin em {path.relative_to(ROOT)}.")
-    profile = json.loads((ROOT / "workflow-plane/argo-workflows/terraformstack/simulator.json").read_text())
-    require(profile["repository"] == origin and profile["gitOpsRepository"] == origin,
-            "Atualize repository e gitOpsRepository em simulator.json.")
-    for doc in yaml.safe_load_all((ROOT / "control-plane/terraformstack/examples/simulator/stacks.yaml").read_text()):
-        require(doc["spec"]["sourceRef"]["repository"] == origin, "Atualize sourceRef.repository em stacks.yaml.")
+        refs = [src["repoURL"] for src in spec.get("sources", [spec.get("source")])
+                if src and not src.get("chart")]
+        if refs:
+            yield path, "repoURL", refs
+    path = root / "workflow-plane/argo-workflows/terraformstack/simulator.json"
+    profile = json.loads(path.read_text())
+    yield path, "profile", [profile["repository"], profile["gitOpsRepository"]]
+    paths = [root / "control-plane/terraformstack/examples/simulator/stacks.yaml"]
+    paths.extend(sorted((root / "control-plane/terraformstack/examples/validation").glob("*.yaml")))
+    for path in paths:
+        refs = [doc["spec"]["sourceRef"]["repository"]
+                for doc in yaml.safe_load_all(path.read_text())
+                if doc and doc.get("kind") == "TerraformStack"
+                and doc.get("spec", {}).get("sourceRef", {}).get("repository")]
+        if refs:
+            yield path, "repository", refs
+
+
+def check():
+    validate_common(yaml.safe_load((ROOT / "foundation/config/common.yaml").read_text()))
+    origin = origin_url()
+    for path, _, refs in repository_references():
+        require(all(ref == origin for ref in refs),
+                f"Origem Git diverge em {path.relative_to(ROOT)}. Execute make configure.")
 
 
 if __name__ == "__main__":
