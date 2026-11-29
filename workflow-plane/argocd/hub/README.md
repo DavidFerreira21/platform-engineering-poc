@@ -6,7 +6,7 @@ O catálogo reúne Applications do Crossplane e das solicitações do TerraformS
 
 ## Ciclo das Applications
 
-Cada componente com sincronização própria tem uma `Application` com sync manual. O [bootstrap](bootstrap.yaml) reúne os `AppProjects` e prepara o namespace do Crossplane. Os arquivos em `catalog/<componente>/` precisam ser registrados na API do Hub para aparecer no Argo CD. Ao mudar a definição de uma Application no Git, reaplicar o arquivo do catálogo atualiza o cadastro. O Argo CD acompanha a revisão da fonte declarada em cada Application já registrada.
+Cada componente com sincronização própria tem uma `Application` com sync manual. O [bootstrap](bootstrap.yaml), aplicado na Etapa 02, reúne quatro `AppProjects` organizacionais (`control-plane`, `workflow-plane`, `data-plane` e `observability-plane`) e prepara o namespace do Crossplane. Todos permitem qualquer origem, destino e tipo de recurso. O acesso humano continua restrito aos grupos autorizados; as permissões efetivas nos clusters dependem das respectivas Access Entries. Antes de delegar acesso ou registrar spokes, revisar as restrições dos projetos. Os arquivos em `catalog/<componente>/` precisam ser registrados na API do Hub para aparecer no Argo CD. Ao mudar a definição de uma Application no Git, reaplicar o arquivo do catálogo atualiza o cadastro. O Argo CD acompanha a revisão da fonte declarada em cada Application já registrada.
 
 Na raiz do monorepo, usar a função `hub` da Etapa 02 para revisar o bootstrap. Aplicar após conferir o diff.
 
@@ -21,7 +21,7 @@ render_hub_addon "$bootstrap" | hub diff -f -
 render_hub_addon "$bootstrap" | hub apply -f -
 ```
 
-A identidade da capability tem `AmazonEKSClusterAdminPolicy` no Hub, provisionada pelo Terraform. Não é necessário cadastrar RBAC adicional por recurso. Os AppProjects mantêm as restrições de origem, destino e tipo de recurso.
+A identidade da capability tem `AmazonEKSClusterAdminPolicy` no Hub, provisionada pelo Terraform. Não é necessário cadastrar RBAC adicional por recurso. Os AppProjects organizam as Applications por plano, sem restrições de origem, destino e tipo nesta etapa. Crossplane e TerraformStack Simulator pertencem ao `control-plane`; a demo GitOps pertence ao `workflow-plane`.
 
 ```bash
 application=workflow-plane/argocd/hub/catalog/crossplane/crossplane-demo.yaml
