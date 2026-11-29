@@ -13,6 +13,13 @@ provider "aws" {
   }
 }
 
+check "platform_registration" {
+  assert {
+    condition = var.region == local.terraformstack_common.platform.aws.region && (var.account_id == null || var.account_id == local.terraformstack_common.platform.aws.accountId)
+    error_message = "Conta ou região diverge do cadastro common.yaml."
+  }
+}
+
 locals {
   kubernetes_version = var.kubernetes_version != null ? var.kubernetes_version : format("1.%d", max([
     for version in data.aws_eks_cluster_versions.standard[0].cluster_versions :
