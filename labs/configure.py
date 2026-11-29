@@ -11,6 +11,7 @@ import tempfile
 
 import yaml
 
+sys.dont_write_bytecode = True
 from check_config import ROOT, origin_url, repository_references, require, validate_common
 
 REGION = "us-east-1"
