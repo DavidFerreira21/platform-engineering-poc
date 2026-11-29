@@ -12,7 +12,7 @@ Preparar o ECR, publicar as imagens, resolver os digests de latest, sincronizar 
 
 ## Por que fizemos assim
 
-O controller pertence ao Control Plane; o WorkflowTemplate, runner e políticas ao Workflow Plane. Cada Application tem lifecycle próprio. As imagens são publicadas com a tag latest nesta POC, mas cada instalação fixa o digest para que uma tentativa não misture versões. Os recursos específicos do Simulator são preparados na Etapa 06. A integração de referência ainda contém seu perfil e políticas. O operador usa a identidade administrativa existente para aprovar; OPA, hash do plano, claim e controles das identidades técnicas continuam ativos.
+O controller pertence ao Control Plane; o WorkflowTemplate, runner e políticas ao Workflow Plane. Cada Application tem lifecycle próprio. As imagens são publicadas com a tag latest nesta POC, mas cada instalação fixa o digest para que uma tentativa não misture versões. O backend e os artifacts usam o bucket central da Etapa 01 via Pod Identity. Os recursos específicos do Simulator são preparados na Etapa 06. A integração de referência ainda contém seu perfil e políticas. O operador usa a identidade administrativa existente para aprovar; OPA, hash do plano, claim e controles das identidades técnicas continuam ativos.
 
 ## 1. Conectar e verificar dependências
 
@@ -91,7 +91,29 @@ Conferir que o checkout está limpo. Para cada imagem, publicar somente se a tag
 )
 ```
 
-## 4. Resolver imagens e sincronizar pipeline
+## 4. Configurar backend e Artifact Repository
+
+Na raiz do monorepo, conferir a associação Pod Identity criada pela Foundation e o bucket central. O nome deriva do mesmo common.yaml consumido pela Foundation. Usar o output do Terraform, não um bucket informado pelo CR.
+
+```bash
+stack_bucket="$(terraform -chdir=foundation/stacks/platform-hub output -raw terraformstack_bucket)"
+test "$stack_bucket" = "terraformstack-tfstate-$hub_account-${HUB_REGION:-us-east-1}"
+aws_hub s3api head-bucket --bucket "$stack_bucket" --expected-bucket-owner "$hub_account"
+aws_hub eks list-pod-identity-associations --cluster-name platform-hub --namespace argo-workflows --service-account terraformstack-executor
+```
+
+Após conferir os valores, registrar os ConfigMaps de bootstrap do repositório de artifacts e da identidade da plataforma:
+
+```bash
+sed -e "s|STATE_BUCKET|${stack_bucket:?}|g" \
+    -e "s|STATE_ACCOUNT|${hub_account:?}|g" \
+    -e "s|STATE_REGION|${HUB_REGION:-us-east-1}|g" \
+    workflow-plane/argo-workflows/terraformstack/artifact-repository.yaml | hub apply -f -
+```
+
+A Application da pipeline também entrega o ConfigMap terraformstack-common a partir de foundation/config/common.yaml, por uma segunda fonte Kustomize. Alterar o cadastro, o repositório de artifacts ou a identidade somente com execuções drenadas. Nenhuma credencial estática é criada.
+
+## 5. Resolver imagens e sincronizar pipeline
 
 ```bash
 runner_image="$(hub_image terraformstack-runner latest)"
@@ -117,16 +139,16 @@ hub -n argo-workflows get workflowtemplate terraformstack -o jsonpath='{range .s
 
 Conferir que todos os steps do runner usam o digest resolvido; a imagem OPA mantém sua própria versão. Se não corresponder, interromper antes de instalar o controller.
 
-## 5. Sincronizar controller
+## 6. Sincronizar controller
 
 ```bash
 hub_render workflow-plane/argocd/hub/catalog/terraformstack/terraformstack-controller.yaml |
   sed "s|CONTROLLER_IMAGE|${controller_image:?}|g" | hub apply -f -
 ```
 
-Na UI, revisar e sincronizar manualmente. Não habilitar prune automático. O overlay instala o controller e as proteções de execução e claim, sem PVCs do Simulator.
+Na UI, revisar e sincronizar manualmente. Não habilitar prune automático. O overlay instala o controller e as proteções de execução e claim, sem recursos auxiliares do Simulator.
 
-## 6. Validar runtime
+## 7. Validar runtime
 
 ```bash
 hub -n argocd get applications terraformstack-controller terraformstack-pipeline
@@ -140,7 +162,7 @@ hub get validatingadmissionpolicybindings terraformstack-execution terraformstac
 hub get terraformstacks -A
 ```
 
-Conferir duas réplicas prontas, Lease ativa, imagens por digest e Applications Synced/Healthy. Nenhuma solicitação deve existir em um Hub limpo. O PVC de 5 GiB e demais recursos do Simulator entram na Etapa 06. O acesso humano permanece pelo modo client do Argo Workflows com a identidade administrativa; não criar grupo ou token administrativo adicional.
+Conferir duas réplicas prontas, Lease ativa, imagens por digest e Applications Synced/Healthy. Nenhuma solicitação deve existir em um Hub limpo. O namespace e as permissões específicas do Simulator entram na Etapa 06. Não há PVC nem StorageClass do Simulator. Conferir o ConfigMap terraformstack-common e terraformstack-artifact-repository sem imprimir tokens. O acesso humano permanece pelo modo client do Argo Workflows com a identidade administrativa; não criar grupo ou token administrativo adicional.
 
 ## Limpar o exercício
 
