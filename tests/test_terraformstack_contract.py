@@ -101,6 +101,12 @@ class TerraformStackContractTest(unittest.TestCase):
         self.assertTrue(set(transport["output"].values()).issubset(outputs))
         self.assertEqual(templates["opa"]["container"]["command"], ["/opa"])
         self.assertNotIn("volumes", templates["resolve"])
+        self.assertEqual(template["spec"]["artifactRepositoryRef"]["configMap"], "terraformstack-artifact-repository")
+        self.assertFalse(any("persistentVolumeClaim" in volume for volume in template["spec"]["volumes"]))
+        for name in ("prepare", "init", "plan", "apply"):
+            artifact = templates[name]["outputs"]["artifacts"][0]
+            self.assertIn("{{workflow.uid}}", artifact["s3"]["key"])
+        self.assertEqual(templates["opa"]["inputs"]["artifacts"][0]["name"], "policy-input")
         cleanup_step = template["spec"]["templates"][0]["steps"][-1][0]
         self.assertEqual(cleanup_step["continueOn"], {"failed": True, "error": True})
         self.assertEqual(templates["cleanup"]["container"]["args"], ["cleanup"])
