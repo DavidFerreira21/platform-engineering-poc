@@ -59,10 +59,11 @@ variable "kubernetes_version" {
   default = null
 }
 locals {
-  bridge_prefix = "/platform/${var.entity}/${var.environment}/network"
-  subnet_groups = toset(["web-nonpci", "web-pci", "database-nonpci", "database-pci"])
-  role_name     = var.execution_role_arn == null ? "" : element(reverse(split("/", var.execution_role_arn)), 0)
-  version       = var.kubernetes_version != null ? var.kubernetes_version : format("1.%d", max([for version in data.aws_eks_cluster_versions.standard[0].cluster_versions : tonumber(split(".", version.cluster_version)[1])]...))
+  bridge_prefix      = "/platform/${var.entity}/${var.environment}/network"
+  subnet_groups      = toset(["web-nonpci", "web-pci", "database-nonpci", "database-pci"])
+  role_name          = var.execution_role_arn == null ? "" : element(reverse(split("/", var.execution_role_arn)), 0)
+  configured_version = var.kubernetes_version != null ? var.kubernetes_version : try(local.config.kubernetesVersion, null)
+  version            = local.configured_version != null ? local.configured_version : format("1.%d", max([for version in data.aws_eks_cluster_versions.standard[0].cluster_versions : tonumber(split(".", version.cluster_version)[1])]...))
 }
 data "aws_ssm_parameter" "vpc" {
   count = var.vpc_id == null ? 1 : 0
@@ -73,7 +74,7 @@ data "aws_ssm_parameter" "subnets" {
   name     = "${local.bridge_prefix}/${each.key}-subnet-ids"
 }
 data "aws_eks_cluster_versions" "standard" {
-  count          = var.kubernetes_version == null ? 1 : 0
+  count          = local.configured_version == null ? 1 : 0
   version_status = "STANDARD_SUPPORT"
 }
 data "aws_iam_role" "execution" {
@@ -83,7 +84,7 @@ data "aws_iam_role" "execution" {
 variable "api_client_cidrs" {
   description = "CIDRs privados autorizados a acessar a API via HTTPS a partir da rede de gestão."
   type        = list(string)
-  default     = []
+  default     = null
 }
 variable "admin_role_arn" {
   type    = string
@@ -92,7 +93,7 @@ variable "admin_role_arn" {
 module "eks" {
   source             = "../../modules/eks"
   name               = local.name
-  api_client_cidrs   = var.api_client_cidrs
+  api_client_cidrs   = var.api_client_cidrs != null ? var.api_client_cidrs : try(local.config.networking.apiClientCidrs, [])
   clusters           = local.config.clusters
   private_endpoint   = local.config.networking.privateEndpoint
   kubernetes_version = local.version
