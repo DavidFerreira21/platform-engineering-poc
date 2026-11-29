@@ -45,11 +45,14 @@ locals {
   config = module.configuration.values.network
   name   = "${var.entity}-${var.environment}"
 }
-variable "azs" { type = list(string) }
+variable "azs" {
+  type    = list(string)
+  default = null
+}
 module "network" {
   source = "../../modules/network"
   name   = local.name
-  azs    = var.azs
+  azs    = var.azs != null ? var.azs : local.config.azs
   config = local.config
 }
 output "vpc_id" { value = module.network.vpc_id }
