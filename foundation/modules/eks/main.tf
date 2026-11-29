@@ -19,6 +19,11 @@ module "cluster" {
   endpoint_public_access                   = length(var.api_public_access_cidrs) > 0
   endpoint_public_access_cidrs             = length(var.api_public_access_cidrs) > 0 ? var.api_public_access_cidrs : null
   compute_config                           = { enabled = true, node_pools = ["system", "general-purpose"] }
+  # Spokes iniciais usam criptografia padrão EKS e Pod Identity; Hub inalterado.
+  encryption_config                        = var.spoke_minimal ? null : {}
+  create_kms_key                           = !var.spoke_minimal
+  enable_irsa                              = !var.spoke_minimal
+  enable_auto_mode_custom_tags             = !var.spoke_minimal
   authentication_mode                      = "API"
   enable_cluster_creator_admin_permissions = false
   enabled_log_types = each.key == "hub" ? [
