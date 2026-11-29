@@ -117,6 +117,14 @@ spec:
             arguments:
               artifacts:
                 - {name: workspace, from: '{{steps.apply.outputs.artifacts.workspace}}'}
+        - - name: bridge
+            template: bridge
+            when: '{{steps.decision.outputs.parameters.bridge-needed}} == true'
+            arguments:
+              parameters:
+                - {name: manifest-hash, value: '{{steps.plan.outputs.parameters.manifest-hash}}'}
+              artifacts:
+                - {name: workspace, from: '{{steps.plan.outputs.artifacts.workspace}}'}
     - name: resolve
       activeDeadlineSeconds: 90
       container:
@@ -142,7 +150,7 @@ spec:
           - {name: execution-context, globalName: execution-context, valueFrom: {path: /tmp/execution-context}}
           - {name: execution-result, globalName: execution-result, valueFrom: {path: /tmp/execution-result}}
     - name: prepare
-      activeDeadlineSeconds: 300
+      activeDeadlineSeconds: 900
       container:
         <<: &runner
           image: terraformstack-runner:local
@@ -173,7 +181,7 @@ spec:
         artifacts:
           - name: workspace
             path: /state/{{workflow.name}}
-      activeDeadlineSeconds: 300
+      activeDeadlineSeconds: 900
       container:
         <<: *runner
         args: [init]
@@ -188,7 +196,7 @@ spec:
         artifacts:
           - name: workspace
             path: /state/{{workflow.name}}
-      activeDeadlineSeconds: 300
+      activeDeadlineSeconds: 900
       container:
         <<: *runner
         args: [validate]
@@ -197,7 +205,7 @@ spec:
         artifacts:
           - name: workspace
             path: /state/{{workflow.name}}
-      activeDeadlineSeconds: 300
+      activeDeadlineSeconds: 900
       container:
         <<: *runner
         args: [plan]
@@ -270,6 +278,7 @@ spec:
       outputs:
         parameters:
           - {name: decision, valueFrom: {path: /tmp/decision}}
+          - {name: bridge-needed, valueFrom: {path: /tmp/bridge-needed}}
           - {name: execution-state, globalName: execution-state, valueFrom: {path: /tmp/execution-state}}
     - name: approval
       suspend:
@@ -316,7 +325,7 @@ spec:
           - {name: authorization-request, globalName: authorization-request, valueFrom: {path: /tmp/authorization-request}}
           - {name: execution-result, globalName: execution-result, valueFrom: {path: /tmp/execution-result}}
     - name: apply
-      activeDeadlineSeconds: 300
+      activeDeadlineSeconds: 3600
       inputs:
         artifacts:
           - name: workspace
@@ -344,10 +353,29 @@ spec:
         artifacts:
           - name: workspace
             path: /state/{{workflow.name}}
-      activeDeadlineSeconds: 300
+      activeDeadlineSeconds: 900
       container:
         <<: *runner
         args: [verify]
+      outputs:
+        parameters:
+          - {name: execution-result, globalName: execution-result, valueFrom: {path: /tmp/execution-result}}
+    - name: bridge
+      activeDeadlineSeconds: 900
+      inputs:
+        parameters:
+          - {name: manifest-hash}
+        artifacts:
+          - name: workspace
+            path: /state/{{workflow.name}}
+      container:
+        <<: *runner
+        args: [bridge]
+        env:
+          - {name: INTENT, value: '{{workflow.parameters.intent}}'}
+          - {name: WORKFLOW, value: '{{workflow.name}}'}
+          - {name: EXECUTION_CONTEXT, value: '{{workflow.outputs.parameters.execution-context}}'}
+          - {name: MANIFEST_HASH, value: '{{inputs.parameters.manifest-hash}}'}
       outputs:
         parameters:
           - {name: execution-result, globalName: execution-result, valueFrom: {path: /tmp/execution-result}}
