@@ -2,6 +2,7 @@
 """Verifica o contrato v1alpha1 e o transporte da pipeline."""
 
 import json
+import importlib.util
 from pathlib import Path
 import unittest
 
@@ -44,6 +45,32 @@ class TerraformStackContractTest(unittest.TestCase):
                 self.assertEqual(manifest["spec"]["sourceRef"]["path"], profile["path"])
                 self.assertEqual(manifest["spec"]["sourceRef"]["repository"], profile["repository"])
                 self.assertEqual(manifest["spec"]["context"], profile["context"])
+
+    def test_central_backend_and_role_resolution(self):
+        spec = importlib.util.spec_from_file_location("resolve_target", PIPELINE / "resolve-target.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        common = yaml.safe_load((ROOT / "foundation/config/common.yaml").read_text())
+        platform = {"accountId": "111122223333", "region": "us-east-1",
+                    "bucket": "terraformstack-tfstate-111122223333-us-east-1"}
+        network = module.resolve(common, platform, "simulator", "simulator", "simulator-network")
+        dependent = module.resolve(common, platform, "simulator", "simulator", "simulator-dependent")
+        uat = module.resolve(common, platform, "entity-a", "uat", "network")
+        prod = module.resolve(common, platform, "entity-a", "prod", "eks")
+        self.assertEqual(len({x["backend"]["key"] for x in (network, dependent, uat, prod)}), 4)
+        for target in (network, dependent, uat, prod):
+            self.assertEqual(target["backend"]["bucket"], platform["bucket"])
+            self.assertTrue(target["backend"]["use_lockfile"])
+            self.assertTrue(target["backend"]["encrypt"])
+        self.assertTrue(uat["target"]["roleArn"].endswith(":role/TerraformExecution-uat"))
+        self.assertTrue(prod["target"]["roleArn"].endswith(":role/TerraformExecution-prod"))
+        self.assertNotEqual(uat["target"]["accountId"], prod["target"]["accountId"])
+        with self.assertRaises(KeyError):
+            module.resolve(common, platform, "entity-a", "unknown", "network")
+        with self.assertRaises(ValueError):
+            module.resolve(common, platform, "entity-a", "uat", "../network")
+        with self.assertRaises(ValueError):
+            module.resolve(common, dict(platform, bucket="untrusted-bucket"), "entity-a", "uat", "network")
 
     def test_optional_context_and_version(self):
         self.validator.validate(self.example())
