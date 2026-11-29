@@ -38,16 +38,7 @@ resource "aws_iam_role_policy" "terraformstack_executor" {
     Statement = [
       {
         Effect   = "Allow"
-        Action   = ["s3:ListBucket"]
-        Resource = ["arn:aws:s3:::${local.terraformstack_bucket}"]
-        Condition = { StringLike = { "s3:prefix" = [
-          local.terraformstack_backend_prefix, "${local.terraformstack_backend_prefix}/*",
-          local.terraformstack_artifact_prefix, "${local.terraformstack_artifact_prefix}/*"
-        ] } }
-      },
-      {
-        Effect   = "Allow"
-        Action   = ["s3:GetBucketLocation"]
+        Action   = ["s3:ListBucket", "s3:GetBucketLocation", "s3:ListBucketMultipartUploads"]
         Resource = ["arn:aws:s3:::${local.terraformstack_bucket}"]
       },
       {
