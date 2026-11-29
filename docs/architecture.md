@@ -39,7 +39,7 @@ A topologia-alvo abrange o Hub EKS, as spokes, as Capabilities AWS, o GitOps Bri
 | Conceito | Definição | Implementação **inicial** |
 | :--- | :--- | :--- |
 | **Entity** | Identidade organizacional que contém Environments e Domains | Organização declarativa no Git |
-| **Environment** | Ambiente UAT/PROD da Entity associado a conta AWS, região e componentes previstos de Foundation e Core | Registro `environment.yaml` versionado/validado, **não CRD** |
+| **Environment** | Ambiente UAT/PROD da Entity associado a conta AWS, região e componentes previstos de Foundation e Core | Registros `common.yaml` e `environment.yaml` versionados/validados, **não CRD** |
 | **Domain** | Unidade lógica de negócio que possui aplicações, namespaces, Capabilities, owners, padrões e políticas | Registro **único** `domain.yaml` por Domain, **não XRD** |
 | **Capability** | Produto técnico consumível, com tipo, schema, lifecycle e status próprios | **Crossplane XRD + Composition + Provider** por produto |
 
@@ -51,9 +51,6 @@ Exemplo **ilustrativo** de Environment, sob gestão da Foundation central:
 # foundation/config/entity-a/uat/environment.yaml
 entity: entity-a
 environment: uat
-aws:
-  accountId: "111122223333" # fictício
-  region: us-east-1
 foundation:
   networkBaseline: true
 core:
@@ -62,7 +59,7 @@ core:
   eksPci: true
 ```
 
-As flags de Foundation e Core do registro descrevem a topologia prevista; não habilitam diretamente os recursos das raízes Terraform. Os YAMLs de stack (`network.yaml`, `eks.yaml`) e seus overrides determinam a configuração efetiva. Em UAT, Management começa habilitado, Non-PCI e PCI começam desabilitados. A integração AWS deve validar `aws.accountId`, região e identidade do destino aprovado. O provisionamento exige execução e aprovação próprias. [Foundation](../foundation/README.md).
+As flags de Foundation e Core do registro descrevem a topologia prevista; não habilitam diretamente os recursos das raízes Terraform. Os YAMLs de stack (`network.yaml`, `eks.yaml`) e seus overrides determinam a configuração efetiva. Em UAT, Management começa habilitado, Non-PCI e PCI começam desabilitados. A integração AWS deve validar a conta e região do cadastro comum e identidade do destino aprovado. O provisionamento exige execução e aprovação próprias. [Foundation](../foundation/README.md).
 
 Exemplo **ilustrativo** de Domain (identidade única):
 
