@@ -1,7 +1,7 @@
 provider "aws" {
   profile             = "platform-hub"
   region              = var.region
-  allowed_account_ids = var.account_id == null ? null : [var.account_id]
+  allowed_account_ids = [local.terraformstack_common.platform.aws.accountId]
 
   default_tags {
     tags = {
