@@ -1,0 +1,215 @@
+#!/usr/bin/env python3
+"""Configuração interativa local da POC. Não cria recursos ou publica commits."""
+import ipaddress
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
+import yaml
+
+from check_config import ROOT, origin_url, repository_references, require, validate_common
+
+REGION = "us-east-1"
+PROFILE = "platform-hub"
+COMMON = Path("foundation/config/common.yaml")
+TFVARS = Path("foundation/stacks/platform-hub/hub.auto.tfvars")
+
+
+def ask(label, default=None, validate=lambda v: bool(v)):
+    while True:
+        suffix = f" [{default}]" if default is not None else ""
+        value = input(f"{label}{suffix}: ").strip()
+        if not value and default is not None:
+            value = default
+        if validate(value):
+            return value
+        print("Valor inválido. Confira o formato informado.")
+
+
+def yes(label, default=False):
+    return ask(label + " (s/n)", "s" if default else "n",
+               lambda v: v.lower() in ("s", "n")).lower() == "s"
+
+
+def aws(*args, capture=False):
+    return subprocess.run(["aws", *args], cwd=ROOT, check=True, text=True,
+                          stdout=subprocess.PIPE if capture else None)
+
+
+def account_from_session():
+    profiles = aws("configure", "list-profiles", capture=True).stdout.splitlines()
+    if PROFILE not in profiles or yes("Reconfigurar o profile AWS SSO platform-hub?"):
+        print("O assistente AWS solicita URL SSO, região Identity Center, conta e permission set.")
+        aws("configure", "sso", "--profile", PROFILE)
+    command = ("sts", "get-caller-identity", "--profile", PROFILE, "--region", REGION,
+               "--query", "Account", "--output", "text", "--no-cli-pager")
+    try:
+        account = aws(*command, capture=True).stdout.strip()
+    except subprocess.CalledProcessError:
+        aws("sso", "login", "--profile", PROFILE)
+        account = aws(*command, capture=True).stdout.strip()
+    require(bool(re.fullmatch(r"[0-9]{12}", account)), "STS não retornou um Account ID válido.")
+    print(f"Conta da plataforma descoberta por STS: {account} ({REGION})")
+    return account
+
+
+def build_common(original, platform_account, uat_account, prod_account):
+    common = yaml.safe_load(original)
+    common["platform"]["aws"]["accountId"] = platform_account
+    common["entities"]["entity-a"]["environments"]["uat"]["accountId"] = uat_account
+    common["entities"]["entity-a"]["environments"]["prod"]["accountId"] = prod_account
+    validate_common(common)
+    if common == yaml.safe_load(original):
+        return original
+    # Preservar o comentário inicial e demais parâmetros do cadastro.
+    header = "\n".join(line for line in original.splitlines() if line.startswith("#"))
+    return (header + "\n" if header else "") + yaml.safe_dump(common, sort_keys=False)
+
+
+def repository_changes(root, origin):
+    changes = {}
+    for path, field, refs in repository_references(root):
+        if all(ref == origin for ref in refs):
+            continue
+        original = path.read_text()
+        if field == "profile":
+            profile = json.loads(original)
+            profile["repository"] = profile["gitOpsRepository"] = origin
+            updated = json.dumps(profile, indent=2, ensure_ascii=False) + "\n"
+        else:
+            # Alterar exclusivamente os campos identificados no contrato YAML.
+            # Não tocar em chart Helm, docs históricos ou outros repositórios.
+            pattern = re.compile(r"^(\s*(?:-\s*)?" + field + r":\s*)([^\r\n]+)$", re.M)
+            def replace(match):
+                value = yaml.safe_load(match.group(2))
+                return match.group(1) + origin if value in refs else match.group(0)
+            updated = pattern.sub(replace, original)
+            docs = list(yaml.safe_load_all(updated))
+            if field == "repoURL":
+                spec = docs[0]["spec"]
+                found = [src["repoURL"] for src in spec.get("sources", [spec.get("source")])
+                         if src and not src.get("chart")]
+            else:
+                found = [doc["spec"]["sourceRef"]["repository"] for doc in docs
+                         if doc and doc.get("kind") == "TerraformStack"
+                         and doc.get("spec", {}).get("sourceRef", {}).get("repository")]
+            require(len(found) == len(refs) and all(v == origin for v in found),
+                    f"Não foi possível ajustar as referências em {path.relative_to(root)}.")
+        changes[path] = updated
+    return changes
+
+
+def valid_cidr(value):
+    if value == "":
+        return True
+    try:
+        cidrs = [ipaddress.IPv4Network(v.strip(), strict=True) for v in value.split(",")]
+        return all(network.prefixlen > 0 for network in cidrs)
+    except ValueError:
+        return False
+
+
+def local_inputs():
+    arn = ask("ARN da instância IAM Identity Center",
+              validate=lambda v: bool(re.fullmatch(r"arn:aws:sso:::instance/(ssoins|ins)-[A-Za-z0-9]+", v)))
+    region = ask("Região do Identity Center", REGION,
+                 lambda v: bool(re.fullmatch(r"[a-z]{2}-[a-z]+-[0-9]+", v)))
+    group = ask("ID do grupo ADMIN autorizado no Argo CD",
+                validate=lambda v: bool(re.fullmatch(r"(?:[0-9a-fA-F]{10}-)?[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", v)))
+    cidrs = ask("CIDRs IPv4 autorizados, separados por vírgula (vazio: acesso privado)",
+                "", valid_cidr)
+    quote = json.dumps
+    return (
+        "# Arquivo local, ignorado pelo Git. Gerado por make configure.\n"
+        "identity_center = {\n"
+        f"  instance_arn = {quote(arn)}\n"
+        f"  region = {quote(region)}\n"
+        f"  groups = {{ ADMIN = [{quote(group)}] }}\n"
+        "}\n"
+        f"api_public_access_cidrs = {quote([v.strip() for v in cidrs.split(',') if v.strip()])}\n"
+    )
+
+
+def write(path, content, local=False):
+    require(not path.is_symlink(), f"Recusado caminho simbólico: {path.name}")
+    mode = 0o600 if local else path.stat().st_mode & 0o777
+    with tempfile.NamedTemporaryFile("w", dir=path.parent, delete=False, encoding="utf-8") as stream:
+        temporary = Path(stream.name)
+        try:
+            stream.write(content)
+            stream.flush()
+            os.chmod(temporary, mode)
+            os.replace(temporary, path)
+        finally:
+            temporary.unlink(missing_ok=True)
+
+
+def main():
+    require(sys.stdin.isatty(), "Execute make configure em um terminal interativo.")
+    origin = origin_url()
+    print(f"Origem Git detectada: {origin}")
+    print("Use o repositório próprio para publicar configurações de outro ambiente.")
+    print("Nenhum recurso AWS será criado. O profile SSO pode ser configurado pela AWS CLI.")
+    require(yes("Continuar?", True), "Configuração cancelada.")
+    local_path = ROOT / TFVARS
+    require(not local_path.is_symlink(), "hub.auto.tfvars não pode ser symlink.")
+    ignored = subprocess.run(["git", "check-ignore", "-q", str(TFVARS)], cwd=ROOT)
+    require(ignored.returncode == 0, "hub.auto.tfvars deve ser ignorado pelo Git e não rastreado.")
+    common_path = ROOT / COMMON
+    original = common_path.read_text()
+    current = yaml.safe_load(original)
+    platform = account_from_session()
+    same_platform = current["platform"]["aws"]["accountId"] == platform
+    targets = current["entities"]["entity-a"]["environments"]
+    def destination(env, excluded):
+        default = targets[env]["accountId"] if same_platform else None
+        return ask(f"Account ID de {env.upper()}", default,
+                   lambda v: bool(re.fullmatch(r"[0-9]{12}", v)) and v not in excluded)
+    uat = destination("uat", {platform})
+    prod = destination("prod", {platform, uat})
+    common = build_common(original, platform, uat, prod)
+    changes = repository_changes(ROOT, origin)
+    if common != original:
+        changes[common_path] = common
+    local = None
+    if local_path.exists():
+        if not same_platform:
+            print("A conta mudou; revise a configuração local do Identity Center para a nova conta.")
+        if yes("Manter hub.auto.tfvars existente (inclusive overrides)?", same_platform):
+            print("Arquivo local preservado; o preflight verificará o conteúdo.")
+        elif yes("Substituir todo hub.auto.tfvars? Overrides manuais serão perdidos."):
+            local = local_inputs()
+        else:
+            raise ValueError("Configuração cancelada; arquivo local preservado.")
+    else:
+        local = local_inputs()
+    print("\nArquivos versionados a atualizar:")
+    for path in sorted(changes):
+        print(" -", path.relative_to(ROOT))
+    if not changes:
+        print(" - nenhum")
+    print("Arquivo local:", TFVARS, "(atualizar)" if local is not None else "(preservar)")
+    print("Os três Account IDs ficam no cadastro Git. Identity Center e CIDRs ficam apenas no arquivo local.")
+    require(yes("Gravar configurações?", True), "Configuração cancelada.")
+    for path in changes:
+        require(path.is_file() and not path.is_symlink(), f"Arquivo inválido: {path.relative_to(ROOT)}")
+    for path, value in changes.items():
+        write(path, value)
+    if local is not None:
+        write(local_path, local, local=True)
+    print("Configuração gravada. Nenhum commit, push ou apply foi executado.")
+    print("Revise git diff; publique as alterações na main do seu repositório antes de make up.")
+    print("Execute make preflight para validar a configuração.")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError, yaml.YAMLError,
+            EOFError, KeyboardInterrupt) as exc:
+        print(f"\n[ERRO] Configuração não concluída: {exc}", file=sys.stderr)
+        sys.exit(1)
