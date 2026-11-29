@@ -4,38 +4,102 @@
 
 ## Objetivo
 
-Entregar um `LabMessage` via Argo CD e conferir a reconciliação do ConfigMap pelo Crossplane.
+Entregar um LabMessage via Argo CD e conferir criação, atualização, drift e remoção do ConfigMap pelo Crossplane.
 
 ## O que será feito
 
-Registrar a Application da demo, sincronizar o XR e provocar um desvio no ConfigMap de teste.
+Sincronizar o XR, validar seu schema, atualizar a intenção via Git, provocar drift e exercitar prune manual.
 
 ## Por que fizemos assim
 
-A Application acompanha `control-plane/crossplane/demo` na `main` e seleciona `xr.yaml`. O Crossplane reconcilia o ConfigMap a partir da intenção do XR.
+A Application acompanha exclusivamente [demo/instances](../control-plane/crossplane/demo/instances). A API e a Composition têm lifecycle separado. O ConfigMap composto pertence ao Crossplane, não à Application do XR.
 
 ## 1. Registrar e sincronizar
 
 ```bash
-app=workflow-plane/argocd/hub/catalog/crossplane/crossplane-demo.yaml
-hub_render "$app" | hub apply -f -
+source labs/hub.sh
+hub_connect
+hub_render workflow-plane/argocd/hub/catalog/crossplane/crossplane-demo.yaml | hub apply -f -
 ```
 
-No Argo CD, abrir `crossplane-demo`, conferir a revisão, o ARN e o diff do `LabMessage` e executar **Sync**.
-
-## 2. Conferir o XR e testar drift
+Na UI, conferir revisão, ARN e diff; sincronizar crossplane-demo manualmente.
 
 ```bash
 hub -n platform-system wait labmessage/lab03-demo --for=condition=Ready --timeout=150s
 cm="$(hub -n platform-system get labmessage lab03-demo -o jsonpath='{.spec.crossplane.resourceRefs[0].name}')"
 hub -n platform-system get configmap "$cm" -o 'jsonpath={.data.mensagem}{"\n"}'
-hub -n platform-system patch configmap "$cm" --type merge -p '{"data":{"mensagem":"drift-do-lab"}}'
-hub -n platform-system wait --for=jsonpath='{.data.mensagem}'=reconciliado-pelo-crossplane "configmap/$cm" --timeout=150s
+uid="$(hub -n platform-system get configmap "$cm" -o jsonpath='{.metadata.uid}')"
 ```
+
+## 2. Validar o contrato
+
+```bash
+hub create --dry-run=server -f control-plane/crossplane/demo/validation/invalid-message.yaml
+```
+
+Esperado: rejeição de spec.message vazio; não aceitar erro de autenticação como evidência de validação. O XR válido já foi aceito na etapa anterior.
+
+## 3. Atualizar a intenção via Git
+
+Criar uma branch de ensaio sem alterações em main. Editar somente a mensagem do XR, publicar o commit e selecionar seu SHA na Application descartável.
+
+```bash
+git switch -c lab08/update-message
+sed -i 's/reconciliado-pelo-crossplane/mensagem-atualizada-pelo-git/' control-plane/crossplane/demo/instances/xr.yaml
+git add control-plane/crossplane/demo/instances/xr.yaml
+git commit -m 'Lab 08: atualiza intenção do XR'
+git push -u origin lab08/update-message
+revision="$(git rev-parse HEAD)"
+hub -n argocd patch application crossplane-demo --type merge -p "{\"spec\":{\"source\":{\"targetRevision\":\"$revision\"}}}"
+```
+
+Revisar o diff e executar Sync manual. Conferir o conteúdo e a preservação do UID:
+
+```bash
+hub -n platform-system wait --for=jsonpath='{.data.mensagem}'=mensagem-atualizada-pelo-git "configmap/$cm" --timeout=150s
+test "$(hub -n platform-system get configmap "$cm" -o jsonpath='{.metadata.uid}')" = "$uid"
+```
+
+## 4. Testar drift
+
+```bash
+hub -n platform-system patch configmap "$cm" --type merge -p '{"data":{"mensagem":"drift-do-lab"}}'
+hub -n platform-system wait --for=jsonpath='{.data.mensagem}'=mensagem-atualizada-pelo-git "configmap/$cm" --timeout=150s
+```
+
+O Crossplane deve restaurar o valor desejado sem novo sync do Argo CD.
+
+## 5. Validar prune do XR
+
+Selecionar a origem alternativa, versionada na mesma revisão, que não contém o XR. Ela contém apenas um ConfigMap marcador para garantir um diretório Git válido. Não alterar a API.
+
+```bash
+hub -n argocd patch application crossplane-demo --type merge -p '{"spec":{"source":{"path":"control-plane/crossplane/demo/empty"}}}'
+```
+
+Na UI, confirmar que somente o XR será podado e o marcador criado. Executar Sync manual com Prune habilitado explicitamente. Aguardar:
+
+```bash
+hub -n platform-system wait --for=delete labmessage/lab03-demo --timeout=180s
+hub -n platform-system wait --for=delete "configmap/$cm" --timeout=180s
+hub -n argocd get applications crossplane-core crossplane-demo-api
+```
+
+O Core e a API permanecem disponíveis. O exercício não exige excluir a Composition nem o XRD.
+
+## Limpar o exercício
+
+```bash
+hub -n argocd delete application crossplane-demo --ignore-not-found --wait=true --timeout=120s
+hub -n platform-system delete configmap crossplane-demo-prune-marker --ignore-not-found
+git switch main
+```
+
+Confirmar ausência do XR e do ConfigMap composto. A branch de ensaio pode ser preservada para evidências ou excluída após revisão. Para repetir o exercício, registrar novamente a Application canônica. Para desmontar o Core e a API, seguir o [teardown](../control-plane/crossplane/teardown.md).
 
 ## O que observar
 
-O XR fica `Ready`. O ConfigMap volta para `reconciliado-pelo-crossplane` após o desvio.
+XR Ready, atualização com UID preservado, rejeição da mensagem vazia, correção de drift e remoção por prune do XR e do composto.
 
 ## Evidências de aceite
 
