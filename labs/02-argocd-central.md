@@ -9,12 +9,12 @@ Validar que o Argo CD gerenciado consegue ler o Git e sincronizar um recurso no 
 ## O que será feito
 
 - Validar o login no Argo CD com o IAM Identity Center.
-- Registrar o Hub por ARN e verificar a autorização criada pelo Terraform.
+- Conferir o Hub registrado e os quatro AppProjects criados na Etapa 01.
 - Sincronizar manualmente o ConfigMap de demonstração a partir de `main` e conferir a revisão e o valor aplicado.
 
 ## Por que fizemos assim
 
-A stack da Etapa 01 já cria a capability. Nesta etapa, comprovamos a entrega de ponta a ponta. O registro por ARN permite que o Argo CD reconheça o EKS como destino. Os quatro AppProjects organizam as Applications por plano arquitetural, com permissões abertas no laboratório. O Terraform associa `AmazonEKSClusterAdminPolicy` à Access Entry automática da capability exclusivamente no Hub descartável. Os AppProjects não constituem isolamento de segurança nesta etapa; a identidade do Argo CD tem acesso administrativo ao Hub. Não replicar essa política nas spokes. [Registro de clusters](https://docs.aws.amazon.com/eks/latest/userguide/argocd-register-clusters.html) · [Permissões do Argo CD](https://docs.aws.amazon.com/eks/latest/userguide/argocd-permissions.html)
+A Etapa 01 já provisiona a capability e configura o registro do Hub e os AppProjects. Nesta etapa, comprovamos a entrega de ponta a ponta. O registro por ARN permite que o Argo CD reconheça o EKS como destino. Os quatro AppProjects organizam as Applications por plano arquitetural, com permissões abertas no laboratório. O Terraform associa `AmazonEKSClusterAdminPolicy` à Access Entry automática da capability exclusivamente no Hub descartável. Os AppProjects não constituem isolamento de segurança nesta etapa; a identidade do Argo CD tem acesso administrativo ao Hub. Não replicar essa política nas spokes. [Registro de clusters](https://docs.aws.amazon.com/eks/latest/userguide/argocd-register-clusters.html) · [Permissões do Argo CD](https://docs.aws.amazon.com/eks/latest/userguide/argocd-permissions.html)
 
 ## 1. Conferir a capability e o destino
 
@@ -23,9 +23,6 @@ Execute da raiz do repositório com o perfil `platform-hub` autenticado. Confira
 ```bash
 source labs/hub.sh
 hub_connect
-argo_role_arn="$(aws_hub eks describe-capability \
-  --cluster-name platform-hub --capability-name argocd --query 'capability.roleArn' --output text)"
-
 aws_hub eks describe-capability \
   --cluster-name platform-hub --capability-name argocd \
   --query 'capability.{Status:status,Issues:health.issues,URL:configuration.argoCd.serverUrl}'
@@ -34,36 +31,21 @@ hub -n argocd get applications,appprojects
 
 Com a capability em `ACTIVE`, abra a URL retornada, autentique-se pelo IAM Identity Center e confirme que o grupo autorizado consegue abrir a interface. Se houver falha no login, confira o mapeamento do grupo e o estado retornado em `Issues`.
 
-## 2. Registrar o Hub
-
-A Etapa 01 já associa a política de acesso. Não criar Roles ou ClusterRoles adicionais para o Argo CD.
+## 2. Conferir os projetos e o registro
 
 ```bash
-aws_hub eks list-associated-access-policies \
-  --cluster-name platform-hub --principal-arn "$argo_role_arn"
-hub create namespace platform-system --dry-run=client -o yaml | hub apply -f -
-hub apply -f - <<EOF_HUB
-apiVersion: v1
-kind: Secret
-metadata:
-  name: platform-hub
-  namespace: argocd
-  labels:
-    argocd.argoproj.io/secret-type: cluster
-stringData:
-  name: platform-hub
-  server: "$hub_arn"
-EOF_HUB
+hub -n argocd get appprojects
+hub -n argocd get secret platform-hub -o jsonpath='{.data.server}' | base64 --decode
+printf '\n'
 ```
 
-Confirmar a presença de `AmazonEKSClusterAdminPolicy` com escopo cluster. Se o Hub já estiver registrado, reutilizar o cadastro. Conferir **Settings → Clusters** na interface. [Registro do destino local](https://docs.aws.amazon.com/eks/latest/userguide/argocd-register-clusters.html#argocd-register-local).
+Confirmar os quatro projetos e o ARN do Hub. Se estiverem ausentes, concluir o bootstrap da [Etapa 01](01-platform-management-cluster.md#4-configurar-o-argo-cd-central) antes de continuar.
 
 ## 3. Sincronizar o ConfigMap
 
-Cadastrar os quatro AppProjects compartilhados com o [bootstrap](../workflow-plane/argocd/hub/bootstrap.yaml) e registrar a [Application](../workflow-plane/argocd/bootstrap/application.yaml) no projeto `workflow-plane`, resolvendo o ARN do destino na sessão atual. A Application lê `workflow-plane/argocd/demo` na branch `main`.
+Registrar a [Application](../workflow-plane/argocd/bootstrap/application.yaml) no projeto `workflow-plane`, resolvendo o ARN do destino na sessão atual. A Application lê `workflow-plane/argocd/demo` na branch `main`.
 
 ```bash
-hub apply -f workflow-plane/argocd/hub/bootstrap.yaml
 hub_render workflow-plane/argocd/bootstrap/application.yaml | hub apply -f -
 ```
 
@@ -76,7 +58,7 @@ hub -n platform-system get configmap lab02-gitops-demo \
   -o 'jsonpath={.data.mensagem}{"\n"}'
 ```
 
-Se a Application não resolver o Git ou o destino, confira `hub -n argocd describe application lab02-gitops-demo`. Em caso de `Forbidden`, verifique o ARN da role, a associação da Access Policy e as restrições do AppProject.
+Se a Application não resolver o Git ou o destino, confira `hub -n argocd describe application lab02-gitops-demo`. Em caso de `Forbidden`, verifique a associação da Access Policy na Etapa 01 e o projeto indicado na Application.
 
 ## Evidência no Hub EKS
 
