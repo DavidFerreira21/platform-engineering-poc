@@ -1,6 +1,38 @@
 # Teardown do TerraformStack
 
-O lifecycle das solicitações é distinto do lifecycle do runtime e da API. Executar a desmontagem na ordem inversa das dependências: solicitações (Etapa 06), runtime (Etapa 05), API (Etapa 04), Argo Workflows (Etapa 03). A limpeza detalhada das Etapas 05–06 será consolidada nos respectivos guias; não avançar enquanto estiver incompleta.
+O lifecycle das solicitações é distinto do lifecycle do runtime e da API. Executar a desmontagem na ordem inversa das dependências: solicitações (Etapa 06), runtime (Etapa 05), API (Etapa 04), Argo Workflows (Etapa 03). A limpeza detalhada das solicitações da Etapa 06 será consolidada no respectivo guia; não avançar enquanto estiver incompleta.
+
+## Etapa 05 — Remover o runtime
+
+Antes de remover o runtime, concluir o destroy autorizado ou a retenção explicitamente revisada de todas as solicitações do Lab 06, remover as Applications que recriam solicitações e confirmar que não existem TerraformStacks ou Workflows ativos. Preservar state até concluir a verificação. Não excluir PVCs para contornar falhas.
+
+```bash
+source labs/hub.sh
+hub_connect
+hub get terraformstacks -A
+hub -n argo-workflows get workflows,pvc
+hub -n argocd get applications
+```
+
+Se o Simulator foi instalado, conferir os recursos e os volumes associados. Somente após concluir o lifecycle e autorizar a perda do state local, remover os recursos exclusivos do exercício:
+
+```bash
+hub delete -k control-plane/terraformstack/examples/simulator/runtime --ignore-not-found --wait=true --timeout=300s
+hub get pv
+```
+
+Confirmar a remoção dos volumes EBS correspondentes na AWS. Não remover volumes de outros ambientes. Na UI, conferir que as Applications do runtime não têm sync ativo e que não serão recriadas automaticamente. Excluir primeiro o controller, com cascata explicitamente autorizada na UI do Argo CD; aguardar a remoção dos recursos gerenciados. Depois excluir a pipeline da mesma forma. Não usar exclusão não-cascata como substituto para remover os recursos. Conferir:
+
+```bash
+hub -n argocd get applications
+hub -n platform-system get deployment terraformstack-controller --ignore-not-found
+hub -n argo-workflows get workflowtemplate terraformstack --ignore-not-found
+hub get validatingadmissionpolicies
+hub -n platform-system get configmaps,serviceaccounts,roles,rolebindings,leases
+hub -n argo-workflows get configmaps,serviceaccounts,roles,rolebindings
+```
+
+Revisar resíduos do runtime, incluindo ConfigMaps imutáveis antigos e a Lease gerada pelo controller. Excluir apenas objetos comprovadamente pertencentes ao runtime e sem consumidores. Preservar Argo Workflows, os AppProjects, a API TerraformStack, ECR e backend. Prosseguir para a Etapa 04.
 
 ## Etapa 04 — Remover a API
 
