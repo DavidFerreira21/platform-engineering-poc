@@ -21,7 +21,7 @@ tools() {
     printf '[ERRO] AWS CLI v2 obrigatória. %s\n' "$guide" >&2; errors=1
   fi
   if command -v terraform >/dev/null && command -v python3 >/dev/null; then
-    if ! version="$(terraform version -json)" || ! python3 -c 'import json,sys,re; v=json.load(sys.stdin)["terraform_version"]; sys.exit(not bool(re.fullmatch(r"1\\.\\d+\\.\\d+", v)) or tuple(map(int,v.split("."))) < (1,10,0))' <<<"$version"; then
+    if ! version="$(terraform version -json)" || ! python3 -c 'import json,sys,re; v=json.load(sys.stdin)["terraform_version"]; sys.exit(not bool(re.fullmatch(r"1[.][0-9]+[.][0-9]+", v)) or tuple(map(int,v.split("."))) < (1,10,0))' <<<"$version"; then
       printf '[ERRO] Terraform 1.10+ da série 1.x. %s\n' "$guide" >&2; errors=1
     fi
   fi
