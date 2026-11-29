@@ -13,6 +13,9 @@ def resolve(common, platform, entity, environment, stack):
     region = platform["region"]
     assert re.fullmatch(r"[0-9]{12}", account), "Conta da plataforma inválida"
     assert re.fullmatch(r"[a-z]{2}-[a-z]+-[0-9]+", region), "Região inválida"
+    expected = common["platform"]["aws"]
+    if account != str(expected["accountId"]) or region != expected["region"]:
+        raise ValueError("Conta ou região da plataforma diverge do cadastro comum")
     tf = common["terraform"]
     settings = tf["backend"]
     if settings["type"] != "s3" or settings["encrypt"] is not True or settings["use_lockfile"] is not True:
@@ -35,7 +38,7 @@ def resolve(common, platform, entity, environment, stack):
             raise ValueError("Conta de destino inválida")
         if stack not in {"network", "eks"}:
             raise ValueError("Raiz AWS não cadastrada")
-        role = tf["execution"]["roleNamePattern"].format(environment=environment)
+        role = tf["execution"]["roleNamePattern"].format(entity=entity, environment=environment)
         if not re.fullmatch(r"[A-Za-z0-9+=,.@_-]{1,64}", role):
             raise ValueError("Nome de role inválido")
         target = {"type": "aws", "accountId": target_account, "region": entry["region"],
