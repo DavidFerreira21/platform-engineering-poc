@@ -36,3 +36,17 @@ resource "aws_eks_capability" "argocd" {
     }
   }
 }
+
+# A capability cria a Access Entry local. A política adicional é exclusiva
+# do Hub descartável da POC; não reutilizar esta autorização nas spokes.
+resource "aws_eks_access_policy_association" "hub_argocd" {
+  cluster_name  = var.cluster_name
+  principal_arn = aws_iam_role.capability.arn
+  policy_arn    = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy"
+
+  access_scope {
+    type = "cluster"
+  }
+
+  depends_on = [aws_eks_capability.argocd]
+}
