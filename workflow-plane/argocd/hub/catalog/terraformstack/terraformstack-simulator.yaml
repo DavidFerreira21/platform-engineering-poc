@@ -4,7 +4,7 @@ metadata:
   name: terraformstack-simulator
   namespace: argocd
 spec:
-  project: platform-terraformstack-simulator
+  project: control-plane
   source:
     repoURL: https://github.com/DavidFerreira21/platform-engineering-poc.git
     targetRevision: main

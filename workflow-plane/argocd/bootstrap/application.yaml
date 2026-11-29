@@ -4,7 +4,7 @@ metadata:
   name: lab02-gitops-demo
   namespace: argocd
 spec:
-  project: lab02
+  project: workflow-plane
   source:
     repoURL: https://github.com/DavidFerreira21/platform-engineering-poc.git
     targetRevision: main

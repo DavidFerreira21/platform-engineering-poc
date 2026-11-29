@@ -6,74 +6,75 @@ metadata:
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
 metadata:
-  name: platform-crossplane
+  name: control-plane
   namespace: argocd
 spec:
   sourceNamespaces: [argocd]
   sourceRepos:
-    - https://charts.crossplane.io/stable
+    - '*'
   destinations:
-    - server: HUB_EKS_ARN
-      namespace: crossplane-system
+    - server: '*'
+      namespace: '*'
   clusterResourceWhitelist:
-    - group: rbac.authorization.k8s.io
-      kind: ClusterRole
-    - group: rbac.authorization.k8s.io
-      kind: ClusterRoleBinding
+    - group: '*'
+      kind: '*'
   namespaceResourceWhitelist:
-    - group: apps
-      kind: Deployment
-    - group: ""
-      kind: Secret
-    - group: ""
-      kind: Service
-    - group: ""
-      kind: ServiceAccount
+    - group: '*'
+      kind: '*'
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
 metadata:
-  name: platform-terraformstack-simulator
+  name: workflow-plane
   namespace: argocd
 spec:
   sourceNamespaces: [argocd]
   sourceRepos:
-    - https://github.com/DavidFerreira21/platform-engineering-poc.git
+    - '*'
   destinations:
-    - {server: "HUB_EKS_ARN", namespace: platform-system}
-  clusterResourceWhitelist: []
-  namespaceResourceWhitelist:
-    - {group: platform.example.io, kind: TerraformStack}
----
-apiVersion: argoproj.io/v1alpha1
-kind: AppProject
-metadata:
-  name: platform-crossplane-demo-api
-  namespace: argocd
-spec:
-  sourceNamespaces: [argocd]
-  sourceRepos:
-    - https://github.com/DavidFerreira21/platform-engineering-poc.git
-  destinations:
-    - {server: "HUB_EKS_ARN", namespace: platform-system}
+    - server: '*'
+      namespace: '*'
   clusterResourceWhitelist:
-    - {group: pkg.crossplane.io, kind: Function}
-    - {group: apiextensions.crossplane.io, kind: CompositeResourceDefinition}
-    - {group: apiextensions.crossplane.io, kind: Composition}
-  namespaceResourceBlacklist:
-    - {group: "*", kind: "*"}
+    - group: '*'
+      kind: '*'
+  namespaceResourceWhitelist:
+    - group: '*'
+      kind: '*'
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
 metadata:
-  name: platform-crossplane-demo
+  name: data-plane
   namespace: argocd
 spec:
   sourceNamespaces: [argocd]
   sourceRepos:
-    - https://github.com/DavidFerreira21/platform-engineering-poc.git
+    - '*'
   destinations:
-    - {server: "HUB_EKS_ARN", namespace: platform-system}
-  clusterResourceWhitelist: []
+    - server: '*'
+      namespace: '*'
+  clusterResourceWhitelist:
+    - group: '*'
+      kind: '*'
   namespaceResourceWhitelist:
-    - {group: lab.platform.example, kind: LabMessage}
+    - group: '*'
+      kind: '*'
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: observability-plane
+  namespace: argocd
+spec:
+  sourceNamespaces: [argocd]
+  sourceRepos:
+    - '*'
+  destinations:
+    - server: '*'
+      namespace: '*'
+  clusterResourceWhitelist:
+    - group: '*'
+      kind: '*'
+  namespaceResourceWhitelist:
+    - group: '*'
+      kind: '*'
