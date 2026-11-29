@@ -9,7 +9,7 @@ configurations:
   - names.yaml
 configMapGenerator:
   - name: terraformstack-scripts
-    files: [pipeline.sh, resolve-target.py, workspace-integrity.py, plan-review.py]
+    files: [pipeline.sh, resolve-target.py, workspace-integrity.py, redact-plan-log.py]
   - name: terraformstack-simulator-profile
     files: [simulator.json, aws-spoke.json]
 generatorOptions:

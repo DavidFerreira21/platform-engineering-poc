@@ -285,7 +285,10 @@ case "$1" in
     ;;
   plan)
     bind_state
-    initialize_backend
+    if ! initialize_backend >/tmp/plan-init.log 2>&1; then
+      cat /tmp/plan-init.log >&2
+      exit 1
+    fi
     code="$(plan "$saved")"
     "$IAC_BIN" -chdir="$root" show -json "$saved" > "$workspace/plan.json"
     jq -c --arg operation "$operation" --argjson exitCode "$code" \
@@ -294,9 +297,9 @@ case "$1" in
     jq -cn --rawfile document "$workspace/plan.json" --rawfile context "$workspace/policy-context.json" \
       '{document:$document, context:$context}' > "$workspace/policy-input.json"
     digest "$saved" > /tmp/plan-hash
-    python3 /platform/scripts/plan-review.py "$workspace/plan.json" "$operation" "$(< /tmp/plan-hash)" \
-      "$workspace/plan-review.txt" /tmp/plan-summary <<< "$EXECUTION_CONTEXT"
-    cat /tmp/plan-summary
+    "$IAC_BIN" -chdir="$root" show -no-color "$saved" |
+      python3 /platform/scripts/redact-plan-log.py "$workspace/plan.json" |
+      tee "$workspace/plan-review.txt"
     digest "$workspace/plan.json" > /tmp/document-hash
     digest "$workspace/policy-context.json" > /tmp/context-hash
     printf '%s\n' "$code" > /tmp/plan-exit
