@@ -151,17 +151,18 @@ aws_hub eks list-associated-access-policies \
 
 Confirmar a presença de `AmazonEKSClusterAdminPolicy` com escopo cluster antes de continuar. O grupo ADMIN do IAM Identity Center controla o acesso humano; não criar RBAC Kubernetes adicional para a capability.
 
-**Registrar o Hub.** O [manifest de registro](../workflow-plane/argocd/hub/cluster.yaml) declara um Secret de cluster do Argo CD. A função `hub_render` substitui apenas o marcador `HUB_EKS_ARN` pelo ARN resolvido por `hub_connect`, sem registrar credenciais estáticas nem identificadores reais no Git. Conferir os cadastros existentes; se já houver outro Secret para o mesmo ARN, reutilizá-lo em vez de duplicá-lo.
+**Registrar o Hub.** O [manifest de registro](../workflow-plane/argocd/hub/bootstrap/cluster.yaml) declara um Secret de cluster do Argo CD. A função `hub_render` substitui apenas o marcador `HUB_EKS_ARN` pelo ARN resolvido por `hub_connect`, sem registrar credenciais estáticas nem identificadores reais no Git. Conferir os cadastros existentes antes de aplicar; o nome canônico é `platform-hub`. Se houver outro Secret para o mesmo ARN, interromper e revisar a migração do cadastro antes de continuar. Não duplicar o destino.
 
 ```bash
 hub -n argocd get secrets -l argocd.argoproj.io/secret-type=cluster
-hub_render workflow-plane/argocd/hub/cluster.yaml | hub apply -f -
+hub_render workflow-plane/argocd/hub/bootstrap/cluster.yaml | hub apply -f -
 ```
 
-**Criar os projetos e namespaces.** O [bootstrap](../workflow-plane/argocd/hub/bootstrap.yaml) declara os quatro AppProjects organizacionais com permissões abertas para esta POC, além dos namespaces `platform-system` e `crossplane-system`. Não há parâmetros específicos da conta nesses manifests.
+**Criar os projetos e namespaces.** Os manifests de [namespaces](../workflow-plane/argocd/hub/bootstrap/namespaces.yaml) e [projetos](../workflow-plane/argocd/hub/bootstrap/projects.yaml) declaram os quatro AppProjects organizacionais com permissões abertas para esta POC, além dos namespaces `platform-system` e `crossplane-system`. Não há parâmetros específicos da conta nesses manifests.
 
 ```bash
-hub apply -f workflow-plane/argocd/hub/bootstrap.yaml
+hub apply -f workflow-plane/argocd/hub/bootstrap/namespaces.yaml
+hub apply -f workflow-plane/argocd/hub/bootstrap/projects.yaml
 ```
 
 **Conferir a configuração.**
@@ -192,6 +193,10 @@ Se o Pod ficar em `Pending`, consultar `hub -n default describe pod hub-network-
 ```bash
 hub -n default delete pod hub-network-smoke --ignore-not-found
 ```
+
+## Desmontar o Hub
+
+Para desmontar apenas o ambiente construído nas Etapas 01–02, seguir o [teardown do Hub](../workflow-plane/argocd/hub/teardown.md) antes de destruir a Foundation. Se etapas posteriores já foram executadas, limpar seus recursos e finalizar suas reconciliações primeiro. Preservar o backend S3 para a próxima montagem.
 
 ## O que observar
 
