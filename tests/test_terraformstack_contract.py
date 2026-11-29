@@ -176,7 +176,7 @@ class TerraformStackContractTest(unittest.TestCase):
         steps = lambda name: [item["name"] for group in templates[name]["steps"] for item in group]
         self.assertEqual(steps("reconcile"), ["resolve", "prepare", "execute", "cleanup"])
         self.assertEqual(steps("execute"), ["init", "validate", "plan", "opa", "decision",
-                                            "approval", "authorize", "apply", "verify", "bridge"])
+                                            "approval", "authorize", "apply", "verify"])
         outputs = {p["globalName"] for t in templates.values()
                    for p in t.get("outputs", {}).get("parameters", []) if "globalName" in p}
         self.assertTrue(set(transport["output"].values()).issubset(outputs))
@@ -191,26 +191,17 @@ class TerraformStackContractTest(unittest.TestCase):
         self.assertEqual(templates["approval"]["suspend"]["duration"], "24h")
         self.assertIn("drift-detected", {p["name"] for p in templates["plan"]["outputs"]["parameters"]})
         self.assertIn("manifest-hash", {p["name"] for p in templates["apply"]["inputs"]["parameters"]})
-        # O Bridge de NoChanges restaura o artifact do plan verificado; o
-        # apply normal publica no verify e não executa novamente esse passo.
-        bridge_step = templates["execute"]["steps"][-1][0]
-        self.assertEqual(bridge_step["when"], "{{steps.decision.outputs.parameters.bridge-needed}} == true")
-        self.assertEqual(bridge_step["arguments"]["artifacts"], [
-            {"name": "workspace", "from": "{{steps.plan.outputs.artifacts.workspace}}"},
-        ])
-        self.assertEqual(bridge_step["arguments"]["parameters"], [
-            {"name": "manifest-hash", "value": "{{steps.plan.outputs.parameters.manifest-hash}}"},
-        ])
-        self.assertIn("bridge-needed", {p["name"] for p in templates["decision"]["outputs"]["parameters"]})
-        self.assertEqual(templates["bridge"]["container"]["args"], ["bridge"])
-        self.assertEqual(templates["bridge"]["inputs"]["artifacts"][0]["path"], "/state/{{workflow.name}}")
-        self.assertIn("execution-result", {p.get("globalName") for p in templates["bridge"]["outputs"]["parameters"]})
+        self.assertNotIn("bridge", templates)
+        self.assertNotIn("bridge-needed", {p["name"] for p in templates["decision"]["outputs"]["parameters"]})
+        script = (PIPELINE / "pipeline.sh").read_text(encoding="utf-8")
+        self.assertNotIn("publish_bridge", script)
+        self.assertNotIn("bridge_parameters", script)
         cleanup_step = template["spec"]["templates"][0]["steps"][-1][0]
         self.assertEqual(cleanup_step["continueOn"], {"failed": True, "error": True})
         self.assertEqual(templates["cleanup"]["container"]["args"], ["cleanup"])
         confirmed = {p.get("globalName") for p in templates["prepare"]["outputs"]["parameters"]}
         self.assertIn(transport["output"]["resolvedSource"], confirmed)
-        for name in ["resolve", "prepare", "init", "validate", "plan", "apply", "verify", "bridge", "cleanup"]:
+        for name in ["resolve", "prepare", "init", "validate", "plan", "apply", "verify", "cleanup"]:
             self.assertEqual(templates[name]["container"]["image"], "terraformstack-runner:local")
 
 
