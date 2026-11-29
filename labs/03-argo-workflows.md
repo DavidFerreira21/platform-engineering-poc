@@ -59,9 +59,38 @@ hub -n argo-workflows logs -l workflows.argoproj.io/workflow=hub-workflow-smoke 
 
 Se falhar, consultar `hub -n argo-workflows describe workflow hub-workflow-smoke` e os Pods do Workflow. Antes de repetir, limpar a execução anterior.
 
+## 4. Acessar a interface web
+
+O Argo Server mantém `ClusterIP`, HTTPS e autenticação `client`. Não criar Ingress, LoadBalancer ou controller adicional. O acesso local utiliza a API Kubernetes e as permissões do operador.
+
+Em um terminal na raiz do repositório:
+
+```bash
+source labs/hub.sh
+hub_connect
+hub -n argo-workflows get service argo-workflows-server
+hub -n argo-workflows port-forward --address 127.0.0.1 svc/argo-workflows-server 2746:2746
+```
+
+Manter o terminal aberto e acessar [https://localhost:2746](https://localhost:2746). O certificado local pode não ser confiável pelo navegador; conferir que o endereço é o loopback do port-forward.
+
+Em outro terminal, na raiz do repositório, obter o token temporário da própria identidade AWS autorizada:
+
+```bash
+source labs/hub.sh
+hub_connect
+printf 'Bearer %s\n' "$(aws_hub eks get-token --cluster-name platform-hub --query status.token --output text)"
+```
+
+Inserir o valor completo, incluindo `Bearer`, no campo de autenticação da UI. O token EKS tem validade curta (normalmente 15 minutos); gerar outro quando expirar. Não salvar, versionar ou compartilhar o token. O RBAC da identidade do operador continua valendo; não criar ServiceAccount administrativa adicional nem mudar o modo de autenticação para `server`.
+
+Abrir o namespace `argo-workflows`, conferir o Workflow `hub-workflow-smoke`, seu DAG, fase e logs antes de limpar o exercício. Se houver erro de autenticação, conferir a validade do token, a sessão SSO e os detalhes de autorização. Se o navegador não acessar a porta pelo WSL, conferir o encaminhamento local de localhost sem expor a porta em todas as interfaces.
+
+Ao terminar, interromper o port-forward com Ctrl+C. [Argo Server](https://argo-workflows.readthedocs.io/en/latest/argo-server/) · [Modos de autenticação](https://argo-workflows.readthedocs.io/en/latest/argo-server-auth-mode/).
+
 ## O que observar
 
-O Workflow chega a `Succeeded` e os logs mostram `Workflow executado no Hub EKS`. A Application permanece instalada para a Etapa 05.
+O Workflow chega a `Succeeded` e os logs mostram `Workflow executado no Hub EKS`. A interface web mostra a execução e os logs com a identidade temporária do operador. A Application permanece instalada para a Etapa 05.
 
 ## Limpar o exercício
 
@@ -73,4 +102,4 @@ Para desmontar também o componente, seguir o [teardown do Argo Workflows](../wo
 
 ## Evidência no Hub EKS
 
-Em 28/11/2026, o chart 2.0.18 foi instalado no Hub limpo pelo Helm CLI. O Workflow chegou a `Succeeded` e o log exibiu a mensagem esperada. A instalação pelo Argo CD com a nova autorização, o smoke test e o teardown ainda precisam de aceite no EKS.
+Em 28/11/2026, o chart 2.0.18 foi instalado no Hub limpo pelo Helm CLI. O Workflow chegou a `Succeeded` e o log exibiu a mensagem esperada. A instalação pelo Argo CD com a nova autorização, o smoke test, o acesso web via port-forward e o teardown ainda precisam de aceite no EKS.
