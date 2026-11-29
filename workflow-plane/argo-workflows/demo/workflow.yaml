@@ -1,17 +1,15 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Workflow
 metadata:
-  generateName: lab02b-echo-
+  name: hub-workflow-smoke
   namespace: argo-workflows
-  labels:
-    lab.platform.example/exercise: lab02b
 spec:
-  entrypoint: echo
   serviceAccountName: argo-workflow
   activeDeadlineSeconds: 180
+  entrypoint: smoke
   templates:
-    - name: echo
+    - name: smoke
       container:
-        image: docker.io/library/busybox:1.37.0
-        command: [echo]
-        args: [lab02b-workflow-ok]
+        image: busybox:1.37.0
+        command: [sh, -ec]
+        args: ['echo "Workflow executado no Hub EKS"']
