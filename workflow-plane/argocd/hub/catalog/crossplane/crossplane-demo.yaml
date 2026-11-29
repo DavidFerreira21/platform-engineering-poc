@@ -4,7 +4,7 @@ metadata:
   name: crossplane-demo
   namespace: argocd
 spec:
-  project: platform-crossplane-demo
+  project: control-plane
   source:
     repoURL: https://github.com/DavidFerreira21/platform-engineering-poc.git
     targetRevision: main
