@@ -16,7 +16,7 @@ Revisar os parâmetros:
 
 | Arquivo | Responsabilidade |
 | --- | --- |
-| [common.yaml](../foundation/config/common.yaml) | Contas, regiões, bucket central e padrão das roles |
+| [common.yaml](../foundation/config/common.yaml) | Contas, regiões, sessão SSO, permission sets, bucket central e padrão das roles |
 | [network.yaml](../foundation/config/entity-a/uat/network.yaml) | CIDR e AZs da UAT; sobrescritas de Network |
 | [eks.yaml](../foundation/config/entity-a/uat/eks.yaml) | Perfis EKS habilitados, versão Kubernetes e acesso privado |
 | [Perfil AWS](../workflow-plane/argo-workflows/terraformstack/aws-spoke.json) | Repositório, paths, contexto, nomes das stacks e políticas autorizadas |
@@ -25,14 +25,17 @@ O padrão continua usando os módulos Configuration, Network e EKS. Cada raiz se
 
 ## Etapa 11 — Bootstrap da role em UAT
 
-Criar o profile `entity-a-uat` uma vez com `aws configure sso --profile entity-a-uat`. Selecionar a conta UAT e o permission set administrativo autorizado. Na raiz do repositório, autenticar os dois profiles e conferir os IDs das contas com o cadastro antes de alterar o IAM. [Cadastro do lab](../foundation/config/common.yaml)
+Na raiz do repositório, criar o profile `entity-a-uat` a partir do cadastro. O comando usa a sessão SSO já cadastrada no Lab 00 e grava a conta, a região e o permission set da UAT no profile. [Cadastro do lab](../foundation/config/common.yaml) · [Preparação do SSO](00-prerequisites.md)
 
 ```bash
-aws sso login --profile entity-a-uat
-aws sso login --profile platform-hub
+make profiles PROFILE=entity-a-uat
+```
+
+Se a sessão compartilhada expirou, renovar com `aws sso login --profile entity-a-uat`. Conferir os IDs das duas contas antes de alterar o IAM.
+
+```bash
 source labs/hub.sh
-uat_region=us-east-1
-aws_uat() { aws --profile entity-a-uat --region "$uat_region" --no-cli-pager "$@"; }
+aws_uat() { aws --profile entity-a-uat --no-cli-pager "$@"; }
 aws_uat sts get-caller-identity --output table
 aws_hub sts get-caller-identity --output table
 ```

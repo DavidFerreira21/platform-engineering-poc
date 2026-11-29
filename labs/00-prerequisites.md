@@ -80,11 +80,13 @@ bash labs/preflight.sh --tools
 make configure
 ```
 
-O assistente prepara o profile platform-hub com o comando nativo aws configure sso se necessário, permite reutilizar a sessão existente e usa STS para descobrir o Account ID de plataforma. Solicita os Account IDs autorizados de UAT e PROD, o ARN e a região do IAM Identity Center, o ID do grupo ADMIN autorizado e os CIDRs IPv4 de acesso público à API. Se hub.auto.tfvars já existir, permite preservá-lo, inclusive overrides; a substituição integral requer confirmação explícita.
+O assistente prepara o profile `platform-hub` com `aws configure sso` se necessário e usa STS para descobrir a conta de plataforma. Registra o nome e a região da sessão do Hub e solicita os IDs das contas e os permission sets de UAT e PROD. Solicita também o ARN do IAM Identity Center, o ID do grupo ADMIN do Argo CD e os CIDRs públicos da API. Se `hub.auto.tfvars` já existir, é possível preservar seus valores.
 
 O cadastro [common.yaml](../foundation/config/common.yaml) conserva os padrões de backend S3, retenção e roles. As três contas devem ser distintas e reais; os Labs 01–08 não provisionam UAT/PROD. O Hub continua em us-east-1. Configurações de outras regiões requerem adaptação da rede, AZs e backend, fora do aceite atual.
 
-Os valores do Identity Center e CIDRs são gravados em foundation/stacks/platform-hub/hub.auto.tfvars, ignorado pelo Git, com permissão local restrita. O assistente não solicita senhas, chaves de acesso, kubeconfig ou tokens. A AWS CLI gerencia a autenticação SSO. Para acesso privado, informar CIDRs públicos vazios e preparar a rede de gestão. Não liberar 0.0.0.0/0. Para acesso pelo WSL via endpoint público, informar o IP de saída autorizado, normalmente /32.
+O ARN da instância, a região e o grupo usados pelo Argo CD e os CIDRs ficam no `hub.auto.tfvars` local. A URL do portal e os tokens SSO ficam na configuração local da AWS CLI. Para acesso privado, informar CIDRs públicos vazios e preparar a rede de gestão. Para acesso pelo WSL via endpoint público, informar o IP de saída autorizado, normalmente `/32`.
+
+Com a sessão local cadastrada, `make profiles` prepara `platform-hub`, `entity-a-uat` e `entity-a-prod` a partir do `common.yaml`. Use `make profiles PROFILE=entity-a-uat` para preparar só UAT. Em outra máquina, cadastre a sessão uma vez com `aws configure sso-session`, usando o nome e a região do cadastro. O login da sessão pode ser compartilhado pelos três profiles. [Configuração de SSO da AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sso.html)
 
 O assistente também atualiza as fontes Git das Applications, o [perfil do Simulator](../workflow-plane/argo-workflows/terraformstack/simulator.json) e as [solicitações do Simulator](../control-plane/terraformstack/examples/simulator/stacks.yaml), preservando URLs Helm e revisão dos charts. Não cria o fork, recursos AWS, commits ou pushes. Antes de publicar, revisar:
 
