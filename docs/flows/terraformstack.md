@@ -132,7 +132,7 @@ O manager usa quatro workers por padrão, Leader Election por Lease e duas répl
 
 - **Etapas 10–12.** Reinstalar os blocos no Hub EKS, registrar UAT e validar identidade temporária do Pod, role autorizada na conta de destino e backend S3 com state segregado e locking. O destino é resolvido pelo cadastro da plataforma.
 - **Etapas 13–15.** Aplicar o plano aprovado da Network UAT e validar a dependência dos EKS. O primeiro apply na AWS exige aprovação humana.
-- **Etapa 17.** Publicar apenas os outputs autorizados após a verificação, pelo [GitOps Bridge](gitops-bridge.md).
+- **Etapas 13–14 e 17.** As raízes AWS gerenciam os parâmetros do [GitOps Bridge](gitops-bridge.md) com Terraform durante o apply; o consumo ESO é validado na Etapa 17. O Workflow não contém um step específico de publicação.
 - **Etapas 28–29.** Validar detecção de drift na AWS primeiro e depois remediação, auto apply sob política explícita e destroy governado.
 
 O Workflow define limites por step no template e pode executar o `verify.sh` da raiz aprovada. O gate local pode ficar suspenso sem prazo fixo e usa revalidação antes do apply. [Roteiro de evolução](../learning-roadmap.md) · [Decisões de arquitetura](../adr/0006-terraformrun-and-application-ci.md)
