@@ -294,6 +294,9 @@ case "$1" in
     jq -cn --rawfile document "$workspace/plan.json" --rawfile context "$workspace/policy-context.json" \
       '{document:$document, context:$context}' > "$workspace/policy-input.json"
     digest "$saved" > /tmp/plan-hash
+    python3 /platform/scripts/plan-review.py "$workspace/plan.json" "$operation" "$(< /tmp/plan-hash)" \
+      "$workspace/plan-review.txt" /tmp/plan-summary <<< "$EXECUTION_CONTEXT"
+    cat /tmp/plan-summary
     digest "$workspace/plan.json" > /tmp/document-hash
     digest "$workspace/policy-context.json" > /tmp/context-hash
     printf '%s\n' "$code" > /tmp/plan-exit

@@ -54,9 +54,9 @@ Os steps Terraform usam a mesma imagem de runner com ferramentas, e o `pipeline.
 | `resolve` | Verifica o perfil, fixa o SHA e resolve a chave S3 do destino. |
 | `prepare` | Confere o vínculo persistido no S3, publica a referência e o vínculo confirmados, faz checkout do commit imutável e monta o arquivo de variáveis. |
 | `init` e `validate` | Inicializam backend e providers e validam a configuração. |
-| `plan` | Gera o binário e o JSON do plano. Calcula SHA-256 do binário, do JSON e do contexto da decisão. |
+| `plan` | Gera o binário, o JSON e o artifact `plan-review` com as ações por recurso. Calcula SHA-256 do binário, do JSON e do contexto da decisão. |
 | `opa` e `decision` | Avaliam as ações propostas sobre o JSON e o contexto. A pipeline valida os hashes devolvidos e publica o estado operacional, a decisão, o hash do plano e o digest do pacote de políticas. |
-| `approval` | Abre um nó suspenso na UI quando a política retorna `RequireApproval`. |
+| `approval` | Abre um nó suspenso na UI quando a política retorna `RequireApproval`. Os inputs `plan-summary` e `plan-hash` ficam disponíveis no nó após a decisão. |
 | `authorize` | Emite o hash como pedido de apply quando a decisão permite. No caminho manual, exige `Approve` e o hash correto. |
 | `apply` e `verify` | Revalidam e aplicam o binário salvo, executam o `verify.sh` da stack quando presente e exigem um plan pós-apply sem mudanças. |
 | `cleanup` | Libera o diretório da tentativa quando a execução dos passos termina. Preserva state e vínculo. Uma falha na limpeza é observada no Workflow e não invalida o resultado funcional. |
@@ -68,7 +68,9 @@ Os steps Terraform usam a mesma imagem de runner com ferramentas, e o `pipeline.
 | `Deny` | Tentar configurar `0.0.0.0/0` ou mudar recursos fora do contrato do Simulator. | Encerra antes do apply e preserva o recurso. |
 | `NoChanges` | Plan regular sem diferenças. | Encerra a verificação sem apply. |
 
-Uma falha de avaliação do OPA ou uma decisão incompatível com o plano bloqueia o apply. No caminho manual, o aprovador autorizado abre o nó **approval**, seleciona **Resume**, escolhe `Approve` e informa o hash mostrado em `status.result.details.planHash`. O gate tem `Reject` como padrão. No Hub descartável, o operador usa a identidade administrativa existente, sem perfil dedicado de aprovador. O gate e a verificação do hash continuam ativos, mas não constituem uma barreira contra um administrador com acesso amplo. A auditoria da identidade que retomou a execução permanece um critério de aceite. [Rego](../../workflow-plane/policy-engine/README.md) · [Aprovação pela UI](../../labs/06-terraformstack-simulator.md#3-exercitar-as-decisões-opa-pelo-gitops) · [Referência de admissão](../../control-plane/terraformstack/overlays/eks/admission.yaml)
+Uma falha de avaliação do OPA ou uma decisão incompatível com o plano bloqueia o apply. No caminho manual, o aprovador autorizado abre o nó **approval**, revisa os inputs `plan-summary` e `plan-hash`, seleciona **Resume**, escolhe `Approve` e informa o hash que revisou. O gate tem `Reject` como padrão. No Hub descartável, o operador usa a identidade administrativa existente, sem perfil dedicado de aprovador. O gate e a verificação do hash continuam ativos, mas não constituem uma barreira contra um administrador com acesso amplo. A auditoria da identidade que retomou a execução permanece um critério de aceite. [Rego](../../workflow-plane/policy-engine/README.md) · [Aprovação pela UI](../../labs/06-terraformstack-simulator.md#3-exercitar-as-decisões-opa-pelo-gitops) · [Referência de admissão](../../control-plane/terraformstack/overlays/eks/admission.yaml)
+
+O resumo mostra destino, revisão Git, hash e ações por recurso. Para alterações, mostra os valores anteriores e novos dos CIDRs e flags de rede permitidos, respeitando as marcações de sensibilidade e valores desconhecidos do Terraform. Outros valores e chaves de instância ficam no artifact privado. Para planos maiores, o resumo inline é limitado a 12 KiB e o artifact `plan-review` conserva a lista completa de ações. [Formato JSON do Terraform](https://developer.hashicorp.com/terraform/internals/json-format)
 
 ### Autorização final do apply
 
