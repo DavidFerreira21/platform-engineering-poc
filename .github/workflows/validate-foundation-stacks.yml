@@ -24,3 +24,10 @@ jobs:
       - run: terraform validate
       - if: matrix.stack == 'network'
         run: terraform test
+      - if: matrix.stack == 'network'
+        name: Testar módulo GitOps Bridge sem AWS
+        working-directory: foundation/modules/gitops-bridge
+        run: |
+          terraform init -backend=false -input=false
+          terraform validate
+          terraform test
