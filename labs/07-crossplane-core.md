@@ -20,6 +20,7 @@ Na raiz do monorepo, em um Hub limpo para esta etapa:
 
 <!-- make:up -->
 ```bash
+bash labs/preflight.sh --before 07
 source labs/hub.sh
 hub_connect
 hub get namespace crossplane-system
