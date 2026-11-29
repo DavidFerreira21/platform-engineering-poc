@@ -2,6 +2,8 @@
 
 Este procedimento desmonta o Hub construído nas Etapas 01–02, preservando o bucket de state e o ECR. Não é um destroy genérico das spokes nem dos recursos das Etapas 03–35. Se etapas posteriores foram executadas, concluir seus procedimentos de limpeza antes de remover a base, incluindo o [teardown do Argo Workflows](../../argo-workflows/teardown.md) da Etapa 03. A capability usa `RETAIN`: excluir a capability não equivale a excluir os workloads que ela gerencia.
 
+Para desmontar as Etapas 01–08, seguir primeiro o [teardown Crossplane](../../../control-plane/crossplane/teardown.md) (08–07), depois o [teardown TerraformStack](../../../control-plane/terraformstack/teardown.md) (06–04), o [teardown Argo Workflows](../../argo-workflows/teardown.md) (03) e finalmente este procedimento (02–01). Pular somente componentes nunca instalados.
+
 ## 1. Conectar e inventariar
 
 A partir da raiz do monorepo, selecionar a mesma região e o mesmo profile usados na instalação. Renovar a sessão, conferir a identidade e o ARN, e interromper se o destino divergir.
