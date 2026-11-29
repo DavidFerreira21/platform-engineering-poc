@@ -21,7 +21,7 @@ Revisar os parâmetros:
 | [eks.yaml](../foundation/config/entity-a/uat/eks.yaml) | Perfis EKS habilitados, versão Kubernetes e acesso privado |
 | [Perfil AWS](../workflow-plane/argo-workflows/terraformstack/aws-spoke.json) | Repositório, paths, contexto, nomes das stacks e políticas autorizadas |
 
-O padrão continua usando os módulos Configuration, Network e EKS. A primeira instalação habilita Management; Non-PCI fica para a Etapa 15 e PCI para a Etapa 30. O perfil inicial da spoke usa criptografia padrão do EKS, Pod Identity, sem chave KMS dedicada ou IRSA. O Hub mantém seu perfil existente. Validar versões, permissões, cotas e custos de NAT, EKS, nodes e logs antes do apply.
+O padrão continua usando os módulos Configuration, Network e EKS. Cada raiz seleciona os outputs e chama o módulo [GitOps Bridge](../foundation/modules/gitops-bridge/README.md); os módulos de infraestrutura continuam independentes e o Workflow permanece genérico. A primeira instalação habilita Management; Non-PCI fica para a Etapa 15 e PCI para a Etapa 30. O perfil inicial da spoke usa criptografia padrão do EKS, Pod Identity, sem chave KMS dedicada ou IRSA. O Hub mantém seu perfil existente. Validar versões, permissões, cotas e custos de NAT, EKS, nodes e logs antes do apply.
 
 ## Etapa 11 — Bootstrap da role em UAT
 
@@ -70,7 +70,7 @@ hub -n platform-system wait terraformstack/entity-a-uat-network --for=condition=
 aws --profile entity-a-uat --region "$(python3 -c 'import yaml; print(yaml.safe_load(open("foundation/config/common.yaml"))["entities"]["entity-a"]["environments"]["uat"]["region"])')" ssm get-parameters-by-path --path /platform/entity-a/uat/network --recursive --query 'Parameters[].Name' --output table
 ```
 
-Esperado: VPC, 12 subnets privadas em quatro grupos e, quando NAT habilitado, subnet pública adicional de egress, IGW e NAT; ID da VPC e quatro listas CSV de subnets no Parameter Store UAT. O Bridge publica depois de verificar o plano pós-apply; falha de publicação impede o resultado Verified. Uma reconciliação posterior sem mudanças pode repetir a publicação.
+Esperado: VPC, 12 subnets privadas em quatro grupos e, quando NAT habilitado, subnet pública adicional de egress, IGW e NAT; ID da VPC e quatro listas CSV de subnets no Parameter Store UAT. A raiz Network seleciona os cinco outputs e instancia o módulo Terraform GitOps Bridge, que gerencia SSM durante o mesmo apply. Falha de SSM impede Ready; drift ou parâmetro ausente aparece no próximo plan. O verify normal verifica convergência.
 
 ## Etapa 14 — EKS Management
 
@@ -96,6 +96,6 @@ Esperado: cluster ACTIVE, API privada e parâmetros eks/management/cluster-name 
 
 ## Desmontagem e limitações
 
-Antes de teardown do Hub, publicar intenções explícitas de destroy primeiro do EKS, depois de Network, revisar os planos, aprovar e comprovar ausência dos recursos. Não excluir Application, CR, role, state ou binding para substituir destroy. Parâmetros do Bridge antigos são preservados pelo publicador e sua remoção deve ser autorizada explicitamente após verificar consumidores e recursos destruídos. Preservar a role até o término. A Etapa 17 comprova o consumo do Bridge também por ESO; sua instalação não faz parte deste primeiro provisionamento.
+Antes de teardown do Hub, publicar intenções explícitas de destroy primeiro do EKS, depois de Network, revisar os planos, aprovar e comprovar ausência dos recursos. Não excluir Application, CR, role, state ou binding para substituir destroy. Parâmetros SSM gerenciados são removidos pelo destroy Terraform aprovado de cada stack. Antes da destruição, verificar consumidores e dependências. Retain preserva recursos e state. Não remover a flag ou chaves como atalho: a política inicial bloqueia deletes em apply. Preservar a role até o término. A Etapa 17 comprova o consumo do Bridge também por ESO; sua instalação não faz parte deste primeiro provisionamento.
 
 **Aceite pendente:** nenhum apply AWS destas etapas foi realizado. Validar a role com STS e provider real, permissões efetivas, propagação IAM, planos OPA, dependência, disponibilidade, publicação SSM e teardown na conta UAT. Não executar apply fora do fluxo GitOps. O comando make up continua restrito a 01–08.
