@@ -12,7 +12,7 @@ Sincronizar os recursos auxiliares e as solicitações em Applications separadas
 
 ## Por que fizemos assim
 
-O runtime da Etapa 05 é independente das solicitações. O Simulator usa dois PVCs de 5 GiB, um por stack, e o perfil confiável da pipeline. O Argo CD fixa a revisão Git na anotação da intenção. O controller resolve o lifecycle da solicitação; a pipeline executa Terraform e OPA. O acesso humano usa a identidade administrativa do Hub, sem perfil dedicado de aprovador. O gate, o hash e o claim continuam obrigatórios quando previstos pela política.
+O runtime da Etapa 05 é independente das solicitações. O Simulator usa o bucket central da plataforma, com uma chave de state por stack, locking S3 e artifacts nativos do Argo Workflows. Cada Pod usa workspace efêmero e a Pod Identity do executor. O Argo CD fixa a revisão Git na anotação da intenção. O controller resolve o lifecycle da solicitação; a pipeline executa Terraform e OPA. O acesso humano usa a identidade administrativa do Hub, sem perfil dedicado de aprovador. O gate, o hash e o claim continuam obrigatórios quando previstos pela política.
 
 ## 1. Preparar e sincronizar o Simulator
 
@@ -24,16 +24,14 @@ hub_connect
 hub_render workflow-plane/argocd/hub/catalog/terraformstack/terraformstack-simulator-runtime.yaml | hub apply -f -
 ```
 
-Na UI, revisar e sincronizar terraformstack-simulator-runtime no projeto workflow-plane. Conferir o namespace, RBAC, Admission Policy e volumes:
+Na UI, revisar e sincronizar terraformstack-simulator-runtime no projeto workflow-plane. Conferir o namespace, RBAC e Admission Policy:
 
 ```bash
 hub get namespace terraformstack-simulator
-hub get storageclass terraformstack-simulator-eks
-hub -n argo-workflows get pvc simulator-network simulator-dependent
 hub get validatingadmissionpolicy terraformstack-simulator-configmaps
 ```
 
-PVCs podem permanecer Pending até o primeiro consumidor (WaitForFirstConsumer). Não criar volumes manualmente.
+Não criar PVCs ou volumes EBS para este exercício.
 
 ```bash
 hub_render workflow-plane/argocd/hub/catalog/terraformstack/terraformstack-simulator.yaml | hub apply -f -
@@ -46,13 +44,22 @@ No Argo CD, revisar destino, revisão e diff; sincronizar terraformstack-simulat
 ```bash
 hub -n platform-system wait terraformstack/simulator-network --for=condition=Ready --timeout=8m
 hub -n platform-system get terraformstack simulator-network -o yaml
-hub -n argo-workflows get workflows,pvc
+hub -n argo-workflows get workflows
 hub -n terraformstack-simulator get configmap simulator-network -o 'jsonpath={.data.network\.json}{"\n"}'
 ```
 
-Esperado: baseline 10.81.0.0/16, Workflow Succeeded e resultado Verified. A stack dependente permanece suspensa. Conferir que o PVC da Network fica Bound, com capacidade de 5 GiB, e anotar PV e volumeHandle para posterior limpeza. O PVC da dependente pode permanecer Pending.
+Esperado: baseline 10.81.0.0/16, Workflow Succeeded e resultado Verified. A stack dependente permanece suspensa. Conferir a chave do state e o marcador de binding, sem ler seu conteúdo, e os artifacts do Workflow:
 
-Aguardar a próxima checagem de drift (45s, além do tempo de execução). Confirmar um novo Workflow com resultado NoChanges e step cleanup Succeeded. A revisão em status.resolvedSource.reference deve corresponder à revisão resolvida no Git. Não confundir um Ready anterior com resultado de nova tentativa: acompanhar nome do Workflow, observedGeneration, revisão e fase.
+```bash
+stack_bucket="$(terraform -chdir=foundation/stacks/platform-hub output -raw terraformstack_bucket)"
+aws_hub s3api list-objects-v2 --bucket "$stack_bucket" --prefix backend/simulator/network/ --query 'Contents[].Key'
+aws_hub s3api list-objects-v2 --bucket "$stack_bucket" --prefix artifacts/ --query 'Contents[].Key'
+hub -n argo-workflows get pvc
+```
+
+A chave network/terraform.tfstate e .binding devem existir; nenhum PVC do Simulator é necessário. O lockfile pode ser transitório. Conferir o acesso aos artifacts na UI sem divulgar planos.
+
+Aguardar a próxima checagem de drift (45s, além do tempo de execução). Confirmar um novo Workflow com resultado NoChanges e step cleanup Succeeded; a limpeza do workspace é efêmera e os artifacts expiram pelo lifecycle S3. A revisão em status.resolvedSource.reference deve corresponder à revisão resolvida no Git. Não confundir um Ready anterior com resultado de nova tentativa: acompanhar nome do Workflow, observedGeneration, revisão e fase.
 
 ## 3. Exercitar as decisões OPA pelo GitOps
 
@@ -102,21 +109,21 @@ Aguardar a próxima reconciliação e confirmar AutoApply e retorno a 10.81.0.0/
 
 ## 5. Validar dependências e state
 
-Na branch de ensaio, editar somente simulator-dependent em control-plane/terraformstack/examples/simulator/stacks.yaml: definir suspend: false, manter dependsOn: simulator-network. Publicar o commit, atualizar targetRevision pelo SHA como na seção 3 e sincronizar. Confirmar Ready e Verified da dependente, PVC Bound de 5 GiB e ConfigMap próprio.
+Na branch de ensaio, editar somente simulator-dependent em control-plane/terraformstack/examples/simulator/stacks.yaml: definir suspend: false, manter dependsOn: simulator-network. Publicar o commit, atualizar targetRevision pelo SHA como na seção 3 e sincronizar. Confirmar Ready e Verified da dependente, state S3 e ConfigMap próprios.
 
 ```bash
 hub -n platform-system get terraformstacks
-hub -n argo-workflows get pvc simulator-network simulator-dependent -o wide
+aws_hub s3api list-objects-v2 --bucket "$stack_bucket" --prefix backend/simulator/ --query 'Contents[].Key'
 hub -n terraformstack-simulator get configmaps
 hub -n argo-workflows get workflows
 hub -n platform-system get events --sort-by=.metadata.creationTimestamp
 ```
 
-Os PVCs devem apontar para PVs distintos. Conferir os logs dos steps e cleanup Succeeded pela UI. Não remover os arquivos de state ou binding. Os testes avançados de concorrência, integridade, retry, troca de líder, retenção e OpenTofu constam nas evidências abaixo e precisam ser repetidos para o novo aceite.
+As stacks devem apontar para chaves distintas no mesmo bucket. Conferir os logs dos steps e cleanup Succeeded pela UI. Não remover os objetos de state ou binding. Os testes avançados de concorrência, integridade, retry, troca de líder, retenção e OpenTofu constam nas evidências abaixo e precisam ser repetidos para o novo aceite.
 
 ## 6. Exercitar destroy e limpar
 
-Seguir o [teardown do Simulator](../control-plane/terraformstack/teardown.md#etapa-06--remover-o-simulator). Publicar intenção de destroy explícita na branch de ensaio, primeiro da dependente e depois da Network, sincronizar e aprovar os respectivos planos. Só depois da confirmação de Destroyed/Verified e ausência dos ConfigMaps remover solicitações, Applications e recursos auxiliares. Não excluir PVCs para substituir destroy.
+Seguir o [teardown do Simulator](../control-plane/terraformstack/teardown.md#etapa-06--remover-o-simulator). Publicar intenção de destroy explícita na branch de ensaio, primeiro da dependente e depois da Network, sincronizar e aprovar os respectivos planos. Só depois da confirmação de Destroyed/Verified e ausência dos ConfigMaps remover solicitações, Applications e recursos auxiliares. Não excluir state para substituir destroy.
 
 ## O que observar
 
@@ -129,9 +136,9 @@ Seguir o [teardown do Simulator](../control-plane/terraformstack/teardown.md#eta
 | Drift | AutoApply e baseline restaurado |
 | Dependências | Ordem respeitada e state isolado |
 | Destroy | Destroyed/Verified antes de excluir state |
-| Limpeza | Sem recursos exclusivos residuais |
+| Limpeza | Sem recursos Kubernetes exclusivos residuais; state e artifacts preservados conforme lifecycle |
 
-O novo procedimento GitOps e os PVCs de 5 GiB ainda precisam de aceite no EKS.
+O novo procedimento GitOps e o backend S3, locking e artifacts ainda precisam de aceite no EKS.
 
 ## Evidências de aceite
 
