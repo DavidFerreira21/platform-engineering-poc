@@ -31,7 +31,8 @@ class TerraformStackResolutionTest(unittest.TestCase):
         self.profile.update(repository=REPOSITORY, gitOpsRepository=REPOSITORY)
         self.platform = self.fixture / "platform.json"
         self.platform.write_text(json.dumps({"accountId":"111122223333", "region":"us-east-1", "bucket":"terraformstack-tfstate-111122223333-us-east-1"}))
-        self.common = ROOT / "foundation/config/common.yaml"
+        self.common = self.fixture / "common.yaml"
+        self.common.write_text((ROOT / "foundation/config/common.yaml").read_text().replace("615392332075", "111122223333"))
         self.bin = self.fixture / "bin"
         self.bin.mkdir()
         aws = self.bin / "aws"
