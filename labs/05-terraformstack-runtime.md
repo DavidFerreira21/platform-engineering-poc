@@ -21,12 +21,15 @@ Na raiz do monorepo, com o profile platform-hub autenticado:
 <!-- make:up -->
 ```bash
 bash labs/preflight.sh --before 05
-source labs/hub.sh
-hub_connect
-hub wait crd/terraformstacks.platform.example.io crd/workflows.argoproj.io --for=condition=Established --timeout=120s
-hub -n argocd get appprojects control-plane workflow-plane
+region="${HUB_REGION:-us-east-1}"
+hub_arn="$(aws --profile platform-hub --region "$region" --no-cli-pager eks describe-cluster \
+  --name platform-hub --query cluster.arn --output text)"
+kubectl --context "${hub_arn:?}" get --raw=/readyz
+revision="$(git rev-parse HEAD)"
+kubectl --context "${hub_arn:?}" wait crd/terraformstacks.platform.example.io crd/workflows.argoproj.io --for=condition=Established --timeout=120s
+kubectl --context "${hub_arn:?}" -n argocd get appprojects control-plane workflow-plane
 # Não substituir o runtime com solicitações existentes; drenagem/migração é manual.
-test "$(hub get terraformstacks -A -o json | jq '.items | length')" = 0
+test "$(kubectl --context "${hub_arn:?}" get terraformstacks -A -o json | jq '.items | length')" = 0
 ```
 
 Confirmar que Argo Workflows e API TerraformStack estão sincronizados. Não migrar automaticamente uma instalação anterior com solicitações ativas.
@@ -40,10 +43,10 @@ Conferir conta e região antes de criar repositórios. Reutilizar os existentes 
 (
   set -euo pipefail
   for repository in platform-hub/terraformstack-controller platform-hub/terraformstack-runner; do
-    if result="$(aws_hub ecr describe-repositories --repository-names "$repository" 2>&1)"; then
+    if result="$(aws --profile platform-hub --region "$region" --no-cli-pager ecr describe-repositories --repository-names "$repository" 2>&1)"; then
       printf '%s\n' "$result"
     elif [[ "$result" == *RepositoryNotFoundException* ]]; then
-      aws_hub ecr create-repository --repository-name "$repository" --image-tag-mutability MUTABLE
+      aws --profile platform-hub --region "$region" --no-cli-pager ecr create-repository --repository-name "$repository" --image-tag-mutability MUTABLE
     else
       printf '%s\n' "$result" >&2
       exit 1
@@ -60,8 +63,9 @@ Usar um checkout limpo da revisão aprovada. A tag por commit permite reutilizar
 
 <!-- make:up -->
 ```bash
-registry="${hub_account:?Execute hub_connect}.dkr.ecr.${HUB_REGION:-us-east-1}.amazonaws.com"
-revision="$(git rev-parse --short=12 HEAD)"
+hub_account="$(aws --profile platform-hub --region "$region" --no-cli-pager sts get-caller-identity --query Account --output text)"
+registry="${hub_account:?}.dkr.ecr.$region.amazonaws.com"
+image_tag="lab-$(git rev-parse --short=12 HEAD)"
 ```
 
 O token do ECR fica em uma configuração temporária do Docker durante a publicação. Isso evita depender do gerenciador de credenciais do Docker Desktop no WSL e preserva o contexto e o builder selecionados. Se a imagem da revisão já existir, reutilizar o manifesto.
@@ -84,7 +88,7 @@ O token do ECR fica em uma configuração temporária do Docker durante a public
   if [[ ! -f "$config_file" ]]; then
     config_file=/dev/null
   fi
-  aws_hub ecr get-login-password |
+  aws --profile platform-hub --region "$region" --no-cli-pager ecr get-login-password |
     jq -e -Rn --arg registry "$registry" --slurpfile config "$config_file" '
       input | select(length > 0) | ("AWS:" + . | @base64) as $auth |
       ($config[0] // {}) | del(.credsStore, .credHelpers) |
@@ -98,20 +102,20 @@ O token do ECR fica em uma configuração temporária do Docker durante a public
       controller) context=control-plane/terraformstack/controller ;;
       runner) context=workflow-plane/terraform-executor ;;
     esac
-    if result="$(aws_hub ecr describe-images --repository-name "$repository" --image-ids "imageTag=lab-$revision" 2>&1)"; then
-      printf 'Reutilizando %s:lab-%s\n' "$repository" "$revision"
+    if result="$(aws --profile platform-hub --region "$region" --no-cli-pager ecr describe-images --repository-name "$repository" --image-ids "imageTag=$image_tag" 2>&1)"; then
+      printf 'Reutilizando %s:%s\n' "$repository" "$image_tag"
     elif [[ "$result" == *ImageNotFoundException* ]]; then
-      docker buildx build --platform linux/amd64 --provenance=false --sbom=false --push --tag "$registry/$repository:lab-$revision" "$context"
+      docker buildx build --platform linux/amd64 --provenance=false --sbom=false --push --tag "$registry/$repository:$image_tag" "$context"
     else
       printf '%s\n' "$result" >&2
       exit 1
     fi
-    manifest="$(aws_hub ecr batch-get-image --repository-name "$repository" --image-ids "imageTag=lab-$revision" --query 'images[0].imageManifest' --output text)"
+    manifest="$(aws --profile platform-hub --region "$region" --no-cli-pager ecr batch-get-image --repository-name "$repository" --image-ids "imageTag=$image_tag" --query 'images[0].imageManifest' --output text)"
     test -n "$manifest" && test "$manifest" != None || exit 1
-    digest="$(aws_hub ecr describe-images --repository-name "$repository" --image-ids "imageTag=lab-$revision" --query 'imageDetails[0].imageDigest' --output text)"
-    current="$(aws_hub ecr list-images --repository-name "$repository" --filter tagStatus=TAGGED --query "imageIds[?imageTag=='latest'].imageDigest | [0]" --output text)"
+    digest="$(aws --profile platform-hub --region "$region" --no-cli-pager ecr describe-images --repository-name "$repository" --image-ids "imageTag=$image_tag" --query 'imageDetails[0].imageDigest' --output text)"
+    current="$(aws --profile platform-hub --region "$region" --no-cli-pager ecr list-images --repository-name "$repository" --filter tagStatus=TAGGED --query "imageIds[?imageTag=='latest'].imageDigest | [0]" --output text)"
     if [[ "$current" != "$digest" ]]; then
-      aws_hub ecr put-image --repository-name "$repository" --image-tag latest --image-manifest "$manifest"
+      aws --profile platform-hub --region "$region" --no-cli-pager ecr put-image --repository-name "$repository" --image-tag latest --image-manifest "$manifest"
     fi
   done
 )
@@ -124,9 +128,9 @@ Na raiz do monorepo, conferir a associação Pod Identity criada pela Foundation
 <!-- make:up -->
 ```bash
 stack_bucket="$(terraform -chdir=foundation/stacks/platform-hub output -raw terraformstack_bucket)"
-test "$stack_bucket" = "terraformstack-tfstate-$hub_account-${HUB_REGION:-us-east-1}"
-aws_hub s3api head-bucket --bucket "$stack_bucket" --expected-bucket-owner "$hub_account"
-aws_hub eks list-pod-identity-associations --cluster-name platform-hub --namespace argo-workflows --service-account terraformstack-executor
+test "$stack_bucket" = "terraformstack-tfstate-$hub_account-$region"
+aws --profile platform-hub --region "$region" --no-cli-pager s3api head-bucket --bucket "$stack_bucket" --expected-bucket-owner "$hub_account"
+aws --profile platform-hub --region "$region" --no-cli-pager eks list-pod-identity-associations --cluster-name platform-hub --namespace argo-workflows --service-account terraformstack-executor
 ```
 
 Após conferir os valores, registrar os ConfigMaps de bootstrap do repositório de artifacts e da identidade da plataforma:
@@ -135,8 +139,8 @@ Após conferir os valores, registrar os ConfigMaps de bootstrap do repositório 
 ```bash
 sed -e "s|STATE_BUCKET|${stack_bucket:?}|g" \
     -e "s|STATE_ACCOUNT|${hub_account:?}|g" \
-    -e "s|STATE_REGION|${HUB_REGION:-us-east-1}|g" \
-    workflow-plane/argo-workflows/terraformstack/artifact-repository.yaml | hub apply -f -
+    -e "s|STATE_REGION|$region|g" \
+    workflow-plane/argo-workflows/terraformstack/artifact-repository.yaml | kubectl --context "${hub_arn:?}" apply -f -
 ```
 
 A Application da pipeline também entrega o ConfigMap terraformstack-common a partir de foundation/config/common.yaml, por uma segunda fonte Kustomize. Alterar o cadastro, o repositório de artifacts ou a identidade somente com execuções drenadas. Nenhuma credencial estática é criada.
@@ -145,8 +149,15 @@ A Application da pipeline também entrega o ConfigMap terraformstack-common a pa
 
 <!-- make:up -->
 ```bash
-runner_image="$(hub_image terraformstack-runner latest)"
-controller_image="$(hub_image terraformstack-controller latest)"
+runner_digest="$(aws --profile platform-hub --region "$region" --no-cli-pager ecr describe-images \
+  --repository-name platform-hub/terraformstack-runner --image-ids imageTag=latest \
+  --query 'imageDetails[0].imageDigest' --output text)"
+controller_digest="$(aws --profile platform-hub --region "$region" --no-cli-pager ecr describe-images \
+  --repository-name platform-hub/terraformstack-controller --image-ids imageTag=latest \
+  --query 'imageDetails[0].imageDigest' --output text)"
+[[ "$runner_digest" =~ ^sha256:[a-f0-9]{64}$ && "$controller_digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+runner_image="$registry/platform-hub/terraformstack-runner@$runner_digest"
+controller_image="$registry/platform-hub/terraformstack-controller@$controller_digest"
 printf '%s\n' "$runner_image" "$controller_image"
 ```
 
@@ -154,20 +165,31 @@ Confirmar que ambos os digests pertencem à revisão publicada. A Application us
 
 <!-- make:up -->
 ```bash
-hub_render_app workflow-plane/argocd/hub/catalog/terraformstack/terraformstack-pipeline.yaml |
-  sed "s|RUNNER_IMAGE|${runner_image:?}|g" | hub apply -f -
-hub_wait_app terraformstack-pipeline
+sed -e "s|HUB_EKS_ARN|${hub_arn:?}|g" -e "s|targetRevision: main$|targetRevision: ${revision:?}|g" \
+    -e "s|RUNNER_IMAGE|${runner_image:?}|g" \
+  workflow-plane/argocd/hub/catalog/terraformstack/terraformstack-pipeline.yaml | kubectl --context "${hub_arn:?}" apply -f -
+kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.revisions[1]}=$revision" \
+  application/terraformstack-pipeline --timeout=10m
+kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.revisions[0]}=$revision" \
+  application/terraformstack-pipeline --timeout=10m
+kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.status}=Synced" \
+  application/terraformstack-pipeline --timeout=10m
+kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.health.status}=Healthy" \
+  application/terraformstack-pipeline --timeout=10m
 ```
 
 O auto-sync inicia no cadastro. A espera confirma Synced/Healthy; conferir a imagem por digest.
 
 <!-- make:up -->
 ```bash
-hub -n argo-workflows get workflowtemplate terraformstack
-hub -n argo-workflows get serviceaccount terraformstack-executor
-hub -n argo-workflows get configmaps
-hub -n argo-workflows get workflowtemplate terraformstack -o jsonpath='{range .spec.templates[*]}{.container.image}{"\n"}{end}'
-test "$(hub -n argo-workflows get workflowtemplate terraformstack -o json | jq --arg image "$runner_image" '[.spec.templates[] | select(.container and .container.image != "openpolicyagent/opa:1.11.0-static" and .container.image != $image)] | length')" = 0
+kubectl --context "${hub_arn:?}" -n argo-workflows wait \
+  --for='jsonpath={.spec.templates[?(@.name=="resolve")].container.image}'="$runner_image" \
+  workflowtemplate/terraformstack --timeout=240s
+kubectl --context "${hub_arn:?}" -n argo-workflows get workflowtemplate terraformstack
+kubectl --context "${hub_arn:?}" -n argo-workflows get serviceaccount terraformstack-executor
+kubectl --context "${hub_arn:?}" -n argo-workflows get configmaps
+kubectl --context "${hub_arn:?}" -n argo-workflows get workflowtemplate terraformstack -o jsonpath='{range .spec.templates[*]}{.container.image}{"\n"}{end}'
+test "$(kubectl --context "${hub_arn:?}" -n argo-workflows get workflowtemplate terraformstack -o json | jq --arg image "$runner_image" '[.spec.templates[] | select(.container and .container.image != "openpolicyagent/opa:1.11.0-static" and .container.image != $image)] | length')" = 0
 ```
 
 Conferir que todos os steps do runner usam o digest resolvido; a imagem OPA mantém sua própria versão. Se não corresponder, interromper antes de instalar o controller.
@@ -176,9 +198,15 @@ Conferir que todos os steps do runner usam o digest resolvido; a imagem OPA mant
 
 <!-- make:up -->
 ```bash
-hub_render_app workflow-plane/argocd/hub/catalog/terraformstack/terraformstack-controller.yaml |
-  sed "s|CONTROLLER_IMAGE|${controller_image:?}|g" | hub apply -f -
-hub_wait_app terraformstack-controller
+sed -e "s|HUB_EKS_ARN|${hub_arn:?}|g" -e "s|targetRevision: main$|targetRevision: ${revision:?}|g" \
+    -e "s|CONTROLLER_IMAGE|${controller_image:?}|g" \
+  workflow-plane/argocd/hub/catalog/terraformstack/terraformstack-controller.yaml | kubectl --context "${hub_arn:?}" apply -f -
+kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.revision}=$revision" \
+  application/terraformstack-controller --timeout=10m
+kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.status}=Synced" \
+  application/terraformstack-controller --timeout=10m
+kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.health.status}=Healthy" \
+  application/terraformstack-controller --timeout=10m
 ```
 
 O auto-sync inicia após a pipeline ficar pronta. Não habilitar prune automático. O overlay instala o controller e as proteções de execução e claim, sem recursos auxiliares do Simulator.
@@ -187,16 +215,19 @@ O auto-sync inicia após a pipeline ficar pronta. Não habilitar prune automáti
 
 <!-- make:up -->
 ```bash
-hub -n argocd get applications terraformstack-controller terraformstack-pipeline
-hub -n platform-system rollout status deployment/terraformstack-controller --timeout=240s
-hub -n platform-system get deployment terraformstack-controller -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'
-hub -n platform-system get pods -l app=terraformstack-controller
-hub -n platform-system get lease terraformstack-controller.platform.example.io
-hub -n platform-system get serviceaccount terraformstack-controller
-hub get validatingadmissionpolicies terraformstack-execution terraformstack-claim
-hub get validatingadmissionpolicybindings terraformstack-execution terraformstack-claim
-hub get terraformstacks -A
-test "$(hub -n platform-system get deployment terraformstack-controller -o jsonpath='{.spec.template.spec.containers[0].image}')" = "$controller_image"
+kubectl --context "${hub_arn:?}" -n argocd get applications terraformstack-controller terraformstack-pipeline
+kubectl --context "${hub_arn:?}" -n platform-system wait \
+  --for="jsonpath={.spec.template.spec.containers[0].image}=$controller_image" \
+  deployment/terraformstack-controller --timeout=240s
+kubectl --context "${hub_arn:?}" -n platform-system rollout status deployment/terraformstack-controller --timeout=240s
+kubectl --context "${hub_arn:?}" -n platform-system get deployment terraformstack-controller -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'
+kubectl --context "${hub_arn:?}" -n platform-system get pods -l app=terraformstack-controller
+kubectl --context "${hub_arn:?}" -n platform-system get lease terraformstack-controller.platform.example.io
+kubectl --context "${hub_arn:?}" -n platform-system get serviceaccount terraformstack-controller
+kubectl --context "${hub_arn:?}" get validatingadmissionpolicies terraformstack-execution terraformstack-claim
+kubectl --context "${hub_arn:?}" get validatingadmissionpolicybindings terraformstack-execution terraformstack-claim
+kubectl --context "${hub_arn:?}" get terraformstacks -A
+test "$(kubectl --context "${hub_arn:?}" -n platform-system get deployment terraformstack-controller -o jsonpath='{.spec.template.spec.containers[0].image}')" = "$controller_image"
 ```
 
 Conferir duas réplicas prontas, Lease ativa, imagens por digest e Applications Synced/Healthy. Nenhuma solicitação deve existir em um Hub limpo. O namespace e as permissões específicas do Simulator entram na Etapa 06. Não há PVC nem StorageClass do Simulator. Conferir o ConfigMap terraformstack-common e terraformstack-artifact-repository sem imprimir tokens. O acesso humano permanece pelo modo client do Argo Workflows com a identidade administrativa; não criar grupo ou token administrativo adicional.

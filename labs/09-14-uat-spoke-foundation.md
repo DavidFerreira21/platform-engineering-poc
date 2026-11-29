@@ -58,15 +58,31 @@ aws iam list-attached-role-policies --profile entity-a-uat --role-name Terraform
 
 ## Etapa 12 — Identidade e runtime da spoke
 
-Na `main` publicada, com o checkout limpo, registrar a Application que prepara o runtime UAT.
+Na `main` publicada, com o checkout limpo, registrar a Application que prepara o runtime UAT. Reutilizar o ARN e a revisão deste bloco nas Etapas 13 e 14.
 
 ```bash
-source labs/hub.sh
-hub_connect && (
-  set -euo pipefail
-  hub_render_app workflow-plane/argocd/hub/catalog/spoke-uat/terraformstack-uat-runtime.yaml | hub apply -f -
-  hub_wait_app terraformstack-uat-runtime
-)
+region="${HUB_REGION:-us-east-1}"
+hub_arn="$(aws --profile platform-hub --region "$region" --no-cli-pager eks describe-cluster \
+  --name platform-hub --query cluster.arn --output text)"
+revision="$(git ls-remote --exit-code origin refs/heads/main | cut -f1)"
+if [[ "$revision" == "$(git rev-parse HEAD)" && -z "$(git status --porcelain)" ]]; then
+  (
+    set -euo pipefail
+    kubectl --context "${hub_arn:?}" get --raw=/readyz
+    sed -e "s|HUB_EKS_ARN|${hub_arn:?}|g" -e "s|targetRevision: main$|targetRevision: ${revision:?}|g" \
+      workflow-plane/argocd/hub/catalog/spoke-uat/terraformstack-uat-runtime.yaml |
+      kubectl --context "${hub_arn:?}" apply -f -
+    kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.revision}=$revision" \
+      application/terraformstack-uat-runtime --timeout=10m
+    kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.status}=Synced" \
+      application/terraformstack-uat-runtime --timeout=10m
+    kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.health.status}=Healthy" \
+      application/terraformstack-uat-runtime --timeout=10m
+  )
+else
+  printf 'Use o checkout limpo da main publicada.\n' >&2
+  false
+fi
 ```
 
 Confirmar que o WorkflowTemplate monta o ConfigMap imutável com aws-spoke.json e os perfis OPA Network/EKS. A Application acima concede à service account do executor acesso somente às duas solicitações UAT e ao patch de claim em status.
@@ -76,16 +92,20 @@ O primeiro Workflow de Network confirma a sessão do Hub e tenta assumir a role 
 ## Etapa 13 — Network
 
 ```bash
-hub_render_app workflow-plane/argocd/hub/catalog/spoke-uat/entity-a-uat-network.yaml | hub apply -f -
-hub_wait_app entity-a-uat-network 900 synced
-hub -n platform-system get terraformstack entity-a-uat-network -o yaml
-hub -n argo-workflows get workflows
+sed -e "s|HUB_EKS_ARN|${hub_arn:?}|g" -e "s|targetRevision: main$|targetRevision: ${revision:?}|g" \
+  workflow-plane/argocd/hub/catalog/spoke-uat/entity-a-uat-network.yaml | kubectl --context "${hub_arn:?}" apply -f -
+kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.revision}=$revision" \
+  application/entity-a-uat-network --timeout=15m
+kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.status}=Synced" \
+  application/entity-a-uat-network --timeout=15m
+kubectl --context "${hub_arn:?}" -n platform-system get terraformstack entity-a-uat-network -o yaml
+kubectl --context "${hub_arn:?}" -n argo-workflows get workflows
 ```
 
 Na UI do Argo Workflows, revisar o plan, conta, região, revisão e hash; aprovar apenas o plano esperado pelo gate. O auto-sync entrega a solicitação, mas não autoriza automaticamente o apply AWS. A política inicial exige aprovação para mudanças e bloqueia recursos fora do escopo, CIDR público e delete/replacement em apply. Destroy explícito é separado e também exige aprovação.
 
 ```bash
-hub -n platform-system wait terraformstack/entity-a-uat-network --for=condition=Ready --timeout=60m
+kubectl --context "${hub_arn:?}" -n platform-system wait terraformstack/entity-a-uat-network --for=condition=Ready --timeout=60m
 aws --profile entity-a-uat ssm get-parameters-by-path --path /platform/entity-a/uat/network --recursive --query 'Parameters[].Name' --output table
 ```
 
@@ -96,10 +116,14 @@ Esperado: VPC, 12 subnets privadas em quatro grupos e, quando NAT habilitado, su
 Somente após Network Ready e conferência dos cinco parâmetros de rede:
 
 ```bash
-hub_render_app workflow-plane/argocd/hub/catalog/spoke-uat/entity-a-uat-eks.yaml | hub apply -f -
-hub_wait_app entity-a-uat-eks 900 synced
-hub -n platform-system get terraformstack entity-a-uat-eks -o yaml
-hub -n argo-workflows get workflows
+sed -e "s|HUB_EKS_ARN|${hub_arn:?}|g" -e "s|targetRevision: main$|targetRevision: ${revision:?}|g" \
+  workflow-plane/argocd/hub/catalog/spoke-uat/entity-a-uat-eks.yaml | kubectl --context "${hub_arn:?}" apply -f -
+kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.revision}=$revision" \
+  application/entity-a-uat-eks --timeout=15m
+kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.status}=Synced" \
+  application/entity-a-uat-eks --timeout=15m
+kubectl --context "${hub_arn:?}" -n platform-system get terraformstack entity-a-uat-eks -o yaml
+kubectl --context "${hub_arn:?}" -n argo-workflows get workflows
 ```
 
 A stack depende de Network e lê os outputs publicados via data sources SSM com o provider da UAT. O módulo EKS usa web-nonpci para Management, endpoint privado, Auto Mode e Access Entry administrativa. Se a versão Kubernetes estiver nula, resolve a mais recente em suporte padrão na região; fixar a versão no YAML para controlar upgrades. Não habilitar Non-PCI ou PCI neste apply.
@@ -107,7 +131,7 @@ A stack depende de Network e lê os outputs publicados via data sources SSM com 
 Revisar e aprovar o plan no Argo Workflows, depois:
 
 ```bash
-hub -n platform-system wait terraformstack/entity-a-uat-eks --for=condition=Ready --timeout=90m
+kubectl --context "${hub_arn:?}" -n platform-system wait terraformstack/entity-a-uat-eks --for=condition=Ready --timeout=90m
 aws --profile entity-a-uat eks describe-cluster --name entity-a-uat-management --query 'cluster.{status:status,version:version,private:resourcesVpcConfig.endpointPrivateAccess,public:resourcesVpcConfig.endpointPublicAccess}' --output table
 ```
 

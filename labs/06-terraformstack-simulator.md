@@ -21,26 +21,39 @@ Na raiz do monorepo, com as Applications da Etapa 05 sincronizadas:
 <!-- make:up -->
 ```bash
 bash labs/preflight.sh --before 06
-source labs/hub.sh
-hub_connect
-hub_render_app workflow-plane/argocd/hub/catalog/terraformstack/terraformstack-simulator-runtime.yaml | hub apply -f -
-hub_wait_app terraformstack-simulator-runtime
+region="${HUB_REGION:-us-east-1}"
+hub_arn="$(aws --profile platform-hub --region "$region" --no-cli-pager eks describe-cluster \
+  --name platform-hub --query cluster.arn --output text)"
+kubectl --context "${hub_arn:?}" get --raw=/readyz
+revision="$(git rev-parse HEAD)"
+sed -e "s|HUB_EKS_ARN|${hub_arn:?}|g" -e "s|targetRevision: main$|targetRevision: ${revision:?}|g" \
+  workflow-plane/argocd/hub/catalog/terraformstack/terraformstack-simulator-runtime.yaml | kubectl --context "${hub_arn:?}" apply -f -
+kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.revision}=$revision" \
+  application/terraformstack-simulator-runtime --timeout=10m
+kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.status}=Synced" \
+  application/terraformstack-simulator-runtime --timeout=10m
+kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.health.status}=Healthy" \
+  application/terraformstack-simulator-runtime --timeout=10m
 ```
 
 O auto-sync instala terraformstack-simulator-runtime no projeto workflow-plane. Conferir o namespace, RBAC e Admission Policy:
 
 <!-- make:up -->
 ```bash
-hub get namespace terraformstack-simulator
-hub get validatingadmissionpolicy terraformstack-simulator-configmaps
+kubectl --context "${hub_arn:?}" get namespace terraformstack-simulator
+kubectl --context "${hub_arn:?}" get validatingadmissionpolicy terraformstack-simulator-configmaps
 ```
 
 Não criar PVCs ou volumes EBS para este exercício.
 
 <!-- make:up -->
 ```bash
-hub_render_app workflow-plane/argocd/hub/catalog/terraformstack/terraformstack-simulator.yaml | hub apply -f -
-hub_wait_app terraformstack-simulator 900 synced
+sed -e "s|HUB_EKS_ARN|${hub_arn:?}|g" -e "s|targetRevision: main$|targetRevision: ${revision:?}|g" \
+  workflow-plane/argocd/hub/catalog/terraformstack/terraformstack-simulator.yaml | kubectl --context "${hub_arn:?}" apply -f -
+kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.revision}=$revision" \
+  application/terraformstack-simulator --timeout=15m
+kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.status}=Synced" \
+  application/terraformstack-simulator --timeout=15m
 ```
 
 O registro dispara auto-sync do Simulator no projeto control-plane. A revisão inicial é fixada no SHA publicado; não habilitar prune automático. A instalação espera apenas o sync dos CRs, não o resultado do Terraform, que é verificado no exercício seguinte.
@@ -48,19 +61,19 @@ O registro dispara auto-sync do Simulator no projeto control-plane. A revisão i
 ## 2. Primeiro apply e NoChanges
 
 ```bash
-hub -n platform-system wait terraformstack/simulator-network --for=condition=Ready --timeout=8m
-hub -n platform-system get terraformstack simulator-network -o yaml
-hub -n argo-workflows get workflows
-hub -n terraformstack-simulator get configmap simulator-network -o 'jsonpath={.data.network\.json}{"\n"}'
+kubectl --context "${hub_arn:?}" -n platform-system wait terraformstack/simulator-network --for=condition=Ready --timeout=8m
+kubectl --context "${hub_arn:?}" -n platform-system get terraformstack simulator-network -o yaml
+kubectl --context "${hub_arn:?}" -n argo-workflows get workflows
+kubectl --context "${hub_arn:?}" -n terraformstack-simulator get configmap simulator-network -o 'jsonpath={.data.network\.json}{"\n"}'
 ```
 
 Esperado: baseline 10.81.0.0/16, Workflow Succeeded e resultado Verified. A stack dependente permanece suspensa. Conferir a chave do state e o marcador de binding, sem ler seu conteúdo, e os artifacts do Workflow:
 
 ```bash
 stack_bucket="$(terraform -chdir=foundation/stacks/platform-hub output -raw terraformstack_bucket)"
-aws_hub s3api list-objects-v2 --bucket "$stack_bucket" --prefix backend/simulator/network/ --query 'Contents[].Key'
-aws_hub s3api list-objects-v2 --bucket "$stack_bucket" --prefix artifacts/ --query 'Contents[].Key'
-hub -n argo-workflows get pvc
+aws --profile platform-hub --region "$region" --no-cli-pager s3api list-objects-v2 --bucket "$stack_bucket" --prefix backend/simulator/network/ --query 'Contents[].Key'
+aws --profile platform-hub --region "$region" --no-cli-pager s3api list-objects-v2 --bucket "$stack_bucket" --prefix artifacts/ --query 'Contents[].Key'
+kubectl --context "${hub_arn:?}" -n argo-workflows get pvc
 ```
 
 A chave network/terraform.tfstate e .binding devem existir; nenhum PVC do Simulator é necessário. O lockfile pode ser transitório. Conferir o acesso aos artifacts na UI sem divulgar planos.
@@ -78,14 +91,14 @@ git add foundation/config/entity-a/uat/network.yaml
 git commit -m 'Lab 06: mudança declarada para aprovação'
 git push -u origin lab06/simulator
 revision="$(git rev-parse HEAD)"
-hub -n argocd patch application terraformstack-simulator --type merge -p "{\"spec\":{\"source\":{\"targetRevision\":\"$revision\"}}}"
+kubectl --context "${hub_arn:?}" -n argocd patch application terraformstack-simulator --type merge -p "{\"spec\":{\"source\":{\"targetRevision\":\"$revision\"}}}"
 ```
 
 A alteração de targetRevision dispara auto-sync. Conferir a anotação de revisão e acompanhar a nova tentativa:
 
 ```bash
-hub -n platform-system get terraformstack simulator-network -o yaml
-hub -n argo-workflows get workflows
+kubectl --context "${hub_arn:?}" -n platform-system get terraformstack simulator-network -o yaml
+kubectl --context "${hub_arn:?}" -n argo-workflows get workflows
 ```
 
 Esperado: RequireApproval e gate approval suspenso. O gate tem duração máxima de 24 horas; sem aprovação válida, a autorização deve ser rejeitada e um novo plan será necessário. Validar também a expiração do gate em um ensaio com duração reduzida e restaurar o valor de 24h antes do aceite. Antes de aprovar, verificar a intenção e o plano. Na UI, selecionar o nó approval, Resume, Approve e informar o hash de status.execution.details.planHash (conferir o Workflow e o status efetivo). Não alterar diretamente o status do TerraformStack nem contornar o claim. Confirmar Verified e CIDR 10.82.0.0/16. O resultado da aprovação deve corresponder ao Workflow e à revisão observados.
@@ -97,7 +110,7 @@ sed -i 's/10.82.0.0\/16/0.0.0.0\/0/' foundation/config/entity-a/uat/network.yaml
 git commit -am 'Lab 06: CIDR fora da política'
 git push
 revision="$(git rev-parse HEAD)"
-hub -n argocd patch application terraformstack-simulator --type merge -p "{\"spec\":{\"source\":{\"targetRevision\":\"$revision\"}}}"
+kubectl --context "${hub_arn:?}" -n argocd patch application terraformstack-simulator --type merge -p "{\"spec\":{\"source\":{\"targetRevision\":\"$revision\"}}}"
 ```
 
 Aguardar auto-sync e conferir o bloqueio, sem apply e com ConfigMap ainda em 10.82.0.0/16. Restaurar 10.81.0.0/16 na branch, publicar nova revisão, atualizar targetRevision como acima e sincronizar. A volta declarada ao baseline pode exigir aprovação; concluir o gate quando solicitado. Confirmar Verified antes de testar drift.
@@ -105,10 +118,10 @@ Aguardar auto-sync e conferir o bloqueio, sem apply e com ConfigMap ainda em 10.
 ## 4. Observar drift
 
 ```bash
-current="$(hub -n terraformstack-simulator get configmap simulator-network -o jsonpath='{.data.network\.json}')"
+current="$(kubectl --context "${hub_arn:?}" -n terraformstack-simulator get configmap simulator-network -o jsonpath='{.data.network\.json}')"
 drifted="$(printf '%s' "$current" | jq -c '.vpc.cidr="10.83.0.0/16"')"
 patch="$(jq -nc --arg value "$drifted" '{data:{"network.json":$value}}')"
-hub -n terraformstack-simulator patch configmap simulator-network --type merge -p "$patch"
+kubectl --context "${hub_arn:?}" -n terraformstack-simulator patch configmap simulator-network --type merge -p "$patch"
 ```
 
 Aguardar a próxima reconciliação e confirmar AutoApply e retorno a 10.81.0.0/16 sem novo sync do Argo CD. Correlacionar o status da stack, Events e logs do Workflow. Usar jq no terminal para ler JSON, sem imprimir state, tokens ou arquivos de plano.
@@ -118,11 +131,11 @@ Aguardar a próxima reconciliação e confirmar AutoApply e retorno a 10.81.0.0/
 Na branch de ensaio, editar somente simulator-dependent em control-plane/terraformstack/examples/simulator/stacks.yaml: definir suspend: false, manter dependsOn: simulator-network. Publicar o commit, atualizar targetRevision pelo SHA como na seção 3 e sincronizar. Confirmar Ready e Verified da dependente, state S3 e ConfigMap próprios.
 
 ```bash
-hub -n platform-system get terraformstacks
-aws_hub s3api list-objects-v2 --bucket "$stack_bucket" --prefix backend/simulator/ --query 'Contents[].Key'
-hub -n terraformstack-simulator get configmaps
-hub -n argo-workflows get workflows
-hub -n platform-system get events --sort-by=.metadata.creationTimestamp
+kubectl --context "${hub_arn:?}" -n platform-system get terraformstacks
+aws --profile platform-hub --region "$region" --no-cli-pager s3api list-objects-v2 --bucket "$stack_bucket" --prefix backend/simulator/ --query 'Contents[].Key'
+kubectl --context "${hub_arn:?}" -n terraformstack-simulator get configmaps
+kubectl --context "${hub_arn:?}" -n argo-workflows get workflows
+kubectl --context "${hub_arn:?}" -n platform-system get events --sort-by=.metadata.creationTimestamp
 ```
 
 As stacks devem apontar para chaves distintas no mesmo bucket. Conferir os logs dos steps e cleanup Succeeded pela UI. Não remover os objetos de state ou binding. Os testes avançados de concorrência, integridade, retry, troca de líder, retenção e OpenTofu constam nas evidências abaixo e precisam ser repetidos para o novo aceite.

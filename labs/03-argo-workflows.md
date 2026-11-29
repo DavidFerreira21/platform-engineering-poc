@@ -21,10 +21,13 @@ Na raiz do monorepo, usar o mesmo profile e região das etapas anteriores. O Hub
 <!-- make:up -->
 ```bash
 bash labs/preflight.sh --before 03
-source labs/hub.sh
-hub_connect
-hub -n argocd get appproject workflow-plane
-hub apply -f workflow-plane/argo-workflows/helm/namespace.yaml
+region="${HUB_REGION:-us-east-1}"
+hub_arn="$(aws --profile platform-hub --region "$region" --no-cli-pager eks describe-cluster \
+  --name platform-hub --query cluster.arn --output text)"
+kubectl --context "${hub_arn:?}" get --raw=/readyz
+revision="$(git rev-parse HEAD)"
+kubectl --context "${hub_arn:?}" -n argocd get appproject workflow-plane
+kubectl --context "${hub_arn:?}" apply -f workflow-plane/argo-workflows/helm/namespace.yaml
 ```
 
 Em um Hub que já recebeu uma instalação por Helm CLI, não executar este procedimento como migração automática. Revisar ownership e planejar a transição separadamente. O caminho principal assume um Hub limpo.
@@ -35,34 +38,40 @@ O [manifest da Application](../workflow-plane/argocd/hub/catalog/argo-workflows/
 
 <!-- make:up -->
 ```bash
-hub_render_app workflow-plane/argocd/hub/catalog/argo-workflows/argo-workflows.yaml | hub apply -f -
-hub_wait_app argo-workflows
+sed -e "s|HUB_EKS_ARN|${hub_arn:?}|g" -e "s|targetRevision: main$|targetRevision: ${revision:?}|g" \
+  workflow-plane/argocd/hub/catalog/argo-workflows/argo-workflows.yaml | kubectl --context "${hub_arn:?}" apply -f -
+kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.revisions[1]}=$revision" \
+  application/argo-workflows --timeout=10m
+kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.status}=Synced" \
+  application/argo-workflows --timeout=10m
+kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.health.status}=Healthy" \
+  application/argo-workflows --timeout=10m
 ```
 
 O auto-sync começa ao registrar a Application. Conferir projeto, ARN, chart e revisão; prune automático permanece desligado.
 
 <!-- make:up -->
 ```bash
-hub -n argocd get application argo-workflows
-hub wait --for=condition=Established crd/workflows.argoproj.io crd/workflowtemplates.argoproj.io --timeout=180s
-hub -n argo-workflows get deployments,pods,serviceaccounts
-hub -n argo-workflows wait --for=condition=Available deployment --all --timeout=300s
+kubectl --context "${hub_arn:?}" -n argocd get application argo-workflows
+kubectl --context "${hub_arn:?}" wait --for=condition=Established crd/workflows.argoproj.io crd/workflowtemplates.argoproj.io --timeout=180s
+kubectl --context "${hub_arn:?}" -n argo-workflows get deployments,pods,serviceaccounts
+kubectl --context "${hub_arn:?}" -n argo-workflows wait --for=condition=Available deployment --all --timeout=300s
 ```
 
-A Application deve ficar `Synced` e `Healthy`. Se a comparação ou sincronização falhar, conferir `hub -n argocd describe application argo-workflows`, a associação da Access Policy e os detalhes da operação na UI. Não contornar o erro instalando em paralelo pelo Helm CLI.
+A Application deve ficar `Synced` e `Healthy`. Se a comparação ou sincronização falhar, conferir `kubectl --context "${hub_arn:?}" -n argocd describe application argo-workflows`, a associação da Access Policy e os detalhes da operação na UI. Não contornar o erro instalando em paralelo pelo Helm CLI.
 
 ## 3. Executar e verificar o Workflow
 
 O [manifest do exercício](../workflow-plane/argo-workflows/demo/workflow.yaml) usa a ServiceAccount criada pelo chart e um Pod BusyBox.
 
 ```bash
-hub -n argo-workflows get serviceaccount argo-workflow
-hub create -f workflow-plane/argo-workflows/demo/workflow.yaml
-hub -n argo-workflows wait --for=jsonpath='{.status.phase}'=Succeeded workflow/hub-workflow-smoke --timeout=240s
-hub -n argo-workflows logs -l workflows.argoproj.io/workflow=hub-workflow-smoke -c main
+kubectl --context "${hub_arn:?}" -n argo-workflows get serviceaccount argo-workflow
+kubectl --context "${hub_arn:?}" create -f workflow-plane/argo-workflows/demo/workflow.yaml
+kubectl --context "${hub_arn:?}" -n argo-workflows wait --for=jsonpath='{.status.phase}'=Succeeded workflow/hub-workflow-smoke --timeout=240s
+kubectl --context "${hub_arn:?}" -n argo-workflows logs -l workflows.argoproj.io/workflow=hub-workflow-smoke -c main
 ```
 
-Se falhar, consultar `hub -n argo-workflows describe workflow hub-workflow-smoke` e os Pods do Workflow. Antes de repetir, limpar a execução anterior.
+Se falhar, consultar `kubectl --context "${hub_arn:?}" -n argo-workflows describe workflow hub-workflow-smoke` e os Pods do Workflow. Antes de repetir, limpar a execução anterior.
 
 ## 4. Acessar a interface web
 
@@ -71,10 +80,12 @@ O Argo Server mantém `ClusterIP`, HTTPS e autenticação `client`. Não criar I
 Em um terminal na raiz do repositório:
 
 ```bash
-source labs/hub.sh
-hub_connect
-hub -n argo-workflows get service argo-workflows-server
-hub -n argo-workflows port-forward --address 127.0.0.1 svc/argo-workflows-server 2746:2746
+region="${HUB_REGION:-us-east-1}"
+hub_arn="$(aws --profile platform-hub --region "$region" --no-cli-pager eks describe-cluster \
+  --name platform-hub --query cluster.arn --output text)"
+kubectl --context "${hub_arn:?}" get --raw=/readyz
+kubectl --context "${hub_arn:?}" -n argo-workflows get service argo-workflows-server
+kubectl --context "${hub_arn:?}" -n argo-workflows port-forward --address 127.0.0.1 svc/argo-workflows-server 2746:2746
 ```
 
 Manter o terminal aberto e acessar [https://localhost:2746](https://localhost:2746). O certificado local pode não ser confiável pelo navegador; conferir que o endereço é o loopback do port-forward.
@@ -82,9 +93,8 @@ Manter o terminal aberto e acessar [https://localhost:2746](https://localhost:27
 Em outro terminal, na raiz do repositório, obter o token temporário da própria identidade AWS autorizada:
 
 ```bash
-source labs/hub.sh
-hub_connect
-printf 'Bearer %s\n' "$(aws_hub eks get-token --cluster-name platform-hub --query status.token --output text)"
+region="${HUB_REGION:-us-east-1}"
+printf 'Bearer %s\n' "$(aws --profile platform-hub --region "$region" --no-cli-pager eks get-token --cluster-name platform-hub --query status.token --output text)"
 ```
 
 Inserir o valor completo, incluindo `Bearer`, no campo de autenticação da UI. O token EKS tem validade curta (normalmente 15 minutos); gerar outro quando expirar. Não salvar, versionar ou compartilhar o token. O RBAC da identidade do operador continua valendo; não criar ServiceAccount administrativa adicional nem mudar o modo de autenticação para `server`.
@@ -102,7 +112,7 @@ O Workflow chega a `Succeeded` e os logs mostram `Workflow executado no Hub EKS`
 ## Limpar o exercício
 
 ```bash
-hub -n argo-workflows delete workflow hub-workflow-smoke --ignore-not-found --wait=true --timeout=120s
+kubectl --context "${hub_arn:?}" -n argo-workflows delete workflow hub-workflow-smoke --ignore-not-found --wait=true --timeout=120s
 ```
 
 Para desmontar também o componente, seguir o [teardown do Argo Workflows](../workflow-plane/argo-workflows/teardown.md) antes de desmontar o Hub.

@@ -22,24 +22,9 @@ A Etapa 01 aplica os manifests separadamente, em ordem explícita. Para inspecio
 
 Cada componente com sincronização própria tem uma `Application` com auto-sync e self-heal, sem prune automático. A instalação fixa a revisão Git do checkout publicado; para atualizar, reaplicar o manifesto na nova revisão aprovada. O [bootstrap](bootstrap/kustomization.yaml), aplicado na Etapa 01, reúne quatro `AppProjects` organizacionais (`control-plane`, `workflow-plane`, `data-plane` e `observability-plane`) e prepara os namespaces platform-system e crossplane-system. Todos permitem qualquer origem, destino e tipo de recurso. O acesso humano continua restrito aos grupos autorizados; as permissões efetivas nos clusters dependem das respectivas Access Entries. Antes de delegar acesso ou registrar spokes, revisar as restrições dos projetos. Os arquivos em `catalog/<componente>/` precisam ser registrados na API do Hub para aparecer no Argo CD. Ao mudar a definição de uma Application no Git, reaplicar o arquivo do catálogo atualiza o cadastro. O Argo CD reconcilia automaticamente a revisão fixada de cada Application registrada.
 
-O [registro do Hub](bootstrap/cluster.yaml) e o bootstrap são aplicados na [Etapa 01](../../../labs/01-platform-management-cluster.md#4-configurar-o-argo-cd-central). Na raiz do monorepo, reutilizar as funções de conexão e renderização:
-
-```bash
-source labs/hub.sh
-hub_connect
-hub -n argocd get appprojects
-```
+O [registro do Hub](bootstrap/cluster.yaml) e o bootstrap são aplicados na [Etapa 01](../../../labs/01-platform-management-cluster.md#4-configurar-o-argo-cd-central). Para cadastrar uma Application do catálogo, seguir os comandos da etapa correspondente. A Etapa 08 mostra o caminho completo com a consulta ao EKS, o manifesto com ARN e revisão publicados e a espera pelo sync. [Exemplo da Etapa 08](../../../labs/08-crossplane-gitops.md#1-registrar-e-sincronizar)
 
 A identidade da capability tem `AmazonEKSClusterAdminPolicy` no Hub, provisionada pelo Terraform. Não é necessário cadastrar RBAC adicional por recurso. Os AppProjects organizam as Applications por plano, sem restrições de origem, destino e tipo nesta etapa. Crossplane, API, controller e solicitações TerraformStack pertencem ao `control-plane`; Argo Workflows, pipeline TerraformStack, recursos auxiliares do Simulator e a demo GitOps pertencem ao `workflow-plane`.
-
-```bash
-application=workflow-plane/argocd/hub/catalog/crossplane/crossplane-demo.yaml
-hub_render_app "$application" | hub diff -f -
-# Após revisar o diff.
-hub_render_app "$application" | hub apply -f -
-hub_wait_app crossplane-demo
-hub -n argocd get applications -o 'custom-columns=NAME:.metadata.name,SYNC:.status.sync.status,HEALTH:.status.health.status,REVISION:.status.sync.revision'
-```
 
 Em um Hub limpo, sincronizar `crossplane-core` (chart e values), depois `crossplane-demo-api` na Etapa 07 e `crossplane-demo` na Etapa 08. Preservar os três Secrets TLS gerenciados pelo componente. Não adotar automaticamente uma instalação Helm CLI anterior. O sync de `argo-workflows` ocorre na Etapa 03, antes de instalar o runtime do TerraformStack. O sync de `terraformstack-crd` ocorre na Etapa 04; na Etapa 05 sincronizar `terraformstack-pipeline` antes de `terraformstack-controller`. O CRD é protegido contra prune e exclusão pelo Argo CD; sua remoção é explícita no teardown. Na Etapa 06 sincronizar `terraformstack-simulator-runtime` antes de `terraformstack-simulator`; a segunda Application inicia a reconciliação. A distribuição por ApplicationSet nas spokes está prevista na Etapa 16. [Sync seletivo](https://argo-cd.readthedocs.io/en/stable/user-guide/selective_sync/) · [Etapa 06](../../../labs/06-terraformstack-simulator.md)
 
