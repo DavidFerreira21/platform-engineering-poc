@@ -56,9 +56,19 @@ resource "aws_iam_role_policy" "terraformstack_executor" {
         Resource = [
           "arn:aws:s3:::${local.terraformstack_bucket}/${local.terraformstack_backend_prefix}/*/terraform.tfstate",
           "arn:aws:s3:::${local.terraformstack_bucket}/${local.terraformstack_backend_prefix}/*/terraform.tfstate.tflock",
-          "arn:aws:s3:::${local.terraformstack_bucket}/${local.terraformstack_backend_prefix}/*/.binding",
           "arn:aws:s3:::${local.terraformstack_bucket}/${local.terraformstack_artifact_prefix}/*"
         ]
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["s3:GetObject"]
+        Resource = ["arn:aws:s3:::${local.terraformstack_bucket}/${local.terraformstack_backend_prefix}/*/.binding"]
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["s3:PutObject"]
+        Resource = ["arn:aws:s3:::${local.terraformstack_bucket}/${local.terraformstack_backend_prefix}/*/.binding"]
+        Condition = { StringEquals = { "s3:if-none-match" = "*" } }
       },
       {
         Effect   = "Allow"
