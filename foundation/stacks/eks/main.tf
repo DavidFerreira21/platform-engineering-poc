@@ -103,9 +103,13 @@ module "eks" {
   subnets            = var.subnets != null ? var.subnets : { for group, parameter in data.aws_ssm_parameter.subnets : group => split(",", nonsensitive(parameter.value)) }
 }
 output "clusters" { value = module.eks.clusters }
-output "bridge_parameters" {
-  value = local.config.publishParameterStore ? merge({}, [for profile, cluster in module.eks.clusters : {
-    "eks/${profile}/cluster-name"     = cluster.name
-    "eks/${profile}/cluster-endpoint" = cluster.endpoint
-  }]...) : {}
+module "gitops_bridge" {
+  source  = "../../modules/gitops-bridge"
+  enabled = local.config.publishParameterStore
+  prefix  = "/platform/${var.entity}/${var.environment}/eks"
+  parameters = merge({}, [for profile, cluster in module.eks.clusters : {
+    "${profile}/cluster-name"     = cluster.name
+    "${profile}/cluster-endpoint" = cluster.endpoint
+  }]...)
 }
+output "bridge_parameter_names" { value = module.gitops_bridge.parameter_names }
