@@ -18,6 +18,6 @@
 
 O catálogo do Hub declara uma `Application` por componente ou solicitação entregue via GitOps. Cada recurso sincronizado pertence a uma Application. As etapas locais usam sync manual para permitir a inspeção da revisão e do diff antes de aplicar a mudança.
 
-O Platform Team instala o Argo Workflows com Helm na Etapa 03 e aplica o CRD do TerraformStack na Etapa 04. Na Etapa 05, aplica o controller e o WorkflowTemplate com Kustomize. O Argo CD central entrega as solicitações do Simulator na API do Hub. O controller cria cada Workflow em resposta à solicitação. O Simulator da Etapa 06 validou a pausa para aprovação dentro do Workflow. A Etapa 13 usa o mesmo contrato de autorização no primeiro apply da rede UAT. [ADR-0006](0006-terraformrun-and-application-ci.md)
+O Platform Team registra a Application do Argo Workflows na Etapa 03, e o Argo CD sincroniza o chart Helm oficial com values do monorepo e aplica o CRD do TerraformStack na Etapa 04. Na Etapa 05, aplica o controller e o WorkflowTemplate com Kustomize. O Argo CD central entrega as solicitações do Simulator na API do Hub. O controller cria cada Workflow em resposta à solicitação. O Simulator da Etapa 06 validou a pausa para aprovação dentro do Workflow. A Etapa 13 usa o mesmo contrato de autorização no primeiro apply da rede UAT. [ADR-0006](0006-terraformrun-and-application-ci.md)
 
 [Arquitetura](../architecture.md) · [Índice](README.md)
