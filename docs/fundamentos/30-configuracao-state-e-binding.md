@@ -12,7 +12,7 @@ O destino é outra dimensão. Identidade AWS, conta, região, backend e chave de
 
 O módulo Configuration compõe YAMLs globais, por Entity e Environment. Os registros environment.yaml descrevem o destino; as flags efetivas das stacks Network e EKS vêm de seus próprios YAMLs. O Simulator fixa um commit e um vínculo opaco de destino (binding). O controller conserva esse vínculo; a pipeline valida seu significado, inclusive quando outra integração é selecionada.
 
-A troca de ferramenta, backend ou destino pode exigir migração explícita. Não se deve descartar state para resolver um erro de binding. O Simulator usa PVC por stack; o backend S3 com chaves segregadas será validado na AWS. A identidade do destino e a integridade dos planos continuam responsabilidades do executor.
+A troca de ferramenta, backend ou destino pode exigir migração explícita. Não se deve descartar state para resolver um erro de binding. O Simulator usa backend S3 central com chaves segregadas e artifacts privados; o aceite no EKS valida locking e identidade. A identidade do destino e a integridade dos planos continuam responsabilidades do executor.
 
 ## Leitura complementar
 
