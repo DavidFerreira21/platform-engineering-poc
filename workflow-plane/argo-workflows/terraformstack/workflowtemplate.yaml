@@ -88,6 +88,7 @@ spec:
                 - {name: document-hash, value: '{{steps.plan.outputs.parameters.document-hash}}'}
                 - {name: context-hash, value: '{{steps.plan.outputs.parameters.context-hash}}'}
                 - {name: plan-exit, value: '{{steps.plan.outputs.parameters.plan-exit}}'}
+                - {name: drift-detected, value: '{{steps.plan.outputs.parameters.drift-detected}}'}
         - - name: approval
             template: approval
             when: '{{steps.decision.outputs.parameters.decision}} == RequireApproval'
@@ -107,6 +108,7 @@ spec:
             arguments:
               parameters:
                 - {name: plan-hash, value: '{{steps.plan.outputs.parameters.plan-hash}}'}
+                - {name: manifest-hash, value: '{{steps.plan.outputs.parameters.manifest-hash}}'}
               artifacts:
                 - {name: workspace, from: '{{steps.plan.outputs.artifacts.workspace}}'}
         - - name: verify
@@ -216,6 +218,8 @@ spec:
           - {name: document-hash, valueFrom: {path: /tmp/document-hash}}
           - {name: context-hash, valueFrom: {path: /tmp/context-hash}}
           - {name: plan-exit, valueFrom: {path: /tmp/plan-exit}}
+          - {name: drift-detected, valueFrom: {path: /tmp/drift-detected}}
+          - {name: manifest-hash, valueFrom: {path: /tmp/manifest-hash}}
     - name: opa
       inputs:
         artifacts:
@@ -249,6 +253,7 @@ spec:
           - {name: document-hash}
           - {name: context-hash}
           - {name: plan-exit}
+          - {name: drift-detected}
       container:
         <<: *runner
         args: [decision]
@@ -261,12 +266,14 @@ spec:
           - {name: DOCUMENT_HASH, value: '{{inputs.parameters.document-hash}}'}
           - {name: CONTEXT_HASH, value: '{{inputs.parameters.context-hash}}'}
           - {name: PLAN_EXIT, value: '{{inputs.parameters.plan-exit}}'}
+          - {name: DRIFT_DETECTED, value: '{{inputs.parameters.drift-detected}}'}
       outputs:
         parameters:
           - {name: decision, valueFrom: {path: /tmp/decision}}
           - {name: execution-state, globalName: execution-state, valueFrom: {path: /tmp/execution-state}}
     - name: approval
-      suspend: {}
+      suspend:
+        duration: "24h"
       inputs:
         parameters:
           - name: approval
@@ -316,6 +323,7 @@ spec:
             path: /state/{{workflow.name}}
         parameters:
           - {name: plan-hash}
+          - {name: manifest-hash}
       container:
         <<: *runner
         args: [apply]
@@ -324,6 +332,7 @@ spec:
           - {name: WORKFLOW, value: '{{workflow.name}}'}
           - {name: EXECUTION_CONTEXT, value: '{{workflow.outputs.parameters.execution-context}}'}
           - {name: PLAN_HASH, value: '{{inputs.parameters.plan-hash}}'}
+          - {name: MANIFEST_HASH, value: '{{inputs.parameters.manifest-hash}}'}
       outputs:
         artifacts:
           - name: workspace
