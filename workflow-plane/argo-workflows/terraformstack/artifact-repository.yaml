@@ -12,3 +12,12 @@ data:
       insecure: false
       useSDKCreds: true
       keyFormat: artifacts/{{workflow.uid}}/{{pod.name}}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: terraformstack-platform
+  namespace: argo-workflows
+data:
+  platform.json: |
+    {"accountId":"STATE_ACCOUNT","region":"STATE_REGION","bucket":"STATE_BUCKET"}
