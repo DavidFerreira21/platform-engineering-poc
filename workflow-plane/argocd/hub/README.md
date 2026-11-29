@@ -2,7 +2,7 @@
 
 O Hub EKS hospeda o Control Plane e o Workflow Plane. Este diretório reúne os manifests de cadastro dos add-ons na **EKS Capability for Argo CD**. A Etapa 01 provisiona a capability, registra o Hub por ARN e cria os AppProjects. A Etapa 02 valida o primeiro sync. [Bootstrap do Hub](../../../labs/01-platform-management-cluster.md) · [Primeiro sync](../../../labs/02-argocd-central.md)
 
-O catálogo reúne Applications do Argo Workflows, do Crossplane e das solicitações do TerraformStack Simulator. O Argo CD renderiza o chart Helm do Argo Workflows com values versionados; o Argo CD sincroniza o CRD do TerraformStack; o Platform Team instala o runtime com os manifests do Hub. [Etapa 03](../../../labs/03-argo-workflows.md) · [Etapa 04](../../../labs/04-terraformstack-crd.md) · [Etapa 05](../../../labs/05-terraformstack-runtime.md)
+O catálogo reúne Applications do Argo Workflows, do Crossplane e das solicitações do TerraformStack Simulator. O Argo CD renderiza o chart Helm do Argo Workflows com values versionados; o Argo CD sincroniza o CRD do TerraformStack; o Argo CD também sincroniza as Applications do runtime com overrides de imagem por digest. [Etapa 03](../../../labs/03-argo-workflows.md) · [Etapa 04](../../../labs/04-terraformstack-crd.md) · [Etapa 05](../../../labs/05-terraformstack-runtime.md)
 
 ## Organização dos arquivos
 
@@ -40,7 +40,7 @@ hub_render "$application" | hub apply -f -
 hub -n argocd get applications -o 'custom-columns=NAME:.metadata.name,SYNC:.status.sync.status,HEALTH:.status.health.status,REVISION:.status.sync.revision'
 ```
 
-Para reutilizar o Crossplane já instalado, revisar a diferença de ownership antes da adoção. Usar sync seletivo do `crossplane-core`, preservando o RBAC próprio do Crossplane e o conteúdo dos três Secrets TLS. Sincronizar `crossplane-demo-api` antes de `crossplane-demo`. O sync de `argo-workflows` ocorre na Etapa 03, antes de instalar o runtime do TerraformStack. O sync de `terraformstack-crd` ocorre na Etapa 04, antes do runtime. O CRD é protegido contra prune e exclusão pelo Argo CD; sua remoção é explícita no teardown. O sync de `terraformstack-simulator` ocorre depois da Etapa 05 e pode iniciar uma reconciliação. A distribuição por ApplicationSet nas spokes está prevista na Etapa 16. [Sync seletivo](https://argo-cd.readthedocs.io/en/stable/user-guide/selective_sync/) · [Etapa 06](../../../labs/06-terraformstack-simulator.md)
+Para reutilizar o Crossplane já instalado, revisar a diferença de ownership antes da adoção. Usar sync seletivo do `crossplane-core`, preservando o RBAC próprio do Crossplane e o conteúdo dos três Secrets TLS. Sincronizar `crossplane-demo-api` antes de `crossplane-demo`. O sync de `argo-workflows` ocorre na Etapa 03, antes de instalar o runtime do TerraformStack. O sync de `terraformstack-crd` ocorre na Etapa 04; na Etapa 05 sincronizar `terraformstack-pipeline` antes de `terraformstack-controller`. O CRD é protegido contra prune e exclusão pelo Argo CD; sua remoção é explícita no teardown. O sync de `terraformstack-simulator` ocorre depois da Etapa 05 e pode iniciar uma reconciliação. A distribuição por ApplicationSet nas spokes está prevista na Etapa 16. [Sync seletivo](https://argo-cd.readthedocs.io/en/stable/user-guide/selective_sync/) · [Etapa 06](../../../labs/06-terraformstack-simulator.md)
 
 ## Teardown
 

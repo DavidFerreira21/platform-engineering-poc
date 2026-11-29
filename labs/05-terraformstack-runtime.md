@@ -4,51 +4,148 @@
 
 ## Objetivo
 
-Instalar o WorkflowTemplate e o controller que executam as solicitações do TerraformStack.
+Instalar o controller e a integração de execução pelo Argo CD, sem iniciar solicitações de infraestrutura.
 
 ## O que será feito
 
-Resolver as imagens pelo digest no ECR, aplicar os manifests e conferir o rollout e a Lease.
+Preparar o ECR, publicar as imagens, resolver os digests de latest, sincronizar a pipeline e o controller e validar o runtime.
 
 ## Por que fizemos assim
 
-O controller agenda a tentativa. O WorkflowTemplate executa Terraform e OPA com a identidade e o armazenamento do Simulator. O digest garante que o EKS baixe a imagem revisada. [Contrato de execução](../docs/flows/terraformstack-execution-contract.md)
+O controller pertence ao Control Plane; o WorkflowTemplate, runner e políticas ao Workflow Plane. Cada Application tem lifecycle próprio. As imagens são publicadas com a tag latest nesta POC, mas cada instalação fixa o digest para que uma tentativa não misture versões. Os recursos específicos do Simulator são preparados na Etapa 06. A integração de referência ainda contém seu perfil e políticas. O operador usa a identidade administrativa existente para aprovar; OPA, hash do plano, claim e controles das identidades técnicas continuam ativos.
 
-## 1. Instalar o runtime
+## 1. Conectar e verificar dependências
 
-Na raiz do repositório, com a sessão SSO ativa, executar:
-
-```bash
-bash labs/install-terraformstack.sh
-```
-
-O instalador resolve os digests no ECR, aplica o WorkflowTemplate e o overlay `eks` com Kustomize e aguarda o rollout. A tag do ensaio é `lab-7fc2e31cc920`. Definir `HUB_IMAGE_TAG` para usar outra publicação. [Instalador](install-terraformstack.sh)
-
-Se os repositórios ainda não existirem, criar os dois no ECR privado do Hub antes da primeira publicação. Executar depois de revisar a conta e autorizar a criação.
+Na raiz do monorepo, com o profile platform-hub autenticado:
 
 ```bash
-aws_hub ecr create-repository --repository-name platform-hub/terraformstack-controller
-aws_hub ecr create-repository --repository-name platform-hub/terraformstack-runner
+source labs/hub.sh
+hub_connect
+hub wait crd/terraformstacks.platform.example.io crd/workflows.argoproj.io --for=condition=Established --timeout=120s
+hub -n argocd get appprojects control-plane workflow-plane
 ```
 
-Para publicar o seu checkout, o bloco abaixo autentica no registry, gera a tag a partir do commit e faz os dois builds. Depois executar o bloco de instalação nesta mesma sessão.
+Confirmar que Argo Workflows e API TerraformStack estão sincronizados. Não migrar automaticamente uma instalação anterior com solicitações ativas.
+
+## 2. Preparar ECR
+
+Conferir conta e região antes de criar repositórios. Reutilizar os existentes entre ciclos. Se a consulta falhar por autorização ou conectividade, corrigir antes de continuar.
+
+```bash
+(
+  set -euo pipefail
+  for repository in platform-hub/terraformstack-controller platform-hub/terraformstack-runner; do
+    if result="$(aws_hub ecr describe-repositories --repository-names "$repository" 2>&1)"; then
+      printf '%s\n' "$result"
+    elif [[ "$result" == *RepositoryNotFoundException* ]]; then
+      aws_hub ecr create-repository --repository-name "$repository" --image-tag-mutability MUTABLE
+    else
+      printf '%s\n' "$result" >&2
+      exit 1
+    fi
+  done
+)
+```
+
+Os repositórios precisam permitir a atualização de latest. Não alterar automaticamente a política de um repositório existente.
+
+## 3. Publicar imagens
+
+Usar um checkout limpo da revisão aprovada. A tag por commit permite reutilizar builds existentes; latest aponta para a publicação selecionada. Não atualizar o runtime enquanto houver execução ativa ou aguardando aprovação.
 
 ```bash
 registry="${hub_account:?Execute hub_connect}.dkr.ecr.${HUB_REGION:-us-east-1}.amazonaws.com"
-export HUB_IMAGE_TAG="lab-$(git rev-parse --short=12 HEAD)"
-aws_hub ecr get-login-password | docker login --username AWS --password-stdin "$registry" &&
-docker buildx build --platform linux/amd64 --push \
-  --tag "$registry/platform-hub/terraformstack-controller:$HUB_IMAGE_TAG" control-plane/terraformstack/controller &&
-docker buildx build --platform linux/amd64 --push \
-  --tag "$registry/platform-hub/terraformstack-runner:$HUB_IMAGE_TAG" workflow-plane/terraform-executor
+revision="$(git rev-parse --short=12 HEAD)"
+test -z "$(git status --porcelain)"
+aws_hub ecr get-login-password | docker login --username AWS --password-stdin "$registry"
 ```
 
-## O que observar
+Conferir que o checkout está limpo. Para cada imagem, publicar somente se a tag da revisão ainda não existir; caso contrário, reutilizar o manifesto existente. Interromper em caso de erro de consulta diferente de ImageNotFoundException.
 
 ```bash
-hub -n platform-system rollout status deployment/terraformstack-controller --timeout=240s
-hub -n platform-system get lease terraformstack-controller.platform.example.io
-hub -n argo-workflows get workflowtemplate terraformstack
+(
+  set -euo pipefail
+  test -z "$(git status --porcelain)"
+  for component in controller runner; do
+    repository="platform-hub/terraformstack-$component"
+    case "$component" in
+      controller) context=control-plane/terraformstack/controller ;;
+      runner) context=workflow-plane/terraform-executor ;;
+    esac
+    if result="$(aws_hub ecr describe-images --repository-name "$repository" --image-ids "imageTag=lab-$revision" 2>&1)"; then
+      printf 'Reutilizando %s:lab-%s\n' "$repository" "$revision"
+    elif [[ "$result" == *ImageNotFoundException* ]]; then
+      docker buildx build --platform linux/amd64 --provenance=false --sbom=false --push --tag "$registry/$repository:lab-$revision" "$context"
+    else
+      printf '%s\n' "$result" >&2
+      exit 1
+    fi
+    manifest="$(aws_hub ecr batch-get-image --repository-name "$repository" --image-ids "imageTag=lab-$revision" --query 'images[0].imageManifest' --output text)"
+    test -n "$manifest" && test "$manifest" != None || exit 1
+    digest="$(aws_hub ecr describe-images --repository-name "$repository" --image-ids "imageTag=lab-$revision" --query 'imageDetails[0].imageDigest' --output text)"
+    current="$(aws_hub ecr list-images --repository-name "$repository" --filter tagStatus=TAGGED --query "imageIds[?imageTag=='latest'].imageDigest | [0]" --output text)"
+    if [[ "$current" != "$digest" ]]; then
+      aws_hub ecr put-image --repository-name "$repository" --image-tag latest --image-manifest "$manifest"
+    fi
+  done
+)
 ```
 
-O controller fica com duas réplicas prontas. Os PVCs gp3 aguardam o primeiro Pod consumidor.
+## 4. Resolver imagens e sincronizar pipeline
+
+```bash
+runner_image="$(hub_image terraformstack-runner latest)"
+controller_image="$(hub_image terraformstack-controller latest)"
+printf '%s\n' "$runner_image" "$controller_image"
+```
+
+Confirmar que ambos os digests pertencem à revisão publicada. A Application usa o override de imagem Kustomize; não versionar o ARN ou o registry da conta.
+
+```bash
+hub_render workflow-plane/argocd/hub/catalog/terraformstack/terraformstack-pipeline.yaml |
+  sed "s|RUNNER_IMAGE|${runner_image:?}|g" | hub apply -f -
+```
+
+Na UI, conferir revisão, destino, diff e imagem por digest; executar Sync manual. Aguardar a Application ficar Synced e Healthy.
+
+```bash
+hub -n argo-workflows get workflowtemplate terraformstack
+hub -n argo-workflows get serviceaccount terraformstack-executor
+hub -n argo-workflows get configmaps
+hub -n argo-workflows get workflowtemplate terraformstack -o jsonpath='{range .spec.templates[*]}{.container.image}{"\n"}{end}'
+```
+
+Conferir que todos os steps do runner usam o digest resolvido; a imagem OPA mantém sua própria versão. Se não corresponder, interromper antes de instalar o controller.
+
+## 5. Sincronizar controller
+
+```bash
+hub_render workflow-plane/argocd/hub/catalog/terraformstack/terraformstack-controller.yaml |
+  sed "s|CONTROLLER_IMAGE|${controller_image:?}|g" | hub apply -f -
+```
+
+Na UI, revisar e sincronizar manualmente. Não habilitar prune automático. O overlay instala o controller e as proteções de execução e claim, sem PVCs do Simulator.
+
+## 6. Validar runtime
+
+```bash
+hub -n argocd get applications terraformstack-controller terraformstack-pipeline
+hub -n platform-system rollout status deployment/terraformstack-controller --timeout=240s
+hub -n platform-system get deployment terraformstack-controller -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'
+hub -n platform-system get pods -l app=terraformstack-controller
+hub -n platform-system get lease terraformstack-controller.platform.example.io
+hub -n platform-system get serviceaccount terraformstack-controller
+hub get validatingadmissionpolicies terraformstack-execution terraformstack-claim
+hub get validatingadmissionpolicybindings terraformstack-execution terraformstack-claim
+hub get terraformstacks -A
+```
+
+Conferir duas réplicas prontas, Lease ativa, imagens por digest e Applications Synced/Healthy. Nenhuma solicitação deve existir em um Hub limpo. O PVC de 5 GiB e demais recursos do Simulator entram na Etapa 06. O acesso humano permanece pelo modo client do Argo Workflows com a identidade administrativa; não criar grupo ou token administrativo adicional.
+
+## Limpar o exercício
+
+Não há solicitação criada nesta etapa. Para desmontar o runtime, seguir o [teardown](../control-plane/terraformstack/teardown.md) antes da remoção da API. Preservar ECR e backend para o próximo ciclo.
+
+## Evidências
+
+A instalação anterior por Kustomize foi validada no EKS com duas réplicas, Lease e execução do Simulator. A instalação GitOps com resolução de latest por digest e o teardown ainda precisam de aceite.

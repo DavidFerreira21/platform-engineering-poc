@@ -6,5 +6,6 @@ provisioner: ebs.csi.eks.amazonaws.com
 parameters:
   type: gp3
   encrypted: "true"
+allowVolumeExpansion: true
 reclaimPolicy: Delete
 volumeBindingMode: WaitForFirstConsumer

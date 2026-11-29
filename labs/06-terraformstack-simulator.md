@@ -12,11 +12,14 @@ Aplicar os CRs de teste, acompanhar o Workflow e conferir o conteúdo gerado.
 
 ## Por que fizemos assim
 
-O Simulator usa o mesmo contrato de execução do TerraformStack com um recurso Kubernetes de teste. O runner consulta o OPA e mantém o state do ensaio no PVC.
+A infraestrutura exclusiva do exercício (PVCs de 5 GiB, StorageClass, namespace e RBAC) entra nesta etapa. O Simulator usa o mesmo contrato de execução do TerraformStack com um recurso Kubernetes de teste. O runner consulta o OPA e mantém o state do ensaio no PVC.
 
 ## 1. Executar e conferir
 
 ```bash
+source labs/hub.sh
+hub_connect
+hub apply -k control-plane/terraformstack/examples/simulator/runtime
 hub apply -k control-plane/terraformstack/examples/simulator
 hub -n platform-system wait terraformstack/simulator-network --for=condition=Ready --timeout=8m
 hub -n argo-workflows get workflows,pvc
