@@ -1,6 +1,6 @@
 # Teardown do Hub — Etapas 01–02
 
-Este procedimento desmonta o Hub construído nas Etapas 01–02, preservando o bucket de state e o ECR. Não é um destroy genérico das spokes nem dos recursos das Etapas 03–35. Se etapas posteriores foram executadas, concluir seus procedimentos de limpeza antes de remover a base. A capability usa `RETAIN`: excluir a capability não equivale a excluir os workloads que ela gerencia.
+Este procedimento desmonta o Hub construído nas Etapas 01–02, preservando o bucket de state e o ECR. Não é um destroy genérico das spokes nem dos recursos das Etapas 03–35. Se etapas posteriores foram executadas, concluir seus procedimentos de limpeza antes de remover a base, incluindo o [teardown do Argo Workflows](../../argo-workflows/teardown.md) da Etapa 03. A capability usa `RETAIN`: excluir a capability não equivale a excluir os workloads que ela gerencia.
 
 ## 1. Conectar e inventariar
 
