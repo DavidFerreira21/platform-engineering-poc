@@ -2,9 +2,9 @@ locals {
   terraformstack_common = yamldecode(file("${path.module}/../../config/common.yaml"))
   terraformstack_bucket = replace(replace(local.terraformstack_common.terraform.backend.bucketNamePattern, "{accountId}", data.aws_caller_identity.current.account_id), "{region}", var.region)
   terraformstack_role_arns = flatten([
-    for entity in values(local.terraformstack_common.entities) : [
+    for entity_name, entity in local.terraformstack_common.entities : [
       for environment, target in entity.environments :
-      "arn:aws:iam::${target.accountId}:role/${replace(local.terraformstack_common.terraform.execution.roleNamePattern, "{environment}", environment)}"
+      "arn:aws:iam::${target.accountId}:role/${replace(replace(local.terraformstack_common.terraform.execution.roleNamePattern, "{entity}", entity_name), "{environment}", environment)}"
     ]
   ])
   terraformstack_backend_prefix = local.terraformstack_common.terraform.backend.prefix
