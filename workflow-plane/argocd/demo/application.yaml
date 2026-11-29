@@ -1,0 +1,14 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: lab02-gitops-demo
+  namespace: argocd
+spec:
+  project: workflow-plane
+  source:
+    repoURL: https://github.com/DavidFerreira21/platform-engineering-poc.git
+    targetRevision: main
+    path: workflow-plane/argocd/demo/manifests
+  destination:
+    server: HUB_EKS_ARN
+    namespace: platform-system
