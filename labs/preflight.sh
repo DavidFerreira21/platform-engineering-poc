@@ -52,11 +52,11 @@ config() {
   temporary="$(mktemp -d)" || return 1
   if ! cp "$root/variables.tf" "$temporary/variables.tf"; then rm -rf "$temporary"; return 1; fi
   if ! result="$(terraform -chdir="$temporary" console -var-file="$PWD/$root/hub.auto.tfvars" <<'HCL'
-var.identity_center == null ? false : (length(lookup(var.identity_center.groups, "ADMIN", toset([]))) > 0 && can(regex("^arn:aws:sso:::instance/(ssoins|ins)-[a-zA-Z0-9]+$", var.identity_center.instance_arn)) && length(trimspace(var.identity_center.region)) > 0 && alltrue([for role, ids in var.identity_center.groups : contains(["ADMIN", "EDITOR", "VIEWER"], role) && length(ids) > 0 && alltrue([for id in ids : length(trimspace(id)) > 0])]) && alltrue([for cidr in var.api_public_access_cidrs : can(cidrnetmask(cidr)) && cidr != "0.0.0.0/0"]))
+var.identity_center == null ? false : (var.region == "us-east-1" && var.account_id == null && length(lookup(var.identity_center.groups, "ADMIN", toset([]))) > 0 && can(regex("^arn:aws:sso:::instance/(ssoins|ins)-[a-zA-Z0-9]+$", var.identity_center.instance_arn)) && length(trimspace(var.identity_center.region)) > 0 && alltrue([for role, ids in var.identity_center.groups : contains(["ADMIN", "EDITOR", "VIEWER"], role) && length(ids) > 0 && alltrue([for id in ids : length(trimspace(id)) > 0])]) && alltrue([for cidr in var.api_public_access_cidrs : can(cidrnetmask(cidr)) && cidr != "0.0.0.0/0"]))
 HCL
 )"; then rm -rf "$temporary"; return 1; fi
   rm -rf "$temporary"
-  [[ "$result" == true ]] || { fail 'Informe Identity Center, grupo ADMIN e CIDRs válidos em hub.auto.tfvars (sem acesso público irrestrito).'; return 1; }
+  [[ "$result" == true ]] || { fail 'Informe Identity Center, grupo ADMIN e CIDRs válidos em hub.auto.tfvars, sem account_id duplicado e com região us-east-1.'; return 1; }
   aws configure list-profiles | grep -Fxq platform-hub || { fail 'Configure: aws configure sso --profile platform-hub'; return 1; }
   ok 'Cadastro, origem Git, tfvars e profile AWS'
 }
@@ -119,6 +119,7 @@ before() {
   [[ "$step" =~ ^0[1-8]$ ]] || { fail 'Etapa inválida'; return 1; }
   tools || return 1
   config || return 1
+  hub_release_revision >/dev/null || return 1
   [[ "$step" == 01 ]] && return 0
   identity || return 1
   for previous in 01 02 03 04 05 06 07; do
