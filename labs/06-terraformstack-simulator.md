@@ -39,10 +39,10 @@ Não criar PVCs ou volumes EBS para este exercício.
 <!-- make:up -->
 ```bash
 hub_render_app workflow-plane/argocd/hub/catalog/terraformstack/terraformstack-simulator.yaml | hub apply -f -
-hub_wait_app terraformstack-simulator 900
+hub_wait_app terraformstack-simulator 900 synced
 ```
 
-O registro dispara auto-sync do Simulator no projeto control-plane. A revisão inicial é fixada no SHA publicado; não habilitar prune automático.
+O registro dispara auto-sync do Simulator no projeto control-plane. A revisão inicial é fixada no SHA publicado; não habilitar prune automático. A instalação espera apenas o sync dos CRs, não o resultado do Terraform, que é verificado no exercício seguinte.
 
 ## 2. Primeiro apply e NoChanges
 
