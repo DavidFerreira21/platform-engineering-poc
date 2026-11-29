@@ -22,6 +22,7 @@ Execute da raiz do repositório com o perfil `platform-hub` autenticado. Confira
 
 <!-- make:up -->
 ```bash
+bash labs/preflight.sh --before 02
 source labs/hub.sh
 hub_connect
 aws_hub eks describe-capability \
