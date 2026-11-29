@@ -103,6 +103,46 @@ class TerraformStackContractTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             module.resolve(common, dict(platform, bucket="untrusted-bucket"), "entity-a", "uat", "network")
 
+    def test_plan_review_redacts_values_and_bounds_the_inline_parameter(self):
+        spec = importlib.util.spec_from_file_location("plan_review", PIPELINE / "plan-review.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        context = {
+            "context": {"entity": "entity-a", "environment": "uat"},
+            "revision": "b" * 40,
+            "target": {"type": "aws", "accountId": "111122223333", "region": "us-east-1"},
+        }
+        changes = [{
+            "address": 'aws_vpc.network["segredo-indice"]',
+            "change": {
+                "actions": ["update"],
+                "before": {"cidr_block": "10.80.0.0/16", "ipv6_cidr_block": "2001:db8::/56",
+                           "enable_dns_support": True, "tags": {"Token": "segredo-anterior"}},
+                "after": {"cidr_block": "10.81.0.0/16", "ipv6_cidr_block": "2001:db8:1::/56",
+                          "tags": {"Token": "segredo-novo"}},
+                "after_sensitive": {"ipv6_cidr_block": True},
+                "after_unknown": {"enable_dns_support": True},
+            },
+        }, {
+            "address": "aws_subnet.private[0]",
+            "change": {"actions": ["create", "delete"]},
+        }]
+        changes.extend({"address": f"aws_subnet.private[{i}]", "change": {"actions": ["create"]}}
+                       for i in range(1, 700))
+        plan_hash = "a" * 64
+        report = module.render({"resource_changes": changes}, context, "apply", plan_hash)
+        summary = module.inline_report(report)
+        self.assertIn(plan_hash, summary)
+        self.assertIn("10.80.0.0/16 → 10.81.0.0/16", summary)
+        self.assertIn("ipv6_cidr_block: sensível", summary)
+        self.assertIn("enable_dns_support: true → conhecido após apply", summary)
+        self.assertIn("substituir (criar antes de excluir)", summary)
+        self.assertIn("plan-review", summary)
+        self.assertNotIn("2001:db8", report)
+        self.assertNotIn("segredo", report)
+        self.assertIn("aws_subnet.private[699]", report)
+        self.assertLessEqual(len(summary.encode("utf-8")), module.SUMMARY_LIMIT)
+
     def test_workspace_integrity(self):
         spec = importlib.util.spec_from_file_location("workspace_integrity", PIPELINE / "workspace-integrity.py")
         module = importlib.util.module_from_spec(spec)
@@ -192,6 +232,14 @@ class TerraformStackContractTest(unittest.TestCase):
             self.assertIn("{{workflow.uid}}", artifact["s3"]["key"])
         self.assertEqual(templates["opa"]["inputs"]["artifacts"][0]["name"], "policy-input")
         self.assertEqual(templates["approval"]["suspend"]["duration"], "24h")
+        approval = next(step for group in templates["execute"]["steps"] for step in group
+                        if step["name"] == "approval")
+        for parameter in ("plan-summary", "plan-hash"):
+            self.assertIn({"name": parameter}, templates["approval"]["inputs"]["parameters"])
+            self.assertIn({"name": parameter,
+                           "value": "{{steps.plan.outputs.parameters." + parameter + "}}"},
+                          approval["arguments"]["parameters"])
+        self.assertIn("plan-review", {artifact["name"] for artifact in templates["plan"]["outputs"]["artifacts"]})
         self.assertIn("drift-detected", {p["name"] for p in templates["plan"]["outputs"]["parameters"]})
         self.assertIn("manifest-hash", {p["name"] for p in templates["apply"]["inputs"]["parameters"]})
         self.assertNotIn("bridge", templates)

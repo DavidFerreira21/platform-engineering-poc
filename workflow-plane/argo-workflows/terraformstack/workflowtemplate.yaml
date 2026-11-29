@@ -92,6 +92,10 @@ spec:
         - - name: approval
             template: approval
             when: '{{steps.decision.outputs.parameters.decision}} == RequireApproval'
+            arguments:
+              parameters:
+                - {name: plan-summary, value: '{{steps.plan.outputs.parameters.plan-summary}}'}
+                - {name: plan-hash, value: '{{steps.plan.outputs.parameters.plan-hash}}'}
         - - name: authorize
             template: authorize
             arguments:
@@ -213,7 +217,14 @@ spec:
               none: {}
             s3:
               key: artifacts/{{workflow.uid}}/{{pod.name}}/policy-input.json
+          - name: plan-review
+            path: /state/{{workflow.name}}/plan-review.txt
+            archive:
+              none: {}
+            s3:
+              key: artifacts/{{workflow.uid}}/{{pod.name}}/plan-review.txt
         parameters:
+          - {name: plan-summary, valueFrom: {path: /tmp/plan-summary}}
           - {name: plan-hash, valueFrom: {path: /tmp/plan-hash}}
           - {name: document-hash, valueFrom: {path: /tmp/document-hash}}
           - {name: context-hash, valueFrom: {path: /tmp/context-hash}}
@@ -276,6 +287,8 @@ spec:
         duration: "24h"
       inputs:
         parameters:
+          - name: plan-summary
+          - name: plan-hash
           - name: approval
             default: Reject
             enum: [Reject, Approve]
