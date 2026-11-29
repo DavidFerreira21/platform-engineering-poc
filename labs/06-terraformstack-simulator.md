@@ -121,7 +121,11 @@ hub -n platform-system get events --sort-by=.metadata.creationTimestamp
 
 As stacks devem apontar para chaves distintas no mesmo bucket. Conferir os logs dos steps e cleanup Succeeded pela UI. Não remover os objetos de state ou binding. Os testes avançados de concorrência, integridade, retry, troca de líder, retenção e OpenTofu constam nas evidências abaixo e precisam ser repetidos para o novo aceite.
 
-## 6. Exercitar destroy e limpar
+## 6. Validar locking e identidade
+
+Durante a execução de plan/apply, observar a criação e remoção transitória da chave terraform.tfstate.tflock no bucket, usando list-objects-v2 no prefixo da stack. Confirmar a identidade de origem pelos eventos AWS disponíveis e a existência da associação Pod Identity. Para concorrência, usar uma chave de state descartável e separada das stacks do exercício; não criar um lock manual nem forçar unlock de uma execução real. Repetir o teste de recusa de plan concorrente no backend S3 antes de aceitar o locking. A validação do bloqueio cross-account e AssumeRole fica na Etapa 12.
+
+## 7. Exercitar destroy e limpar
 
 Seguir o [teardown do Simulator](../control-plane/terraformstack/teardown.md#etapa-06--remover-o-simulator). Publicar intenção de destroy explícita na branch de ensaio, primeiro da dependente e depois da Network, sincronizar e aprovar os respectivos planos. Só depois da confirmação de Destroyed/Verified e ausência dos ConfigMaps remover solicitações, Applications e recursos auxiliares. Não excluir state para substituir destroy.
 
