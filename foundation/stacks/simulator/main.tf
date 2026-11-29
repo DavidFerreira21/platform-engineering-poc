@@ -6,7 +6,7 @@ terraform {
       version = "= 2.38.0"
     }
   }
-  backend "local" {}
+  backend "s3" {}
 }
 
 variable "slot" {
