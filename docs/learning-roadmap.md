@@ -35,7 +35,7 @@ Os quadros das fases descrevem **evidências esperadas para aceitar cada etapa**
 | **00** | [Documentação e monorepo](repository-structure.md) | Estrutura, camadas e ownership definidos |
 | **01** | [Bootstrap do Hub EKS Auto Mode](../labs/01-platform-management-cluster.md) | Bucket S3 preparado antes do Terraform. State remoto com lockfile. Rede, EKS e Argo CD gerenciado provisionados; registro por ARN, quatro AppProjects, acesso, NodePools e primeiro workload verificados |
 | **02** | [Primeiro sync no Argo CD gerenciado](../labs/02-argocd-central.md) | Login SSO, conferência do registro e projetos da Etapa 01 e ConfigMap sincronizado a partir de main |
-| **03** | [Argo Workflows](../labs/03-argo-workflows.md) | Workflow executado com Pod, resultado e logs observáveis |
+| **03** | [Argo Workflows](../labs/03-argo-workflows.md) | Chart Helm sincronizado pelo Argo CD no projeto workflow-plane; Workflow executado com Pod, resultado e logs observáveis |
 
 ## Fase 2 — Control Plane no Hub
 
@@ -43,7 +43,7 @@ Concluir o ciclo TerraformStack antes do Crossplane. Cada reconciliador gerencia
 
 | Etapa | Entrega | Evidência esperada |
 | :--- | :--- | :--- |
-| **04** | [API do TerraformStack](../labs/04-terraformstack-crd.md) | CRD `v1alpha1` estabelecido e schema validado na API |
+| **04** | [API do TerraformStack](../labs/04-terraformstack-crd.md) | CRD `v1alpha1` sincronizado pelo Argo CD, estabelecido e validado por dry-run positivo, negativo e defaults |
 | **05** | [Controller e pipeline do TerraformStack](../labs/05-terraformstack-runtime.md) | Controller e WorkflowTemplate instalados pelo Platform Team com Kustomize, imagens por digest no ECR, duas réplicas prontas, Lease e RBAC verificados |
 | **06** | [Terraform Stack Simulator](../labs/06-terraformstack-simulator.md) | GitOps, Terraform real, três decisões OPA, aprovação auditada, claim, drift, retry e destroy comprovados no ConfigMap e no status. Repetir com OpenTofu e state próprio |
 | **07** | [Crossplane Core e smoke test](../labs/07-crossplane-core.md) | Core disponível, Function saudável, XRD estabelecido e Composition local observável |
