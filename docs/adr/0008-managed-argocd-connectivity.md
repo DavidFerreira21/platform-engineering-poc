@@ -25,7 +25,7 @@ A POC possui três contas AWS (Platform, UAT e PROD), cada uma com sua VPC isola
 | 14–16 | Criar Access Entries nos EKS de UAT, registrar ARNs e labels e sincronizar um recurso de teste por ApplicationSet. Comprovar acesso com endpoints privados e VPCs isoladas, além de negar acesso fora do escopo. Instalar Argo CD local e validar seus destinos na VPC UAT. |
 | 30–31 | Repetir os controles para PCI e PROD antes de liberar os destinos; verificar separação de ownership, identidade, autorização e ausência de rotas entre VPCs. |
 
-O registro declarativo usa Secret em `argocd` com label `argocd.argoproj.io/secret-type: cluster` e `stringData.server` igual ao ARN do EKS, não à URL da API. A escolha de RBAC detalhado, bootstrap administrativo, parâmetros de IaC e custo será validada nas etapas correspondentes. Não versionar identificadores reais fora das exceções previstas em AGENTS.md. Esta decisão não autoriza criação ou alteração de recursos AWS.
+O registro declarativo usa Secret em `argocd` com label `argocd.argoproj.io/secret-type: cluster` e `stringData.server` igual ao ARN do EKS, não à URL da API. No Hub descartável, o Terraform associa `AmazonEKSClusterAdminPolicy` à Access Entry automática da capability. Esta autorização administrativa é exclusiva do Hub da POC e não é o baseline das spokes; o RBAC de UAT/PROD será validado nas etapas correspondentes. O aceite do novo modelo no Hub limpo permanece pendente. Não versionar identificadores reais fora das exceções previstas em AGENTS.md. Esta decisão não autoriza criação ou alteração de recursos AWS.
 
 ## Alternativas
 
