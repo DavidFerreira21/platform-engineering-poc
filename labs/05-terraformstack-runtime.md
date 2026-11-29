@@ -32,11 +32,19 @@ Confirmar que Argo Workflows e API TerraformStack estão sincronizados. Não mig
 Conferir conta e região antes de criar repositórios. Reutilizar os existentes entre ciclos. Se a consulta falhar por autorização ou conectividade, corrigir antes de continuar.
 
 ```bash
-for repository in platform-hub/terraformstack-controller platform-hub/terraformstack-runner; do
-  if ! aws_hub ecr describe-repositories --repository-names "$repository"; then
-    aws_hub ecr create-repository --repository-name "$repository" --image-tag-mutability MUTABLE
-  fi
-done
+(
+  set -euo pipefail
+  for repository in platform-hub/terraformstack-controller platform-hub/terraformstack-runner; do
+    if result="$(aws_hub ecr describe-repositories --repository-names "$repository" 2>&1)"; then
+      printf '%s\n' "$result"
+    elif [[ "$result" == *RepositoryNotFoundException* ]]; then
+      aws_hub ecr create-repository --repository-name "$repository" --image-tag-mutability MUTABLE
+    else
+      printf '%s\n' "$result" >&2
+      exit 1
+    fi
+  done
+)
 ```
 
 Os repositórios precisam permitir a atualização de latest. Não alterar automaticamente a política de um repositório existente.
@@ -67,7 +75,7 @@ Conferir que o checkout está limpo. Para cada imagem, publicar somente se a tag
     if result="$(aws_hub ecr describe-images --repository-name "$repository" --image-ids "imageTag=lab-$revision" 2>&1)"; then
       printf 'Reutilizando %s:lab-%s\n' "$repository" "$revision"
     elif [[ "$result" == *ImageNotFoundException* ]]; then
-      docker buildx build --platform linux/amd64 --push --tag "$registry/$repository:lab-$revision" "$context"
+      docker buildx build --platform linux/amd64 --provenance=false --sbom=false --push --tag "$registry/$repository:lab-$revision" "$context"
     else
       printf '%s\n' "$result" >&2
       exit 1
