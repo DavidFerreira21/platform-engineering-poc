@@ -46,7 +46,7 @@ Concluir o ciclo TerraformStack antes do Crossplane. Cada reconciliador gerencia
 | **04** | [API do TerraformStack](../labs/04-terraformstack-crd.md) | CRD `v1alpha1` sincronizado pelo Argo CD, estabelecido e validado por dry-run positivo, negativo e defaults |
 | **05** | [Controller e pipeline do TerraformStack](../labs/05-terraformstack-runtime.md) | Controller e WorkflowTemplate sincronizados pelo Argo CD com Kustomize, imagens por digest no ECR, duas réplicas prontas, Lease e RBAC verificados |
 | **06** | [Terraform Stack Simulator](../labs/06-terraformstack-simulator.md) | GitOps, Terraform real, três decisões OPA, aprovação auditada, claim, drift, retry e destroy comprovados no ConfigMap e no status. Repetir com OpenTofu e state próprio |
-| **07** | [Crossplane Core e smoke test](../labs/07-crossplane-core.md) | Core disponível, Function saudável, XRD estabelecido e Composition local observável |
+| **07** | [Crossplane Core e smoke test](../labs/07-crossplane-core.md) | Core Helm e API sincronizados pelo Argo CD; Function saudável, XRD estabelecido e Composition disponível |
 | **08** | [Crossplane de ponta a ponta](../labs/08-crossplane-gitops.md) | Argo CD sincroniza XR e o Crossplane cria, atualiza e remove um ConfigMap distinto do Simulator. Conferir schema, `Synced`, `Ready`, ownership, re-sync e permissões |
 
 **Marco da fase.** TerraformStack e Crossplane reconciliam pelo GitOps com os blocos instalados no Hub EKS. A identidade AWS do Provider Crossplane e as Capabilities reais entram nas Etapas 19–21.
