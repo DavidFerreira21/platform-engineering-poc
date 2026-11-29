@@ -170,7 +170,7 @@ bind_state() {
     # Falhas de IAM ou rede não significam ausência de state.
     grep -Eq 'NoSuchKey|Not Found|\(404\)' /tmp/binding-error || return 1
     local existing
-    existing="$(aws s3api list-objects-v2 --bucket "$bucket" --prefix "$key" --expected-bucket-owner "$account" --query 'KeyCount' --output text)" || return 1
+    existing="$(aws s3api list-objects-v2 --bucket "$bucket" --prefix "$key" --expected-bucket-owner "$account" --no-paginate --query 'KeyCount' --output text)" || return 1
     [[ "$existing" == 0 ]] || return 1
     bound .binding > /tmp/new-binding
     aws s3api put-object --bucket "$bucket" --key "$marker" --body /tmp/new-binding --if-none-match '*' --expected-bucket-owner "$account" >/dev/null 2>&1 || true
