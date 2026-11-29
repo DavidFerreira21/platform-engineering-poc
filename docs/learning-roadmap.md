@@ -65,18 +65,18 @@ Conferir os pré-requisitos da conta de plataforma e consolidar os aceites do Hu
 | **14** | EKS Management em UAT | Consumir outputs verificados de Network e exigir dependência `Ready`. Aplicar o perfil Management, testar acesso privado e iniciar o onboarding |
 | **15** | EKS Non-PCI em UAT | Habilitar Non-PCI na mesma raiz EKS. Verificar dependências, IAM e outputs. PCI segue para a Etapa 30 |
 | **16** | Platform GitOps multicluster e add-ons | Criar Access Entries, registrar ARNs e labels, comprovar sincronização de APIs privadas entre VPCs isoladas pela EKS Capability for Argo CD. ApplicationSets entregam add-ons por perfil. Argo CD local recebe destinos autorizados na própria VPC. A instalação dos componentes de observabilidade em UAT entra nas Etapas 26–27. [ADR-0008](adr/0008-managed-argocd-connectivity.md) |
-| **17** | GitOps Bridge | Publicar outputs allowlisted no Parameter Store após verify e comprovar consumo via ESO no Management EKS |
+| **17** | GitOps Bridge | Comprovar consumo via ESO no Management EKS dos outputs allowlisted publicados pelas Etapas 13–14 após verify |
 | **18** | Smoke test HTTP do Non-PCI | Argo CD local sincroniza workload mínimo, verifica serviço e remove os recursos do teste |
 
 ### Etapa 11 — Registro de UAT
 
-Usar o [modelo de Environment](../foundation/environment.example.yaml) e o registro de UAT da POC. Conferir conta e região com uma sessão temporária do operador. O registro fornece o destino confiável para as stacks da spoke.
+Seguir o [guia operacional das Etapas 09–14](../labs/09-14-uat-spoke-foundation.md). Usar o [modelo de Environment](../foundation/environment.example.yaml) e o registro de UAT da POC. Criar manualmente somente a role de execução e sua policy na conta UAT; a partir daí, provisionar por GitOps. Conferir conta e região com uma sessão temporária do operador. O registro fornece o destino confiável para as stacks da spoke.
 
 ### Etapa 12 — Identidade do executor e state
 
 Validar a identidade de origem dos Pods do Hub EKS e a role autorizada de UAT usando STS. Reutilizar o bucket central preparado na Etapa 01 e validar chaves e locks por destino e stack. Conferir autorização, região e custo antes das operações AWS. A etapa termina com identidade e backend verificados.
 
-**Plan e apply da Etapa 13.** Usar as raízes Terraform e o contrato de execução validado no Simulator. A integração AWS precisa de perfil de execução para resolver fonte, destino, backend e identidade pelo cadastro autorizado. A revisão GitOps e os SHAs efetivos ligam o plano à configuração. O OPA encaminha um plano permitido à aprovação humana e bloqueia violações ou erro de avaliação. Os cenários de auto apply e remediação de drift na AWS entram na Etapa 29. [Raízes Terraform](../foundation/stacks/README.md) · [Contrato de execução](flows/terraformstack-execution-contract.md).
+**Plan e apply da Etapa 13.** Usar as raízes Terraform e o contrato de execução validado no Simulator. O perfil AWS restringe fonte, destino, backend e identidade ao cadastro autorizado de UAT; a publicação do Bridge ocorre após verify das stacks de Network e EKS. O aceite operacional ainda está pendente. A revisão GitOps e os SHAs efetivos ligam o plano à configuração. O OPA encaminha um plano permitido à aprovação humana e bloqueia violações ou erro de avaliação. Os cenários de auto apply e remediação de drift na AWS entram na Etapa 29. [Raízes Terraform](../foundation/stacks/README.md) · [Contrato de execução](flows/terraformstack-execution-contract.md).
 
 **Marco da fase.** O Hub EKS conduz o TerraformStack de UAT. Management e Non-PCI passam pelo GitOps, e o smoke test confirma a entrega antes da aplicação de negócio. A definição de perfil e os testes de isolamento governam o avanço de PCI e PROD.
 
