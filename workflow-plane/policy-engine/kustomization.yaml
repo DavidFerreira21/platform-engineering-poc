@@ -9,6 +9,7 @@ configMapGenerator:
       - simulator.rego=modules/simulator/policy.rego
       - network.rego=modules/network/policy.rego
       - eks.rego=modules/eks/policy.rego
+      - bridge.rego=modules/bridge/policy.rego
       - profiles.yaml=profiles/profiles.yaml
 generatorOptions:
   immutable: true
