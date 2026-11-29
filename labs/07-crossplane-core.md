@@ -43,7 +43,7 @@ O manifest mantém ignoreDifferences limitado ao campo data dos três Secrets TL
 hub_render workflow-plane/argocd/hub/catalog/crossplane/crossplane-demo-api.yaml | hub apply -f -
 ```
 
-Abrir crossplane-demo-api na UI, conferir que apenas Function, XRD e Composition estão no diff e sincronizar manualmente. Os manifests ficam em [demo/api](../control-plane/crossplane/demo/api). As anotações Prune=false,Delete=false protegem esses recursos de exclusão automática pelo Argo CD.
+Abrir crossplane-demo-api na UI, conferir que apenas Function, XRD e Composition estão no diff e sincronizar manualmente. Os manifests ficam em [demo/api](../control-plane/crossplane/demo/api/xrd.yaml). As anotações Prune=false,Delete=false protegem esses recursos de exclusão automática pelo Argo CD.
 
 ```bash
 hub wait function.pkg.crossplane.io/lab03-patch-and-transform --for=condition=Healthy --timeout=300s
