@@ -22,6 +22,7 @@ Na raiz do monorepo, com a sessão SSO do Hub ativa e as etapas anteriores concl
 
 <!-- make:up -->
 ```bash
+bash labs/preflight.sh --before 04
 source labs/hub.sh
 hub_connect
 hub -n argocd get appproject control-plane
