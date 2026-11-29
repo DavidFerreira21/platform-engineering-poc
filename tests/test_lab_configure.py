@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""Testes locais do assistente, sem credenciais, AWS ou Git remoto."""
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(ROOT / "labs"))
+from check_config import github_url, repository_references, validate_common
+from configure import build_common, repository_changes, valid_cidr
+
+
+class ConfigureTests(unittest.TestCase):
+    def test_origin(self):
+        self.assertEqual(github_url("git@github.com:example/lab.git"), "https://github.com/example/lab.git")
+        self.assertEqual(github_url("https://github.com/example/lab"), "https://github.com/example/lab.git")
+        with self.assertRaises(ValueError):
+            github_url("https://user:token@github.com/example/lab")
+
+    def test_account_configuration(self):
+        original = (ROOT / "foundation/config/common.yaml").read_text()
+        updated = build_common(original, "111122223333", "444455556666", "777788889999")
+        data = yaml.safe_load(updated)
+        validate_common(data)
+        self.assertEqual(data["platform"]["aws"]["accountId"], "111122223333")
+        self.assertEqual(data["entities"]["entity-a"]["environments"]["uat"]["accountId"], "444455556666")
+        self.assertEqual(data["terraform"], yaml.safe_load(original)["terraform"])
+        self.assertEqual(build_common(updated, "111122223333", "444455556666", "777788889999"), updated)
+        with self.assertRaises(ValueError):
+            build_common(original, "111122223333", "111122223333", "777788889999")
+
+    def test_fork_rewrites_only_git_sources(self):
+        destination = "https://github.com/example/reproduction.git"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            originals = {}
+            for path, _, _ in repository_references(ROOT):
+                local = root / path.relative_to(ROOT)
+                local.parent.mkdir(parents=True, exist_ok=True)
+                originals[local] = path.read_text()
+                local.write_text(originals[local])
+            changes = repository_changes(root, destination)
+            self.assertTrue(changes)
+            for path, content in changes.items():
+                if path.suffix == ".yaml":
+                    previous = list(yaml.safe_load_all(originals[path]))
+                    current = list(yaml.safe_load_all(content))
+                    for before, after in zip(previous, current):
+                        if before and before.get("kind") == "Application":
+                            before_spec, after_spec = before["spec"], after["spec"]
+                            for old, new in zip(before_spec.get("sources", [before_spec.get("source")]),
+                                                after_spec.get("sources", [after_spec.get("source")])):
+                                if old.get("chart"):
+                                    self.assertEqual(old, new)
+                                else:
+                                    old["repoURL"] = destination
+                            self.assertEqual(before, after)
+                path.write_text(content)
+            for _, _, refs in repository_references(root):
+                self.assertTrue(all(ref == destination for ref in refs))
+            self.assertEqual(repository_changes(root, destination), {})
+
+    def test_cidr(self):
+        self.assertTrue(valid_cidr(""))
+        self.assertTrue(valid_cidr("203.0.113.10/32"))
+        self.assertFalse(valid_cidr("0.0.0.0/0"))
+        self.assertFalse(valid_cidr("203.0.113.10/24"))
+        self.assertFalse(valid_cidr("::/0"))
+
+
+if __name__ == "__main__":
+    unittest.main()
