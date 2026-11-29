@@ -3,5 +3,5 @@ eks:
   publishParameterStore: true
   clusters:
     management: true
-    nonPci: false  # habilitar na Etapa 11
+    nonPci: false  # habilitar na Etapa 15
     pci: false
