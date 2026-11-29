@@ -7,7 +7,7 @@ O lab usa o **Hub EKS Auto Mode**. As etapas seguem a ordem de dependências do 
 | **00** | [Documentação e monorepo](../docs/repository-structure.md) | Referência da estrutura |
 | **01** | [Bootstrap do Hub EKS Auto Mode](01-platform-management-cluster.md) | Workload de teste validado; novo bootstrap Argo CD pendente de aceite |
 | **02** | [Primeiro sync no Argo CD gerenciado](02-argocd-central.md) | Primeiro sync comprovado na revisão anterior; novo modelo pendente de aceite |
-| **03** | [Argo Workflows](03-argo-workflows.md) | Smoke test com Helm no EKS |
+| **03** | [Argo Workflows](03-argo-workflows.md) | Smoke test com Helm CLI validado; instalação via Argo CD pendente de aceite |
 | **04** | [API do TerraformStack via GitOps](04-terraformstack-crd.md) | CRD estabelecido e validado na API do EKS |
 | **05** | [Controller e pipeline do TerraformStack](05-terraformstack-runtime.md) | Runtime com ECR e duas réplicas no EKS |
 | **06** | [Terraform Stack Simulator de ponta a ponta](06-terraformstack-simulator.md) | Primeiro apply validado no EKS |
