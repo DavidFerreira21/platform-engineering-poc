@@ -7,7 +7,6 @@
   "resourceNamespace": "terraformstack-simulator",
   "slots": ["simulator-network", "simulator-dependent"],
   "configurationPath": "foundation/config",
-  "backend": {"path": "/state/terraform.tfstate"},
   "policyProfile": "simulator",
   "iac": "terraform"
 }
