@@ -6,25 +6,32 @@ As raízes `network` e `eks` usam o módulo `configuration` para compor os YAMLs
 
 O Platform Team prepara o bucket S3 dedicado ao state antes do primeiro `terraform init`. A raiz [`platform-hub`](platform-hub/main.tf) provisiona Network e EKS e ativa o Argo CD gerenciado quando recebe a configuração do IAM Identity Center. O operador executa o bootstrap pelo terminal, com state no S3 e locking por arquivo desde o primeiro apply. As raízes das spokes carregam YAML via Configuration e usam seus backends autorizados.
 
-A Etapa 01 obtém a conta via STS, deriva o nome do bucket e prepara o backend com AWS CLI. O perfil `platform-hub` é usado pelo provider e pelo backend. O arquivo `backend_override.tf` é gerado na pasta da stack e carregado pelo `terraform init`. O state usa a chave `platform/hub/terraform.tfstate`. A configuração do IAM Identity Center fica no `hub.auto.tfvars` local e pode ser reutilizada nos próximos ciclos. [Etapa 01](../../labs/01-platform-management-cluster.md) · [Backend S3](https://developer.hashicorp.com/terraform/language/backend/s3)
+A Etapa 01 obtém a conta via STS, deriva o nome do bucket e prepara o backend com AWS CLI. O perfil `platform-hub` é usado pelo provider e pelo backend. A configuração versionada em `backend.tf` contém o profile, a chave, a criptografia e o locking. O operador informa apenas o bucket derivado via STS e a região com `terraform init -backend-config`. Não é necessário gerar um override nem fornecer o Account ID ao backend ou ao provider. O state usa a chave `platform/hub/terraform.tfstate`. A configuração do IAM Identity Center fica no `hub.auto.tfvars` local e pode ser reutilizada nos próximos ciclos. [Etapa 01](../../labs/01-platform-management-cluster.md) · [Backend S3](https://developer.hashicorp.com/terraform/language/backend/s3)
 
 ### Migrar um Hub existente com state local
 
 Fazer a migração no mesmo diretório que já foi inicializado com o backend local e reservar uma janela sem outras operações Terraform. Confirmar o state local e guardar uma cópia protegida antes de alterar a configuração. Em uma instalação anterior, usar o bucket dedicado já criado, após conferir sua conta, região e controles de acesso. Confirmar que a chave de destino está vazia. Se a chave já contiver state, comparar sua origem e interromper a cópia até esclarecer qual state é o válido.
 
 1. Conferir o inventário no backend antigo com `terraform state list` e guardar a cópia do state fora do checkout. Preservar a configuração do backend antigo na cópia de segurança.
-2. Mover o `backend_override.tf` anterior para o diretório de backup. Preparar o bucket e gerar o novo `backend_override.tf` com os comandos da [Etapa 01](../../labs/01-platform-management-cluster.md#1-preparar-a-sessão-e-o-bucket-de-state), mantendo a conta e a região do Hub existente.
-3. Executar `terraform init -migrate-state` e conferir o destino antes de confirmar a cópia. Manter os metadados de inicialização antigos em `.terraform/` até finalizar a migração.
+2. Mover o `backend_override.tf` anterior, se existir, para o diretório de backup. Preparar o bucket e obter as variáveis `state_bucket` e `region` com os comandos da [Etapa 01](../../labs/01-platform-management-cluster.md#1-preparar-a-sessão-e-o-bucket-de-state), mantendo a conta e a região do Hub existente.
+3. Executar `terraform init -migrate-state -backend-config="bucket=$state_bucket" -backend-config="region=$region"` e conferir o destino antes de confirmar a cópia. Manter os metadados de inicialização antigos em `.terraform/` até finalizar a migração.
 4. Consultar `terraform state list` no backend S3 e comparar com o inventário anterior. Gerar um plano. Os blocos [`removed`](platform-hub/state-migration.tf) devem indicar apenas que as associações de S3 deixam de ser gerenciadas pela stack, com `destroy = false`. Interromper se o plano propuser criar, substituir ou excluir recursos do Hub. Aplicar a atualização do state somente após revisar o plano e aprovar a operação.
 5. Conferir que a VPC, o cluster, o Argo CD e o bucket foram preservados. Manter o backup protegido até concluir as verificações. [Migração de backends](https://developer.hashicorp.com/terraform/cli/commands/init) · [Remoção sem destruição](https://developer.hashicorp.com/terraform/language/state/remove)
 
-Se o Hub já usa S3, conferir bucket, chave, região e workspace na configuração anterior. Quando a chave de destino continuar a mesma, gerar o novo override e usar `terraform init -reconfigure` para atualizar a configuração local. Ao trocar de bucket ou chave, fazer backup, conferir que o destino está vazio e usar `terraform init -migrate-state` para transportar o state. Conferir o inventário e revisar o plano antes de aplicar.
+Se o Hub já usa S3, conferir bucket, chave, região, conta e workspace na configuração anterior, executar `terraform state list` e guardar uma cópia protegida do state antes de mudar a configuração. Preparar as variáveis `state_bucket` e `region` como na Etapa 01. Se o destino continuar exatamente o mesmo, mover o antigo `backend_override.tf` (se existir) para o backup e executar:
+
+```bash
+terraform init -reconfigure -backend-config="bucket=$state_bucket" -backend-config="region=$region"
+terraform state list
+```
+
+Comparar o inventário com o anterior e revisar o plano antes de aplicar. Se houver troca de bucket, chave ou região, não usar `-reconfigure` para substituir o destino: fazer backup, conferir que o destino está vazio e usar `terraform init -migrate-state -backend-config="bucket=$state_bucket" -backend-config="region=$region"` para transportar o state. Manter os metadados de inicialização antigos até concluir a migração.
 
 ### Desmontar o Hub e remover o bucket
 
 Usar o mesmo perfil, região e backend do provisionamento. Renovar o SSO se necessário e conferir a conta com os comandos da [Etapa 01](../../labs/01-platform-management-cluster.md#1-preparar-a-sessão-e-o-bucket-de-state). Com o cluster ainda acessível, remover os recursos do lab criados fora dessa stack, como volumes persistentes e load balancers gerenciados pelo Kubernetes. Manter os backends das spokes separados do bucket descartável do Hub.
 
-Na pasta `foundation/stacks/platform-hub`, revisar os recursos e o destino do plano de destruição.
+Na pasta `foundation/stacks/platform-hub`, confirmar que o backend inicializado corresponde ao bucket, à região e à chave usados no provisionamento. Caso precise inicializar novamente, usar `terraform init -backend-config="bucket=$state_bucket" -backend-config="region=$region"`. Revisar os recursos e o destino do plano de destruição.
 
 ```bash
 terraform plan -destroy
