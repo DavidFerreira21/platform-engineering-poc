@@ -68,6 +68,7 @@ class TerraformStackResolutionTest(unittest.TestCase):
             "docker", "run", "--rm", "--network=none", "--user", f"{os.getuid()}:{os.getgid()}",
             "-v", f"{self.fixture}:/fixture:ro",
             "-v", f"{profile}:/platform/profile/simulator.json:ro",
+            "-v", f"{PIPELINE / 'aws-spoke.json'}:/platform/profile/aws-spoke.json:ro",
             "-v", f"{PIPELINE / 'pipeline.sh'}:/pipeline.sh:ro",
             "-v", f"{PIPELINE / 'resolve-target.py'}:/platform/scripts/resolve-target.py:ro",
             "-v", f"{self.common}:/platform/common/common.yaml:ro",

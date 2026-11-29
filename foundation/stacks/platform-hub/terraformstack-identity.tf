@@ -1,18 +1,15 @@
 locals {
-  terraformstack_common = yamldecode(file("${path.module}/../../config/common.yaml"))
-  terraformstack_bucket = replace(replace(local.terraformstack_common.terraform.backend.bucketNamePattern, "{accountId}", data.aws_caller_identity.current.account_id), "{region}", var.region)
-  terraformstack_role_arns = flatten([
-    for entity_name, entity in local.terraformstack_common.entities : [
-      for environment, target in entity.environments :
-      "arn:aws:iam::${target.accountId}:role/${replace(replace(local.terraformstack_common.terraform.execution.roleNamePattern, "{entity}", entity_name), "{environment}", environment)}"
-    ]
-  ])
-  terraformstack_backend_prefix = local.terraformstack_common.terraform.backend.prefix
+  terraformstack_common          = yamldecode(file("${path.module}/../../config/common.yaml"))
+  terraformstack_bucket          = replace(replace(local.terraformstack_common.terraform.backend.bucketNamePattern, "{accountId}", data.aws_caller_identity.current.account_id), "{region}", var.region)
+  terraformstack_backend_prefix  = local.terraformstack_common.terraform.backend.prefix
   terraformstack_artifact_prefix = local.terraformstack_common.terraform.artifacts.prefix
 }
 
 resource "aws_iam_role" "terraformstack_executor" {
-  name = "TerraformStackExecutor"
+  name = "TerraformClient"
+  lifecycle {
+    create_before_destroy = true
+  }
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
@@ -23,7 +20,7 @@ resource "aws_iam_role" "terraformstack_executor" {
         StringEquals = {
           "aws:RequestTag/kubernetes-namespace"       = "argo-workflows"
           "aws:RequestTag/kubernetes-service-account" = "terraformstack-executor"
-          "aws:RequestTag/eks-cluster-name"            = module.eks.clusters["hub"].name
+          "aws:RequestTag/eks-cluster-name"           = module.eks.clusters["hub"].name
         }
       }
     }]
@@ -56,9 +53,9 @@ resource "aws_iam_role_policy" "terraformstack_executor" {
         Resource = ["arn:aws:s3:::${local.terraformstack_bucket}/${local.terraformstack_backend_prefix}/*/.binding"]
       },
       {
-        Effect   = "Allow"
-        Action   = ["s3:PutObject"]
-        Resource = ["arn:aws:s3:::${local.terraformstack_bucket}/${local.terraformstack_backend_prefix}/*/.binding"]
+        Effect    = "Allow"
+        Action    = ["s3:PutObject"]
+        Resource  = ["arn:aws:s3:::${local.terraformstack_bucket}/${local.terraformstack_backend_prefix}/*/.binding"]
         Condition = { StringEquals = { "s3:if-none-match" = "*" } }
       },
       {
@@ -72,11 +69,27 @@ resource "aws_iam_role_policy" "terraformstack_executor" {
         Resource = ["arn:aws:s3:::${local.terraformstack_bucket}/${local.terraformstack_artifact_prefix}/*"]
       },
       {
-        Effect   = "Allow"
-        Action   = ["sts:AssumeRole"]
-        Resource = local.terraformstack_role_arns
+        Effect = "Allow"
+        Action = ["sts:AssumeRole", "sts:TagSession"]
+        Resource = [
+          "arn:aws:iam::*:role/TerraformClient",
+          aws_iam_role.terraformstack_platform_execution.arn
+        ]
       }
     ]
+  })
+}
+
+resource "aws_iam_role" "terraformstack_platform_execution" {
+  name = "TerraformExecution-platform-hub"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { AWS = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root" }
+      Action    = ["sts:AssumeRole", "sts:TagSession"]
+      Condition = { ArnEquals = { "aws:PrincipalArn" = aws_iam_role.terraformstack_executor.arn } }
+    }]
   })
 }
 

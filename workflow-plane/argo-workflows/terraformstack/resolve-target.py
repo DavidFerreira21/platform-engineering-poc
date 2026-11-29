@@ -32,7 +32,7 @@ def resolve(common, platform, entity, environment, stack):
         key_root = f"{settings['prefix']}/simulator/{stack.removeprefix('simulator-')}"
         target = {"type": "kubernetes"}
     else:
-        entry = common["entities"][entity]["environments"][environment]
+        entry = expected if (entity, environment) == ("platform", "hub") else common["entities"][entity]["environments"][environment]
         target_account = str(entry["accountId"])
         if not re.fullmatch(r"[0-9]{12}", target_account):
             raise ValueError("Conta de destino inválida")

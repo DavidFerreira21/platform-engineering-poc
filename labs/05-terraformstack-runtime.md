@@ -12,7 +12,7 @@ Preparar o ECR, publicar as imagens, resolver os digests de latest, sincronizar 
 
 ## Por que fizemos assim
 
-O controller pertence ao Control Plane; o WorkflowTemplate, runner e políticas ao Workflow Plane. Cada Application tem lifecycle próprio. As imagens são publicadas com a tag latest nesta POC, mas cada instalação fixa o digest para que uma tentativa não misture versões. O backend e os artifacts usam o bucket central da Etapa 01 via Pod Identity. Os recursos específicos do Simulator são preparados na Etapa 06. A integração de referência ainda contém seu perfil e políticas. O operador usa a identidade administrativa existente para aprovar; OPA, hash do plano, claim e controles das identidades técnicas continuam ativos.
+O controller pertence ao Control Plane; o WorkflowTemplate, runner e políticas ao Workflow Plane. Cada Application tem lifecycle próprio. As imagens são publicadas com a tag latest nesta POC, mas cada instalação fixa o digest para que uma tentativa não misture versões. A ServiceAccount do runner usa Pod Identity com a TerraformClient da Plataforma para state e artifacts. A pipeline assume a TerraformExecution local ou passa pela Client da conta de destino. O RBAC de claim é instalado uma vez em `platform-system`, junto com a política de admissão. Os recursos específicos do Simulator são preparados na Etapa 06. A integração de referência ainda contém seu perfil e políticas. O operador usa a identidade administrativa existente para aprovar; OPA, hash do plano, claim e controles das identidades técnicas continuam ativos.
 
 ## 1. Conectar e verificar dependências
 
@@ -224,6 +224,7 @@ kubectl --context "${hub_arn:?}" -n platform-system get deployment terraformstac
 kubectl --context "${hub_arn:?}" -n platform-system get pods -l app=terraformstack-controller
 kubectl --context "${hub_arn:?}" -n platform-system get lease terraformstack-controller.platform.example.io
 kubectl --context "${hub_arn:?}" -n platform-system get serviceaccount terraformstack-controller
+kubectl --context "${hub_arn:?}" -n platform-system get role,rolebinding terraformstack-executor-claim
 kubectl --context "${hub_arn:?}" get validatingadmissionpolicies terraformstack-execution terraformstack-claim
 kubectl --context "${hub_arn:?}" get validatingadmissionpolicybindings terraformstack-execution terraformstack-claim
 kubectl --context "${hub_arn:?}" get terraformstacks -A

@@ -135,7 +135,7 @@ Em caso de falha parcial, corrigir a causa e gerar um novo plano a partir do mes
 
 ## 2.1 Preparar o bucket central do TerraformStack
 
-Ainda no diretório da stack do Hub, conferir a conta e região e resolver o bucket e a retenção pelo cadastro comum. O bucket fica fora do lifecycle da Foundation; a stack cria a role TerraformStackExecutor e a associação EKS Pod Identity para a ServiceAccount terraformstack-executor em argo-workflows.
+Ainda no diretório da stack do Hub, conferir a conta e região e resolver o bucket e a retenção pelo cadastro comum. O bucket fica fora do lifecycle da Foundation; a stack cria as roles TerraformClient e TerraformExecution-platform-hub e a associação EKS Pod Identity para a ServiceAccount terraformstack-executor em argo-workflows.
 
 <!-- make:up -->
 ```bash

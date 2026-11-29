@@ -22,21 +22,35 @@ block() {
   printf '%s\n' false > /tmp/allowed
 }
 
+configure_aws_profiles() {
+  local destination="$1" account backend_account role source
+  account="$(jq -er .target.accountId <<<"$destination")"
+  backend_account="$(jq -er .backendAccount <<<"$destination")"
+  role="$(jq -er .target.roleArn <<<"$destination")"
+  export AWS_CONFIG_FILE=/tmp/terraformstack-aws-config
+  : > "$AWS_CONFIG_FILE"
+  source=credential_source=EcsContainer
+  if [[ "$account" != "$backend_account" ]]; then
+    printf '[profile terraformstack-client]\nrole_arn = arn:aws:iam::%s:role/TerraformClient\ncredential_source = EcsContainer\nduration_seconds = 3600\n\n' \
+      "$account" >> "$AWS_CONFIG_FILE"
+    source=source_profile=terraformstack-client
+  fi
+  printf '[profile terraformstack-execution]\nrole_arn = %s\n%s\nduration_seconds = 3600\n' \
+    "$role" "$source" >> "$AWS_CONFIG_FILE"
+}
+
 resolve() {
   local profile=/platform/profile/simulator.json slot repository path reference revision binding resolved
   : > /tmp/execution-result
   : > /tmp/execution-context
   slot="$(value .intent.stack)"
   local aws_stack=""
-  case "$slot" in
-    entity-a-uat-network|entity-a-uat-eks)
-      jq -e --arg slot "$slot" '
-        .stacks[$slot] as $stack | select($stack != null) | del(.stacks) + $stack + {slots:[$slot]}
-      ' /platform/profile/aws-spoke.json > /tmp/aws-profile.json
-      profile=/tmp/aws-profile.json
-      aws_stack="$(jq -er .stack "$profile")"
-      ;;
-  esac
+  if jq -e --arg slot "$slot" '.stacks | has($slot)' /platform/profile/aws-spoke.json >/dev/null; then
+    jq -e --arg slot "$slot" 'del(.stacks) + .stacks[$slot] + {slots:[$slot]}' \
+      /platform/profile/aws-spoke.json > /tmp/aws-profile.json
+    profile=/tmp/aws-profile.json
+    aws_stack="$(jq -er .stack "$profile")"
+  fi
   repository="$(value .intent.sourceRef.repository)"
   path="$(value .intent.sourceRef.path)"
   if ! jq -e --arg repo "$repository" --arg path "$path" \
@@ -54,11 +68,15 @@ resolve() {
   account="$(aws sts get-caller-identity --region "$(jq -er .region /platform/platform/platform.json)" --query Account --output text)"
   [[ "$account" == "$(jq -er .accountId /platform/platform/platform.json)" ]] || { block BackendIdentityMismatch 'Identidade AWS não corresponde à conta da plataforma.'; return; }
   if [[ -n "$aws_stack" ]]; then
-    target="$(python3 /platform/scripts/resolve-target.py /platform/common/common.yaml /platform/platform/platform.json entity-a uat "$aws_stack")"
+    local entity environment
+    entity="$(jq -er .context.entity "$profile")"
+    environment="$(jq -er .context.environment "$profile")"
+    target="$(python3 /platform/scripts/resolve-target.py /platform/common/common.yaml /platform/platform/platform.json "$entity" "$environment" "$aws_stack")"
+    configure_aws_profiles "$target"
     local assumed expected_arn
-    expected_arn="arn:aws:sts::$(jq -er .target.accountId <<<"$target"):assumed-role/$(jq -er '.target.roleArn | split("/")[-1]' <<<"$target")/terraformstack-identity"
-    if ! assumed="$(aws sts assume-role --role-arn "$(jq -er .target.roleArn <<<"$target")" --role-session-name terraformstack-identity --duration-seconds 900 --query AssumedRoleUser.Arn --output text)" || [[ "$assumed" != "$expected_arn" ]]; then
-      block TargetIdentityMismatch 'Não foi possível assumir a role autorizada da spoke.'
+    expected_arn="arn:aws:sts::$(jq -er .target.accountId <<<"$target"):assumed-role/$(jq -er '.target.roleArn | split("/")[-1]' <<<"$target")/"
+    if ! assumed="$(aws sts get-caller-identity --profile terraformstack-execution --region "$(jq -er .target.region <<<"$target")" --query Arn --output text)" || [[ "$assumed" != "$expected_arn"* ]]; then
+      block TargetIdentityMismatch 'Não foi possível assumir a role de execução pelo caminho autorizado.'
       return
     fi
     resolved="$(jq -ceS --argjson target "$target" '
@@ -125,6 +143,10 @@ export IAC_BIN
 export TF_DATA_DIR=/tmp/terraform-data TF_WORKSPACE=default
 export AWS_REGION="$(bound .backend.region)"
 export AWS_DEFAULT_REGION="$AWS_REGION"
+if [[ "$(bound '.target.type // ""')" == aws ]]; then
+  configure_aws_profiles "$EXECUTION_CONTEXT"
+  export TF_VAR_execution_profile=terraformstack-execution
+fi
 # Cada Pod tem filesystem efêmero; artifacts restauram o mesmo caminho absoluto.
 
 checkout() {

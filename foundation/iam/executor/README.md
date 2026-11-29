@@ -1,15 +1,20 @@
 # Identidade temporária e backend do Terraform Executor
 
-A Etapa 01 cria a IAM Role TerraformStackExecutor na conta da plataforma e sua associação EKS Pod Identity com argo-workflows/terraformstack-executor. O bucket central é preparado fora do lifecycle da Foundation. A identidade permite state, lockfile, binding e artifacts nesse bucket; não permite excluir state. O cadastro [common.yaml](../../config/common.yaml) define contas, regiões e padrão TerraformExecution-{entity}-{environment}. A policy de STS enumera os ARNs derivados, sem wildcard de conta.
+A Etapa 01 associa a role `TerraformClient` da Plataforma à ServiceAccount `argo-workflows/terraformstack-executor` por EKS Pod Identity. A Client lê e grava state, lockfile e artifacts no S3 da Plataforma e pode assumir as roles `TerraformClient` dos destinos e a `TerraformExecution-platform-hub` local. O bucket central é preparado fora do lifecycle da Foundation.
 
-O [resolvedor](../../../workflow-plane/argo-workflows/terraformstack/resolve-target.py) retorna backend, chave e identidade de destino. O Simulator usa somente Kubernetes e a identidade de origem para S3. A integração AWS de UAT possui perfil e políticas Network/EKS, pendentes de aceite operacional; as raízes aceitam execution_role_arn para assumir a role no provider, preservando a identidade do backend.
+## Caminho da execução
 
-## Etapa 12 — Trust cross-account
+| Destino | Credenciais do provider AWS |
+| --- | --- |
+| Plataforma | Client da Plataforma → Execution da Plataforma |
+| UAT | Client da Plataforma → Client da UAT → Execution da UAT |
 
-O bootstrap cria `TerraformExecution-entity-a-uat` com o profile `entity-a-uat` e aplica a policy inline administrativa na conta dedicada à POC. A trust registra a conta de plataforma e usa `aws:PrincipalArn` para restringir a assunção à role `TerraformStackExecutor`. O `make configure` atualiza os dois ARNs quando a conta de plataforma muda. O acesso ao bucket central permanece na identidade do Hub. [Bootstrap UAT](../../../labs/09-14-uat-spoke-foundation.md#etapa-11--bootstrap-da-role-em-uat) · [Trust](target-trust.json) · [Policy administrativa](uat-admin-policy.json)
+A Client do destino pode assumir apenas a Execution da própria conta. As trusts permitem `sts:TagSession` nos saltos para propagar as tags transitivas da Pod Identity. As raízes AWS usam o profile temporário da pipeline com renovação pelo SDK. Backend e artifacts continuam com as credenciais de origem. O Simulator usa o provider Kubernetes. [Resolvedor](../../../workflow-plane/argo-workflows/terraformstack/resolve-target.py) · [Perfis IAM com AssumeRole](https://docs.aws.amazon.com/sdkref/latest/guide/feature-assume-role-credentials.html) · [Tags da Pod Identity](https://docs.aws.amazon.com/eks/latest/userguide/pod-id-abac.html)
 
-As raízes Network e EKS gerenciam os parâmetros do GitOps Bridge no SSM usando a role de destino. O Workflow mantém a mesma identidade durante a execução.
+A Execution da Plataforma nasce com trust na Client local. Antes de cadastrar um workload AWS para a própria Plataforma, preparar a policy de execução conforme os recursos autorizados. Os Labs 01–08 criam o Hub com a sessão do operador e usam o Simulator para a execução Kubernetes.
 
-O primeiro apply da spoke depende de identidade, binding, política e aprovação verificados. Não assumir a role globalmente via variáveis de credenciais: o provider AWS assume a role de destino; backend e artifacts permanecem na Pod Identity de origem.
+## Onboarding de uma conta
 
-[Registro UAT](../../../docs/learning-roadmap.md#etapa-11--registro-de-uat) · [Identidade e state](../../../docs/learning-roadmap.md#etapa-12--identidade-do-executor-e-state) · [Contrato de execução](../../../docs/flows/terraformstack-execution-contract.md)
+Criar as roles de destino e declarar a conta, região, contexto e stacks permitidas no cadastro da pipeline. O Lab 5 instala o RBAC de claim uma vez, em `platform-system`, para a ServiceAccount do executor. A admissão continua restringindo a gravação ao claim autorizado e vigente. Os Pods que compartilham a ServiceAccount compartilham a leitura dos TerraformStacks desse namespace. [Cadastro](../../config/common.yaml) · [Perfil AWS](../../../workflow-plane/argo-workflows/terraformstack/aws-spoke.json) · [Bootstrap UAT](../../../labs/09-14-uat-spoke-foundation.md#etapa-11--preparar-o-iam-da-uat)
+
+O primeiro apply da spoke depende de identidade, binding, política e aprovação verificados. O workflow de Network confere a identidade efetiva da Execution antes de gerar o plano. As raízes Network e EKS gerenciam os parâmetros do GitOps Bridge no SSM da conta escolhida. [Contrato de execução](../../../docs/flows/terraformstack-execution-contract.md)

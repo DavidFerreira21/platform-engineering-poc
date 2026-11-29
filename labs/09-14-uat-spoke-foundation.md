@@ -4,13 +4,13 @@
 
 ## Objetivo
 
-Criar somente a role de execução como bootstrap manual na conta UAT. Depois disso, a intenção de infraestrutura vem exclusivamente do Git: Argo CD sincroniza o TerraformStack no Hub, o controller dispara o Argo Workflows e o executor assume a role de destino. Não executar terraform apply local nas spokes.
+Preparar as roles TerraformClient e TerraformExecution na conta UAT. Depois disso, a intenção de infraestrutura vem exclusivamente do Git: Argo CD sincroniza o TerraformStack no Hub, o controller dispara o Argo Workflows e o executor assume a role de destino. Não executar terraform apply local nas spokes.
 
 ## Etapas 09–10 — Preparação e aceite do Hub
 
 Antes de qualquer criação na spoke, concluir os aceites dos Labs 01–08, inclusive primeiro apply, aprovação, destroy controlado e recuperação do Simulator; XRD e reconciliação Crossplane; imagens por digest, autenticação do Pod Identity, transporte de artifacts e state no S3.
 
-Usar a main publicada que inclui esta integração. Para um Hub novo, make up instala a versão atual da pipeline. Em um Hub já instalado com versão anterior, não misturar o WorkflowTemplate com os ConfigMaps de outra revisão: concluir e drenar os Workflows do Simulator, suspender as solicitações por GitOps e sincronizar a Application da pipeline do Lab 05 para a mesma revisão aprovada. Não reinstalar o Hub, nem remover CRs ou state para fazer upgrade. Conferir os digests e a revisão antes de reativar as solicitações. O upgrade de um Hub em execução precisa de aceite próprio.
+Usar a main publicada que inclui esta integração. Para um Hub novo, make up instala a versão atual da pipeline. Em um Hub já instalado com versão anterior, não misturar o WorkflowTemplate com os ConfigMaps de outra revisão: concluir e drenar os Workflows do Simulator, suspender as solicitações por GitOps e sincronizar a Application da pipeline do Lab 05 para a mesma revisão aprovada. Não reinstalar o Hub, nem remover CRs ou state para fazer upgrade. Conferir os digests e a revisão antes de reativar as solicitações. Em um Hub existente, drenar as execuções antes de aplicar a mudança de Pod Identity na stack do Lab 1. Após atualizar as trusts da UAT, sincronizar pipeline, controller e solicitações na nova revisão. A atualização preserva os ARNs de Execution e o state. A Application antiga de RBAC da UAT pode ser removida depois de confirmar o RoleBinding compartilhado.
 
 Revisar os parâmetros:
 
@@ -23,9 +23,19 @@ Revisar os parâmetros:
 
 O padrão continua usando os módulos Configuration, Network e EKS. Cada raiz seleciona os outputs e chama o módulo [GitOps Bridge](../foundation/modules/gitops-bridge/README.md); os módulos de infraestrutura continuam independentes e o Workflow permanece genérico. A primeira instalação habilita Management; Non-PCI fica para a Etapa 15 e PCI para a Etapa 30. O perfil inicial da spoke usa criptografia padrão do EKS, Pod Identity, sem chave KMS dedicada ou IRSA. O Hub mantém seu perfil existente. Validar versões, permissões, cotas e custos de NAT, EKS, nodes e logs antes do apply.
 
-## Etapa 11 — Bootstrap da role em UAT
+## Etapa 11 — Preparar o IAM da UAT
 
-Com o profile `entity-a-uat` e as tags preparados na Etapa 00, criar a role e aplicar a policy administrativa na conta UAT dedicada à POC. A trust usa a conta do Hub indicada no JSON. Se a role já existe com a policy gerenciada `AdministratorAccess`, seguir para a Etapa 12. [Preparação da UAT](00-prerequisites.md#preparar-o-acesso-à-uat) · [Trust](../foundation/iam/executor/target-trust.json) · [Policy administrativa](../foundation/iam/executor/uat-admin-policy.json)
+Com o profile `entity-a-uat` e as tags da Etapa 00, criar a `TerraformClient` da UAT. O primeiro JSON permite que a Client do Hub a assuma. O segundo permite que ela assuma a Execution da UAT. Conferir a conta com STS antes de aplicar. [Preparação da UAT](00-prerequisites.md#preparar-o-acesso-à-uat)
+
+```bash
+aws sts get-caller-identity --profile entity-a-uat
+aws iam create-role --profile entity-a-uat --role-name TerraformClient \
+  --assume-role-policy-document file://foundation/iam/executor/uat-client-trust.json
+aws iam put-role-policy --profile entity-a-uat --role-name TerraformClient \
+  --policy-name TerraformStackAssumeExecution --policy-document file://foundation/iam/executor/uat-client-policy.json
+```
+
+Criar a Execution com trust na Client da UAT e aplicar a policy administrativa da conta dedicada ao lab.
 
 ```bash
 aws iam create-role --profile entity-a-uat --role-name TerraformExecution-entity-a-uat \
@@ -35,45 +45,27 @@ aws iam put-role-policy --profile entity-a-uat --role-name TerraformExecution-en
   --policy-name TerraformStackUATAdmin --policy-document file://foundation/iam/executor/uat-admin-policy.json
 ```
 
-Conferir se a role recebeu o documento de permissões administrativas.
+Se a Execution já foi criada com a trust antiga, drenar os Workflows e atualizar apenas a trust. O nome da Execution e a policy existente continuam válidos.
 
 ```bash
-aws iam get-role-policy --profile entity-a-uat --role-name TerraformExecution-entity-a-uat \
-  --policy-name TerraformStackUATAdmin --query PolicyDocument
+aws iam update-assume-role-policy --profile entity-a-uat --role-name TerraformExecution-entity-a-uat \
+  --policy-document file://foundation/iam/executor/target-trust.json
 ```
 
-## Etapa 12 — Identidade e runtime da spoke
+## Etapa 12 — Conferir o runtime compartilhado
 
-Na `main` publicada, com o checkout limpo, registrar a Application que prepara o runtime UAT. Reutilizar o ARN e a revisão deste bloco nas Etapas 13 e 14.
+Na `main` publicada, com o checkout limpo, preparar o contexto e a revisão usados nas Etapas 13 e 14. O RBAC de claim já vem do Lab 5. A UAT usa o mesmo runtime do Hub.
 
 ```bash
 region="${HUB_REGION:-us-east-1}"
 hub_arn="$(aws --profile platform-hub --region "$region" --no-cli-pager eks describe-cluster \
   --name platform-hub --query cluster.arn --output text)"
 revision="$(git ls-remote --exit-code origin refs/heads/main | cut -f1)"
-if [[ "$revision" == "$(git rev-parse HEAD)" && -z "$(git status --porcelain)" ]]; then
-  (
-    set -euo pipefail
-    kubectl --context "${hub_arn:?}" get --raw=/readyz
-    sed -e "s|HUB_EKS_ARN|${hub_arn:?}|g" -e "s|targetRevision: main$|targetRevision: ${revision:?}|g" \
-      workflow-plane/argocd/hub/catalog/spoke-uat/terraformstack-uat-runtime.yaml |
-      kubectl --context "${hub_arn:?}" apply -f -
-    kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.revision}=$revision" \
-      application/terraformstack-uat-runtime --timeout=10m
-    kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.status}=Synced" \
-      application/terraformstack-uat-runtime --timeout=10m
-    kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.health.status}=Healthy" \
-      application/terraformstack-uat-runtime --timeout=10m
-  )
-else
-  printf 'Use o checkout limpo da main publicada.\n' >&2
-  false
-fi
+test "$revision" = "$(git rev-parse HEAD)" && test -z "$(git status --porcelain)" && \
+  kubectl --context "${hub_arn:?}" -n platform-system get role,rolebinding terraformstack-executor-claim
 ```
 
-Confirmar que o WorkflowTemplate monta o ConfigMap imutável com aws-spoke.json e os perfis OPA Network/EKS. A Application acima concede à service account do executor acesso somente às duas solicitações UAT e ao patch de claim em status.
-
-O primeiro Workflow de Network confirma a sessão do Hub e tenta assumir a role UAT ainda em resolve, antes de init e plan. O provider AWS assume a role de destino; o backend S3 e os artifacts continuam na identidade Pod Identity da plataforma. O resolvedor seleciona as chaves backend/entity-a/uat/network/terraform.tfstate e backend/entity-a/uat/eks/terraform.tfstate, com locking nativo. Não há bucket de state na UAT.
+A pipeline confirma a cadeia de roles no primeiro Workflow da Network, antes de gerar o plano. O provider AWS usa a Execution da UAT. Backend S3 e artifacts usam a Client do Hub. [Identidade do executor](../foundation/iam/executor/README.md)
 
 ## Etapa 13 — Network
 
