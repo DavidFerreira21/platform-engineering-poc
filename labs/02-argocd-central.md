@@ -10,7 +10,7 @@ Validar que o Argo CD gerenciado consegue ler o Git e sincronizar um recurso no 
 
 - Validar o login no Argo CD com o IAM Identity Center.
 - Conferir o Hub registrado e os quatro AppProjects criados na Etapa 01.
-- Sincronizar manualmente o ConfigMap de demonstração a partir de `main` e conferir a revisão e o valor aplicado.
+- Sincronizar automaticamente o ConfigMap de demonstração a partir de `main` e conferir a revisão e o valor aplicado.
 
 ## Por que fizemos assim
 
@@ -20,6 +20,7 @@ A Etapa 01 já provisiona a capability e configura o registro do Hub e os AppPro
 
 Execute da raiz do repositório com o perfil `platform-hub` autenticado. Confira a conta e o destino antes dos comandos que alteram o cluster.
 
+<!-- make:up -->
 ```bash
 source labs/hub.sh
 hub_connect
@@ -33,6 +34,7 @@ Com a capability em `ACTIVE`, abra a URL retornada, autentique-se pelo IAM Ident
 
 ## 2. Conferir os projetos e o registro
 
+<!-- make:up -->
 ```bash
 hub -n argocd get appprojects
 hub -n argocd get secret platform-hub -o jsonpath='{.data.server}' | base64 --decode
@@ -45,12 +47,15 @@ Confirmar os quatro projetos e o ARN do Hub. Se estiverem ausentes, concluir o b
 
 Registrar a [Application](../workflow-plane/argocd/demo/application.yaml) no projeto `workflow-plane`, resolvendo o ARN do destino na sessão atual. A Application lê `workflow-plane/argocd/demo/manifests` na branch `main`.
 
+<!-- make:up -->
 ```bash
-hub_render workflow-plane/argocd/demo/application.yaml | hub apply -f -
+hub_render_app workflow-plane/argocd/demo/application.yaml | hub apply -f -
+hub_wait_app lab02-gitops-demo
 ```
 
-Abra `lab02-gitops-demo` na UI. Confira o commit, o destino `platform-system` e o diff do ConfigMap. Selecione **Sync → Synchronize** e consulte o resultado:
+O cadastro dispara o auto-sync; a espera acima confirma Synced/Healthy. Confira o commit e o ConfigMap:
 
+<!-- make:up -->
 ```bash
 hub -n argocd get application lab02-gitops-demo \
   -o 'custom-columns=SYNC:.status.sync.status,HEALTH:.status.health.status,REVISION:.status.sync.revision'
