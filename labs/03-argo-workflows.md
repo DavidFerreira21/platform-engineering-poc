@@ -88,6 +88,8 @@ Abrir o namespace `argo-workflows`, conferir o Workflow `hub-workflow-smoke`, se
 
 Ao terminar, interromper o port-forward com Ctrl+C. [Argo Server](https://argo-workflows.readthedocs.io/en/latest/argo-server/) · [Modos de autenticação](https://argo-workflows.readthedocs.io/en/latest/argo-server-auth-mode/).
 
+O Artifact Repository S3 específico do TerraformStack será configurado na Etapa 05, usando a Pod Identity preparada na Etapa 01. O smoke test desta etapa não usa artifacts.
+
 ## O que observar
 
 O Workflow chega a `Succeeded` e os logs mostram `Workflow executado no Hub EKS`. A interface web mostra a execução e os logs com a identidade temporária do operador. A Application permanece instalada para a Etapa 05.
