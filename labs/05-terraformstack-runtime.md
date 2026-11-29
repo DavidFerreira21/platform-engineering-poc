@@ -20,6 +20,7 @@ Na raiz do monorepo, com o profile platform-hub autenticado:
 
 <!-- make:up -->
 ```bash
+bash labs/preflight.sh --before 05
 source labs/hub.sh
 hub_connect
 hub wait crd/terraformstacks.platform.example.io crd/workflows.argoproj.io --for=condition=Established --timeout=120s
