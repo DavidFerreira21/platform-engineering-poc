@@ -1,6 +1,6 @@
 # Teardown — Argo Workflows (Etapa 03)
 
-Executar antes do [teardown do Hub](../argocd/hub/teardown.md). Este procedimento pressupõe que as etapas posteriores foram limpas pelos respectivos owners. Não remover o motor enquanto existir TerraformStack que possa depender de um Workflow, inclusive para destroy.
+Executar antes do [teardown do Hub](../argocd/hub/teardown.md). Este procedimento pressupõe que as etapas posteriores foram limpas pelos respectivos owners. Concluir primeiro o [teardown da API TerraformStack](../../control-plane/terraformstack/teardown.md#etapa-04--remover-a-api), se instalada. Não remover o motor enquanto existir TerraformStack que possa depender de um Workflow, inclusive para destroy.
 
 ## 1. Conferir consumidores
 
