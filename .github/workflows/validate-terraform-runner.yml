@@ -38,7 +38,12 @@ jobs:
       - name: Construir imagem do controller
         run: docker build -t terraformstack-controller:local control-plane/terraformstack/controller
       - name: Construir runner genérico
-        run: docker build -t terraformstack-runner:local workflow-plane/terraform-executor
+        run: |
+          for attempt in 1 2 3; do
+            if docker build -t terraformstack-runner:local workflow-plane/terraform-executor; then exit 0; fi
+            if [ "$attempt" -lt 3 ]; then sleep $((attempt * 20)); fi
+          done
+          exit 1
       - name: Verificar ferramentas
         run: |
           docker run --rm terraformstack-runner:local -ec 'terraform version; tofu version; git --version; jq --version; kubectl version --client; aws --version'
