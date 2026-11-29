@@ -212,9 +212,13 @@ class TerraformStackContractTest(unittest.TestCase):
         self.assertEqual(templates["approval"]["suspend"]["duration"], "24h")
         approval = next(step for group in templates["execute"]["steps"] for step in group
                         if step["name"] == "approval")
-        self.assertIn({"name": "plan-hash"}, templates["approval"]["inputs"]["parameters"])
-        self.assertIn({"name": "plan-hash", "value": "{{steps.plan.outputs.parameters.plan-hash}}"},
-                      approval["arguments"]["parameters"])
+        self.assertNotIn("arguments", approval)
+        self.assertEqual({p["name"] for p in templates["approval"]["inputs"]["parameters"]},
+                         {"approval", "approved-hash"})
+        self.assertEqual({p["name"] for p in templates["approval"]["outputs"]["parameters"]
+                          if "supplied" in p["valueFrom"]},
+                         {"approval", "approved-hash"})
+        self.assertIn("plan-hash", {p["name"] for p in templates["plan"]["outputs"]["parameters"]})
         review = next(artifact for artifact in templates["plan"]["outputs"]["artifacts"]
                       if artifact["name"] == "plan-review")
         self.assertEqual(review["archive"], {"none": {}})
