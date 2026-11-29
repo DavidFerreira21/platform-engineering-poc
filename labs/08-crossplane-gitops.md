@@ -17,10 +17,6 @@ A Application acompanha `control-plane/crossplane/demo` na `main` e seleciona `x
 ## 1. Registrar e sincronizar
 
 ```bash
-hub -n platform-system create role crossplane-demo-argocd --resource=labmessages.lab.platform.example \
-  --verb=get,list,watch,create,patch,update,delete --dry-run=client -o yaml | hub apply -f -
-hub -n platform-system create rolebinding crossplane-demo-argocd --role=crossplane-demo-argocd \
-  --group=platform-hub-argocd --dry-run=client -o yaml | hub apply -f -
 app=workflow-plane/argocd/hub/catalog/crossplane/crossplane-demo.yaml
 hub_render "$app" | hub apply -f -
 ```

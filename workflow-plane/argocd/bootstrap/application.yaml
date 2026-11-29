@@ -10,5 +10,5 @@ spec:
     targetRevision: main
     path: workflow-plane/argocd/demo
   destination:
-    server: https://kubernetes.default.svc
+    server: HUB_EKS_ARN
     namespace: platform-system

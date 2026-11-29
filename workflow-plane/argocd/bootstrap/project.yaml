@@ -4,10 +4,11 @@ metadata:
   name: lab02
   namespace: argocd
 spec:
+  sourceNamespaces: [argocd]
   sourceRepos:
     - https://github.com/DavidFerreira21/platform-engineering-poc.git
   destinations:
-    - server: https://kubernetes.default.svc
+    - server: HUB_EKS_ARN
       namespace: platform-system
   clusterResourceWhitelist: []
   namespaceResourceWhitelist:

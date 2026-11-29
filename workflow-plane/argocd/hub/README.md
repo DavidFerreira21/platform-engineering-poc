@@ -21,21 +21,17 @@ render_hub_addon "$bootstrap" | hub diff -f -
 render_hub_addon "$bootstrap" | hub apply -f -
 ```
 
-Revisar o [RBAC de leitura](catalog-read.yaml) para o grupo `platform-hub-argocd` configurado na Etapa 02. A capability usa essas permissões para comparar os recursos declarados com o estado atual. Revisar também o cadastro da Application da etapa. Neste exemplo usamos `crossplane-demo`.
+A identidade da capability tem `AmazonEKSClusterAdminPolicy` no Hub, provisionada pelo Terraform. Não é necessário cadastrar RBAC adicional por recurso. Os AppProjects mantêm as restrições de origem, destino e tipo de recurso.
 
 ```bash
-catalog_read=workflow-plane/argocd/hub/catalog-read.yaml
 application=workflow-plane/argocd/hub/catalog/crossplane/crossplane-demo.yaml
-hub diff -f "$catalog_read"
 render_hub_addon "$application" | hub diff -f -
-
-# Após revisar os diffs.
-hub apply -f "$catalog_read"
+# Após revisar o diff.
 render_hub_addon "$application" | hub apply -f -
 hub -n argocd get applications -o 'custom-columns=NAME:.metadata.name,SYNC:.status.sync.status,HEALTH:.status.health.status,REVISION:.status.sync.revision'
 ```
 
-Para reutilizar o Crossplane já instalado, conferir o [RBAC de adoção](catalog-adoption.yaml) e aplicar após revisar o diff. Usar sync seletivo do `crossplane-core`, preservando o RBAC do bootstrap e o conteúdo dos três Secrets TLS. Sincronizar `crossplane-demo-api` antes de `crossplane-demo`. O sync de `terraformstack-simulator` ocorre depois da Etapa 05 e pode iniciar uma reconciliação. A distribuição por ApplicationSet nas spokes está prevista na Etapa 16. [Sync seletivo](https://argo-cd.readthedocs.io/en/stable/user-guide/selective_sync/) · [Etapa 06](../../../labs/06-terraformstack-simulator.md)
+Para reutilizar o Crossplane já instalado, revisar a diferença de ownership antes da adoção. Usar sync seletivo do `crossplane-core`, preservando o RBAC do bootstrap e o conteúdo dos três Secrets TLS. Sincronizar `crossplane-demo-api` antes de `crossplane-demo`. O sync de `terraformstack-simulator` ocorre depois da Etapa 05 e pode iniciar uma reconciliação. A distribuição por ApplicationSet nas spokes está prevista na Etapa 16. [Sync seletivo](https://argo-cd.readthedocs.io/en/stable/user-guide/selective_sync/) · [Etapa 06](../../../labs/06-terraformstack-simulator.md)
 
 ---
 
