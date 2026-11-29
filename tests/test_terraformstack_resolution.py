@@ -2,7 +2,6 @@
 """Exercita a resolução Git no mesmo runner usado pelo Workflow."""
 
 import json
-import importlib.util
 import os
 from pathlib import Path
 import subprocess
