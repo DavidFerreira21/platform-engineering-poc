@@ -1,5 +1,5 @@
 terraform {
-  # A Etapa 01 gera o bloco completo em backend_override.tf com o destino da sessão SSO.
+  # A Etapa 01 informa somente bucket e região via terraform init -backend-config.
   backend "s3" {
     profile      = "platform-hub"
     region       = "us-east-1"
