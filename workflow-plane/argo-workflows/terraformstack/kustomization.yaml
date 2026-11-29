@@ -11,6 +11,6 @@ configMapGenerator:
   - name: terraformstack-scripts
     files: [pipeline.sh, resolve-target.py, workspace-integrity.py]
   - name: terraformstack-simulator-profile
-    files: [simulator.json]
+    files: [simulator.json, aws-spoke.json]
 generatorOptions:
   immutable: true
