@@ -25,21 +25,67 @@ O padrão continua usando os módulos Configuration, Network e EKS. Cada raiz se
 
 ## Etapa 11 — Bootstrap da role em UAT
 
-Configurar e renovar as sessões do operador na plataforma e na conta UAT. O operador da UAT deve ter autorização explícita para gerenciar a role e sua policy inline.
+Criar o profile `entity-a-uat` uma vez com `aws configure sso --profile entity-a-uat`. Selecionar a conta UAT e o permission set administrativo autorizado. Na raiz do repositório, autenticar os dois profiles e conferir os IDs das contas com o cadastro antes de alterar o IAM. [Cadastro do lab](../foundation/config/common.yaml)
 
 ```bash
-aws configure sso --profile entity-a-uat
 aws sso login --profile entity-a-uat
 aws sso login --profile platform-hub
-python3 foundation/scripts/bootstrap-uat.py
-python3 foundation/scripts/bootstrap-uat.py --check
+source labs/hub.sh
+uat_region=us-east-1
+aws_uat() { aws --profile entity-a-uat --region "$uat_region" --no-cli-pager "$@"; }
+aws_uat sts get-caller-identity --output table
+aws_hub sts get-caller-identity --output table
 ```
 
-O script compara as identidades STS com o cadastro comum, deriva o ARN IAM da sessão administrativa e prepara a role TerraformExecution-entity-a-uat. A trust permite somente a role TerraformStackExecutor da plataforma cadastrada. A policy limita ações aos serviços de Network/EKS, região e prefixos IAM/SSM aplicáveis. A role administrativa do operador fica registrada em tag da role de execução, para criar a Access Entry EKS sem publicar ARN de usuário no Git.
+Após conferir as contas e autorizar a alteração, executar o bloco na mesma sessão. A trust limita quem pode assumir a role à `TerraformStackExecutor` do Hub. A tag `PlatformAdminRoleArn` identifica a role do operador que receberá a Access Entry do EKS Management. [Trust policy](../foundation/iam/executor/target-trust.json)
 
-Revisar a policy antes de digitar CREATE-UAT. O script não cria VPC, EKS, buckets ou recursos de aplicação; não usa AdministratorAccess. O escopo EC2 regional inclui operações em recursos da conta e não representa isolamento de produção entre VPCs. Usar conta UAT dedicada ao laboratório e revisar SCPs, boundaries, permissões IAM e service-linked roles. Se já existir uma role com trust, tags ou policies extras divergentes, interromper e revisar.
+```bash
+(
+  set -euo pipefail
+  role_name=TerraformExecution-entity-a-uat
+  platform_account="$(aws_hub sts get-caller-identity --query Account --output text)"
+  caller_arn="$(aws_uat sts get-caller-identity --query Arn --output text)"
+  [[ "$platform_account" =~ ^[0-9]{12}$ ]]
+  [[ "$caller_arn" =~ ^arn:aws:sts::([0-9]{12}):assumed-role/([^/]+)/[^/]+$ ]]
+  uat_account="${BASH_REMATCH[1]}"
+  admin_role_name="${BASH_REMATCH[2]}"
+  [[ "$uat_account" != "$platform_account" ]]
+  admin_arn="$(aws_uat iam get-role --role-name "$admin_role_name" --query Role.Arn --output text)"
+
+  trust_file="$(mktemp)"
+  trap 'rm -f -- "$trust_file"' EXIT
+  sed "s/PLATFORM_ACCOUNT_ID/$platform_account/g" foundation/iam/executor/target-trust.json > "$trust_file"
+  if role="$(aws_uat iam get-role --role-name "$role_name" --output json 2>&1)"; then
+    jq -e --slurpfile trust "$trust_file" --arg admin "$admin_arn" \
+      --arg arn "arn:aws:iam::$uat_account:role/$role_name" '
+        .Role | .Arn == $arn and .AssumeRolePolicyDocument == $trust[0] and
+        any(.Tags[]?; .Key == "PlatformAdminRoleArn" and .Value == $admin)
+      ' <<< "$role" >/dev/null || { echo 'Revise a trust, o ARN e a tag da role existente.' >&2; exit 1; }
+  elif [[ "$role" == *'(NoSuchEntity)'* ]]; then
+    aws_uat iam create-role --role-name "$role_name" --assume-role-policy-document "file://$trust_file" \
+      --tags Key=Project,Value=platform-engineering-poc Key=Entity,Value=entity-a \
+      Key=Environment,Value=uat "Key=PlatformAdminRoleArn,Value=$admin_arn"
+    aws_uat iam wait role-exists --role-name "$role_name"
+  else
+    printf '%s\n' "$role" >&2
+    exit 1
+  fi
+
+  admin_policy=arn:aws:iam::aws:policy/AdministratorAccess
+  attached="$(aws_uat iam list-attached-role-policies --role-name "$role_name" \
+    --query "length(AttachedPolicies[?PolicyArn=='$admin_policy'])" --output text)"
+  if [[ "$attached" == 0 ]]; then
+    aws_uat iam attach-role-policy --role-name "$role_name" --policy-arn "$admin_policy"
+  fi
+  aws_uat iam list-attached-role-policies --role-name "$role_name" --output table
+)
+```
+
+A role recebe a policy gerenciada `AdministratorAccess` na conta UAT dedicada à POC. SCPs e permissions boundaries continuam valendo. As permissões de origem no Hub e os gates OPA das stacks continuam os mesmos. [Policy AdministratorAccess](https://docs.aws.amazon.com/aws-managed-policy/latest/reference/AdministratorAccess.html)
 
 ## Etapa 12 — Identidade e runtime da spoke
+
+Manter a sessão da Etapa 11 para reutilizar o profile autenticado e a função `aws_uat` nas verificações de Network e EKS.
 
 ```bash
 source labs/hub.sh
@@ -67,7 +113,7 @@ Na UI do Argo Workflows, revisar o plan, conta, região, revisão e hash; aprova
 
 ```bash
 hub -n platform-system wait terraformstack/entity-a-uat-network --for=condition=Ready --timeout=60m
-aws --profile entity-a-uat --region "$(python3 -c 'import yaml; print(yaml.safe_load(open("foundation/config/common.yaml"))["entities"]["entity-a"]["environments"]["uat"]["region"])')" ssm get-parameters-by-path --path /platform/entity-a/uat/network --recursive --query 'Parameters[].Name' --output table
+aws_uat ssm get-parameters-by-path --path /platform/entity-a/uat/network --recursive --query 'Parameters[].Name' --output table
 ```
 
 Esperado: VPC, 12 subnets privadas em quatro grupos e, quando NAT habilitado, subnet pública adicional de egress, IGW e NAT; ID da VPC e quatro listas CSV de subnets no Parameter Store UAT. A raiz Network seleciona os cinco outputs e instancia o módulo Terraform GitOps Bridge, que gerencia SSM durante o mesmo apply. Falha de SSM impede Ready; drift ou parâmetro ausente aparece no próximo plan. O verify normal verifica convergência.
@@ -89,7 +135,7 @@ Revisar e aprovar o plan no Argo Workflows, depois:
 
 ```bash
 hub -n platform-system wait terraformstack/entity-a-uat-eks --for=condition=Ready --timeout=90m
-aws --profile entity-a-uat --region "$(python3 -c 'import yaml; print(yaml.safe_load(open("foundation/config/common.yaml"))["entities"]["entity-a"]["environments"]["uat"]["region"])')" eks describe-cluster --name entity-a-uat-management --query 'cluster.{status:status,version:version,private:resourcesVpcConfig.endpointPrivateAccess,public:resourcesVpcConfig.endpointPublicAccess}' --output table
+aws_uat eks describe-cluster --name entity-a-uat-management --query 'cluster.{status:status,version:version,private:resourcesVpcConfig.endpointPrivateAccess,public:resourcesVpcConfig.endpointPublicAccess}' --output table
 ```
 
 Esperado: cluster ACTIVE, API privada e parâmetros eks/management/cluster-name e eks/management/cluster-endpoint publicados na UAT. Acesso kubectl requer conectividade privada autorizada; o onboarding multicluster e os add-ons serão entregues posteriormente, não criar exposição pública para contornar conectividade.
