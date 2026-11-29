@@ -79,34 +79,26 @@ EOF_POLICY
 )
 ```
 
-A configuração versionada define o backend S3. A partir da raiz do repositório, gerar o `backend_override.tf`, ignorado pelo Git, com a conta e o bucket da sessão. O Terraform carrega o arquivo automaticamente. Prosseguir depois que o comando concluir com sucesso.
+O backend versionado já define o profile `platform-hub`, a chave do state, a criptografia e o locking. O Account ID é obtido automaticamente via STS apenas para identificar a conta e derivar o nome globalmente único do bucket. Não é necessário informá-lo ao Terraform.
+
+A partir da raiz do repositório, verificar o bucket e entrar na stack:
 
 ```bash
-cd foundation/stacks/platform-hub &&
 aws_hub s3api head-bucket --bucket "$state_bucket" --expected-bucket-owner "$account_id" &&
-cat > backend_override.tf <<EOF_BACKEND && export TF_VAR_region="$region" TF_VAR_account_id="$account_id"
-terraform {
-  backend "s3" {
-    bucket              = "$state_bucket"
-    region              = "$region"
-    profile             = "platform-hub"
-    key                 = "platform/hub/terraform.tfstate"
-    encrypt             = true
-    use_lockfile        = true
-    allowed_account_ids = ["$account_id"]
-  }
-}
-EOF_BACKEND
+cd foundation/stacks/platform-hub &&
+export TF_VAR_region="$region"
 ```
 
-Reutilizar o `hub.auto.tfvars` com o IAM Identity Center e, se necessário, o CIDR autorizado para a API. Se houver `account_id` ou `region` de uma configuração anterior, remover essas entradas para usar os valores obtidos no terminal. Em um checkout novo, usar o [exemplo de entradas](../foundation/stacks/platform-hub/hub.tfvars.example). A stack já tem defaults de rede e AZs para `us-east-1`. Para outra região, ajustar também as AZs.
+Se existir um `backend_override.tf` de uma instalação anterior, seguir o procedimento de [migração ou reconfiguração](../foundation/stacks/README.md#migrar-um-hub-existente-com-state-local) antes de inicializar. Não trocar o backend de um Hub existente sem conferir seu state.
+
+Reutilizar o `hub.auto.tfvars` com o IAM Identity Center e, se necessário, o CIDR autorizado para a API. A variável `account_id` do provider é opcional; não é necessária para o bootstrap. Remover valores antigos de conta ou região caso não correspondam à sessão atual. Em um checkout novo, usar o [exemplo de entradas](../foundation/stacks/platform-hub/hub.tfvars.example). A stack já tem defaults de rede e AZs para `us-east-1`. Para outra região, ajustar também as AZs.
 
 ## 2. Provisionar a base do Hub
 
 Na pasta `foundation/stacks/platform-hub`, inicializar o Terraform, validar a configuração e gerar o plano.
 
 ```bash
-terraform init
+terraform init -backend-config="bucket=$state_bucket" -backend-config="region=$region"
 terraform validate
 terraform plan
 ```

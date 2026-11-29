@@ -1,5 +1,5 @@
 # Overrides opcionais. Mantenha os valores da conta fora do Git.
-# A Etapa 01 define conta e região na sessão do terminal.
+# A Etapa 01 usa o profile platform-hub; a conta é obtida via STS e a região vem da sessão.
 # azs        = ["us-east-1a", "us-east-1b", "us-east-1c"]
 # kubernetes_version = "VERSAO_EM_SUPORTE_PADRAO"
 # api_client_cidrs   = []
