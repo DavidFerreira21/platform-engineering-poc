@@ -2,6 +2,7 @@
 """Verifica o contrato v1alpha1 e o transporte da pipeline."""
 
 import json
+import importlib.util
 from pathlib import Path
 import unittest
 
@@ -44,6 +45,39 @@ class TerraformStackContractTest(unittest.TestCase):
                 self.assertEqual(manifest["spec"]["sourceRef"]["path"], profile["path"])
                 self.assertEqual(manifest["spec"]["sourceRef"]["repository"], profile["repository"])
                 self.assertEqual(manifest["spec"]["context"], profile["context"])
+
+    def test_central_backend_and_role_resolution(self):
+        spec = importlib.util.spec_from_file_location("resolve_target", PIPELINE / "resolve-target.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        common = yaml.safe_load((ROOT / "foundation/config/common.yaml").read_text())
+        common["platform"]["aws"]["accountId"] = "111122223333"
+        platform = {"accountId": "111122223333", "region": "us-east-1",
+                    "bucket": "terraformstack-tfstate-111122223333-us-east-1"}
+        network = module.resolve(common, platform, "simulator", "simulator", "simulator-network")
+        dependent = module.resolve(common, platform, "simulator", "simulator", "simulator-dependent")
+        uat = module.resolve(common, platform, "entity-a", "uat", "network")
+        prod = module.resolve(common, platform, "entity-a", "prod", "eks")
+        self.assertEqual(len({x["backend"]["key"] for x in (network, dependent, uat, prod)}), 4)
+        for target in (network, dependent, uat, prod):
+            self.assertEqual(target["backend"]["bucket"], platform["bucket"])
+            self.assertTrue(target["backend"]["use_lockfile"])
+            self.assertTrue(target["backend"]["encrypt"])
+        self.assertTrue(uat["target"]["roleArn"].endswith(":role/TerraformExecution-entity-a-uat"))
+        self.assertTrue(prod["target"]["roleArn"].endswith(":role/TerraformExecution-entity-a-prod"))
+        self.assertNotEqual(uat["target"]["accountId"], prod["target"]["accountId"])
+        common["entities"]["entity-b"] = {"environments": {"uat": {"accountId": "444455556666", "region": "us-east-1"}}}
+        other = module.resolve(common, platform, "entity-b", "uat", "network")
+        self.assertEqual(other["target"]["roleArn"], "arn:aws:iam::444455556666:role/TerraformExecution-entity-b-uat")
+        self.assertNotEqual(other["backend"]["key"], uat["backend"]["key"])
+        with self.assertRaises(ValueError):
+            module.resolve(common, dict(platform, accountId="777788889999"), "entity-a", "uat", "network")
+        with self.assertRaises(KeyError):
+            module.resolve(common, platform, "entity-a", "unknown", "network")
+        with self.assertRaises(ValueError):
+            module.resolve(common, platform, "entity-a", "uat", "../network")
+        with self.assertRaises(ValueError):
+            module.resolve(common, dict(platform, bucket="untrusted-bucket"), "entity-a", "uat", "network")
 
     def test_optional_context_and_version(self):
         self.validator.validate(self.example())
@@ -101,6 +135,12 @@ class TerraformStackContractTest(unittest.TestCase):
         self.assertTrue(set(transport["output"].values()).issubset(outputs))
         self.assertEqual(templates["opa"]["container"]["command"], ["/opa"])
         self.assertNotIn("volumes", templates["resolve"])
+        self.assertEqual(template["spec"]["artifactRepositoryRef"]["configMap"], "terraformstack-artifact-repository")
+        self.assertFalse(any("persistentVolumeClaim" in volume for volume in template["spec"]["volumes"]))
+        for name in ("prepare", "init", "plan", "apply"):
+            artifact = templates[name]["outputs"]["artifacts"][0]
+            self.assertIn("{{workflow.uid}}", artifact["s3"]["key"])
+        self.assertEqual(templates["opa"]["inputs"]["artifacts"][0]["name"], "policy-input")
         cleanup_step = template["spec"]["templates"][0]["steps"][-1][0]
         self.assertEqual(cleanup_step["continueOn"], {"failed": True, "error": True})
         self.assertEqual(templates["cleanup"]["container"]["args"], ["cleanup"])

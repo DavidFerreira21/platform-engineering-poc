@@ -1,5 +1,5 @@
 variable "account_id" {
-  description = "ID esperado da conta de plataforma para limitar o provider. Se omitido, usa a identidade ativa."
+  description = "ID opcional para conferência adicional com common.yaml; o provider sempre restringe a conta ao cadastro comum."
   type        = string
   default     = null
 }

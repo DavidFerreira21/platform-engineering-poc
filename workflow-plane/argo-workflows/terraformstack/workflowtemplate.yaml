@@ -5,6 +5,9 @@ metadata:
   namespace: argo-workflows
 spec:
   entrypoint: reconcile
+  artifactRepositoryRef:
+    configMap: terraformstack-artifact-repository
+    key: s3
   securityContext:
     runAsUser: 10001
     runAsGroup: 10001
@@ -14,6 +17,14 @@ spec:
     parameters:
       - name: intent
   volumes:
+    - name: workspace
+      emptyDir: {}
+    - name: common
+      configMap:
+        name: terraformstack-common
+    - name: platform
+      configMap:
+        name: terraformstack-platform
     - name: scripts
       configMap:
         name: terraformstack-scripts
@@ -32,18 +43,40 @@ spec:
             when: '{{steps.resolve.outputs.parameters.allowed}} == true'
         - - name: execute
             template: execute
+            arguments:
+              artifacts:
+                - name: workspace
+                  from: '{{steps.prepare.outputs.artifacts.workspace}}'
             when: "{{=steps.resolve.outputs.parameters.allowed == 'true' && steps.prepare.outputs.parameters.allowed == 'true'}}"
         - - name: cleanup
             template: cleanup
             continueOn: {failed: true, error: true}
             when: "{{=steps.prepare.status == 'Succeeded' && steps.prepare.outputs.parameters.allowed == 'true'}}"
     - name: execute
+      inputs:
+        artifacts:
+          - name: workspace
       steps:
-        - - {name: init, template: init}
-        - - {name: validate, template: validate}
-        - - {name: plan, template: plan}
+        - - name: init
+            template: init
+            arguments:
+              artifacts:
+                - {name: workspace, from: '{{inputs.artifacts.workspace}}'}
+        - - name: validate
+            template: validate
+            arguments:
+              artifacts:
+                - {name: workspace, from: '{{steps.init.outputs.artifacts.workspace}}'}
+        - - name: plan
+            template: plan
+            arguments:
+              artifacts:
+                - {name: workspace, from: '{{steps.init.outputs.artifacts.workspace}}'}
         - - name: opa
             template: opa
+            arguments:
+              artifacts:
+                - {name: policy-input, from: '{{steps.plan.outputs.artifacts.policy-input}}'}
             continueOn: {failed: true, error: true}
         - - name: decision
             template: decision
@@ -74,9 +107,14 @@ spec:
             arguments:
               parameters:
                 - {name: plan-hash, value: '{{steps.plan.outputs.parameters.plan-hash}}'}
+              artifacts:
+                - {name: workspace, from: '{{steps.plan.outputs.artifacts.workspace}}'}
         - - name: verify
             template: verify
             when: "{{=steps.authorize.outputs.parameters['apply-request'] != 'none'}}"
+            arguments:
+              artifacts:
+                - {name: workspace, from: '{{steps.apply.outputs.artifacts.workspace}}'}
     - name: resolve
       activeDeadlineSeconds: 90
       container:
@@ -90,6 +128,8 @@ spec:
         volumeMounts:
           - {name: scripts, mountPath: /platform/scripts, readOnly: true}
           - {name: profile, mountPath: /platform/profile, readOnly: true}
+          - {name: common, mountPath: /platform/common, readOnly: true}
+          - {name: platform, mountPath: /platform/platform, readOnly: true}
         securityContext: &restricted
           allowPrivilegeEscalation: false
           capabilities:
@@ -98,13 +138,8 @@ spec:
         parameters:
           - {name: allowed, valueFrom: {path: /tmp/allowed}}
           - {name: execution-context, globalName: execution-context, valueFrom: {path: /tmp/execution-context}}
-          - {name: execution-volume, globalName: execution-volume, valueFrom: {path: /tmp/execution-volume}}
           - {name: execution-result, globalName: execution-result, valueFrom: {path: /tmp/execution-result}}
     - name: prepare
-      volumes: &state
-        - name: state
-          persistentVolumeClaim:
-            claimName: '{{workflow.outputs.parameters.execution-volume}}'
       activeDeadlineSeconds: 300
       container:
         <<: &runner
@@ -116,42 +151,76 @@ spec:
             - {name: WORKFLOW, value: '{{workflow.name}}'}
             - {name: EXECUTION_CONTEXT, value: '{{workflow.outputs.parameters.execution-context}}'}
           volumeMounts:
-            - {name: state, mountPath: /state}
+            - {name: workspace, mountPath: /state}
             - {name: scripts, mountPath: /platform/scripts, readOnly: true}
             - {name: policy, mountPath: /platform/policy, readOnly: true}
           securityContext: *restricted
         args: [prepare]
       outputs:
+        artifacts:
+          - name: workspace
+            path: /state/{{workflow.name}}
+            s3:
+              key: artifacts/{{workflow.uid}}/{{pod.name}}/workspace.tgz
         parameters:
           - {name: allowed, valueFrom: {path: /tmp/allowed}}
           - {name: resolved-source, globalName: resolved-source, valueFrom: {path: /tmp/resolved-source}}
           - {name: execution-result, globalName: execution-result, valueFrom: {path: /tmp/execution-result}}
     - name: init
-      volumes: *state
+      inputs:
+        artifacts:
+          - name: workspace
+            path: /state/{{workflow.name}}
       activeDeadlineSeconds: 300
       container:
         <<: *runner
         args: [init]
+      outputs:
+        artifacts:
+          - name: workspace
+            path: /state/{{workflow.name}}
+            s3:
+              key: artifacts/{{workflow.uid}}/{{pod.name}}/workspace.tgz
     - name: validate
-      volumes: *state
+      inputs:
+        artifacts:
+          - name: workspace
+            path: /state/{{workflow.name}}
       activeDeadlineSeconds: 300
       container:
         <<: *runner
         args: [validate]
     - name: plan
-      volumes: *state
+      inputs:
+        artifacts:
+          - name: workspace
+            path: /state/{{workflow.name}}
       activeDeadlineSeconds: 300
       container:
         <<: *runner
         args: [plan]
       outputs:
+        artifacts:
+          - name: workspace
+            path: /state/{{workflow.name}}
+            s3:
+              key: artifacts/{{workflow.uid}}/{{pod.name}}/workspace.tgz
+          - name: policy-input
+            path: /state/{{workflow.name}}/policy-input.json
+            archive:
+              none: {}
+            s3:
+              key: artifacts/{{workflow.uid}}/{{pod.name}}/policy-input.json
         parameters:
           - {name: plan-hash, valueFrom: {path: /tmp/plan-hash}}
           - {name: document-hash, valueFrom: {path: /tmp/document-hash}}
           - {name: context-hash, valueFrom: {path: /tmp/context-hash}}
           - {name: plan-exit, valueFrom: {path: /tmp/plan-exit}}
     - name: opa
-      volumes: *state
+      inputs:
+        artifacts:
+          - name: policy-input
+            path: /tmp/policy-input.json
       activeDeadlineSeconds: 60
       container:
         image: openpolicyagent/opa:1.11.0-static
@@ -166,14 +235,12 @@ spec:
           - --data
           - /platform/policy
           - --input
-          - '/state/{{workflow.name}}/policy-input.json'
+          - /tmp/policy-input.json
           - data.terraformstack.decision
         volumeMounts:
           - {name: policy, mountPath: /platform/policy, readOnly: true}
-          - {name: state, mountPath: /state, readOnly: true}
         securityContext: *restricted
     - name: decision
-      volumes: *state
       activeDeadlineSeconds: 60
       inputs:
         parameters:
@@ -218,7 +285,6 @@ spec:
               supplied: {}
               default: unconfirmed
     - name: authorize
-      volumes: *state
       activeDeadlineSeconds: 60
       inputs:
         parameters:
@@ -243,9 +309,11 @@ spec:
           - {name: authorization-request, globalName: authorization-request, valueFrom: {path: /tmp/authorization-request}}
           - {name: execution-result, globalName: execution-result, valueFrom: {path: /tmp/execution-result}}
     - name: apply
-      volumes: *state
       activeDeadlineSeconds: 300
       inputs:
+        artifacts:
+          - name: workspace
+            path: /state/{{workflow.name}}
         parameters:
           - {name: plan-hash}
       container:
@@ -256,8 +324,17 @@ spec:
           - {name: WORKFLOW, value: '{{workflow.name}}'}
           - {name: EXECUTION_CONTEXT, value: '{{workflow.outputs.parameters.execution-context}}'}
           - {name: PLAN_HASH, value: '{{inputs.parameters.plan-hash}}'}
+      outputs:
+        artifacts:
+          - name: workspace
+            path: /state/{{workflow.name}}
+            s3:
+              key: artifacts/{{workflow.uid}}/{{pod.name}}/workspace.tgz
     - name: verify
-      volumes: *state
+      inputs:
+        artifacts:
+          - name: workspace
+            path: /state/{{workflow.name}}
       activeDeadlineSeconds: 300
       container:
         <<: *runner
@@ -266,7 +343,6 @@ spec:
         parameters:
           - {name: execution-result, globalName: execution-result, valueFrom: {path: /tmp/execution-result}}
     - name: cleanup
-      volumes: *state
       activeDeadlineSeconds: 60
       container:
         <<: *runner

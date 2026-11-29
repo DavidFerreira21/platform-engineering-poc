@@ -23,7 +23,7 @@ Provisionar a base do Hub `platform-hub` na conta de plataforma, configurar o Ar
 
 ## Por que fizemos assim
 
-Como este é o primeiro cluster da POC, executamos o Terraform na máquina do operador com a sessão temporária do IAM Identity Center. O bucket S3 guarda o state da rede, do EKS e da capability desde o primeiro apply. O versionamento preserva o histórico e o lockfile protege contra gravações concorrentes. Depois do bootstrap, os componentes da plataforma rodam na AWS. As execuções do TerraformStack terão backends próprios por destino, com chaves segregadas por stack. [Roteiro da Etapa 12](../docs/learning-roadmap.md#etapa-12--identidade-do-executor-e-state)
+Como este é o primeiro cluster da POC, executamos o Terraform na máquina do operador com a sessão temporária do IAM Identity Center. O bucket S3 guarda o state da rede, do EKS e da capability desde o primeiro apply. O versionamento preserva o histórico e o lockfile protege contra gravações concorrentes. Depois do bootstrap, os componentes da plataforma rodam na AWS. As execuções do TerraformStack terão um bucket central separado, na conta de plataforma, com chaves segregadas por destino e stack. [Roteiro da Etapa 12](../docs/learning-roadmap.md#etapa-12--identidade-do-executor-e-state)
 
 A VPC do Hub tem três subnets privadas de aplicação e três de database, uma de cada por AZ. O NAT Gateway regional dá saída às subnets de aplicação pelo Internet Gateway. As subnets de database mantêm a rota local. O EKS Auto Mode usa as subnets de aplicação e os NodePools gerenciados `system` e `general-purpose`. [Módulo Network](../foundation/modules/network/main.tf) · [Módulo EKS](../foundation/modules/eks/main.tf)
 
@@ -92,7 +92,7 @@ export TF_VAR_region="$region"
 
 Se existir um `backend_override.tf` de uma instalação anterior, seguir o procedimento de [migração ou reconfiguração](../foundation/stacks/README.md#migrar-um-hub-existente-com-state-local) antes de inicializar. Não trocar o backend de um Hub existente sem conferir seu state.
 
-Reutilizar o `hub.auto.tfvars` com o IAM Identity Center e, se necessário, o CIDR autorizado para a API. A variável `account_id` do provider é opcional; não é necessária para o bootstrap. Remover valores antigos de conta ou região caso não correspondam à sessão atual. Em um checkout novo, usar o [exemplo de entradas](../foundation/stacks/platform-hub/hub.tfvars.example). A stack já tem defaults de rede e AZs para `us-east-1`. Para outra região, ajustar também as AZs.
+Reutilizar o `hub.auto.tfvars` com o IAM Identity Center e, se necessário, o CIDR autorizado para a API. O provider restringe a conta ao cadastro common.yaml; account_id é opcional para conferência adicional. A região deve coincidir com o cadastro. Remover valores antigos de conta ou região caso não correspondam à sessão atual. Em um checkout novo, usar o [exemplo de entradas](../foundation/stacks/platform-hub/hub.tfvars.example). A stack já tem defaults de rede e AZs para `us-east-1`. Para outra região, atualizar o cadastro comum e ajustar também as AZs.
 
 ## 2. Provisionar a base do Hub
 
@@ -115,6 +115,43 @@ terraform apply
 Revisar o plano apresentado pelo `apply` e confirmar apenas se as alterações corresponderem ao que foi aprovado. Aguardar a mensagem `Apply complete!` antes de verificar o EKS e o Argo CD.
 
 Em caso de falha parcial, corrigir a causa e gerar um novo plano a partir do mesmo backend. Se o S3 retornar `NoSuchKey` logo após habilitar o versionamento, aguardar a propagação antes de repetir a operação. [Versionamento do S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/Versioning.html)
+
+## 2.1 Preparar o bucket central do TerraformStack
+
+Ainda no diretório da stack do Hub, conferir a conta e região e resolver o bucket e a retenção pelo cadastro comum. O bucket fica fora do lifecycle da Foundation; a stack cria a role TerraformStackExecutor e a associação EKS Pod Identity para a ServiceAccount terraformstack-executor em argo-workflows.
+
+```bash
+(
+  set -euo pipefail
+  test "$(aws_hub sts get-caller-identity --query Account --output text)" = "$account_id"
+  stack_bucket="$(terraform output -raw terraformstack_bucket)"
+  retention="$(terraform output -raw terraformstack_artifact_retention_days)"
+  [[ "$stack_bucket" == "terraformstack-tfstate-$account_id-$region" ]]
+  [[ "$retention" =~ ^[0-9]+$ && "$retention" -ge 7 ]]
+  if result="$(aws_hub s3api head-bucket --bucket "$stack_bucket" --expected-bucket-owner "$account_id" 2>&1)"; then
+    printf 'Reutilizando %s\n' "$stack_bucket"
+  elif [[ "$result" == *"(404)"* || "$result" == *NotFound* ]]; then
+    args=()
+    if [[ "$region" != us-east-1 ]]; then
+      args=(--create-bucket-configuration "LocationConstraint=$region")
+    fi
+    aws_hub s3api create-bucket --bucket "$stack_bucket" --object-ownership BucketOwnerEnforced "${args[@]}"
+  else
+    printf '%s\n' "$result" >&2
+    exit 1
+  fi
+  aws_hub s3api put-bucket-ownership-controls --bucket "$stack_bucket" --expected-bucket-owner "$account_id" --ownership-controls 'Rules=[{ObjectOwnership=BucketOwnerEnforced}]'
+  aws_hub s3api put-public-access-block --bucket "$stack_bucket" --expected-bucket-owner "$account_id" --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+  aws_hub s3api put-bucket-versioning --bucket "$stack_bucket" --expected-bucket-owner "$account_id" --versioning-configuration Status=Enabled
+  aws_hub s3api put-bucket-encryption --bucket "$stack_bucket" --expected-bucket-owner "$account_id" --server-side-encryption-configuration '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"AES256"}}]}'
+  aws_hub s3api put-bucket-policy --bucket "$stack_bucket" --expected-bucket-owner "$account_id" --policy "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Sid\":\"DenyInsecureTransport\",\"Effect\":\"Deny\",\"Principal\":\"*\",\"Action\":\"s3:*\",\"Resource\":[\"arn:aws:s3:::$stack_bucket\",\"arn:aws:s3:::$stack_bucket/*\"],\"Condition\":{\"Bool\":{\"aws:SecureTransport\":\"false\"}}}]}"
+  aws_hub s3api put-bucket-lifecycle-configuration --bucket "$stack_bucket" --expected-bucket-owner "$account_id" --lifecycle-configuration "{\"Rules\":[{\"ID\":\"expire-artifacts\",\"Status\":\"Enabled\",\"Filter\":{\"Prefix\":\"artifacts/\"},\"Expiration\":{\"Days\":$retention},\"NoncurrentVersionExpiration\":{\"NoncurrentDays\":$retention},\"AbortIncompleteMultipartUpload\":{\"DaysAfterInitiation\":1}},{\"ID\":\"remove-artifact-delete-markers\",\"Status\":\"Enabled\",\"Filter\":{\"Prefix\":\"artifacts/\"},\"Expiration\":{\"ExpiredObjectDeleteMarker\":true}}]}"
+  aws_hub s3api get-bucket-versioning --bucket "$stack_bucket" --expected-bucket-owner "$account_id"
+  aws_hub s3api get-bucket-lifecycle-configuration --bucket "$stack_bucket" --expected-bucket-owner "$account_id"
+)
+```
+
+Usar este procedimento somente para o bucket dedicado da POC, após revisar eventuais políticas existentes. A expiração é restrita a artifacts/; nunca aplicar expiração ao prefixo backend/. Não armazenar credenciais no Git. Preservar ambos os buckets no teardown normal. O bucket central é preparado antes do Lab 05; não é necessário instalar um CSI para o Simulator.
 
 ## 3. Verificar EKS e Argo CD
 

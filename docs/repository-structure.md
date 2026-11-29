@@ -32,7 +32,7 @@ Os registros de Domain ficam no monorepo. O DevOps Federado mantém os manifests
 
 **Environment é a conta AWS UAT/PROD inteira**, não a pasta de Core. O Core é a parte compartilhada e o Domain possui os recursos de negócio. Ambos ficam no **Data Plane**. O registro de Environment fica na Foundation por ownership central, mas descreve o destino de todos os recursos do Environment.
 
-O repositório mantém os valores em `foundation/config/`. As stacks com configuração em YAML informam a raiz de configuração e a hierarquia ao módulo `configuration`, que compõe os arquivos na ordem global, Entity e Environment. A pipeline do Simulator usa o mesmo commit para código e YAMLs de valores e registra a referência efetiva em `status.resolvedSource.reference`. Os registros `environment.yaml` descrevem o destino AWS autorizado. [Decisão sobre configuração por entidade e ambiente](adr/0006-terraformrun-and-application-ci.md#configuração-por-entidade-e-ambiente)
+O repositório mantém os valores em `foundation/config/`. As stacks com configuração em YAML informam a raiz de configuração e a hierarquia ao módulo `configuration`, que compõe os arquivos na ordem global, Entity e Environment. A pipeline do Simulator usa o mesmo commit para código e YAMLs de valores e registra a referência efetiva em `status.resolvedSource.reference`. O cadastro `foundation/config/common.yaml` resolve contas, região, role e backend central; os registros `environment.yaml` descrevem a topologia. [Decisão sobre configuração por entidade e ambiente](adr/0006-terraformrun-and-application-ci.md#configuração-por-entidade-e-ambiente)
 
 ### Componentes do TerraformStack
 
@@ -51,7 +51,7 @@ O repositório mantém os valores em `foundation/config/`. As stacks com configu
 - `workflow-plane/argocd/hub/` separa `bootstrap/` (registro por ARN, namespaces e AppProjects) de `catalog/` (Applications por componente). `workflow-plane/argocd/demo/` contém a Application e os manifests do exercício em diretórios separados. [Catálogo do Hub](../workflow-plane/argocd/hub/README.md)
 - `foundation/stacks/platform-hub/` provisiona o Hub EKS e a capability opcional do Argo CD via Terraform. [Etapa 01](../labs/01-platform-management-cluster.md)
 - [Guias das etapas](../labs/README.md) em `labs/`, começando pelo Hub EKS na Etapa 01.
-- `foundation/config/entity-a/{uat,prod}/environment.yaml` contém os registros de UAT e PROD com IDs distintos, região, baseline de rede e clusters EKS previstos. O roteiro usa UAT pela primeira vez na [Etapa 11](learning-roadmap.md#etapa-11--registro-de-uat). PROD entra na Etapa 31 para validar isolamento.
+- `foundation/config/entity-a/{uat,prod}/environment.yaml` contém os registros de UAT e PROD com baseline de rede e clusters EKS previstos. Os IDs e regiões distintos ficam exclusivamente em common.yaml. O roteiro usa UAT pela primeira vez na [Etapa 11](learning-roadmap.md#etapa-11--registro-de-uat). PROD entra na Etapa 31 para validar isolamento.
 
 ### Situação de migração
 

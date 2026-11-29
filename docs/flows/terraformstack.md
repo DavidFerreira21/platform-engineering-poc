@@ -40,19 +40,19 @@ spec:
 ```
 
 - `workflowRef.name` é opcional e seleciona apenas um alias cadastrado pelo Platform Team. A instalação da POC cadastra uma única integração de referência por padrão; outras podem coexistir, mas cada CR conserva no máximo uma tentativa ativa. Outras integrações podem implementar suas próprias ferramentas e etapas; a autorização operacional é habilitada por padrão e pode ser desabilitada na configuração da integração, não diretamente no CR. [Execution Contract](terraformstack-execution-contract.md)
-- `sourceRef.repository` identifica a origem e `sourceRef.path` aponta para a raiz da stack. O campo opcional `context` aceita pares de strings que seguem até o executor. O perfil do Simulator autoriza uma combinação de repositório, caminho, namespace, nome da stack e contexto. Ele resolve o caminho de Configuration, PVC, backend, variáveis e perfil OPA. A ServiceAccount é definida na instalação do runtime. [Perfil do Simulator](../../workflow-plane/argo-workflows/terraformstack/simulator.json)
+- `sourceRef.repository` identifica a origem e `sourceRef.path` aponta para a raiz da stack. O campo opcional `context` aceita pares de strings que seguem até o executor. O perfil do Simulator autoriza uma combinação de repositório, caminho, namespace, nome da stack e contexto. Ele resolve o caminho de Configuration, backend, variáveis e perfil OPA. A ServiceAccount é definida na instalação do runtime. [Perfil do Simulator](../../workflow-plane/argo-workflows/terraformstack/simulator.json)
 - A pipeline resolve `sourceRef.version` para um commit imutável. Quando a origem coincide com o repositório GitOps configurado, `latest` usa o SHA da Application. Sem essa revisão ou para outra origem previamente autorizada, `latest` resolve `HEAD`. Versões explícitas aceitam referência Git válida, incluindo SHA, branch e tag. A pipeline busca a mesma revisão para código e configuração e confere o checkout. [Pipeline](../../workflow-plane/argo-workflows/terraformstack/pipeline.sh)
 - O controller considera o UID, a geração e a revisão GitOps na intenção. Um commit que muda apenas YAML pode iniciar outro plan após o sync, porque a anotação muda mesmo com o mesmo `metadata.generation`.
 - A raiz Terraform consome o módulo genérico Configuration. O Simulator usa `network.yaml` com o perfil de dados `entity-a/uat` para o destino lógico `entity-a/simulator`. Os arquivos são compostos na ordem global → entidade → ambiente. A camada mais específica substitui escalares e listas, e objetos são mesclados recursivamente. [Raiz do Simulator](../../foundation/stacks/simulator/main.tf) · [Configuration](../../foundation/README.md#configuration)
 
 ## 3. Pipeline e aprovação
 
-Os steps Terraform usam a mesma imagem de runner com ferramentas, e o `pipeline.sh` define os comandos de cada step. Scripts e regras Rego são montados a partir de ConfigMaps imutáveis com nomes derivados do conteúdo. O OPA roda em sua própria imagem. O backend local usa um PVC por stack, com state em `/state/terraform.tfstate` e arquivos de cada tentativa em `/state/<workflow>`. O locking do backend protege cada operação e é liberado enquanto o Workflow aguarda aprovação. O perfil seleciona o CLI da tentativa, com Terraform como padrão. Testes com OpenTofu usam outro state. [Binário de IaC no Simulator](../../workflow-plane/README.md#binário-de-iac-no-simulator) [Runner](../../workflow-plane/terraform-executor/Dockerfile) · [Kustomize](../../workflow-plane/argo-workflows/terraformstack/kustomization.yaml)
+Os steps Terraform usam a mesma imagem de runner com ferramentas, e o `pipeline.sh` define os comandos de cada step. Scripts e regras Rego são montados a partir de ConfigMaps imutáveis com nomes derivados do conteúdo. O OPA roda em sua própria imagem. O backend S3 central usa uma chave de state por stack em `backend/`. Os artifacts nativos do Argo transportam o workspace efêmero entre Pods pelo prefixo `artifacts/`; o plano aprovado permanece vinculado ao hash. O locking do backend protege cada operação e é liberado enquanto o Workflow aguarda aprovação. O perfil seleciona o CLI da tentativa, com Terraform como padrão. Testes com OpenTofu usam outro state. [Binário de IaC no Simulator](../../workflow-plane/README.md#binário-de-iac-no-simulator) [Runner](../../workflow-plane/terraform-executor/Dockerfile) · [Kustomize](../../workflow-plane/argo-workflows/terraformstack/kustomization.yaml)
 
 | Step | Comportamento |
 | --- | --- |
-| `resolve` | Verifica o perfil, fixa o SHA e seleciona o PVC do destino. |
-| `prepare` | Confere o vínculo no PVC, publica a referência e o vínculo confirmados, faz checkout do commit imutável e monta o arquivo de variáveis. |
+| `resolve` | Verifica o perfil, fixa o SHA e resolve a chave S3 do destino. |
+| `prepare` | Confere o vínculo persistido no S3, publica a referência e o vínculo confirmados, faz checkout do commit imutável e monta o arquivo de variáveis. |
 | `init` e `validate` | Inicializam backend e providers e validam a configuração. |
 | `plan` | Gera o binário e o JSON do plano. Calcula SHA-256 do binário, do JSON e do contexto da decisão. |
 | `opa` e `decision` | Avaliam as ações propostas sobre o JSON e o contexto. A pipeline valida os hashes devolvidos e publica o estado operacional, a decisão, o hash do plano e o digest do pacote de políticas. |
@@ -77,7 +77,7 @@ Uma falha de avaliação do OPA ou uma decisão incompatível com o plano bloque
 3. A função `claim()` confere UID, geração, revisão GitOps, Workflow, intenção, estado de exclusão, suspensão e hash autorizado. Faz um patch condicional com `resourceVersion` para registrar `status.claim` com Workflow, hash da intenção e autorização. Se a intenção mudar ou a autorização ficar fora de vigência, a execução encerra sem aplicar.
 4. Com o claim obtido, Terraform aplica a cópia verificada do binário original. O plano de revalidação serve para comparação. O step `verify` verifica o recurso e publica o resultado para o controller.
 
-O `claimName` do WorkflowTemplate identifica o PVC que os Pods montam. O `claim()` do script marca o início do apply no CR. [Pipeline](../../workflow-plane/argo-workflows/terraformstack/pipeline.sh) · [Controller](../../control-plane/terraformstack/controller/internal/controller/reconciler.go)
+O `claim()` do script marca o início do apply no CR. [Pipeline](../../workflow-plane/argo-workflows/terraformstack/pipeline.sh) · [Controller](../../control-plane/terraformstack/controller/internal/controller/reconciler.go)
 
 ## 4. Gatilhos, drift e concorrência
 
@@ -102,7 +102,7 @@ Na tabela, plan, política e aprovação descrevem a pipeline de referência; o 
 | Solicitação | Comportamento |
 | --- | --- |
 | `spec.lifecycle.destroy: true` | Gera `terraform plan -destroy`, passa pela política e pela aprovação humana e mantém o CR em `Destroyed / Verified` após verificar o teardown. |
-| Excluir o CR com o padrão `destroyResourcesOnDeletion: false` | Retém o recurso e o PVC. O controller libera o finalizer após tratar a execução ativa. |
+| Excluir o CR com o padrão `destroyResourcesOnDeletion: false` | Retém o recurso e o state S3. O controller libera o finalizer após tratar a execução ativa. |
 | Excluir o CR com `destroyResourcesOnDeletion: true` | Registra `status.deletionIntent` e mantém o finalizer durante o teardown. Libera a exclusão após o destroy aprovado e verificado. Negativa ou rejeição conserva o CR em exclusão e preserva o recurso. |
 
 A aprovação do PR autoriza a alteração da intenção no Git. Na referência governada, a aprovação do Workflow autoriza o plano específico, inclusive no destroy. Essa política não é imposta pelo adapter a outros templates. [Exercício de teardown](../../labs/06-terraformstack-simulator.md#4-exercitar-destroy-e-limpar)
@@ -122,7 +122,7 @@ O controller publica a condição corrente em `status.conditions`, preservando c
 | `Failed` | `ExecutionFailed`, `ExecutionMissing` | O Workflow falhou ou desapareceu. Consulte os Pods e a última execução antes de intervir no state. |
 | `Destroyed` | `Verified` | O teardown foi aplicado e verificado. |
 
-Correlacione `status.observedGeneration` com a geração do CR e `status.resolvedSource.reference` com o commit efetivo. `status.resolvedSource.binding` identifica o destino autorizado. `status.execution` guarda a intenção, a fase, a referência do Workflow e o gatilho. O `status.result` informa o resultado e o diagnóstico do executor, como `PolicyDenied`, `PolicyError`, `ApprovalRejected` e `StateBindingMismatch`. O resultado acompanha a tentativa registrada em `status.execution`. Uma suspensão ou dependência pode atualizar a condição antes de existir uma nova tentativa. O binário e o JSON integral ficam no diretório da tentativa durante a execução. A etapa `cleanup` remove esse diretório após a pipeline concluir seus passos. O state e o vínculo permanecem no PVC. Para diagnosticar falhas operacionais que interrompam a sequência, verificar a fase do Workflow antes de remover seu diretório. [Consultas do exercício](../../labs/06-terraformstack-simulator.md#o-que-observar)
+Correlacione `status.observedGeneration` com a geração do CR e `status.resolvedSource.reference` com o commit efetivo. `status.resolvedSource.binding` identifica o destino autorizado. `status.execution` guarda a intenção, a fase, a referência do Workflow e o gatilho. O `status.result` informa o resultado e o diagnóstico do executor, como `PolicyDenied`, `PolicyError`, `ApprovalRejected` e `StateBindingMismatch`. O resultado acompanha a tentativa registrada em `status.execution`. Uma suspensão ou dependência pode atualizar a condição antes de existir uma nova tentativa. O binário e o JSON integral são artifacts privados da tentativa. O workspace do Pod é efêmero; `cleanup` não exclui state nem binding. Os artifacts expiram pela política S3 após sete dias. Se um artifact expirar antes da aprovação, a execução deve falhar sem apply e exigir novo plano. [Consultas do exercício](../../labs/06-terraformstack-simulator.md#o-que-observar)
 
 ## 7. Operação do controller
 

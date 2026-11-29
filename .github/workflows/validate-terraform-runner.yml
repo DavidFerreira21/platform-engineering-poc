@@ -8,6 +8,7 @@ on:
       - "control-plane/terraformstack/**"
       - "workflow-plane/terraform-executor/**"
       - "foundation/modules/configuration/**"
+      - "foundation/config/common.yaml"
       - "foundation/stacks/simulator/**"
       - "workflow-plane/policy-engine/**"
       - "workflow-plane/argo-workflows/terraformstack/**"
@@ -18,6 +19,7 @@ on:
       - "control-plane/terraformstack/**"
       - "workflow-plane/terraform-executor/**"
       - "foundation/modules/configuration/**"
+      - "foundation/config/common.yaml"
       - "foundation/stacks/simulator/**"
       - "workflow-plane/policy-engine/**"
       - "workflow-plane/argo-workflows/terraformstack/**"
@@ -49,6 +51,7 @@ jobs:
             terraformstack-runner:local -ec 'tofu init -backend=false -input=false -no-color; tofu validate -no-color; tofu test -no-color'
       - name: Testar resolução Git e proteção do destino
         run: python3 tests/test_terraformstack_resolution.py
+        # O cadastro comum é testado também sem credenciais AWS.
       - name: Testar regras do OPA
         run: |
           docker run --rm -v "$PWD/workflow-plane/policy-engine:/policy:ro" \
@@ -91,7 +94,7 @@ jobs:
                   "context": json.dumps({"operation": "apply", "policyProfile": "simulator", "exitCode": 0}),
               }), encoding="utf-8")
 
-              args = [arg.replace("{{workflow.name}}", run.name) for arg in opa["args"]]
+              args = opa["args"]
               result = subprocess.run([
                   "docker", "run", "--rm", "--entrypoint", opa["command"][0],
                   "--volume", f"{policy}:/platform/policy:ro", "--volume", f"{state}:/state:ro",
@@ -108,12 +111,8 @@ jobs:
           maps = {d['metadata']['name']: d for d in docs if d and d['kind'] == 'ConfigMap'}
           sim = list(yaml.safe_load_all(open('/tmp/simulator-runtime.yaml')))
           assert not any(d and d['kind'] in ('StorageClass', 'PersistentVolumeClaim') for d in docs)
-          storage = next(d for d in sim if d and d['kind'] == 'StorageClass')
-          assert storage['provisioner'] == 'ebs.csi.eks.amazonaws.com'
-          claims = [d for d in sim if d and d['kind'] == 'PersistentVolumeClaim']
-          assert all(d['spec']['resources']['requests']['storage'] == '5Gi' for d in claims)
-          assert {d['metadata']['name'] for d in claims} == {'simulator-network', 'simulator-dependent'}
-          assert all(d['spec']['storageClassName'] == storage['metadata']['name'] for d in claims)
+          assert not any(d and d['kind'] in ('StorageClass', 'PersistentVolumeClaim') for d in sim)
+          assert any(d and d['kind'] == 'Namespace' for d in sim)
           for volume in deployment['spec']['template']['spec']['volumes']:
               if 'configMap' in volume:
                   assert maps[volume['configMap']['name']]['immutable'] is True

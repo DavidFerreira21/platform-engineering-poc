@@ -29,6 +29,15 @@ class TerraformStackResolutionTest(unittest.TestCase):
         self.head = self.git("rev-parse", "HEAD")
         self.profile = json.loads((PIPELINE / "simulator.json").read_text())
         self.profile.update(repository=REPOSITORY, gitOpsRepository=REPOSITORY)
+        self.platform = self.fixture / "platform.json"
+        self.platform.write_text(json.dumps({"accountId":"111122223333", "region":"us-east-1", "bucket":"terraformstack-tfstate-111122223333-us-east-1"}))
+        self.common = self.fixture / "common.yaml"
+        self.common.write_text((ROOT / "foundation/config/common.yaml").read_text().replace("615392332075", "111122223333"))
+        self.bin = self.fixture / "bin"
+        self.bin.mkdir()
+        aws = self.bin / "aws"
+        aws.write_text('#!/bin/sh\nprintf "111122223333\\n"\n')
+        aws.chmod(0o755)
 
     def git(self, *args):
         return subprocess.check_output([
@@ -56,8 +65,11 @@ class TerraformStackResolutionTest(unittest.TestCase):
             "-v", f"{self.fixture}:/fixture:ro",
             "-v", f"{profile}:/platform/profile/simulator.json:ro",
             "-v", f"{PIPELINE / 'pipeline.sh'}:/pipeline.sh:ro",
+            "-v", f"{PIPELINE / 'resolve-target.py'}:/platform/scripts/resolve-target.py:ro",
+            "-v", f"{self.common}:/platform/common/common.yaml:ro",
+            "-v", f"{self.platform}:/platform/platform/platform.json:ro",
             "-e", f"INTENT={json.dumps(request)}", "-e", "WORKFLOW=fixture", RUNNER,
-            "-ec", 'bash /pipeline.sh resolve; if grep -qx true /tmp/allowed; then '
+            "-ec", 'export PATH=/fixture/bin:$PATH; bash /pipeline.sh resolve; if grep -qx true /tmp/allowed; then '
             'cat /tmp/execution-context; else cat /tmp/execution-result; fi',
         ], text=True)
         return json.loads(output)
@@ -83,8 +95,15 @@ class TerraformStackResolutionTest(unittest.TestCase):
         self.assertEqual(pinned["revision"], self.first)
         self.assertEqual(pinned["binding"], resolved["binding"])
 
-        self.profile["backend"]["path"] = "/state/different.tfstate"
+        self.profile["iac"] = "tofu"
         self.assertEqual(self.resolve(binding=resolved["binding"])["reason"], "BindingChanged")
+
+    def test_s3_backend_and_distinct_keys(self):
+        resolved = self.resolve(annotation=self.first)
+        self.assertEqual(resolved["backend"]["key"], "backend/simulator/network/terraform.tfstate")
+        self.assertEqual(resolved["backend"]["bucket"], "terraformstack-tfstate-111122223333-us-east-1")
+        self.assertTrue(resolved["backend"]["use_lockfile"])
+        self.assertTrue(resolved["backend"]["encrypt"])
 
     def test_rejects_unapproved_context_and_gitops_annotation(self):
         self.assertEqual(self.resolve(context={"environment": "other"})["reason"], "ContextNotAllowed")

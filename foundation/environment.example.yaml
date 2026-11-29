@@ -1,9 +1,7 @@
 # Modelo para o registro versionado de um Environment. Ajuste entity e environment ao caminho.
 entity: entity-a
 environment: uat
-aws:
-  accountId: "REPLACE_WITH_AWS_ACCOUNT_ID"
-  region: REPLACE_WITH_AWS_REGION
+# Conta e região: foundation/config/common.yaml.
 foundation:
   networkBaseline: true
 core:

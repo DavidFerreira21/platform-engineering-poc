@@ -26,7 +26,6 @@ resolve() {
   local profile=/platform/profile/simulator.json slot repository path reference revision binding resolved
   : > /tmp/execution-result
   : > /tmp/execution-context
-  : > /tmp/execution-volume
   slot="$(value .intent.stack)"
   repository="$(value .intent.sourceRef.repository)"
   path="$(value .intent.sourceRef.path)"
@@ -41,9 +40,13 @@ resolve() {
     block ContextNotAllowed 'O contexto e a identidade da stack não estão autorizados pelo perfil.'
     return
   fi
-  resolved="$(jq -ceS --arg slot "$slot" '
-    {repository, path, configurationPath, backend, policyProfile, iac, context,
-     stackNamespace, volume:$slot, target:.context,
+  local target account
+  account="$(aws sts get-caller-identity --region "$(jq -er .region /platform/platform/platform.json)" --query Account --output text)"
+  [[ "$account" == "$(jq -er .accountId /platform/platform/platform.json)" ]] || { block BackendIdentityMismatch 'Identidade AWS não corresponde à conta da plataforma.'; return; }
+  target="$(python3 /platform/scripts/resolve-target.py /platform/common/common.yaml /platform/platform/platform.json simulator "$slot")"
+  resolved="$(jq -ceS --arg slot "$slot" --argjson target "$target" '
+    {repository, path, configurationPath, backend:$target.backend, backendAccount:$target.backendAccount, policyProfile, iac, context,
+     stackNamespace, target:.context,
      variables:{slot:$slot, namespace:.resourceNamespace}}' "$profile")"
   binding="$(printf '%s' "$resolved" | sha256sum | cut -d ' ' -f 1)"
   if [[ -n "$(value '.binding // ""')" && "$(value .binding)" != "$binding" ]]; then
@@ -77,7 +80,6 @@ resolve() {
   fi
   jq -c --arg revision "$revision" --arg binding "$binding" \
     '. + {revision:$revision, binding:$binding}' <<<"$resolved" > /tmp/execution-context
-  printf '%s\n' "$slot" > /tmp/execution-volume
   printf '%s\n' true > /tmp/allowed
 }
 
@@ -95,6 +97,10 @@ saved="$workspace/plan.bin"
 IAC_BIN="$(bound .iac)"
 case "$IAC_BIN" in terraform|tofu) ;; *) exit 2 ;; esac
 export IAC_BIN
+export TF_DATA_DIR=/tmp/terraform-data TF_WORKSPACE=default
+export AWS_REGION="$(bound .backend.region)"
+export AWS_DEFAULT_REGION="$AWS_REGION"
+# Cada Pod tem filesystem efêmero; artifacts restauram o mesmo caminho absoluto.
 
 checkout() {
   local destination="$1" revision="$2"
@@ -105,17 +111,31 @@ checkout() {
 }
 
 bind_state() {
-  local marker=/state/.terraformstack-binding pending
-  if [[ ! -e "$marker" ]]; then
-    if [[ -e /state/terraform.tfstate || -e /state/terraform.tfstate.backup ]]; then
-      return 1
-    fi
-    pending="$(mktemp /state/.binding.XXXXXX)"
-    bound .binding > "$pending"
-    ln "$pending" "$marker" 2>/dev/null || true
-    rm "$pending"
+  local bucket key marker account current
+  bucket="$(bound .backend.bucket)"
+  key="$(bound .backend.key)"
+  account="$(bound .backendAccount)"
+  marker="${key%/*}/.binding"
+  current="$(aws sts get-caller-identity --query Account --output text)"
+  [[ "$current" == "$account" ]] || return 1
+  # A marca é criada somente para um destino novo, de forma condicional.
+  if ! aws s3api get-object --bucket "$bucket" --key "$marker" --expected-bucket-owner "$account" /tmp/binding >/dev/null 2>/tmp/binding-error; then
+    # Falhas de IAM ou rede não significam ausência de state.
+    grep -Eq 'NoSuchKey|Not Found|\(404\)' /tmp/binding-error || return 1
+    local existing
+    existing="$(aws s3api list-objects-v2 --bucket "$bucket" --prefix "$key" --expected-bucket-owner "$account" --query 'KeyCount' --output text)" || return 1
+    [[ "$existing" == 0 ]] || return 1
+    bound .binding > /tmp/new-binding
+    aws s3api put-object --bucket "$bucket" --key "$marker" --body /tmp/new-binding --if-none-match '*' --expected-bucket-owner "$account" >/dev/null 2>&1 || true
+    aws s3api get-object --bucket "$bucket" --key "$marker" --expected-bucket-owner "$account" /tmp/binding >/dev/null || return 1
   fi
-  [[ ! -L "$marker" && -f "$marker" && "$(<"$marker")" == "$(bound .binding)" ]]
+  [[ "$(cat /tmp/binding)" == "$(bound .binding)" ]]
+}
+
+initialize_backend() {
+  local -a backend
+  mapfile -t backend < <(jq -r '.backend | to_entries[] | "-backend-config=\(.key)=\(.value)"' <<< "$EXECUTION_CONTEXT")
+  "$IAC_BIN" -chdir="$root" init -input=false -no-color "${backend[@]}"
 }
 
 plan() {
@@ -177,12 +197,12 @@ case "$1" in
   prepare)
     : > /tmp/execution-result
     : > /tmp/resolved-source
+    mkdir -p "$workspace"
     if ! bind_state; then
-      block StateBindingMismatch 'O volume já tem state sem vínculo ou pertence a outro destino.'
+      block StateBindingMismatch 'O backend já tem state sem vínculo, pertence a outro destino ou não pôde ser verificado.'
       exit 0
     fi
     jq -c '{reference:.revision,binding}' <<<"$EXECUTION_CONTEXT" | envelope > /tmp/resolved-source
-    mkdir "$workspace"
     checkout "$workspace/source" "$(bound .revision)"
     real_root="$(realpath -e "$root")"
     config_root="$(realpath -e "$workspace/source/$(bound .configurationPath)")"
@@ -192,13 +212,17 @@ case "$1" in
     printf '%s\n' true > /tmp/allowed
     ;;
   init)
-    mapfile -t backend < <(jq -r '.backend | to_entries[] | "-backend-config=\(.key)=\(.value)"' <<< "$EXECUTION_CONTEXT")
-    "$IAC_BIN" -chdir="$root" init -input=false -no-color "${backend[@]}"
+    bind_state
+    initialize_backend
     ;;
   validate)
+    bind_state
+    initialize_backend
     "$IAC_BIN" -chdir="$root" validate -no-color
     ;;
   plan)
+    bind_state
+    initialize_backend
     code="$(plan "$saved")"
     "$IAC_BIN" -chdir="$root" show -json "$saved" > "$workspace/plan.json"
     jq -c --arg operation "$operation" --argjson exitCode "$code" \
@@ -251,6 +275,8 @@ case "$1" in
     jq -cn --arg token "$PLAN_HASH" '{token:$token}' | envelope > /tmp/authorization-request
     ;;
   apply)
+    bind_state
+    initialize_backend
     approved=/tmp/approved-plan.bin
     cp "$saved" "$approved"
     if [[ "$(digest "$approved")" != "$PLAN_HASH" ]]; then
@@ -269,7 +295,7 @@ case "$1" in
       exit 0
     fi
     if ! "$IAC_BIN" -chdir="$root" apply -input=false -no-color -lock-timeout=30s "$approved" > "$workspace/apply.log" 2>&1; then
-      echo "$IAC_BIN apply falhou. Consulte o diagnóstico no volume da execução." >&2
+      echo "$IAC_BIN apply falhou. Consulte os logs e os artifacts autorizados da execução." >&2
       exit 1
     fi
     printf '%s\n' Applied > "$workspace/apply-status"
@@ -279,6 +305,8 @@ case "$1" in
       result Cancelled ClaimUnavailable 'A execução não obteve o claim do plano.'
       exit 0
     fi
+    bind_state
+    initialize_backend
     if [[ -f "$root/verify.sh" ]]; then
       (cd "$root" && bash ./verify.sh)
     fi
@@ -290,9 +318,8 @@ case "$1" in
     ;;
   cleanup)
     [[ "$WORKFLOW" =~ ^tf-[a-z0-9][a-z0-9-]*$ ]]
-    bind_state
-    # Remover somente o workspace deste Workflow. State e vínculo ficam na raiz do PVC.
-    rm -rf -- "$workspace"
+    # Artifacts são mantidos pelo lifecycle S3; não apagar state ou binding.
+    printf '%s\n' "Workspace efêmero; artifacts expiram pela política do bucket."
     ;;
   *) exit 2 ;;
 esac

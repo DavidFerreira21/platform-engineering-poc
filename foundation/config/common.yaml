@@ -1,0 +1,26 @@
+# Cadastro confiável do Platform Team. Conferir a conta da plataforma por STS.
+platform:
+  aws:
+    accountId: "615392332075"
+    region: us-east-1
+terraform:
+  backend:
+    type: s3
+    bucketNamePattern: terraformstack-tfstate-{accountId}-{region}
+    prefix: backend
+    encrypt: true
+    use_lockfile: true
+  artifacts:
+    prefix: artifacts
+    retentionDays: 7
+  execution:
+    roleNamePattern: TerraformExecution-{entity}-{environment}
+entities:
+  entity-a:
+    environments:
+      uat:
+        accountId: "892639601999"
+        region: us-east-1
+      prod:
+        accountId: "793668643009"
+        region: us-east-1
