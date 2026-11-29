@@ -80,7 +80,7 @@ kubectl --context "${hub_arn:?}" -n platform-system get terraformstack entity-a-
 kubectl --context "${hub_arn:?}" -n argo-workflows get workflows
 ```
 
-Na UI do Argo Workflows, abrir o nó `plan` e revisar o plano nativo nos **Logs** ou no artifact `plan-review`. Conferir conta, região e revisão da execução. Depois, abrir `approval` e usar o hash exibido em `plan-hash` para aprovar. Após a decisão, o plano permanece no nó `plan` e o resultado da aplicação aparece em `apply`. A política exige aprovação para mudanças e bloqueia recursos fora do escopo, CIDR público e delete/replacement em apply. Destroy explícito é separado e também exige aprovação.
+Na UI do Argo Workflows, abrir o nó `plan` e revisar o plano nativo nos **Logs** ou no artifact `plan-review`. Conferir conta, região e revisão da execução. Copiar `plan-hash` dos **Outputs** de `plan`. Depois, abrir `approval`, selecionar **Resume**, escolher `Approve` e colar o hash em `approved-hash`. Após a decisão, o plano permanece no nó `plan` e o resultado da aplicação aparece em `apply`. A política exige aprovação para mudanças e bloqueia recursos fora do escopo, CIDR público e delete/replacement em apply. Destroy explícito é separado e também exige aprovação.
 
 ```bash
 kubectl --context "${hub_arn:?}" -n platform-system wait terraformstack/entity-a-uat-network --for=condition=Ready --timeout=60m

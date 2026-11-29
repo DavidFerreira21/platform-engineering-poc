@@ -92,9 +92,6 @@ spec:
         - - name: approval
             template: approval
             when: '{{steps.decision.outputs.parameters.decision}} == RequireApproval'
-            arguments:
-              parameters:
-                - {name: plan-hash, value: '{{steps.plan.outputs.parameters.plan-hash}}'}
         - - name: authorize
             template: authorize
             arguments:
@@ -285,7 +282,6 @@ spec:
         duration: "24h"
       inputs:
         parameters:
-          - name: plan-hash
           - name: approval
             default: Reject
             enum: [Reject, Approve]
