@@ -4,6 +4,8 @@
 
 ## Requisitos
 
+Concluir a [preparação da estação e do ambiente](00-prerequisites.md) antes de iniciar. O preflight verifica as ferramentas e o cadastro antes de qualquer criação AWS.
+
 - Uma conta AWS para a plataforma e acesso administrativo autorizado para o bootstrap. Use uma role via IAM Identity Center com as permissões necessárias para provisionar a stack e acessar o cluster.
 - Uma instância do IAM Identity Center configurada, com a região primária e o ID do grupo autorizado a entrar no Argo CD.
 - Checkout do repositório e **Terraform 1.10 ou superior**, **AWS CLI v2**, Bash, Python 3 com PyYAML, jq e **kubectl** instalados na máquina.
@@ -35,7 +37,9 @@ Configurar o perfil uma vez com `aws configure sso --profile platform-hub`, sele
 
 <!-- make:up -->
 ```bash
+bash labs/preflight.sh --before 01
 aws sso login --profile platform-hub
+bash labs/preflight.sh --identity
 
 export HUB_REGION=us-east-1
 region="$HUB_REGION"
