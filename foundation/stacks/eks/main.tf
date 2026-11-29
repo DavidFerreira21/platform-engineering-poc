@@ -9,9 +9,21 @@ variable "entity" { type = string }
 variable "environment" { type = string }
 variable "region" { type = string }
 variable "account_id" { type = string }
+variable "execution_role_arn" {
+  description = "Role de destino resolvida pelo executor; null mantém a identidade ativa para testes/bootstrap manual."
+  type        = string
+  default     = null
+}
 provider "aws" {
   region              = var.region
   allowed_account_ids = [var.account_id]
+
+  dynamic "assume_role" {
+    for_each = var.execution_role_arn == null ? [] : [var.execution_role_arn]
+    content {
+      role_arn = assume_role.value
+    }
+  }
 
   default_tags {
     tags = {
