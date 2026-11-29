@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: crossplane-demo-prune-marker
+  namespace: platform-system
+data:
+  purpose: "Revisão sem XR para o exercício de prune"

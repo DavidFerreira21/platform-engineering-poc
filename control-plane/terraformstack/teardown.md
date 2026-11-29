@@ -1,6 +1,62 @@
 # Teardown do TerraformStack
 
-O lifecycle das solicitações é distinto do lifecycle do runtime e da API. Executar a desmontagem na ordem inversa das dependências: solicitações (Etapa 06), runtime (Etapa 05), API (Etapa 04), Argo Workflows (Etapa 03). A limpeza detalhada das solicitações da Etapa 06 será consolidada no respectivo guia; não avançar enquanto estiver incompleta.
+O lifecycle das solicitações é distinto do lifecycle do runtime e da API. Executar a desmontagem na ordem inversa das dependências: solicitações (Etapa 06), runtime (Etapa 05), API (Etapa 04), Argo Workflows (Etapa 03). Não avançar enquanto a limpeza das dependências estiver incompleta.
+
+## Etapa 06 — Remover o Simulator
+
+Conectar ao Hub, confirmar as duas Applications e revisar as stacks, execuções e PVCs. Se houver outras stacks, não aplicar este procedimento a elas.
+
+```bash
+source labs/hub.sh
+hub_connect
+hub -n platform-system get terraformstacks
+hub -n argo-workflows get workflows,pvc
+hub -n argocd get applications terraformstack-simulator terraformstack-simulator-runtime
+```
+
+Na branch de ensaio da Etapa 06, manter o baseline aprovado e editar primeiro apenas simulator-dependent em control-plane/terraformstack/examples/simulator/stacks.yaml: definir suspend: false e lifecycle.destroy: true. Publicar a revisão, selecionar o SHA na Application terraformstack-simulator e executar Sync manual após revisar o diff. Se a dependente nunca foi executada, verificar a inexistência de recurso e state antes de decidir se é necessário exercitar seu destroy.
+
+```bash
+git add control-plane/terraformstack/examples/simulator/stacks.yaml
+git commit -m 'Lab 06: solicita destroy da dependente'
+git push
+revision="$(git rev-parse HEAD)"
+hub -n argocd patch application terraformstack-simulator --type merge -p "{\"spec\":{\"source\":{\"targetRevision\":\"$revision\"}}}"
+```
+
+Conferir o novo Workflow e aprovar o plano de destroy pelo gate e hash. Confirmar Destroyed/Verified e ausência do ConfigMap dependente. Repetir o procedimento para simulator-network, mantendo a dependente com destroy solicitado. Não excluir nenhum CR antes de concluir o destroy das duas stacks.
+
+```bash
+hub -n platform-system get terraformstack simulator-network simulator-dependent -o yaml
+hub -n terraformstack-simulator get configmaps
+hub -n argo-workflows get workflows
+```
+
+Confirmar que não há execução ativa e que os ConfigMaps de infraestrutura foram removidos. A exclusão da Application de solicitações é não-cascata; depois remover explicitamente os CRs já destruídos.
+
+```bash
+hub -n argocd delete application terraformstack-simulator --ignore-not-found --wait=true --timeout=120s
+hub -n platform-system delete terraformstack simulator-dependent simulator-network --ignore-not-found --wait=true --timeout=180s
+hub -n platform-system get terraformstacks
+```
+
+Revisar Workflows terminais pertencentes ao Simulator; preservar evidências necessárias e excluir somente os Workflows do exercício pelo nome, aguardando seus Pods terminarem. Registrar os PVs e volumeHandles associados aos dois PVCs:
+
+```bash
+hub -n argo-workflows get pvc simulator-network simulator-dependent -o wide
+hub get pv -o custom-columns='NAME:.metadata.name,CLAIM:.spec.claimRef.name,NAMESPACE:.spec.claimRef.namespace,VOLUME:.spec.csi.volumeHandle'
+```
+
+Somente depois de verificar destroy, ausência de consumidores e autorizar a perda do state local, remover a Application auxiliar sem cascata e excluir os manifests na ordem de dependências:
+
+```bash
+hub -n argocd delete application terraformstack-simulator-runtime --ignore-not-found --wait=true --timeout=120s
+hub -n argo-workflows delete pvc simulator-dependent simulator-network --ignore-not-found --wait=true --timeout=300s
+hub delete -k control-plane/terraformstack/examples/simulator/runtime --ignore-not-found --wait=true --timeout=300s
+hub get pv
+```
+
+Conferir na AWS os IDs de volume registrados, aguardando a exclusão pelo reclaimPolicy Delete. Não excluir volumes desconhecidos. Preservar o runtime, API e ECR. Retornar ao checkout main quando terminar o ensaio. A exclusão definitiva das branches de teste é opcional.
 
 ## Etapa 05 — Remover o runtime
 
@@ -14,14 +70,7 @@ hub -n argo-workflows get workflows,pvc
 hub -n argocd get applications
 ```
 
-Se o Simulator foi instalado, conferir os recursos e os volumes associados. Somente após concluir o lifecycle e autorizar a perda do state local, remover os recursos exclusivos do exercício:
-
-```bash
-hub delete -k control-plane/terraformstack/examples/simulator/runtime --ignore-not-found --wait=true --timeout=300s
-hub get pv
-```
-
-Confirmar a remoção dos volumes EBS correspondentes na AWS. Não remover volumes de outros ambientes. Na UI, conferir que as Applications do runtime não têm sync ativo e que não serão recriadas automaticamente. Excluir primeiro o controller, com cascata explicitamente autorizada na UI do Argo CD; aguardar a remoção dos recursos gerenciados. Depois excluir a pipeline da mesma forma. Não usar exclusão não-cascata como substituto para remover os recursos. Conferir:
+A infraestrutura do Simulator deve ter sido removida conforme a Etapa 06 abaixo, ou nunca instalada. Na UI, conferir que as Applications do runtime não têm sync ativo e que não serão recriadas automaticamente. Excluir primeiro o controller, com cascata explicitamente autorizada na UI do Argo CD; aguardar a remoção dos recursos gerenciados. Depois excluir a pipeline da mesma forma. Não usar exclusão não-cascata como substituto para remover os recursos. Conferir:
 
 ```bash
 hub -n argocd get applications

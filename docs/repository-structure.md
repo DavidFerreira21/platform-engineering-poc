@@ -36,7 +36,7 @@ O repositório mantém os valores em `foundation/config/`. As stacks com configu
 
 ### Componentes do TerraformStack
 
-- `control-plane/terraformstack/` reúne CRD, controller Go, configuração das integrações Argo, exemplos e overlay do Hub local. Em `controller/internal/`, `controller` concentra reconciliação; `execution` define o contrato e `execution/argo` implementa o adapter; `observability` expõe logs, Events e métricas de saúde sem controlar o lifecycle. O bootstrap do Hub aplica o CRD e o controller com a identidade do operador. [Estrutura do controller](../control-plane/terraformstack/controller/README.md).
+- `control-plane/terraformstack/` reúne CRD, controller Go, configuração das integrações Argo, exemplos e overlay do Hub local. Em `controller/internal/`, `controller` concentra reconciliação; `execution` define o contrato e `execution/argo` implementa o adapter; `observability` expõe logs, Events e métricas de saúde sem controlar o lifecycle. O Argo CD sincroniza o CRD e o controller em Applications independentes. Os recursos auxiliares do Simulator ficam em `examples/simulator/runtime/`, separados das solicitações. [Estrutura do controller](../control-plane/terraformstack/controller/README.md).
 - `workflow-plane/argo-workflows/terraformstack/` contém o WorkflowTemplate de referência, scripts e perfil do Simulator. Integrações alternativas podem cadastrar seus próprios templates sem alterar o núcleo do controller. O runner e o Policy Engine são blocos do Workflow Plane. [Execution Contract](flows/terraformstack-execution-contract.md) · [Policy Engine](../workflow-plane/policy-engine/README.md).
 - `foundation/stacks/simulator/` cria o ConfigMap do ensaio local. A Etapa 01 prepara primeiro o bucket S3 dedicado a state. A raiz `platform-hub` compõe rede, EKS e Argo CD com backend S3. Nas spokes, o primeiro apply aprovado da raiz `network` está previsto na Etapa 13. [Roadmap](learning-roadmap.md).
 
@@ -45,6 +45,8 @@ O repositório mantém os valores em `foundation/config/`. As stacks com configu
 **Platform Team:** mantém plataforma, Foundation, Core compartilhado, Capabilities e Golden Paths. **Federated DevOps Team:** gerencia a intenção e o lifecycle de **Domain Infrastructure** no monorepo. **Application Team:** mantém código, testes, imagens, GitHub Actions e manifests Kubernetes no **mesmo repositório de aplicação**. Os paths `applications/` no monorepo eram apenas exemplos anteriores; **não criá-los** para Application Team neste lab. Backstage/CLI/Git são canais de consumo do Starter Kit, não imposição de um único frontend. Ver [ADR-0007](adr/0007-personas-and-developer-experience.md).
 
 ### Implementação atual e aceites pendentes
+
+- `control-plane/crossplane/helm/` contém os values do Core; `demo/api/`, `demo/instances/` e `demo/validation/` separam API, consumo e testes negativos. O catálogo do Hub sincroniza Core, API e XR em três Applications independentes.
 
 - `workflow-plane/argocd/hub/` separa `bootstrap/` (registro por ARN, namespaces e AppProjects) de `catalog/` (Applications por componente). `workflow-plane/argocd/demo/` contém a Application e os manifests do exercício em diretórios separados. [Catálogo do Hub](../workflow-plane/argocd/hub/README.md)
 - `foundation/stacks/platform-hub/` provisiona o Hub EKS e a capability opcional do Argo CD via Terraform. [Etapa 01](../labs/01-platform-management-cluster.md)

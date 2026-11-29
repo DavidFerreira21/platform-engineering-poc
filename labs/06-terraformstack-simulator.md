@@ -4,43 +4,134 @@
 
 ## Objetivo
 
-Executar Terraform no Hub e comprovar a criação de um ConfigMap pelo Simulator.
+Validar o TerraformStack de ponta a ponta, usando Terraform real para reconciliar ConfigMaps no Hub, sem provisionar infraestrutura AWS de workload.
 
 ## O que será feito
 
-Aplicar os CRs de teste, acompanhar o Workflow e conferir o conteúdo gerado.
+Sincronizar os recursos auxiliares e as solicitações em Applications separadas; validar execução, decisões OPA, dependências, drift, state e destroy.
 
 ## Por que fizemos assim
 
-A infraestrutura exclusiva do exercício (PVCs de 5 GiB, StorageClass, namespace e RBAC) entra nesta etapa. O Simulator usa o mesmo contrato de execução do TerraformStack com um recurso Kubernetes de teste. O runner consulta o OPA e mantém o state do ensaio no PVC.
+O runtime da Etapa 05 é independente das solicitações. O Simulator usa dois PVCs de 5 GiB, um por stack, e o perfil confiável da pipeline. O Argo CD fixa a revisão Git na anotação da intenção. O controller resolve o lifecycle da solicitação; a pipeline executa Terraform e OPA. O acesso humano usa a identidade administrativa do Hub, sem perfil dedicado de aprovador. O gate, o hash e o claim continuam obrigatórios quando previstos pela política.
 
-## 1. Executar e conferir
+## 1. Preparar e sincronizar o Simulator
+
+Na raiz do monorepo, com as Applications da Etapa 05 sincronizadas:
 
 ```bash
 source labs/hub.sh
 hub_connect
-hub apply -k control-plane/terraformstack/examples/simulator/runtime
-hub apply -k control-plane/terraformstack/examples/simulator
+hub_render workflow-plane/argocd/hub/catalog/terraformstack/terraformstack-simulator-runtime.yaml | hub apply -f -
+```
+
+Na UI, revisar e sincronizar terraformstack-simulator-runtime no projeto workflow-plane. Conferir o namespace, RBAC, Admission Policy e volumes:
+
+```bash
+hub get namespace terraformstack-simulator
+hub get storageclass terraformstack-simulator-eks
+hub -n argo-workflows get pvc simulator-network simulator-dependent
+hub get validatingadmissionpolicy terraformstack-simulator-configmaps
+```
+
+PVCs podem permanecer Pending até o primeiro consumidor (WaitForFirstConsumer). Não criar volumes manualmente.
+
+```bash
+hub_render workflow-plane/argocd/hub/catalog/terraformstack/terraformstack-simulator.yaml | hub apply -f -
+```
+
+No Argo CD, revisar destino, revisão e diff; sincronizar terraformstack-simulator no projeto control-plane. Não habilitar auto-sync ou prune nesta etapa.
+
+## 2. Primeiro apply e NoChanges
+
+```bash
 hub -n platform-system wait terraformstack/simulator-network --for=condition=Ready --timeout=8m
+hub -n platform-system get terraformstack simulator-network -o yaml
 hub -n argo-workflows get workflows,pvc
 hub -n terraformstack-simulator get configmap simulator-network -o 'jsonpath={.data.network\.json}{"\n"}'
 ```
 
+Esperado: baseline 10.81.0.0/16, Workflow Succeeded e resultado Verified. A stack dependente permanece suspensa. Conferir que o PVC da Network fica Bound, com capacidade de 5 GiB, e anotar PV e volumeHandle para posterior limpeza. O PVC da dependente pode permanecer Pending.
+
+Aguardar a próxima checagem de drift (45s, além do tempo de execução). Confirmar um novo Workflow com resultado NoChanges e step cleanup Succeeded. A revisão em status.resolvedSource.reference deve corresponder à revisão resolvida no Git. Não confundir um Ready anterior com resultado de nova tentativa: acompanhar nome do Workflow, observedGeneration, revisão e fase.
+
+## 3. Exercitar as decisões OPA pelo GitOps
+
+Usar a UI do Argo Workflows conforme a [Etapa 03](03-argo-workflows.md#4-acessar-a-interface-web). Para o teste de mudanças, criar uma branch exclusiva do laboratório a partir de main atualizado e publicar revisões, sem merge na main. O Simulator lê a configuração fictícia de UAT do monorepo; nunca sincronizar essas revisões em Applications ou stacks AWS.
+
+```bash
+git switch -c lab06/simulator
+sed -i 's/10.81.0.0\/16/10.82.0.0\/16/' foundation/config/entity-a/uat/network.yaml
+git add foundation/config/entity-a/uat/network.yaml
+git commit -m 'Lab 06: mudança declarada para aprovação'
+git push -u origin lab06/simulator
+revision="$(git rev-parse HEAD)"
+hub -n argocd patch application terraformstack-simulator --type merge -p "{\"spec\":{\"source\":{\"targetRevision\":\"$revision\"}}}"
+```
+
+Revisar e sincronizar manualmente a Application. Conferir a anotação de revisão e acompanhar a nova tentativa:
+
+```bash
+hub -n platform-system get terraformstack simulator-network -o yaml
+hub -n argo-workflows get workflows
+```
+
+Esperado: RequireApproval e gate approval suspenso. Antes de aprovar, verificar a intenção e o plano. Na UI, selecionar o nó approval, Resume, Approve e informar o hash de status.result.details.planHash. Não alterar diretamente o status do TerraformStack nem contornar o claim. Confirmar Verified e CIDR 10.82.0.0/16. O resultado da aprovação deve corresponder ao Workflow e à revisão observados.
+
+Para Deny, publicar outra revisão na mesma branch:
+
+```bash
+sed -i 's/10.82.0.0\/16/0.0.0.0\/0/' foundation/config/entity-a/uat/network.yaml
+git commit -am 'Lab 06: CIDR fora da política'
+git push
+revision="$(git rev-parse HEAD)"
+hub -n argocd patch application terraformstack-simulator --type merge -p "{\"spec\":{\"source\":{\"targetRevision\":\"$revision\"}}}"
+```
+
+Sincronizar e conferir o bloqueio, sem apply e com ConfigMap ainda em 10.82.0.0/16. Restaurar 10.81.0.0/16 na branch, publicar nova revisão, atualizar targetRevision como acima e sincronizar. A volta declarada ao baseline pode exigir aprovação; concluir o gate quando solicitado. Confirmar Verified antes de testar drift.
+
+## 4. Observar drift
+
+```bash
+current="$(hub -n terraformstack-simulator get configmap simulator-network -o jsonpath='{.data.network\.json}')"
+drifted="$(printf '%s' "$current" | jq -c '.vpc.cidr="10.83.0.0/16"')"
+patch="$(jq -nc --arg value "$drifted" '{data:{"network.json":$value}}')"
+hub -n terraformstack-simulator patch configmap simulator-network --type merge -p "$patch"
+```
+
+Aguardar a próxima reconciliação e confirmar AutoApply e retorno a 10.81.0.0/16 sem novo sync do Argo CD. Correlacionar o status da stack, Events e logs do Workflow. Usar jq no terminal para ler JSON, sem imprimir state, tokens ou arquivos de plano.
+
+## 5. Validar dependências e state
+
+Na branch de ensaio, editar somente simulator-dependent em control-plane/terraformstack/examples/simulator/stacks.yaml: definir suspend: false, manter dependsOn: simulator-network. Publicar o commit, atualizar targetRevision pelo SHA como na seção 3 e sincronizar. Confirmar Ready e Verified da dependente, PVC Bound de 5 GiB e ConfigMap próprio.
+
+```bash
+hub -n platform-system get terraformstacks
+hub -n argo-workflows get pvc simulator-network simulator-dependent -o wide
+hub -n terraformstack-simulator get configmaps
+hub -n argo-workflows get workflows
+hub -n platform-system get events --sort-by=.metadata.creationTimestamp
+```
+
+Os PVCs devem apontar para PVs distintos. Conferir os logs dos steps e cleanup Succeeded pela UI. Não remover os arquivos de state ou binding. Os testes avançados de concorrência, integridade, retry, troca de líder, retenção e OpenTofu constam nas evidências abaixo e precisam ser repetidos para o novo aceite.
+
+## 6. Exercitar destroy e limpar
+
+Seguir o [teardown do Simulator](../control-plane/terraformstack/teardown.md#etapa-06--remover-o-simulator). Publicar intenção de destroy explícita na branch de ensaio, primeiro da dependente e depois da Network, sincronizar e aprovar os respectivos planos. Só depois da confirmação de Destroyed/Verified e ausência dos ConfigMaps remover solicitações, Applications e recursos auxiliares. Não excluir PVCs para substituir destroy.
+
 ## O que observar
 
-O primeiro Workflow chega a `Succeeded`, o TerraformStack informa `Verified` e o ConfigMap contém o JSON de rede do ensaio. `simulator-dependent` chega suspenso no manifesto.
+| Cenário | Resultado esperado |
+| --- | --- |
+| Primeiro apply | Verified |
+| Checagem periódica | NoChanges |
+| OPA RequireApproval | Gate e hash do plano |
+| OPA Deny | Sem apply |
+| Drift | AutoApply e baseline restaurado |
+| Dependências | Ordem respeitada e state isolado |
+| Destroy | Destroyed/Verified antes de excluir state |
+| Limpeza | Sem recursos exclusivos residuais |
 
-## 2. Exercitar as decisões OPA pelo GitOps
-
-Nas validações de governança, sincronizar uma revisão de teste e conferir os resultados `AutoApply`, `RequireApproval` e `Deny`. Na aprovação, conferir o hash do plano, a identidade autorizada e o claim antes do apply. [Fluxo do TerraformStack](../docs/flows/terraformstack.md)
-
-## 3. Observar drift e reconciliação
-
-Alterar um campo do ConfigMap de teste e conferir o retorno ao valor da revisão fixada depois da próxima tentativa. Usar o status e os Events para correlacionar o resultado com o Workflow.
-
-## 4. Exercitar destroy e limpar
-
-Em um ensaio de teardown, autorizar o plano de destroy do ConfigMap de teste, conferir o resultado e remover os recursos exclusivos do exercício. [Contrato de execução](../docs/flows/terraformstack-execution-contract.md)
+O novo procedimento GitOps e os PVCs de 5 GiB ainda precisam de aceite no EKS.
 
 ## Evidências de aceite
 

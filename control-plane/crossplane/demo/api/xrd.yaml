@@ -2,6 +2,8 @@ apiVersion: apiextensions.crossplane.io/v2
 kind: CompositeResourceDefinition
 metadata:
   name: labmessages.lab.platform.example
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
 spec:
   group: lab.platform.example
   scope: Namespaced

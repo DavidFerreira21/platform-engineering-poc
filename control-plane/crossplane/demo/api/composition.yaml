@@ -2,6 +2,8 @@ apiVersion: apiextensions.crossplane.io/v1
 kind: Composition
 metadata:
   name: lab03-message
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
 spec:
   compositeTypeRef:
     apiVersion: lab.platform.example/v1alpha1

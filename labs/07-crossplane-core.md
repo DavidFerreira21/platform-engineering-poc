@@ -4,33 +4,64 @@
 
 ## Objetivo
 
-Instalar o Crossplane e publicar a API `LabMessage` no Hub.
+Instalar o Crossplane pelo Argo CD e publicar a API LabMessage no Hub.
 
 ## O que será feito
 
-Instalar o Core com Helm e aplicar a Function, o XRD e a Composition de demonstração.
+Sincronizar o chart Helm 2.4.3, validar o Core e instalar Function, XRD e Composition de demonstração por uma Application separada.
 
 ## Por que fizemos assim
 
-A API precisa estar disponível antes que o Argo CD entregue a primeira solicitação. A Composition do exercício gera um ConfigMap no Hub.
+O Core tem lifecycle independente das APIs e das solicitações. O chart oficial usa [values versionados](../control-plane/crossplane/helm/values.yaml), preservando os defaults já utilizados. A Function permanece na versão v0.8.2. O exercício compõe um ConfigMap Kubernetes; não instala Provider AWS.
 
-## 1. Instalar o Core e a API
+## 1. Conectar e sincronizar o Core
+
+Na raiz do monorepo, em um Hub limpo para esta etapa:
 
 ```bash
-helm upgrade --install crossplane crossplane --repo https://charts.crossplane.io/stable \
-  --version 2.4.3 --kube-context "$hub_arn" --namespace crossplane-system --create-namespace \
-  --wait --timeout 5m
+source labs/hub.sh
+hub_connect
+hub get namespace crossplane-system
+hub -n argocd get appproject control-plane
+hub_render workflow-plane/argocd/hub/catalog/crossplane/crossplane-core.yaml | hub apply -f -
+```
 
-demo=control-plane/crossplane/demo
-hub wait crd/functions.pkg.crossplane.io crd/compositeresourcedefinitions.apiextensions.crossplane.io \
-  --for=create --timeout=120s
-hub wait crd/functions.pkg.crossplane.io crd/compositeresourcedefinitions.apiextensions.crossplane.io \
-  --for=condition=Established --timeout=120s
-hub apply -f "$demo/function.yaml" -f "$demo/xrd.yaml" -f "$demo/composition.yaml"
-hub wait function.pkg.crossplane.io/lab03-patch-and-transform --for=condition=Healthy --timeout=180s
-hub wait crd/labmessages.lab.platform.example --for=condition=Established --timeout=120s
+Abrir a Application crossplane-core, conferir a versão 2.4.3, a revisão dos values, destino e diff; executar Sync manual. Aguardar Synced/Healthy.
+
+```bash
+hub -n crossplane-system get deployments,pods
+hub -n crossplane-system wait --for=condition=Available deployment --all --timeout=300s
+hub wait crd/functions.pkg.crossplane.io crd/compositeresourcedefinitions.apiextensions.crossplane.io --for=condition=Established --timeout=120s
+hub -n argocd get application crossplane-core
+```
+
+O manifest mantém ignoreDifferences limitado ao campo data dos três Secrets TLS do chart, com RespectIgnoreDifferences=true. O objetivo é preservar certificados gerados e mantidos pelo componente em novos syncs. Não ignorar outros campos ou recursos; conferir os Secrets e a saúde dos webhooks sem imprimir seu conteúdo. Não instalar Helm CLI em paralelo nem adotar automaticamente uma instalação anterior. Se o diff ou sync falhar, consultar a Application e os eventos do namespace.
+
+## 2. Publicar a API de demonstração
+
+```bash
+hub_render workflow-plane/argocd/hub/catalog/crossplane/crossplane-demo-api.yaml | hub apply -f -
+```
+
+Abrir crossplane-demo-api na UI, conferir que apenas Function, XRD e Composition estão no diff e sincronizar manualmente. Os manifests ficam em [demo/api](../control-plane/crossplane/demo/api). As anotações Prune=false,Delete=false protegem esses recursos de exclusão automática pelo Argo CD.
+
+```bash
+hub wait function.pkg.crossplane.io/lab03-patch-and-transform --for=condition=Healthy --timeout=300s
+hub wait crd/labmessages.lab.platform.example --for=condition=Established --timeout=180s
+hub get composition lab03-message
+hub get xrd labmessages.lab.platform.example
+hub api-resources --api-group=lab.platform.example
+hub -n argocd get application crossplane-demo-api
 ```
 
 ## O que observar
 
-A Function fica `Healthy` e o CRD de `LabMessage` fica `Established`. A Etapa 08 entrega a primeira solicitação.
+Core disponível, Function Healthy, XRD e API namespaced estabelecidos, Composition presente e duas Applications sincronizadas. Ainda não há XR do exercício. Repetir a comparação do Core e conferir que os Secrets TLS não são substituídos indevidamente.
+
+## Limpar o exercício
+
+Preservar Core e API para a Etapa 08. Para desmontar, seguir o [teardown Crossplane](../control-plane/crossplane/teardown.md), removendo primeiro as instâncias.
+
+## Evidências
+
+O Core e a API foram validados anteriormente no EKS com instalação direta e na revisão inicial com GitOps. O sync completo pelo catálogo com as permissões atuais e o teardown precisam de novo aceite.
