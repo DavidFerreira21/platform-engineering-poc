@@ -5,8 +5,8 @@ O lab usa o **Hub EKS Auto Mode**. As etapas seguem a ordem de dependências do 
 | Etapa | Guia | Disponibilidade |
 | :--- | :--- | :--- |
 | **00** | [Documentação e monorepo](../docs/repository-structure.md) | Referência da estrutura |
-| **01** | [Bootstrap do Hub EKS Auto Mode](01-platform-management-cluster.md) | Procedimento e workload de teste validados |
-| **02** | [Primeiro sync no Argo CD gerenciado](02-argocd-central.md) | Procedimento e primeiro sync comprovados no EKS |
+| **01** | [Bootstrap do Hub EKS Auto Mode](01-platform-management-cluster.md) | Workload de teste validado; novo bootstrap Argo CD pendente de aceite |
+| **02** | [Primeiro sync no Argo CD gerenciado](02-argocd-central.md) | Primeiro sync comprovado na revisão anterior; novo modelo pendente de aceite |
 | **03** | [Argo Workflows](03-argo-workflows.md) | Smoke test com Helm no EKS |
 | **04** | [API do TerraformStack via GitOps](04-terraformstack-crd.md) | CRD estabelecido e validado na API do EKS |
 | **05** | [Controller e pipeline do TerraformStack](05-terraformstack-runtime.md) | Runtime com ECR e duas réplicas no EKS |
@@ -22,7 +22,9 @@ A instalação completa do Crossplane pelo catálogo e os cenários restantes do
 
 Cada guia parte do estado alcançado pela etapa anterior. **Objetivo** e **O que será feito** delimitam a entrega. **Por que fizemos assim** explica as decisões. **O que observar** liga a configuração instalada ao resultado.
 
-Para retomar as Etapas 03–08 em outro terminal, executar `source labs/hub.sh` e `hub_connect` na raiz do repositório. A função resolve a conta e o ARN do Hub usando o perfil autenticado. [Funções do Hub](hub.sh)
+Os guias apresentam os comandos em sequência, com descoberta automática de valores e manifests versionados. O provisionamento não depende de Makefile.
+
+Para retomar as Etapas 02–08 em outro terminal, executar `source labs/hub.sh` e `hub_connect` na raiz do repositório. A função resolve a conta e o ARN do Hub usando o perfil autenticado. [Funções do Hub](hub.sh)
 
 - **Observar.** Use consultas, eventos e logs para conferir as dependências e os sinais do sistema.
 - **Sincronizar.** Confira a revisão, o destino e o diff de cada Application antes do sync manual. Reutilize os manifests canônicos dos blocos.

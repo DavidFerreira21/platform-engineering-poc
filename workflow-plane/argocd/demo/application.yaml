@@ -8,7 +8,7 @@ spec:
   source:
     repoURL: https://github.com/DavidFerreira21/platform-engineering-poc.git
     targetRevision: main
-    path: workflow-plane/argocd/demo
+    path: workflow-plane/argocd/demo/manifests
   destination:
     server: HUB_EKS_ARN
     namespace: platform-system
