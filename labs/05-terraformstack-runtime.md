@@ -62,17 +62,36 @@ Usar um checkout limpo da revisão aprovada. A tag por commit permite reutilizar
 ```bash
 registry="${hub_account:?Execute hub_connect}.dkr.ecr.${HUB_REGION:-us-east-1}.amazonaws.com"
 revision="$(git rev-parse --short=12 HEAD)"
-test -z "$(git status --porcelain)"
-aws_hub ecr get-login-password | docker login --username AWS --password-stdin "$registry"
 ```
 
-Conferir que o checkout está limpo. Para cada imagem, publicar somente se a tag da revisão ainda não existir; caso contrário, reutilizar o manifesto existente. Interromper em caso de erro de consulta diferente de ImageNotFoundException.
+O token do ECR fica em uma configuração temporária do Docker durante a publicação. Isso evita depender do gerenciador de credenciais do Docker Desktop no WSL e preserva o contexto e o builder selecionados. Se a imagem da revisão já existir, reutilizar o manifesto.
 
 <!-- make:up -->
 ```bash
 (
   set -euo pipefail
   test -z "$(git status --porcelain)"
+  umask 077
+  docker_config="$(realpath -m "${DOCKER_CONFIG:-$HOME/.docker}")"
+  ecr_docker_config="$(mktemp -d "${TMPDIR:-/tmp}/lab05-docker.XXXXXX")"
+  trap 'rm -rf -- "$ecr_docker_config"' EXIT
+  for directory in contexts buildx cli-plugins; do
+    if [[ -d "$docker_config/$directory" ]]; then
+      ln -s "$docker_config/$directory" "$ecr_docker_config/$directory"
+    fi
+  done
+  config_file="$docker_config/config.json"
+  if [[ ! -f "$config_file" ]]; then
+    config_file=/dev/null
+  fi
+  aws_hub ecr get-login-password |
+    jq -e -Rn --arg registry "$registry" --slurpfile config "$config_file" '
+      input | select(length > 0) | ("AWS:" + . | @base64) as $auth |
+      ($config[0] // {}) | del(.credsStore, .credHelpers) |
+      .auths = {($registry): {auth: $auth}}
+    ' > "$ecr_docker_config/config.json"
+  export DOCKER_CONFIG="$ecr_docker_config"
+
   for component in controller runner; do
     repository="platform-hub/terraformstack-$component"
     case "$component" in
