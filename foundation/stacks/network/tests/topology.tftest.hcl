@@ -20,7 +20,7 @@ run "uat_topology" {
     error_message = "Esperadas 12 subnets privadas, em quatro grupos de três."
   }
   assert {
-    condition     = length(keys(output.bridge_parameters)) == 5
+    condition     = length(keys(output.bridge_parameter_names)) == 5 && output.bridge_parameter_names["vpc-id"] == "/platform/entity-a/uat/network/vpc-id"
     error_message = "UAT deve exportar os cinco parâmetros Network."
   }
 }
@@ -31,7 +31,7 @@ run "hub_bridge_disabled" {
     environment = "hub"
   }
   assert {
-    condition     = length(keys(output.bridge_parameters)) == 0
+    condition     = length(keys(output.bridge_parameter_names)) == 0
     error_message = "Hub deve manter a exportação desligada."
   }
 }
