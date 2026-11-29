@@ -43,7 +43,7 @@ Concluir o ciclo TerraformStack antes do Crossplane. Cada reconciliador gerencia
 
 | Etapa | Entrega | Evidência esperada |
 | :--- | :--- | :--- |
-| **04** | [API do TerraformStack](../labs/04-terraformstack-crd.md) | CRD `v1alpha1` estabelecido e schema validado na API |
+| **04** | [API do TerraformStack](../labs/04-terraformstack-crd.md) | CRD `v1alpha1` sincronizado pelo Argo CD, estabelecido e validado por dry-run positivo, negativo e defaults |
 | **05** | [Controller e pipeline do TerraformStack](../labs/05-terraformstack-runtime.md) | Controller e WorkflowTemplate instalados pelo Platform Team com Kustomize, imagens por digest no ECR, duas réplicas prontas, Lease e RBAC verificados |
 | **06** | [Terraform Stack Simulator](../labs/06-terraformstack-simulator.md) | GitOps, Terraform real, três decisões OPA, aprovação auditada, claim, drift, retry e destroy comprovados no ConfigMap e no status. Repetir com OpenTofu e state próprio |
 | **07** | [Crossplane Core e smoke test](../labs/07-crossplane-core.md) | Core disponível, Function saudável, XRD estabelecido e Composition local observável |
