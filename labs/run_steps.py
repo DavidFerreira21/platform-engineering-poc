@@ -43,6 +43,7 @@ def main():
             print(f"# Etapa {step} — {GUIDES[step]}\n{script}", flush=True)
     if args.show or args.check:
         return
+    subprocess.run(["bash", "labs/preflight.sh", "--tools"], cwd=ROOT, check=True)
     for step, script in scripts:
         print(f"\n=== Instalar etapa {step} — {GUIDES[step]} ===", flush=True)
         # bash -c mantém stdin do operador para SSO e aprovação Terraform.
