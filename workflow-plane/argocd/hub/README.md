@@ -4,11 +4,25 @@ O Hub EKS hospeda o Control Plane e o Workflow Plane. Este diretório reúne os 
 
 O catálogo reúne Applications do Crossplane e das solicitações do TerraformStack Simulator. O Platform Team instala o Argo Workflows com Helm e o CRD e o runtime do TerraformStack com os manifests do Hub. [Etapa 03](../../../labs/03-argo-workflows.md) · [Etapa 04](../../../labs/04-terraformstack-crd.md) · [Etapa 05](../../../labs/05-terraformstack-runtime.md)
 
+## Organização dos arquivos
+
+| Caminho | Responsabilidade |
+| :--- | :--- |
+| [bootstrap/cluster.yaml](bootstrap/cluster.yaml) | Cadastro declarativo do Hub por ARN |
+| [bootstrap/namespaces.yaml](bootstrap/namespaces.yaml) | Namespaces compartilhados |
+| [bootstrap/projects.yaml](bootstrap/projects.yaml) | Quatro AppProjects |
+| [bootstrap/kustomization.yaml](bootstrap/kustomization.yaml) | Composição opcional dos manifests de bootstrap |
+| `catalog/<componente>/` | Applications permanentes, com ciclo próprio |
+| [../demo/application.yaml](../demo/application.yaml) | Application descartável da Etapa 02 |
+| [../demo/manifests/configmap.yaml](../demo/manifests/configmap.yaml) | Recurso sincronizado pelo exercício |
+
+A Etapa 01 aplica os manifests separadamente, em ordem explícita. Para inspecionar a composição completa, usar `kubectl kustomize workflow-plane/argocd/hub/bootstrap`; o marcador `HUB_EKS_ARN` precisa ser resolvido antes de qualquer apply. A Etapa 02 não altera os projetos compartilhados. O diretório de origem da demo contém apenas os workloads, não o manifesto da própria Application.
+
 ## Ciclo das Applications
 
-Cada componente com sincronização própria tem uma `Application` com sync manual. O [bootstrap](bootstrap.yaml), aplicado na Etapa 01, reúne quatro `AppProjects` organizacionais (`control-plane`, `workflow-plane`, `data-plane` e `observability-plane`) e prepara os namespaces platform-system e crossplane-system. Todos permitem qualquer origem, destino e tipo de recurso. O acesso humano continua restrito aos grupos autorizados; as permissões efetivas nos clusters dependem das respectivas Access Entries. Antes de delegar acesso ou registrar spokes, revisar as restrições dos projetos. Os arquivos em `catalog/<componente>/` precisam ser registrados na API do Hub para aparecer no Argo CD. Ao mudar a definição de uma Application no Git, reaplicar o arquivo do catálogo atualiza o cadastro. O Argo CD acompanha a revisão da fonte declarada em cada Application já registrada.
+Cada componente com sincronização própria tem uma `Application` com sync manual. O [bootstrap](bootstrap/kustomization.yaml), aplicado na Etapa 01, reúne quatro `AppProjects` organizacionais (`control-plane`, `workflow-plane`, `data-plane` e `observability-plane`) e prepara os namespaces platform-system e crossplane-system. Todos permitem qualquer origem, destino e tipo de recurso. O acesso humano continua restrito aos grupos autorizados; as permissões efetivas nos clusters dependem das respectivas Access Entries. Antes de delegar acesso ou registrar spokes, revisar as restrições dos projetos. Os arquivos em `catalog/<componente>/` precisam ser registrados na API do Hub para aparecer no Argo CD. Ao mudar a definição de uma Application no Git, reaplicar o arquivo do catálogo atualiza o cadastro. O Argo CD acompanha a revisão da fonte declarada em cada Application já registrada.
 
-O [registro do Hub](cluster.yaml) e o bootstrap são aplicados na [Etapa 01](../../../labs/01-platform-management-cluster.md#4-configurar-o-argo-cd-central). Na raiz do monorepo, reutilizar as funções de conexão e renderização:
+O [registro do Hub](bootstrap/cluster.yaml) e o bootstrap são aplicados na [Etapa 01](../../../labs/01-platform-management-cluster.md#4-configurar-o-argo-cd-central). Na raiz do monorepo, reutilizar as funções de conexão e renderização:
 
 ```bash
 source labs/hub.sh
@@ -26,7 +40,11 @@ hub_render "$application" | hub apply -f -
 hub -n argocd get applications -o 'custom-columns=NAME:.metadata.name,SYNC:.status.sync.status,HEALTH:.status.health.status,REVISION:.status.sync.revision'
 ```
 
-Para reutilizar o Crossplane já instalado, revisar a diferença de ownership antes da adoção. Usar sync seletivo do `crossplane-core`, preservando o RBAC do bootstrap e o conteúdo dos três Secrets TLS. Sincronizar `crossplane-demo-api` antes de `crossplane-demo`. O sync de `terraformstack-simulator` ocorre depois da Etapa 05 e pode iniciar uma reconciliação. A distribuição por ApplicationSet nas spokes está prevista na Etapa 16. [Sync seletivo](https://argo-cd.readthedocs.io/en/stable/user-guide/selective_sync/) · [Etapa 06](../../../labs/06-terraformstack-simulator.md)
+Para reutilizar o Crossplane já instalado, revisar a diferença de ownership antes da adoção. Usar sync seletivo do `crossplane-core`, preservando o RBAC próprio do Crossplane e o conteúdo dos três Secrets TLS. Sincronizar `crossplane-demo-api` antes de `crossplane-demo`. O sync de `terraformstack-simulator` ocorre depois da Etapa 05 e pode iniciar uma reconciliação. A distribuição por ApplicationSet nas spokes está prevista na Etapa 16. [Sync seletivo](https://argo-cd.readthedocs.io/en/stable/user-guide/selective_sync/) · [Etapa 06](../../../labs/06-terraformstack-simulator.md)
+
+## Teardown
+
+Seguir o [procedimento de desmontagem](teardown.md) enquanto a capability e o Hub ainda estão acessíveis. O Terraform destrói a Foundation somente depois da limpeza Kubernetes.
 
 ---
 
