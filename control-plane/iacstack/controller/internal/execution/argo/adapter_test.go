@@ -1,11 +1,17 @@
 package argo
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"io"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
+	api "github.com/DavidFerreira21/platform-engineering-poc/iacstack/api/v1alpha1"
+	"github.com/DavidFerreira21/platform-engineering-poc/iacstack/internal/cli"
 	"github.com/DavidFerreira21/platform-engineering-poc/iacstack/internal/execution"
 	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
@@ -158,18 +164,33 @@ func TestResultNormalization(t *testing.T) {
 
 func TestOptionalAuthorizationContract(t *testing.T) {
 	req := testRequest()
+	req.Intent.Generation = 1
+	req.Intent.SourceRef = api.SourceRef{Repository: "repo", Path: "stack", Version: "latest"}
+	req.Intent.Inputs = map[string]string{}
 	names := testConfig().Parameters.Output
-	encode := func(fields M) string {
-		fields["workflow"], fields["intentHash"] = req.Workflow, req.IntentHash
-		raw, err := json.Marshal(fields)
+	intent, err := json.Marshal(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	emit := func(file string, args ...string) string {
+		t.Helper()
+		var stderr bytes.Buffer
+		env := func(key string) string {
+			return map[string]string{"INTENT": string(intent), "WORKFLOW": req.Workflow}[key]
+		}
+		if code := cli.Run(context.Background(), append([]string{"--output-dir", dir}, args...), env, io.Discard, &stderr); code != 0 {
+			t.Fatalf("CLI retornou %d: %s", code, &stderr)
+		}
+		raw, err := os.ReadFile(filepath.Join(dir, file))
 		if err != nil {
 			t.Fatal(err)
 		}
 		return string(raw)
 	}
-	source := encode(M{"reference": "revision", "binding": "destination"})
-	result := encode(M{"outcome": "Verified"})
-	token := encode(M{"token": "authorization"})
+	source := emit("resolved-source", "resolve", "--reference", "revision", "--binding", "destination")
+	result := emit("execution-result", "result", "--outcome", "Verified")
+	token := emit("authorization-request", "authorization", "request", "--token", "authorization")
 	for _, tc := range []struct {
 		name          string
 		required      bool

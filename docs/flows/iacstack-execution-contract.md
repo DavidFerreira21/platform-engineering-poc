@@ -4,6 +4,8 @@
 
 O contrato liga o controller, o adapter Argo e o WorkflowTemplate pela Kubernetes API. O adapter envia uma solicitação JSON e normaliza os parâmetros globais de saída. O Platform Team registra uma ou mais integrações autorizadas, com nomes de transporte, ServiceAccount, template e capacidade de autorização. Uma pipeline alternativa organiza seus steps livremente, sem tipos predefinidos, e cumpre as garantias do contrato configurado.
 
+A [CLI de execução](iacstack-execution-cli.md) é o cliente de referência no runner do lab. Ela preserva este formato de transporte e o workflow mantém a governança e a lógica de infraestrutura.
+
 ## Solicitação
 
 O adapter publica um parâmetro global de entrada chamado `intent` na pipeline de referência. Seu conteúdo tem esta estrutura.

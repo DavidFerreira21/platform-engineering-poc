@@ -40,13 +40,13 @@ jobs:
       - name: Construir runner genérico
         run: |
           for attempt in 1 2 3; do
-            if docker build -t iacstack-runner:local workflow-plane/terraform-executor; then exit 0; fi
+            if docker buildx build --load --build-context iacstack-source=control-plane/iacstack/controller -t iacstack-runner:local workflow-plane/terraform-executor; then exit 0; fi
             if [ "$attempt" -lt 3 ]; then sleep $((attempt * 20)); fi
           done
           exit 1
       - name: Verificar ferramentas
         run: |
-          docker run --rm iacstack-runner:local -ec 'terraform version; tofu version; git --version; jq --version; kubectl version --client; aws --version'
+          docker run --rm iacstack-runner:local -ec 'iacstack --help; terraform version; tofu version; git --version; jq --version; kubectl version --client; aws --version'
       - name: Validar o Simulator com OpenTofu em workspace isolado
         run: |
           check_dir="$(mktemp -d)"

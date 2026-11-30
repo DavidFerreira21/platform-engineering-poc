@@ -4,9 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"regexp"
-	"strings"
-	"unicode"
 
 	"github.com/go-logr/logr"
 
@@ -16,7 +13,6 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/log"
-	strictjson "sigs.k8s.io/json"
 )
 
 type M = execution.Data
@@ -153,33 +149,6 @@ func (a *Adapter) Cancel(ctx context.Context, req execution.Request) error {
 	return err
 }
 
-var opaque = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:@/+~-]{0,255}$`)
-var code = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_.-]{0,63}$`)
-
-func safeDiagnostics(d execution.Diagnostics) bool {
-	if (d.Reason != "" && !code.MatchString(d.Reason)) || len(d.Message) > 256 ||
-		strings.ContainsFunc(d.Message, unicode.IsControl) || len(d.Details) > 12 {
-		return false
-	}
-	for key, val := range d.Details {
-		k := strings.ToLower(key)
-		if !code.MatchString(key) || strings.Contains(k, "secret") || strings.Contains(k, "token") ||
-			strings.Contains(k, "credential") || strings.Contains(k, "password") ||
-			len(val) > 160 || strings.ContainsFunc(val, unicode.IsControl) {
-			return false
-		}
-	}
-	return true
-}
-
-func decode(raw string, into any) bool {
-	if raw == "" || len(raw) > 4096 {
-		return false
-	}
-	strict, err := strictjson.UnmarshalStrict([]byte(raw), into)
-	return err == nil && len(strict) == 0
-}
-
 func observe(w *unstructured.Unstructured, names OutputParameters, req execution.Request) *execution.Run {
 	return observeWithAuthorization(w, names, req, true)
 }
@@ -227,19 +196,17 @@ func observeWithDiagnostic(w *unstructured.Unstructured, names OutputParameters,
 
 	if raw := outputs[names.ResolvedSource]; raw != "" {
 		var source execution.ResolvedSource
-		if !decode(raw, &source) || source.Identity != req.Identity ||
-			!opaque.MatchString(source.Reference) || !opaque.MatchString(source.Binding) ||
-			(req.PinnedReference != "" && source.Reference != req.PinnedReference) ||
-			(req.Binding != "" && source.Binding != req.Binding) {
+		if !execution.DecodeOutput(raw, &source) || source.Identity != req.Identity ||
+			!req.AcceptsResolution(source.Resolution) {
 			return invalid("InvalidResolvedSource", names.ResolvedSource)
 		}
 		out.Resolution = &source.Resolution
 	}
 	if raw := outputs[names.State]; raw != "" {
 		var progress execution.Progress
-		if !decode(raw, &progress) || progress.Identity != req.Identity ||
+		if !execution.DecodeOutput(raw, &progress) || progress.Identity != req.Identity ||
 			(progress.Phase != execution.Running && progress.Phase != execution.Waiting) ||
-			!safeDiagnostics(progress.Diagnostics) || out.Resolution == nil {
+			!execution.ValidDiagnostics(progress.Diagnostics) || out.Resolution == nil {
 			return invalid("InvalidProgress", names.State)
 		}
 		out.Progress = &progress
@@ -249,15 +216,15 @@ func observeWithDiagnostic(w *unstructured.Unstructured, names OutputParameters,
 			return invalid("UnexpectedAuthorization", names.Authorization)
 		}
 		var approval execution.Authorization
-		if !decode(raw, &approval) || approval.Identity != req.Identity ||
-			!opaque.MatchString(approval.Token) || out.Resolution == nil {
+		if !execution.DecodeOutput(raw, &approval) || approval.Identity != req.Identity ||
+			!execution.ValidOpaque(approval.Token) || out.Resolution == nil {
 			return invalid("InvalidAuthorization", names.Authorization)
 		}
 		out.Authorization = approval.Token
 	}
 	if raw := outputs[names.Result]; raw != "" {
 		var result execution.Result
-		if !decode(raw, &result) || result.Identity != req.Identity || !safeDiagnostics(result.Diagnostics) {
+		if !execution.DecodeOutput(raw, &result) || result.Identity != req.Identity || !execution.ValidDiagnostics(result.Diagnostics) {
 			return invalid("InvalidResult", names.Result)
 		}
 		switch result.Outcome {

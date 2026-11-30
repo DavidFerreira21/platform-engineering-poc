@@ -7,6 +7,8 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/schema"
 )
 
+const RevisionAnnotation = "iacstack.io/revision"
+
 var GroupVersion = schema.GroupVersion{Group: "iacstack.io", Version: "v1alpha1"}
 var StackGVK = GroupVersion.WithKind("IaCStack")
 var StackListGVK = GroupVersion.WithKind("IaCStackList")

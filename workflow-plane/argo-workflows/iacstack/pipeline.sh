@@ -2,23 +2,15 @@
 set -euo pipefail
 umask 077
 
-value() { jq -er "$1" <<<"$INTENT"; }
+: "${WORKFLOW:?}"
+intent="$(iacstack intent read)"
+value() { jq -er "$1" <<<"$intent"; }
 bound() { jq -er "$1" <<<"$EXECUTION_CONTEXT"; }
 digest() { sha256sum "$1" | cut -d ' ' -f 1; }
 policy_digest() { (cd /platform/policy && LC_ALL=C sha256sum *.rego *.yaml) | sha256sum | cut -d ' ' -f 1; }
 
-envelope() {
-  jq -c --arg workflow "$WORKFLOW" --arg hash "$intent_hash" \
-    '. + {workflow:$workflow, intentHash:$hash}'
-}
-
-result() {
-  jq -cn --arg outcome "$1" --arg reason "$2" --arg message "$3" \
-    '{outcome:$outcome, reason:$reason, message:$message}' | envelope > /tmp/execution-result
-}
-
 block() {
-  result Blocked "$1" "$2"
+  iacstack result --outcome Blocked --reason "$1" --message "$2"
   printf '%s\n' false > /tmp/allowed
 }
 
@@ -126,9 +118,6 @@ resolve() {
   printf '%s\n' true > /tmp/allowed
 }
 
-intent_hash="$(value .intentHash)"
-[[ "$WORKFLOW" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?$ ]]
-[[ "$(value .workflow)" == "$WORKFLOW" && "$intent_hash" =~ ^[a-f0-9]{64}$ ]]
 if [[ "$1" == resolve ]]; then
   resolve
   exit 0
@@ -218,41 +207,6 @@ signature() {
     jq -cS '{resource_changes, resource_drift, output_changes}'
 }
 
-claim() {
-  local object version patch stack namespace
-  stack="$(value .intent.stack)"
-  namespace="$(value .intent.namespace)"
-  local args=(-n "$namespace" iacstacks.iacstack.io "$stack")
-  for attempt in {1..30}; do
-    object="$(kubectl get "${args[@]}" -o json)" || return 1
-    if ! jq -e --argjson request "$INTENT" '
-      $request.intent as $desired |
-      .metadata.uid == $desired.uid and .metadata.generation == $desired.generation and
-      (.metadata.annotations["iacstack.io/revision"] // "") == $desired.revisionAnnotation and
-      (.metadata.deletionTimestamp != null) == $desired.deleting and
-      (.spec.suspend // false | not) and
-      .status.execution.workflow == $request.workflow and .status.execution.intent == $desired and
-      .status.execution.intentHash == $request.intentHash and
-      (.status.execution.cancelling // false | not) and (.status.claim == null) and
-      (if $desired.deleting then .status.deletionIntent == $desired else true end)
-    ' <<< "$object" >/dev/null; then
-      return 1
-    fi
-    if [[ "$(jq -r '.status.execution.authorization // ""' <<< "$object")" == "$PLAN_HASH" ]]; then
-      version="$(jq -er '.metadata.resourceVersion' <<< "$object")"
-      patch="$(jq -cn --arg version "$version" --arg wf "$WORKFLOW" --arg hash "$intent_hash" --arg token "$PLAN_HASH" '[
-        {op:"test",path:"/metadata/resourceVersion",value:$version},
-        {op:"add",path:"/status/claim",value:{workflow:$wf,intentHash:$hash,authorization:$token}}
-      ]')"
-      if kubectl patch "${args[@]}" --subresource=status --type=json -p "$patch" >/dev/null; then
-        return 0
-      fi
-    fi
-    sleep 1
-  done
-  return 1
-}
-
 case "$1" in
   prepare)
     : > /tmp/execution-result
@@ -262,7 +216,7 @@ case "$1" in
       block StateBindingMismatch 'O backend já tem state sem vínculo, pertence a outro destino ou não pôde ser verificado.'
       exit 0
     fi
-    jq -c '{reference:.revision,binding}' <<<"$EXECUTION_CONTEXT" | envelope > /tmp/resolved-source
+    iacstack resolve --reference "$(bound .revision)" --binding "$(bound .binding)"
     checkout "$workspace/source" "$(bound .revision)"
     real_root="$(realpath -e "$root")"
     config_root="$(realpath -e "$workspace/source/$(bound .configurationPath)")"
@@ -322,11 +276,11 @@ case "$1" in
     ' <<< "$POLICY_RESULT" >/tmp/decision; then
       printf '%s\n' Error > /tmp/decision
     fi
-    jq -cn --arg decision "$(< /tmp/decision)" --arg hash "$PLAN_HASH" --arg package "$(policy_digest)" \
-      --argjson drift "$DRIFT_DETECTED" '
-      {phase:(if $decision == "RequireApproval" then "Waiting" else "Running" end),
-       driftDetected:$drift, details:{policyDecision:$decision, planHash:$hash, policyDigest:$package}}
-    ' | envelope > /tmp/execution-state
+    decision="$(< /tmp/decision)"
+    phase=Running
+    if [[ "$decision" == RequireApproval ]]; then phase=Waiting; fi
+    iacstack progress --phase "$phase" --drift-detected="$DRIFT_DETECTED" \
+      --detail "policyDecision=$decision" --detail "planHash=$PLAN_HASH" --detail "policyDigest=$(policy_digest)"
     ;;
   authorize)
     printf '%s\n' none > /tmp/apply-request
@@ -336,16 +290,16 @@ case "$1" in
       AutoApply) [[ "$operation" == apply ]] ;;
       RequireApproval)
         if [[ "$APPROVAL" != Approve ]]; then
-          result Blocked ApprovalRejected 'A aprovação não foi concedida.'
+          iacstack result --outcome Blocked --reason ApprovalRejected --message 'A aprovação não foi concedida.'
           exit 0
         fi
         ;;
-      NoChanges) result NoChanges PlanNoChanges 'O plano não contém alterações.'; exit 0 ;;
-      Deny) result Blocked PolicyDenied 'A política do perfil bloqueou a alteração.'; exit 0 ;;
-      *) result Blocked PolicyError 'Decisão OPA inválida ou incompatível com o plano.'; exit 0 ;;
+      NoChanges) iacstack result --outcome NoChanges --reason PlanNoChanges --message 'O plano não contém alterações.'; exit 0 ;;
+      Deny) iacstack result --outcome Blocked --reason PolicyDenied --message 'A política do perfil bloqueou a alteração.'; exit 0 ;;
+      *) iacstack result --outcome Blocked --reason PolicyError --message 'Decisão OPA inválida ou incompatível com o plano.'; exit 0 ;;
     esac
     printf '%s\n' "$PLAN_HASH" > /tmp/apply-request
-    jq -cn --arg token "$PLAN_HASH" '{token:$token}' | envelope > /tmp/authorization-request
+    iacstack authorization request --token "$PLAN_HASH"
     ;;
   apply)
     # Verificar antes de init ou qualquer execução do código restaurado.
@@ -369,10 +323,12 @@ case "$1" in
       echo "O destino ou o state mudou desde o plan." >&2
       exit 1
     fi
-    if ! claim; then
+    iacstack authorization claim --token "$PLAN_HASH" || {
+      code=$?
+      if [[ "$code" != 3 ]]; then exit "$code"; fi
       printf '%s\n' Cancelled > "$workspace/apply-status"
       exit 0
-    fi
+    }
     if ! "$IAC_BIN" -chdir="$root" apply -input=false -no-color -lock-timeout=30s "$approved" > "$workspace/apply.log" 2>&1; then
       echo "$IAC_BIN apply falhou. Consulte os logs e os artifacts autorizados da execução." >&2
       exit 1
@@ -381,7 +337,7 @@ case "$1" in
     ;;
   verify)
     if [[ "$(<"$workspace/apply-status")" == Cancelled ]]; then
-      result Cancelled ClaimUnavailable 'A execução não obteve o claim do plano.'
+      iacstack result --outcome Cancelled --reason ClaimUnavailable --message 'A execução não obteve o claim do plano.'
       exit 0
     fi
     bind_state
@@ -393,7 +349,7 @@ case "$1" in
       echo "Plan pós-apply ainda apresenta mudanças." >&2
       exit 1
     fi
-    result Verified PlanVerified 'O plano aplicado foi verificado.'
+    iacstack result --outcome Verified --reason PlanVerified --message 'O plano aplicado foi verificado.'
     ;;
   cleanup)
     # Artifacts são mantidos pelo lifecycle S3; não apagar state ou binding.

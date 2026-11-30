@@ -19,7 +19,7 @@ go test -race ./...
 A CI executa testes unitários e envtest em PRs e pushes na main. O envtest verifica a disputa concorrente pelo `resourceVersion`. Os testes unitários cobrem seleção de integração, autorização opcional, exclusividade e perda de Workflow. `internal/observability` testa transições, drift pendente, remoção de séries e Events sanitizados. O runner também passa por testes de resolução de branch, tag, SHA e vínculo de destino em um repositório descartável.
 
 ```bash
-docker build -t iacstack-runner:local workflow-plane/terraform-executor
+docker buildx build --load --build-context iacstack-source=control-plane/iacstack/controller -t iacstack-runner:local workflow-plane/terraform-executor
 python3 tests/test_iacstack_resolution.py
 ```
 

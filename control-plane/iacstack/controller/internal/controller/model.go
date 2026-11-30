@@ -15,7 +15,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 )
 
-const revision = "iacstack.io/revision"
+const revision = api.RevisionAnnotation
 const finalizer = "iacstack.io/iacstack-cleanup"
 
 type M = map[string]any
