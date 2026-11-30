@@ -7,6 +7,8 @@ python3 -m pip install PyYAML
 python3 tests/e2e/iacstack/run.py
 ```
 
+No GitHub, abra **Actions → IaCStack E2E em Kind → Run workflow**. A execução sob demanda distribui a bateria entre governança, workflow independente, lifecycle e recuperação. Cada grupo guarda seus diagnósticos como artefato, inclusive quando um cenário falha.
+
 Há dois workflows reais. A referência usa o runner e os módulos OPA da POC. O overlay local troca a resolução do destino AWS pelo Git da fixture e pelo backend Kubernetes e guarda os artefatos em um endpoint S3 de teste (Moto). O workflow independente usa outro template, sem OPA, e tem variantes com e sem claim. O OpenTofu gerencia ConfigMaps no Kind e os testes alteram esses ConfigMaps diretamente para detectar drift e conferir a remediação. Os comandos passam um kubeconfig exclusivo ao kubectl e ao Helm.
 
 | Cenário | Aceite |
@@ -34,3 +36,9 @@ kubectl --kubeconfig CAMINHO -n argo-workflows port-forward svc/argo-workflows-s
 ```
 
 Para inspeção visual, abra `https://localhost:2746` com a autenticação de cliente da instalação. A automação confere a saída do nó e o artefato pela API. A aparência do gate continua sendo um aceite visual. O ensaio no EKS cobre em separado Pod Identity, S3 AWS, roles e rede.
+
+## Evoluir a bateria
+
+- Acrescente uma regressão ao cenário existente quando ela exercitar o mesmo fluxo. Crie um cenário separado para um comportamento com preparação própria.
+- Verifique o status do `IaCStack` e o estado do recurso no destino. Use condições observáveis para sincronizar a execução.
+- Para um cenário novo, registre-o em `SCENARIOS`, inclua-o em um grupo do workflow e documente o resultado esperado na tabela acima.
