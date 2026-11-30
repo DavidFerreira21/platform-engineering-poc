@@ -11,7 +11,7 @@ RUN CGO_ENABLED=0 GOOS="$TARGETOS" GOARCH="$TARGETARCH" go build -mod=readonly -
 
 FROM hashicorp/terraform:1.13.5 AS terraform
 FROM registry.k8s.io/kubectl:v1.35.0 AS kubectl
-FROM public.ecr.aws/aws-cli/aws-cli:2.27.41 AS awscli
+FROM docker.io/amazon/aws-cli:2.27.41 AS awscli
 
 FROM debian:bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends bash ca-certificates git jq python3 python3-yaml \
