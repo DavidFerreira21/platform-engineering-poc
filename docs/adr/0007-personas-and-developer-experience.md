@@ -18,7 +18,7 @@ A arquitetura conserva as **quatro camadas**: **Foundation → Entity Core Infra
 
 O DevOps Federado não implementa, por padrão, módulos Terraform, XRDs ou Controllers da plataforma, nem possui credenciais administrativas irrestritas na AWS. Ele **consome e administra a intenção** dos produtos de infraestrutura aprovados; a plataforma implementa e governa seus motores. Colaboração e solicitações de evolução são permitidas.
 
-O Application Team não deve ser obrigado a aprender ou manter internals de Crossplane, TerraformStack/Run ou Argo Workflows para publicar uma aplicação.
+O Application Team não deve ser obrigado a aprender ou manter internals de Crossplane, IaCStack/Run ou Argo Workflows para publicar uma aplicação.
 
 ## Decisão 2 — Matriz de responsabilidade por camada
 

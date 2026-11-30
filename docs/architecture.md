@@ -18,7 +18,7 @@ A **Entity** reúne a operação organizacional. Um **Environment** (UAT/PROD) �
 
 ## 2. Visão geral
 
-**Fluxos técnicos.** [GitOps Flow](flows/gitops.md) · [TerraformStack Flow](flows/terraformstack.md) · [GitOps Bridge Flow](flows/gitops-bridge.md) · [Fluxo de observabilidade](flows/observability.md).
+**Fluxos técnicos.** [GitOps Flow](flows/gitops.md) · [IaCStack Flow](flows/iacstack.md) · [GitOps Bridge Flow](flows/gitops-bridge.md) · [Fluxo de observabilidade](flows/observability.md).
 
 ![Diagrama de arquitetura de referência com Hub, contas AWS UAT/PROD, quatro camadas e três personas](arquitetura%20Plataform.png)
 
@@ -29,7 +29,7 @@ A topologia-alvo abrange o Hub EKS, as spokes, as Capabilities AWS, o GitOps Bri
 | Plano | Responsabilidade |
 | :--- | :--- |
 | **Experience Layer** | Consumidores independentes: Backstage, CLI, PR GitOps, AI/MCP; Backstage não é gateway obrigatório |
-| **Control Plane** | Kubernetes API Server, Crossplane central, TerraformStack Controller, RBAC e admission Kubernetes |
+| **Control Plane** | Kubernetes API Server, Crossplane central, IaC Stack Controller, RBAC e admission Kubernetes |
 | **Workflow Plane** | Argo CD central, Argo Workflows, runner e Policy Engine da implementação de referência |
 | **Observability Plane** | Amazon Managed Grafana para consulta central e CloudWatch para os sinais do Hub, na conta da Plataforma. OTel Collectors por cluster, AMP e S3 por Environment, OTel Gateway, Loki e Tempo no Management EKS. |
 | **Data Plane** | Contas AWS das Entities, Core compartilhado, Domains, Management EKS com Argo CD local e EKS PCI/Non-PCI |
@@ -79,10 +79,10 @@ Esses YAMLs **não são manifests Kubernetes** e não devem ser sincronizados di
 
 ### Decisões complementares da arquitetura-alvo
 
-- **Contrato Terraform.** `TerraformStack` é o CRD Kubernetes próprio do Hub que representa **infraestrutura desejada** de Foundation/Entity Core. O Argo CD central sincroniza o manifesto. O controller Go coordena a execução inicial, as checagens periódicas e as dependências, preservando um Workflow ativo por CR. O CR seleciona um alias cadastrado ou o default. A autorização operacional é habilitada por padrão, mas configurável por integração. A pipeline de referência em Argo Workflows resolve Git, contexto e state, avalia o plano com OPA e aplica a alteração autorizada após o claim. O adapter entrega o resultado tipado ao controller, que atualiza o status do CR. [ADR-0009](adr/0009-terraformstack-runtime.md) · [Execution Contract](flows/terraformstack-execution-contract.md).
+- **Contrato Terraform.** `IaCStack` é o CRD Kubernetes próprio do Hub que representa **infraestrutura desejada** de Foundation/Entity Core. O Argo CD central sincroniza o manifesto. O controller Go coordena a execução inicial, as checagens periódicas e as dependências, preservando um Workflow ativo por CR. O CR seleciona um alias cadastrado ou o default. A autorização operacional é habilitada por padrão, mas configurável por integração. A pipeline de referência em Argo Workflows resolve Git, contexto e state, avalia o plano com OPA e aplica a alteração autorizada após o claim. O adapter entrega o resultado tipado ao controller, que atualiza o status do CR. [ADR-0009](adr/0009-iacstack-runtime.md) · [Execution Contract](flows/iacstack-execution-contract.md).
 - **Domain Applications:** as squads manterão **código, GitHub Actions e manifests Kubernetes da aplicação em repositório próprio**, separado deste monorepo e previsto para uma etapa posterior. O pipeline faz build/testes/scans e publicação, propõe atualização declarativa GitOps; **Argo CD local** em cada Management EKS faz o deploy nos EKS PCI/Non-PCI autorizados. O workflow CI existente neste monorepo só valida a POC.
 - **Management EKS.** Argo CD local, Operators a escolher, Collector local e serviços de ingestão de logs e traces do ambiente. O Collector captura também as métricas do Argo CD local.
-- **Observabilidade do controller:** logs JSON, Events Kubernetes e métricas nativas e por CR já são disponibilizados sem dependência de coletores ou backends externos. A saúde deriva do status persistido; a coleta e os alertas pertencem ao operador. [Operação](../control-plane/terraformstack/controller/README.md).
+- **Observabilidade do controller:** logs JSON, Events Kubernetes e métricas nativas e por CR já são disponibilizados sem dependência de coletores ou backends externos. A saúde deriva do status persistido; a coleta e os alertas pertencem ao operador. [Operação](../control-plane/iacstack/controller/README.md).
 - **Observabilidade por ambiente.** Collectors enviam métricas diretamente ao AMP. Logs e traces vão ao OTel Gateway no Management EKS e seguem para Loki e Tempo com armazenamento S3. O Grafana na conta da Plataforma consulta AMP via IAM cross-account e Loki/Tempo via PrivateLink e proxy autenticado. CloudWatch recebe os sinais essenciais do Hub. A inclusão de PCI depende da validação da fronteira de ingestão, armazenamento e consulta. [ADR-0010](adr/0010-observability-topology.md) · [Diagrama e critérios de aceite](flows/observability.md)
 
 ### Personas, limites de abstração e modelo de consumo
@@ -116,7 +116,7 @@ Um recurso externo tem **um único owner de reconciliação**. Terraform adminis
 
 ```text
 platform-engineering-poc/
-├── control-plane/                       # Crossplane, TerraformStack e contratos
+├── control-plane/                       # Crossplane, IaCStack e contratos
 ├── workflow-plane/                      # GitOps central, Workflows, runner e Policy Engine
 │   └── argocd/hub/                      # AppProjects e catálogo de add-ons do Hub
 ├── observability-plane/
@@ -174,8 +174,8 @@ Na Etapa 34, a equipe registra o Domain em `data-plane/<entity>/domains/<domain>
 ```text
 foundation/config/ ou core-infrastructure/ (Git)
   → validação de intenção + PR/aprovação
-  → Argo CD central → Kubernetes API / TerraformStack CR
-  → TerraformStack Controller → Argo Workflows
+  → Argo CD central → Kubernetes API / IaCStack CR
+  → IaC Stack Controller → Argo Workflows
   → Pipeline: resolução de Git, contexto e state → plan → OPA e decisão
      ├─ NoChanges → resultado sem alteração
      ├─ AutoApply ou aprovação → autorização e claim → apply → verify
@@ -185,12 +185,12 @@ foundation/config/ ou core-infrastructure/ (Git)
 
 O Bootstrap Terraform central é reutilizado por configuração de Entity/Environment, com **state segregado**. Inicialmente pode rodar em um lab manual e auditável. **Argo CD não executa Terraform**. Criar conta AWS automaticamente é possibilidade futura, **não exige `AWSEnvironment` CRD/controller próprio agora**.
 
-O controller encaminha a fonte declarada e o mapa de contexto. A interface de execução e o adapter Argo traduzem os sinais de execução. Git, identidade efetiva, backend, variáveis e política são resolvidos pela pipeline, que publica uma referência imutável e um vínculo opaco de destino. Argo é o único tipo de adapter implementado; a instalação pode cadastrar vários WorkflowTemplates Argo, com aliases e ServiceAccounts próprios. O fluxo acima representa a pipeline de referência governada, não etapas obrigatórias para todo template. Cada integração respeita o contrato configurado, incluindo resolução e resultado; o handshake pode ser desabilitado sem desabilitar políticas ou aprovação humana. Sem claim, o controller não infere o início do apply nem cancela automaticamente uma execução ativa para substituí-la. O Platform Team controla templates, identidades e políticas. [ADR-0009](adr/0009-terraformstack-runtime.md) · [Execution Contract](flows/terraformstack-execution-contract.md).
+O controller encaminha a fonte declarada e o mapa de inputs. A interface de execução e o adapter Argo traduzem os sinais de execução. Git, identidade efetiva, backend, variáveis e política são resolvidos pela pipeline, que publica uma referência imutável e um vínculo opaco de destino. Argo é o único tipo de adapter implementado; a instalação pode cadastrar vários WorkflowTemplates Argo, com aliases e ServiceAccounts próprios. O fluxo acima representa a pipeline de referência governada, não etapas obrigatórias para todo template. Cada integração respeita o contrato configurado, incluindo resolução e resultado; o handshake pode ser desabilitado sem desabilitar políticas ou aprovação humana. Sem claim, o controller não infere o início do apply nem cancela automaticamente uma execução ativa para substituí-la. O Platform Team controla templates, identidades e políticas. [ADR-0009](adr/0009-iacstack-runtime.md) · [Execution Contract](flows/iacstack-execution-contract.md).
 
-### Evolução planejada do TerraformStack
+### Evolução planejada do IaCStack
 
 1. **Etapas 01–02.** Provisionar o Hub EKS e validar o primeiro sync com Argo CD gerenciado.
-2. **Etapas 04–10.** Aceitar TerraformStack e Crossplane no Hub, consolidar evidências e preparar os requisitos para as spokes.
+2. **Etapas 04–10.** Aceitar IaCStack e Crossplane no Hub, consolidar evidências e preparar os requisitos para as spokes.
 3. **Etapas 11–13.** Preparar UAT e o backend. Gerar, aprovar e aplicar o mesmo plano da rede da spoke.
 
 No Simulator, a alteração verificada chega a um ConfigMap no Hub. A integração das raízes AWS ao mesmo contrato de execução entra nas Etapas 12–13. As Etapas 28–29 exercitam drift e políticas em UAT.
@@ -208,7 +208,7 @@ flowchart LR
   XP -. "status / conditions" .-> API
 ```
 
-O Argo CD central sincroniza os CRs de Capability de Domain Infrastructure e os CRs de `TerraformStack` de Foundation e Entity Core. Os registros de Domain e Environment informam ownership e destino após validação. Crossplane observa os CRs pela API Kubernetes. Em cada Capability, validar schema, escopo, credenciais e política de deletion. [Fluxo do TerraformStack](flows/terraformstack.md)
+O Argo CD central sincroniza os CRs de Capability de Domain Infrastructure e os CRs de `IaCStack` de Foundation e Entity Core. Os registros de Domain e Environment informam ownership e destino após validação. Crossplane observa os CRs pela API Kubernetes. Em cada Capability, validar schema, escopo, credenciais e política de deletion. [Fluxo do IaCStack](flows/iacstack.md)
 
 ### Domain Applications: GitHub Actions + GitOps local
 
@@ -235,7 +235,7 @@ O código, as pipelines GitHub Actions **e os manifests Kubernetes da aplicaçã
 
 **Fluxo operacional alvo.** Foundation cria ou adota contas e rede → Entity Core prepara EKS e Argo CD local → manifests de Capabilities aprovados são reconciliados por Crossplane central → workloads de Domain Applications são entregues por Argo CD local.
 
-**Ordem incremental da POC.** Hub EKS e primeiro sync GitOps → TerraformStack e Crossplane → Foundation das spokes → Network UAT → EKS dos Environments, onboarding, Platform GitOps e Bridge → Capabilities com Crossplane → primeira aplicação FastAPI e esteira CI/CD → observabilidade, drift e isolamento → Experience Layer → Golden Path. O [Roadmap V2](learning-roadmap.md) organiza o trabalho em **8 fases e Etapas 00–35**. A UAT recebe os primeiros recursos das spokes; PCI e PROD exigem autorização específica e testes compatíveis com a infraestrutura realmente criada.
+**Ordem incremental da POC.** Hub EKS e primeiro sync GitOps → IaCStack e Crossplane → Foundation das spokes → Network UAT → EKS dos Environments, onboarding, Platform GitOps e Bridge → Capabilities com Crossplane → primeira aplicação FastAPI e esteira CI/CD → observabilidade, drift e isolamento → Experience Layer → Golden Path. O [Roadmap V2](learning-roadmap.md) organiza o trabalho em **8 fases e Etapas 00–35**. A UAT recebe os primeiros recursos das spokes; PCI e PROD exigem autorização específica e testes compatíveis com a infraestrutura realmente criada.
 
 ## 10. Decisões vigentes e pontos abertos
 

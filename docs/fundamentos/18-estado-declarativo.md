@@ -8,9 +8,9 @@ Um controller recebe eventos e também reavalia periodicamente recursos sob sua 
 
 ## Dois caminhos dentro da mesma API
 
-Na arquitetura-alvo, ao criar ObjectStorage, Crossplane observa o XR e seu recurso AWS até informar Ready. No laboratório inicial, o XR de demonstração reconcilia um ConfigMap local. Os registros de Entity, Environment e Domain são declarações lógicas no Git: não possuem loop de reconciliação próprio na primeira versão. Terraform realiza Foundation/EKS por execuções coordenadas pelo TerraformStack Controller; a integração de referência usa autorização habilitada.
+Na arquitetura-alvo, ao criar ObjectStorage, Crossplane observa o XR e seu recurso AWS até informar Ready. No laboratório inicial, o XR de demonstração reconcilia um ConfigMap local. Os registros de Entity, Environment e Domain são declarações lógicas no Git: não possuem loop de reconciliação próprio na primeira versão. Terraform realiza Foundation/EKS por execuções coordenadas pelo IaC Stack Controller; a integração de referência usa autorização habilitada.
 
-Argo CD sincroniza Git com a API; não comprova o estado da infraestrutura externa. Crossplane reconcilia XRs continuamente; o TerraformStack agenda tentativas de execução e recebe resultados tipados do Workflow. O Terraform não mantém um loop próprio após o processo terminar. Um registro `environment.yaml` descreve o destino, mas não provisiona conta. Consulte [GitOps](25-gitops-e-fontes-de-verdade.md) e [reconciliação e orquestração](26-reconciliacao-e-orquestracao.md).
+Argo CD sincroniza Git com a API; não comprova o estado da infraestrutura externa. Crossplane reconcilia XRs continuamente; o IaCStack agenda tentativas de execução e recebe resultados tipados do Workflow. O Terraform não mantém um loop próprio após o processo terminar. Um registro `environment.yaml` descreve o destino, mas não provisiona conta. Consulte [GitOps](25-gitops-e-fontes-de-verdade.md) e [reconciliação e orquestração](26-reconciliacao-e-orquestracao.md).
 
 ## Leitura complementar
 

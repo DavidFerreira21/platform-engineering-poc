@@ -177,7 +177,7 @@ def repository_changes(root, origin):
                          if src and not src.get("chart")]
             else:
                 found = [doc["spec"]["sourceRef"]["repository"] for doc in docs
-                         if doc and doc.get("kind") == "TerraformStack"
+                         if doc and doc.get("kind") == "IaCStack"
                          and doc.get("spec", {}).get("sourceRef", {}).get("repository")]
             require(len(found) == len(refs) and all(v == origin for v in found),
                     f"Não foi possível ajustar as referências em {path.relative_to(root)}.")

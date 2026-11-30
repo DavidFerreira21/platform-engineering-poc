@@ -8,10 +8,10 @@ spec:
   source:
     repoURL: https://github.com/DavidFerreira21/platform-engineering-poc.git
     targetRevision: main
-    path: control-plane/terraformstack/examples/spoke-uat/eks
+    path: control-plane/iacstack/examples/spoke-uat/eks
     kustomize:
       commonAnnotations:
-        platform.example.io/revision: ${ARGOCD_APP_REVISION}
+        iacstack.io/revision: ${ARGOCD_APP_REVISION}
       commonAnnotationsEnvsubst: true
   destination:
     server: HUB_EKS_ARN

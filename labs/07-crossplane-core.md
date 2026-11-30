@@ -1,6 +1,6 @@
 # Etapa 07 — Crossplane Core
 
-[← Etapa 06](06-terraformstack-simulator.md) · [Etapa 08 →](08-crossplane-gitops.md)
+[← Etapa 06](06-iacstack-simulator.md) · [Etapa 08 →](08-crossplane-gitops.md)
 
 ## Objetivo
 

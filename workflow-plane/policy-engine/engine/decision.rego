@@ -1,4 +1,4 @@
-package terraformstack
+package iacstack
 
 import rego.v1
 

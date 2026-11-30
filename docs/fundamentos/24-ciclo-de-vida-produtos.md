@@ -12,7 +12,7 @@ Adoção e satisfação são sinais importantes, mas métricas de operação tam
 
 ## Aplicação na POC
 
-A futura Capability ObjectStorage começa em UAT com perfil restrito. O TerraformStack já oferece exemplos de evolução: seleção de integrações, autorização opcional e novos campos de status sem mudar o contrato do executor. Drenar tentativas e atualizar CRD/configuração/controller na mesma revisão preserva o state nas evoluções compatíveis; migrações incompatíveis exigem plano próprio. Registros de ADR, CI e evidências de execução têm funções diferentes. Não devemos apagar recursos AWS reais apenas porque um exemplo Git foi removido — o comportamento de exclusão precisa ser deliberado.
+A futura Capability ObjectStorage começa em UAT com perfil restrito. O IaCStack já oferece exemplos de evolução: seleção de integrações, autorização opcional e novos campos de status sem mudar o contrato do executor. Drenar tentativas e atualizar CRD/configuração/controller na mesma revisão preserva o state nas evoluções compatíveis; migrações incompatíveis exigem plano próprio. Registros de ADR, CI e evidências de execução têm funções diferentes. Não devemos apagar recursos AWS reais apenas porque um exemplo Git foi removido — o comportamento de exclusão precisa ser deliberado.
 
 ## Leitura complementar
 

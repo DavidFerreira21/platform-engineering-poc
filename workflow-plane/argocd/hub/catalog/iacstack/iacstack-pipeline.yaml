@@ -1,0 +1,25 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: iacstack-pipeline
+  namespace: argocd
+spec:
+  project: workflow-plane
+  sources:
+    - repoURL: https://github.com/DavidFerreira21/platform-engineering-poc.git
+      targetRevision: main
+      path: workflow-plane/argo-workflows/iacstack
+      kustomize:
+        images:
+          - iacstack-runner=RUNNER_IMAGE
+    - repoURL: https://github.com/DavidFerreira21/platform-engineering-poc.git
+      targetRevision: main
+      path: foundation/config
+  destination:
+    server: HUB_EKS_ARN
+    namespace: argo-workflows
+  syncPolicy:
+    automated:
+      enabled: true
+      prune: false
+      selfHeal: true

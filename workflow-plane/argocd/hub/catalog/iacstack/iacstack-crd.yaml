@@ -1,0 +1,19 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: iacstack-crd
+  namespace: argocd
+spec:
+  project: control-plane
+  source:
+    repoURL: https://github.com/DavidFerreira21/platform-engineering-poc.git
+    targetRevision: main
+    path: control-plane/iacstack/crd
+  destination:
+    server: HUB_EKS_ARN
+    namespace: platform-system
+  syncPolicy:
+    automated:
+      enabled: true
+      prune: false
+      selfHeal: true

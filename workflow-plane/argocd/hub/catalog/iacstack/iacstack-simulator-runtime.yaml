@@ -1,0 +1,19 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: iacstack-simulator-runtime
+  namespace: argocd
+spec:
+  project: workflow-plane
+  source:
+    repoURL: https://github.com/DavidFerreira21/platform-engineering-poc.git
+    targetRevision: main
+    path: control-plane/iacstack/examples/simulator/runtime
+  destination:
+    server: HUB_EKS_ARN
+    namespace: argo-workflows
+  syncPolicy:
+    automated:
+      enabled: true
+      prune: false
+      selfHeal: true

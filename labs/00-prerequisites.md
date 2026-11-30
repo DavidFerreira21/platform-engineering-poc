@@ -67,7 +67,7 @@ docker buildx version
 
 ## 2. Preparar o repositório para reprodução
 
-O Argo CD e o TerraformStack precisam ler a mesma revisão Git publicada. Para reproduzir a POC em outras contas, criar um fork do repositório pelo GitHub e cloná-lo. O origin deve apontar para a origem própria, não para o upstream. Usar main. O fork deve ser acessível ao Argo CD e ao executor; autenticação de repositórios privados ainda não faz parte destas etapas.
+O Argo CD e o IaCStack precisam ler a mesma revisão Git publicada. Para reproduzir a POC em outras contas, criar um fork do repositório pelo GitHub e cloná-lo. O origin deve apontar para a origem própria, não para o upstream. Usar main. O fork deve ser acessível ao Argo CD e ao executor; autenticação de repositórios privados ainda não faz parte destas etapas.
 
 O assistente detecta origin automaticamente, incluindo remotes HTTPS e SSH no formato git@github.com. Não é necessário editar cada manifesto à mão, nem criar o fork por Makefile.
 

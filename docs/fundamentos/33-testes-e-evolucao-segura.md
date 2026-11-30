@@ -15,15 +15,15 @@ Testar caminhos de erro é tão importante quanto o caminho de sucesso. Exemplos
 
 ## Aplicação na POC
 
-A suíte Go do TerraformStack usa fake clients, relógio determinístico e envtest com API Kubernetes e etcd. O runner e o Policy Engine possuem testes específicos. O Simulator exercita o fluxo real com Argo, IaC, OPA e ConfigMap no Hub local. A identidade e os efeitos em AWS precisam de aceites separados.
+A suíte Go do IaCStack usa fake clients, relógio determinístico e envtest com API Kubernetes e etcd. O runner e o Policy Engine possuem testes específicos. O Simulator exercita o fluxo real com Argo, IaC, OPA e ConfigMap no Hub local. A identidade e os efeitos em AWS precisam de aceites separados.
 
 Upgrades compatíveis preservam state e contratos: drenar execuções, sincronizar CRD, configuração e controller na mesma revisão e conferir o rollout. Não apagar PVCs indiscriminadamente nem forçar finalizers para resolver falhas. Mudanças incompatíveis exigem estratégia de migração. PR, CI e ADR registram decisões e validações; os labs documentam evidências de execução.
 
 ## Leitura complementar
 
 - [Testes da POC](../../tests/README.md)
-- [Etapa 05 — Instalação e atualização](../../labs/05-terraformstack-runtime.md)
-- [Etapa 06 — Simulator](../../labs/06-terraformstack-simulator.md)
+- [Etapa 05 — Instalação e atualização](../../labs/05-iacstack-runtime.md)
+- [Etapa 06 — Simulator](../../labs/06-iacstack-simulator.md)
 
 ---
 
