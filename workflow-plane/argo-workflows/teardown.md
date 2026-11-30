@@ -1,6 +1,6 @@
 # Teardown — Argo Workflows (Etapa 03)
 
-Executar antes do [teardown do Hub](../argocd/hub/teardown.md). Este procedimento pressupõe que as etapas posteriores foram limpas pelos respectivos owners. Concluir primeiro o [teardown da API TerraformStack](../../control-plane/terraformstack/teardown.md#etapa-04--remover-a-api), se instalada. Não remover o motor enquanto existir TerraformStack que possa depender de um Workflow, inclusive para destroy.
+Executar antes do [teardown do Hub](../argocd/hub/teardown.md). Este procedimento pressupõe que as etapas posteriores foram limpas pelos respectivos owners. Concluir primeiro o [teardown da API IaCStack](../../control-plane/iacstack/teardown.md#etapa-04--remover-a-api), se instalada. Não remover o motor enquanto existir IaCStack que possa depender de um Workflow, inclusive para destroy.
 
 ## 1. Conferir consumidores
 
@@ -11,12 +11,12 @@ source labs/hub.sh
 hub_connect
 hub -n argocd get application argo-workflows
 hub -n argo-workflows get workflows,workflowtemplates
-hub get crd terraformstacks.platform.example.io --ignore-not-found
-hub -n platform-system get deployment terraformstack-controller --ignore-not-found
+hub get crd iacstacks.iacstack.io --ignore-not-found
+hub -n platform-system get deployment iacstack-controller --ignore-not-found
 hub -n argo-workflows get pvc
 ```
 
-Se o CRD TerraformStack existir, listar os CRs em todos os namespaces e concluir o destroy autorizado ou a retenção explicitamente revisada, conforme seu contrato. Interromper enquanto houver controller, CRs, templates consumidores, PVCs ou execuções ativas de etapas posteriores. Não apagar state nem remover finalizers para contornar bloqueios.
+Se o CRD IaCStack existir, listar os CRs em todos os namespaces e concluir o destroy autorizado ou a retenção explicitamente revisada, conforme seu contrato. Interromper enquanto houver controller, CRs, templates consumidores, PVCs ou execuções ativas de etapas posteriores. Não apagar state nem remover finalizers para contornar bloqueios.
 
 ## 2. Limpar o exercício
 

@@ -11,7 +11,7 @@ O código é organizado pelo componente que a plataforma instala e mantém. A nu
 | Tema | Caminho |
 | :--- | :--- |
 | Topologia e decisões | [Arquitetura](architecture.md) e [ADRs](adr/README.md) |
-| Fluxos e contratos | [GitOps](flows/gitops.md), [TerraformStack](flows/terraformstack.md), [GitOps Bridge](flows/gitops-bridge.md) e [observabilidade](flows/observability.md) |
+| Fluxos e contratos | [GitOps](flows/gitops.md), [IaCStack](flows/iacstack.md), [GitOps Bridge](flows/gitops-bridge.md) e [observabilidade](flows/observability.md) |
 | Evidências e reprodução | [Estado da POC](learning-roadmap.md#estado-da-poc) e [guias das etapas](../labs/README.md) |
 
 ## Divisão por ownership
@@ -24,7 +24,7 @@ O código é organizado pelo componente que a plataforma instala e mantém. A nu
 | `data-plane/<entity>/domains/<domain>/domain.yaml` | **Domain** · registro lógico único, não CRD |
 | `data-plane/<entity>/domains/<domain>/<env>/infrastructure/` | **Domain Infrastructure** · manifests de Capabilities sob gestão do DevOps Federado; Crossplane central é reconciliador |
 | **Repositório próprio da aplicação (etapa futura)**: `src/`, `tests/`, `.github/workflows/`, `k8s/` | **Domain Applications** · Application Team (código, manifests K8s, CI/CD) + Argo CD local |
-| `control-plane/` | Crossplane, TerraformStack Controller e contratos da API da plataforma |
+| `control-plane/` | Crossplane, IaC Stack Controller e contratos da API da plataforma |
 | `workflow-plane/` | Argo CD central, catálogo do Hub, Argo Workflows, runner e Policy Engine |
 | [`observability-plane/`](../observability-plane/README.md) | Documentação do Observability Plane sob gestão do Platform Team. A topologia prevê consulta central e coleta e armazenamento por Environment |
 
@@ -34,10 +34,10 @@ Os registros de Domain ficam no monorepo. O DevOps Federado mantém os manifests
 
 O repositório mantém os valores em `foundation/config/`. As stacks com configuração em YAML informam a raiz de configuração e a hierarquia ao módulo `configuration`, que compõe os arquivos na ordem global, Entity e Environment. A pipeline do Simulator usa o mesmo commit para código e YAMLs de valores e registra a referência efetiva em `status.resolvedSource.reference`. O cadastro `foundation/config/common.yaml` resolve contas, região, role e backend central; os registros `environment.yaml` descrevem a topologia. [Decisão sobre configuração por entidade e ambiente](adr/0006-terraformrun-and-application-ci.md#configuração-por-entidade-e-ambiente)
 
-### Componentes do TerraformStack
+### Componentes do IaCStack
 
-- `control-plane/terraformstack/` reúne CRD, controller Go, configuração das integrações Argo, exemplos e overlay do Hub local. Em `controller/internal/`, `controller` concentra reconciliação; `execution` define o contrato e `execution/argo` implementa o adapter; `observability` expõe logs, Events e métricas de saúde sem controlar o lifecycle. O Argo CD sincroniza o CRD e o controller em Applications independentes. Os recursos auxiliares do Simulator ficam em `examples/simulator/runtime/`, separados das solicitações. [Estrutura do controller](../control-plane/terraformstack/controller/README.md).
-- `workflow-plane/argo-workflows/terraformstack/` contém o WorkflowTemplate de referência, scripts e perfil do Simulator. Integrações alternativas podem cadastrar seus próprios templates sem alterar o núcleo do controller. O runner e o Policy Engine são blocos do Workflow Plane. [Execution Contract](flows/terraformstack-execution-contract.md) · [Policy Engine](../workflow-plane/policy-engine/README.md).
+- `control-plane/iacstack/` reúne CRD, controller Go, configuração das integrações Argo, exemplos e overlay do Hub local. Em `controller/internal/`, `controller` concentra reconciliação; `execution` define o contrato e `execution/argo` implementa o adapter; `observability` expõe logs, Events e métricas de saúde sem controlar o lifecycle. O Argo CD sincroniza o CRD e o controller em Applications independentes. Os recursos auxiliares do Simulator ficam em `examples/simulator/runtime/`, separados das solicitações. [Estrutura do controller](../control-plane/iacstack/controller/README.md).
+- `workflow-plane/argo-workflows/iacstack/` contém o WorkflowTemplate de referência, scripts e perfil do Simulator. Integrações alternativas podem cadastrar seus próprios templates sem alterar o núcleo do controller. O runner e o Policy Engine são blocos do Workflow Plane. [Execution Contract](flows/iacstack-execution-contract.md) · [Policy Engine](../workflow-plane/policy-engine/README.md).
 - `foundation/stacks/simulator/` cria o ConfigMap do ensaio local. A Etapa 01 prepara primeiro o bucket S3 dedicado a state. A raiz `platform-hub` compõe rede, EKS e Argo CD com backend S3. Nas spokes, o primeiro apply aprovado da raiz `network` está previsto na Etapa 13. [Roadmap](learning-roadmap.md).
 
 ### Três personas e a fronteira entre repositórios

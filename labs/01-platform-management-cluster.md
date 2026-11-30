@@ -25,7 +25,7 @@ Provisionar a base do Hub `platform-hub` na conta de plataforma, configurar o Ar
 
 ## Por que fizemos assim
 
-Como este é o primeiro cluster da POC, executamos o Terraform na máquina do operador com a sessão temporária do IAM Identity Center. O bucket S3 guarda o state da rede, do EKS e da capability desde o primeiro apply. O versionamento preserva o histórico e o lockfile protege contra gravações concorrentes. Depois do bootstrap, os componentes da plataforma rodam na AWS. As execuções do TerraformStack terão um bucket central separado, na conta de plataforma, com chaves segregadas por destino e stack. [Roteiro da Etapa 12](../docs/learning-roadmap.md#etapa-12--identidade-do-executor-e-state)
+Como este é o primeiro cluster da POC, executamos o Terraform na máquina do operador com a sessão temporária do IAM Identity Center. O bucket S3 guarda o state da rede, do EKS e da capability desde o primeiro apply. O versionamento preserva o histórico e o lockfile protege contra gravações concorrentes. Depois do bootstrap, os componentes da plataforma rodam na AWS. As execuções do IaCStack terão um bucket central separado, na conta de plataforma, com chaves segregadas por destino e stack. [Roteiro da Etapa 12](../docs/learning-roadmap.md#etapa-12--identidade-do-executor-e-state)
 
 A VPC do Hub tem três subnets privadas de aplicação e três de database, uma de cada por AZ. O NAT Gateway regional dá saída às subnets de aplicação pelo Internet Gateway. As subnets de database mantêm a rota local. O EKS Auto Mode usa as subnets de aplicação e os NodePools gerenciados `system` e `general-purpose`. [Módulo Network](../foundation/modules/network/main.tf) · [Módulo EKS](../foundation/modules/eks/main.tf)
 
@@ -133,9 +133,9 @@ Revisar o plano apresentado pelo `apply` e confirmar apenas se as alterações c
 
 Em caso de falha parcial, corrigir a causa e gerar um novo plano a partir do mesmo backend. Se o S3 retornar `NoSuchKey` logo após habilitar o versionamento, aguardar a propagação antes de repetir a operação. [Versionamento do S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/Versioning.html)
 
-## 2.1 Preparar o bucket central do TerraformStack
+## 2.1 Preparar o bucket central do IaCStack
 
-Ainda no diretório da stack do Hub, conferir a conta e região e resolver o bucket e a retenção pelo cadastro comum. O bucket fica fora do lifecycle da Foundation; a stack cria as roles TerraformClient e TerraformExecution-platform-hub e a associação EKS Pod Identity para a ServiceAccount terraformstack-executor em argo-workflows.
+Ainda no diretório da stack do Hub, conferir a conta e região e resolver o bucket e a retenção pelo cadastro comum. O bucket fica fora do lifecycle da Foundation; a stack cria as roles TerraformClient e TerraformExecution-platform-hub e a associação EKS Pod Identity para a ServiceAccount iacstack-executor em argo-workflows.
 
 <!-- make:up -->
 ```bash

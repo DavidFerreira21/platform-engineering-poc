@@ -12,7 +12,7 @@ O contrato deve separar o produtor, o canal de distribuição e o consumidor. Pu
 
 As raízes AWS Network e EKS selecionam outputs não sensíveis e instanciam o [módulo Terraform GitOps Bridge](../../foundation/modules/gitops-bridge/README.md), que gerencia recursos SSM no mesmo plan, apply, state, drift e destroy da stack. Não existe etapa de publicação no Workflow. A publicação ocorre nas Etapas 13–14; o consumo pelo ESO no Management EKS pertence à Etapa 17.
 
-O ESO materializa informações em Secrets no cluster em que reconcilia, sem distribuição automática para outros clusters. O Argo CD central não precisa ler Terraform state; onboarding de clusters, IAM e registro por ARN continuam operações próprias. O GitOps Bridge não é uma nova pipeline de IaC nem responsabilidade do TerraformStack Controller.
+O ESO materializa informações em Secrets no cluster em que reconcilia, sem distribuição automática para outros clusters. O Argo CD central não precisa ler Terraform state; onboarding de clusters, IAM e registro por ARN continuam operações próprias. O GitOps Bridge não é uma nova pipeline de IaC nem responsabilidade do IaC Stack Controller.
 
 ## Leitura complementar
 

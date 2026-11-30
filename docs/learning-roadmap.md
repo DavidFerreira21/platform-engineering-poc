@@ -1,6 +1,6 @@
 # Roteiro da POC
 
-[← Início](../README.md) · [Arquitetura](architecture.md) · [Guias das etapas](../labs/README.md) · [GitOps](flows/gitops.md) · [TerraformStack](flows/terraformstack.md) · [Observabilidade](flows/observability.md)
+[← Início](../README.md) · [Arquitetura](architecture.md) · [Guias das etapas](../labs/README.md) · [GitOps](flows/gitops.md) · [IaCStack](flows/iacstack.md) · [Observabilidade](flows/observability.md)
 
 A POC é montada em **oito fases e 36 etapas (00–35)**. Cada etapa instala um bloco ou valida um comportamento sobre os blocos já instalados. Os diretórios de implementação seguem os componentes. A numeração organiza os guias e o roteiro. As etapas futuras descrevem entregas e evidências esperadas. [Convenção dos guias](../labs/README.md#como-ler-e-reproduzir-uma-etapa)
 
@@ -9,7 +9,7 @@ A POC é montada em **oito fases e 36 etapas (00–35)**. Cada etapa instala um 
 | Marco | Evidência registrada | Próximo aceite |
 | --- | --- | --- |
 | Hub EKS | Workload descartável concluído e primeiro sync gerenciado a partir de `main`. [Etapa 01](../labs/01-platform-management-cluster.md#o-que-observar) · [Etapa 02](../labs/02-argocd-central.md#evidência-no-hub-eks) | Consolidar o catálogo de add-ons no EKS. |
-| TerraformStack e Crossplane | O Simulator terminou em `Verified` e o Crossplane reconciliou o ConfigMap de demonstração no Hub EKS. [Simulator](../labs/06-terraformstack-simulator.md#evidências-de-aceite) · [Crossplane](../labs/08-crossplane-gitops.md#evidências-de-aceite) | Consolidar a instalação GitOps e repetir os cenários restantes de governança no EKS. |
+| IaCStack e Crossplane | O Simulator terminou em `Verified` e o Crossplane reconciliou o ConfigMap de demonstração no Hub EKS. [Simulator](../labs/06-iacstack-simulator.md#evidências-de-aceite) · [Crossplane](../labs/08-crossplane-gitops.md#evidências-de-aceite) | Consolidar a instalação GitOps e repetir os cenários restantes de governança no EKS. |
 | Spokes AWS e observabilidade | As raízes reutilizáveis de Network e EKS estão versionadas. A topologia de observabilidade está definida. [Raízes Terraform](../foundation/stacks/README.md) · [ADR-0010](adr/0010-observability-topology.md) | Preparar UAT, validar identidade e backend, aplicar a rede da spoke e avançar até o aceite de observabilidade nas Etapas 26–27. |
 
 Os quadros das fases descrevem **evidências esperadas para aceitar cada etapa**. O estado acima registra o que foi observado nas execuções documentadas.
@@ -19,7 +19,7 @@ Os quadros das fases descrevem **evidências esperadas para aceitar cada etapa**
 | Fase | Etapas | Marco técnico |
 | --- | --- | --- |
 | **1 — Base do Hub EKS** | 00–03 | Hub EKS Auto Mode, Argo CD gerenciado e Argo Workflows |
-| **2 — Control Plane no Hub** | 04–08 | TerraformStack e Crossplane validados com recursos Kubernetes de teste |
+| **2 — Control Plane no Hub** | 04–08 | IaCStack e Crossplane validados com recursos Kubernetes de teste |
 | **3 — Foundation e spokes** | 09–18 | Preparação para UAT, rede e clusters das spokes, GitOps e Bridge |
 | **4 — Domain Infrastructure** | 19–21 | Capabilities S3 e Aurora PostgreSQL via Crossplane |
 | **5 — Primeira aplicação e CI/CD** | 22–25 | FastAPI, Aurora, S3, GitHub Actions, ECR e deploy GitOps |
@@ -33,23 +33,23 @@ Os quadros das fases descrevem **evidências esperadas para aceitar cada etapa**
 | Etapa | Entrega | Evidência esperada |
 | :--- | :--- | :--- |
 | **00** | [Documentação e monorepo](repository-structure.md) | Estrutura, camadas e ownership definidos |
-| **01** | [Bootstrap do Hub EKS Auto Mode](../labs/01-platform-management-cluster.md) | Bucket S3 do Hub preparado antes do Terraform. State remoto com lockfile; bucket central e Pod Identity do TerraformStack preparados. Rede, EKS e Argo CD gerenciado provisionados; registro por ARN, quatro AppProjects, acesso, NodePools e primeiro workload verificados |
+| **01** | [Bootstrap do Hub EKS Auto Mode](../labs/01-platform-management-cluster.md) | Bucket S3 do Hub preparado antes do Terraform. State remoto com lockfile; bucket central e Pod Identity do IaCStack preparados. Rede, EKS e Argo CD gerenciado provisionados; registro por ARN, quatro AppProjects, acesso, NodePools e primeiro workload verificados |
 | **02** | [Primeiro sync no Argo CD gerenciado](../labs/02-argocd-central.md) | Login SSO, conferência do registro e projetos da Etapa 01 e ConfigMap sincronizado a partir de main |
 | **03** | [Argo Workflows](../labs/03-argo-workflows.md) | Chart Helm sincronizado pelo Argo CD no projeto workflow-plane; Workflow executado com Pod, resultado e logs observáveis |
 
 ## Fase 2 — Control Plane no Hub
 
-Concluir o ciclo TerraformStack antes do Crossplane. Cada reconciliador gerencia seu próprio recurso de teste no Kubernetes. Os aceites no Hub EKS usam dados fictícios e recursos de teste.
+Concluir o ciclo IaCStack antes do Crossplane. Cada reconciliador gerencia seu próprio recurso de teste no Kubernetes. Os aceites no Hub EKS usam dados fictícios e recursos de teste.
 
 | Etapa | Entrega | Evidência esperada |
 | :--- | :--- | :--- |
-| **04** | [API do TerraformStack](../labs/04-terraformstack-crd.md) | CRD `v1alpha1` sincronizado pelo Argo CD, estabelecido e validado por dry-run positivo, negativo e defaults |
-| **05** | [Controller e pipeline do TerraformStack](../labs/05-terraformstack-runtime.md) | Controller e WorkflowTemplate sincronizados pelo Argo CD com Kustomize, imagens por digest no ECR, duas réplicas prontas, Lease e RBAC verificados |
-| **06** | [Terraform Stack Simulator](../labs/06-terraformstack-simulator.md) | GitOps, Terraform real, três decisões OPA, aprovação auditada, claim, drift, retry e destroy comprovados no ConfigMap e no status. Repetir com OpenTofu e state próprio |
+| **04** | [API do IaCStack](../labs/04-iacstack-crd.md) | CRD `v1alpha1` sincronizado pelo Argo CD, estabelecido e validado por dry-run positivo, negativo e defaults |
+| **05** | [Controller e pipeline do IaCStack](../labs/05-iacstack-runtime.md) | Controller e WorkflowTemplate sincronizados pelo Argo CD com Kustomize, imagens por digest no ECR, duas réplicas prontas, Lease e RBAC verificados |
+| **06** | [Simulator do IaCStack](../labs/06-iacstack-simulator.md) | GitOps, Terraform real, três decisões OPA, aprovação auditada, claim, drift, retry e destroy comprovados no ConfigMap e no status. Repetir com OpenTofu e state próprio |
 | **07** | [Crossplane Core e smoke test](../labs/07-crossplane-core.md) | Core Helm e API sincronizados pelo Argo CD; Function saudável, XRD estabelecido e Composition disponível |
 | **08** | [Crossplane de ponta a ponta](../labs/08-crossplane-gitops.md) | Argo CD sincroniza XR e o Crossplane cria, atualiza e remove um ConfigMap distinto do Simulator. Conferir schema, `Synced`, `Ready`, ownership, re-sync e permissões |
 
-**Marco da fase.** TerraformStack e Crossplane reconciliam pelo GitOps com os blocos instalados no Hub EKS. A identidade AWS do Provider Crossplane e as Capabilities reais entram nas Etapas 19–21.
+**Marco da fase.** IaCStack e Crossplane reconciliam pelo GitOps com os blocos instalados no Hub EKS. A identidade AWS do Provider Crossplane e as Capabilities reais entram nas Etapas 19–21.
 
 ## Fase 3 — Foundation, spokes e GitOps Bridge
 
@@ -58,7 +58,7 @@ Conferir os pré-requisitos da conta de plataforma e consolidar os aceites do Hu
 | Etapa | Entrega | Evidência esperada |
 | :--- | :--- | :--- |
 | **09** | Foundation e módulos para as spokes | Conferir o escopo do state do executor, os destinos e os planos das raízes reutilizáveis de Network e EKS |
-| **10** | Aceite operacional do Hub EKS | Consolidar as evidências de TerraformStack e Crossplane, acesso ao Git e aos registries, imagens por digest e armazenamento antes do primeiro apply de spoke |
+| **10** | Aceite operacional do Hub EKS | Consolidar as evidências de IaCStack e Crossplane, acesso ao Git e aos registries, imagens por digest e armazenamento antes do primeiro apply de spoke |
 | **11** | Registro de UAT | Validar o profile de UAT e preparar as roles Client e Execution da conta |
 | **12** | Identidade do executor e state | Conferir o RBAC de claim compartilhado e usar o primeiro Workflow de Network para comprovar a cadeia de roles até a Execution UAT |
 | **13** | Network e primeiro apply da spoke UAT | Resolver revisões imutáveis e aplicar o mesmo plan aprovado. Verificar e disponibilizar ID da VPC e sub-redes para EKS |
@@ -76,9 +76,9 @@ Seguir o [guia operacional das Etapas 09–14](../labs/09-14-uat-spoke-foundatio
 
 Conferir o RBAC compartilhado instalado na Etapa 05. O primeiro Workflow confirma a Client da Plataforma e a assunção da Client e da Execution de UAT usando STS. Reutilizar o bucket central preparado na Etapa 01 e validar chaves e locks por destino e stack. Conferir autorização, região e custo antes das operações AWS. A etapa termina com identidade e backend verificados.
 
-**Plan e apply da Etapa 13.** Usar as raízes Terraform e o contrato de execução validado no Simulator. O perfil AWS restringe fonte, destino, backend e identidade ao cadastro autorizado de UAT; o módulo Terraform GitOps Bridge integra os parâmetros SSM ao plan, apply e state das stacks de Network e EKS. O aceite operacional ainda está pendente. A revisão GitOps e os SHAs efetivos ligam o plano à configuração. O OPA encaminha um plano permitido à aprovação humana e bloqueia violações ou erro de avaliação. Os cenários de auto apply e remediação de drift na AWS entram na Etapa 29. [Raízes Terraform](../foundation/stacks/README.md) · [Contrato de execução](flows/terraformstack-execution-contract.md).
+**Plan e apply da Etapa 13.** Usar as raízes Terraform e o contrato de execução validado no Simulator. O perfil AWS restringe fonte, destino, backend e identidade ao cadastro autorizado de UAT; o módulo Terraform GitOps Bridge integra os parâmetros SSM ao plan, apply e state das stacks de Network e EKS. O aceite operacional ainda está pendente. A revisão GitOps e os SHAs efetivos ligam o plano à configuração. O OPA encaminha um plano permitido à aprovação humana e bloqueia violações ou erro de avaliação. Os cenários de auto apply e remediação de drift na AWS entram na Etapa 29. [Raízes Terraform](../foundation/stacks/README.md) · [Contrato de execução](flows/iacstack-execution-contract.md).
 
-**Marco da fase.** O Hub EKS conduz o TerraformStack de UAT. Management e Non-PCI passam pelo GitOps, e o smoke test confirma a entrega antes da aplicação de negócio. A definição de perfil e os testes de isolamento governam o avanço de PCI e PROD.
+**Marco da fase.** O Hub EKS conduz o IaCStack de UAT. Management e Non-PCI passam pelo GitOps, e o smoke test confirma a entrega antes da aplicação de negócio. A definição de perfil e os testes de isolamento governam o avanço de PCI e PROD.
 
 ## Fase 4 — Domain Infrastructure com Crossplane
 
@@ -119,12 +119,12 @@ Integrar a coleta e a consulta dos sinais do Hub e dos clusters do Environment. 
 | :--- | :--- | :--- |
 | **26** | Telemetria do Hub e de UAT | Validar Collectors no Management e no Non-PCI, envio direto ao AMP e scrape do Argo CD local. Correlacionar métrica, log e trace de aplicação no Managed Grafana. Validar consulta ao AMP via IAM cross-account, a Loki/Tempo via PrivateLink e proxy autenticado. Conferir os sinais essenciais do Hub no CloudWatch. |
 | **27** | Diagnóstico, recuperação e custos | Interromper o OTel Gateway em UAT, confirmar amostras no AMP com horário posterior ao início da falha e receber alerta de um check externo ao Management EKS. Após recuperar o Gateway, medir fila, perda de logs e traces e custo. |
-| **28** | Drift Detection do TerraformStack | Validar na AWS `driftCheckInterval` configurável, agendamento idempotente com jitter e verificação periódica; detectar alteração externa em stack UAT, registrar última/próxima checagem e condição/alerta **sem aplicar correção** |
+| **28** | Drift Detection do IaCStack | Validar na AWS `driftCheckInterval` configurável, agendamento idempotente com jitter e verificação periódica; detectar alteração externa em stack UAT, registrar última/próxima checagem e condição/alerta **sem aplicar correção** |
 | **29** | Reconciliação, destroy e políticas | Ampliar as regras OPA da Etapa 13 e comprovar **Auto Apply / Require Approval / Deny** com três planos de teste e evidências da etapa alcançada; testar drift, `plan -destroy` explícito, destroy on deletion com finalizer, proteção de dependências, aprovação humana e bloqueio de ações sensíveis |
 | **30** | EKS PCI e isolamento PCI/Non-PCI em UAT | Reutilizar a **stack EKS** e habilitar PCI somente com autorização/custo aprovados; registrar com perfil restrito, aplicar add-ons autorizados e testar negações entre PCI e Non-PCI, incluindo escrita e consulta de telemetria. Sem PCI real, declarar somente validação lógica, não isolamento operacional |
 | **31** | Registro de PROD e isolamento por Environment | Registrar conta PROD distinta, validar identity/mapping/negações e políticas UAT/PROD. Após provisionamento autorizado, validar segregação de workspaces, armazenamento e consulta, e testar continuidade da telemetria PROD durante falha em UAT. |
 
-**Lifecycle de destruição na Etapa 29.** Validar na AWS o destroy explícito e o destroy na exclusão com finalizer. O Simulator já exercita os dois caminhos com plano salvo, proteção de dependências e aprovação humana. A exclusão padrão retém o recurso. A validação AWS inclui a política de retenção/orphan e usa o controller e a pipeline aprovados no Hub. [Dependências e destruição](flows/terraformstack.md#5-dependências-e-destruição)
+**Lifecycle de destruição na Etapa 29.** Validar na AWS o destroy explícito e o destroy na exclusão com finalizer. O Simulator já exercita os dois caminhos com plano salvo, proteção de dependências e aprovação humana. A exclusão padrão retém o recurso. A validação AWS inclui a política de retenção/orphan e usa o controller e a pipeline aprovados no Hub. [Dependências e destruição](flows/iacstack.md#5-dependências-e-destruição)
 
 ### Etapa 31 — Isolamento por Environment
 
@@ -134,7 +134,7 @@ Conferir a identidade e o mapeamento de PROD em uma conta distinta. Usar o regis
 
 ## Fase 7 — Experience Layer e Developer Experience
 
-Formalizar os canais de consumo **sem colocar Backstage ou uma REST API adicional como pré-requisito**. A Kubernetes API continua sendo o contrato técnico das Capabilities e do TerraformStack; Git, templates e ferramentas de acesso são interfaces possíveis.
+Formalizar os canais de consumo **sem colocar Backstage ou uma REST API adicional como pré-requisito**. A Kubernetes API continua sendo o contrato técnico das Capabilities e do IaCStack; Git, templates e ferramentas de acesso são interfaces possíveis.
 
 | Etapa | Entrega | Evidência esperada |
 | :--- | :--- | :--- |
@@ -157,15 +157,15 @@ Reutilizar a mesma aplicação de Rastreamento de Encomendas e a pipeline constr
 ## Regras transversais da POC
 
 - **Construção incremental:** cada etapa deve **criar/integrar**, executar uma verificação objetiva e preservar as capacidades necessárias às etapas posteriores. O guia não é um curso exaustivo de cada ferramenta.
-- **Contratos e ownership:** `Entity`, `Environment` e `Domain` são registros lógicos em Git; Capabilities são XRDs/Compositions do Crossplane; `TerraformStack` é um CRD com controller próprio para Foundation/Entity Core. [ADRs](adr/README.md).
-- **Um reconciliador por recurso:** Argo CD central mantém add-ons da plataforma e entrega CRs de infraestrutura; Crossplane reconcilia Capabilities; TerraformStack governa Terraform; Argo CD local entrega Domain Applications.
+- **Contratos e ownership:** `Entity`, `Environment` e `Domain` são registros lógicos em Git; Capabilities são XRDs/Compositions do Crossplane; `IaCStack` é um CRD com controller próprio para Foundation/Entity Core. [ADRs](adr/README.md).
+- **Um reconciliador por recurso:** Argo CD central mantém add-ons da plataforma e entrega CRs de infraestrutura; Crossplane reconcilia Capabilities; IaCStack governa Terraform; Argo CD local entrega Domain Applications.
 - **CI separado de CD:** GitHub Actions testa, constrói, verifica e publica a imagem; Git registra o digest desejado; Argo CD local efetua o deploy. O workflow da aplicação pertence ao repositório da squad, não a este monorepo.
 - **Segurança na etapa de origem:** IAM/STS, RBAC, validação de destino, state/plan protegido, custos e política de deleção são requisitos das operações correspondentes — não ficam pendentes até a Fase 6.
 - **Arquitetura lógica versus implementação:** o Hub EKS e as integrações cross-account exigem testes de identidade e conectividade. UAT, PROD, PCI e Non-PCI são escopos distintos; não afirmar validação real de recursos não criados.
-- **Custos e limpeza:** Aurora, EKS e outros serviços AWS têm custo; confirmar autorização e teardown antes de provisionar. Remover um CR `TerraformStack` não implica `destroy` automático.
+- **Custos e limpeza:** Aurora, EKS e outros serviços AWS têm custo; confirmar autorização e teardown antes de provisionar. Remover um CR `IaCStack` não implica `destroy` automático.
 
 ## Evoluções opcionais
 
 EKS Auto Mode e EKS Capability for Argo CD entram nas Etapas 01–02 e são exercitados nas spokes a partir da Etapa 14; validar custo e disponibilidade. Avaliar posteriormente portal Backstage, um contrato abstrato de aplicação e automação de criação de contas.
 
-[Arquitetura](architecture.md) · [GitOps](flows/gitops.md) · [TerraformStack](flows/terraformstack.md) · [GitOps Bridge](flows/gitops-bridge.md) · [Guia das etapas](../labs/README.md)
+[Arquitetura](architecture.md) · [GitOps](flows/gitops.md) · [IaCStack](flows/iacstack.md) · [GitOps Bridge](flows/gitops-bridge.md) · [Guia das etapas](../labs/README.md)

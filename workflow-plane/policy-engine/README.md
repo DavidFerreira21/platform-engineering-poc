@@ -1,6 +1,6 @@
 # Policy Engine — módulos e perfis
 
-[← Workflow Plane](../README.md) · [TerraformStack](../../docs/flows/terraformstack.md)
+[← Workflow Plane](../README.md) · [IaCStack](../../docs/flows/iacstack.md)
 
 O OPA avalia o JSON do Terraform plan e o contexto resolvido pela pipeline. O WorkflowTemplate é genérico: não contém regras de Network, EKS ou de outros produtos.
 
@@ -48,7 +48,7 @@ A resposta do OPA vincula o plan JSON e o contexto por hashes. A pipeline valida
 ```bash
 docker run --rm -v "$PWD/workflow-plane/policy-engine:/policy:ro" \
   openpolicyagent/opa:1.11.0-static test /policy/engine /policy/modules /policy/profiles -v
-kubectl kustomize workflow-plane/argo-workflows/terraformstack
+kubectl kustomize workflow-plane/argo-workflows/iacstack
 ```
 
 Os testes do Simulator preservam os cenários originais e verificam composição, precedência, perfil inválido e ausência de cobertura. O Lab 06 continua sendo o aceite de integração.

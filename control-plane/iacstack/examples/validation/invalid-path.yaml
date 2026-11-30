@@ -1,0 +1,9 @@
+apiVersion: iacstack.io/v1alpha1
+kind: IaCStack
+metadata:
+  name: schema-invalid-path
+  namespace: platform-system
+spec:
+  sourceRef:
+    repository: https://github.com/DavidFerreira21/platform-engineering-poc.git
+    path: foundation/../stacks/simulator

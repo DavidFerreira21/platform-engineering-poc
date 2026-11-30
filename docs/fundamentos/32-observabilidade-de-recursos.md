@@ -15,13 +15,13 @@ Gauges representam valores atuais; counters acumulam eventos observados pelo pro
 
 ## Aplicação na POC
 
-O TerraformStack publica JSON em stdout, Events Kubernetes e métricas nativas e por CR. Os gauges vêm do status no cache; os contadores observam transições persistidas e reiniciam com o processo. Uma tentativa registrada sem término não comprova que seu Pod está ativo. Um drift desconhecido não equivale a zero drift.
+O IaCStack publica JSON em stdout, Events Kubernetes e métricas nativas e por CR. Os gauges vêm do status no cache; os contadores observam transições persistidas e reiniciam com o processo. Uma tentativa registrada sem término não comprova que seu Pod está ativo. Um drift desconhecido não equivale a zero drift.
 
 O controller não instala coletores, backends, dashboards ou alertas. O operador escolhe como consumir esses sinais; a integração central permanece no roadmap. A observabilidade não deve alterar as decisões de reconciliação. Para avaliar experiência do consumidor, combinar os sinais técnicos com medidas de jornada e feedback, conforme o artigo 15.
 
 ## Leitura complementar
 
-- [Operação do TerraformStack](../../control-plane/terraformstack/controller/README.md#observabilidade-operacional)
+- [Operação do IaCStack](../../control-plane/iacstack/controller/README.md#observabilidade-operacional)
 - [Observability Plane](../../observability-plane/README.md)
 - [Prometheus — tipos de métricas](https://prometheus.io/docs/concepts/metric_types/)
 

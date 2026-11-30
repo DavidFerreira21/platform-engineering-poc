@@ -51,6 +51,6 @@ hub -n crossplane-system get deployments,pods,services
 hub get crds | grep crossplane || true
 ```
 
-Investigar resíduos antes de continuar. Preservar o namespace crossplane-system, criado na Etapa 01, até o teardown do Hub. Continuar pelo [teardown TerraformStack](../terraformstack/teardown.md) se instalado.
+Investigar resíduos antes de continuar. Preservar o namespace crossplane-system, criado na Etapa 01, até o teardown do Hub. Continuar pelo [teardown IaCStack](../iacstack/teardown.md) se instalado.
 
 O aceite do procedimento completo no EKS permanece pendente.

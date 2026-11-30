@@ -1,6 +1,6 @@
 # Etapa 03 — Argo Workflows
 
-[← Etapa 02](02-argocd-central.md) · [Etapa 04 →](04-terraformstack-crd.md)
+[← Etapa 02](02-argocd-central.md) · [Etapa 04 →](04-iacstack-crd.md)
 
 ## Objetivo
 
@@ -12,7 +12,7 @@ Registrar a Application no projeto `workflow-plane`, sincronizar o chart Helm of
 
 ## Por que fizemos assim
 
-O Argo CD administra o lifecycle dos add-ons da plataforma. A Application usa duas fontes: o chart Helm oficial 2.0.18 e o [values.yaml](../workflow-plane/argo-workflows/helm/values.yaml) do monorepo. O chart instala CRDs, controller, servidor e RBAC próprio. A identidade da capability possui a Access Policy administrativa do Hub; não adicionar RBAC específico ao Argo CD. O smoke test isola a execução básica antes de introduzir TerraformStack. [Helm multi-source na EKS Capability](https://docs.aws.amazon.com/eks/latest/userguide/argocd-create-application.html).
+O Argo CD administra o lifecycle dos add-ons da plataforma. A Application usa duas fontes: o chart Helm oficial 2.0.18 e o [values.yaml](../workflow-plane/argo-workflows/helm/values.yaml) do monorepo. O chart instala CRDs, controller, servidor e RBAC próprio. A identidade da capability possui a Access Policy administrativa do Hub; não adicionar RBAC específico ao Argo CD. O smoke test isola a execução básica antes de introduzir IaCStack. [Helm multi-source na EKS Capability](https://docs.aws.amazon.com/eks/latest/userguide/argocd-create-application.html).
 
 ## 1. Conectar e preparar o namespace
 
@@ -103,7 +103,7 @@ Abrir o namespace `argo-workflows`, conferir o Workflow `hub-workflow-smoke`, se
 
 Ao terminar, interromper o port-forward com Ctrl+C. [Argo Server](https://argo-workflows.readthedocs.io/en/latest/argo-server/) · [Modos de autenticação](https://argo-workflows.readthedocs.io/en/latest/argo-server-auth-mode/).
 
-O Artifact Repository S3 específico do TerraformStack será configurado na Etapa 05, usando a Pod Identity preparada na Etapa 01. O smoke test desta etapa não usa artifacts.
+O Artifact Repository S3 específico do IaCStack será configurado na Etapa 05, usando a Pod Identity preparada na Etapa 01. O smoke test desta etapa não usa artifacts.
 
 ## O que observar
 

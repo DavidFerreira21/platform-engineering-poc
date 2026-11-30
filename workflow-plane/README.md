@@ -4,7 +4,7 @@ O Workflow Plane mantém processos, GitOps central, aprovação e execução. O 
 
 | Componente | Papel |
 | :--- | :--- |
-| **Argo CD central** | Sincroniza CRs Kubernetes de `TerraformStack` e de Capability na API do Hub |
+| **Argo CD central** | Sincroniza CRs Kubernetes de `IaCStack` e de Capability na API do Hub |
 | **Argo Workflows** | Executa os WorkflowTemplates cadastrados; a referência inclui avaliação OPA e gate de aprovação. O Simulator usa esses steps na Etapa 06 |
 | **Terraform Executor** | Imagem genérica com Terraform, OpenTofu e as ferramentas usadas pelos scripts do WorkflowTemplate |
 
@@ -14,7 +14,7 @@ O Hub EKS usa a EKS Capability for Argo CD como Argo CD central. O registro por 
 
 ## Aplicações e execuções declarativas
 
-- **TerraformStack.** O controller Go fica no Control Plane e coordena o fluxo pelo adapter Argo. O CR seleciona um alias cadastrado ou o default. Cada integração define namespace, template, ServiceAccount e handshake de autorização (habilitado por padrão). Outros templates compatíveis podem escolher suas ferramentas e gates. O controller não interpreta seus steps nem permite duas tentativas ativas por CR. A pipeline de referência resolve Git, contexto, backend, variáveis e política. WorkflowTemplate, runner, scripts e Policy Engine implementam o [Execution Contract](../docs/flows/terraformstack-execution-contract.md). A Etapa 06 comprova as decisões OPA, o claim e o drift localmente. A Etapa 13 prevê o primeiro apply da Network UAT, com aprovação vinculada ao plano. As Etapas 28–29 exercitam drift e políticas na AWS.
+- **IaCStack.** O controller Go fica no Control Plane e coordena o fluxo pelo adapter Argo. O CR seleciona um alias cadastrado ou o default. Cada integração define namespace, template, ServiceAccount e handshake de autorização (habilitado por padrão). Outros templates compatíveis podem escolher suas ferramentas e gates. O controller não interpreta seus steps nem permite duas tentativas ativas por CR. A pipeline de referência resolve Git, contexto, backend, variáveis e política. WorkflowTemplate, runner, scripts e Policy Engine implementam o [Execution Contract](../docs/flows/iacstack-execution-contract.md). A Etapa 06 comprova as decisões OPA, o claim e o drift localmente. A Etapa 13 prevê o primeiro apply da Network UAT, com aprovação vinculada ao plano. As Etapas 28–29 exercitam drift e políticas na AWS.
 - **Domain Applications:** GitHub Actions fará o **CI/CD em um repositório de aplicação de teste separado**, a integrar durante o lab correspondente. Build/test/scan/publicação → atualização GitOps revisada → Argo CD **local** no Management EKS faz deploy nos clusters autorizados. Não adicionar código ou workflow CI da aplicação neste monorepo.
 
 [ADR-0006](../docs/adr/0006-terraformrun-and-application-ci.md)
@@ -29,4 +29,4 @@ A integração com o Terraform Executor e o aceite no Hub EKS fazem parte da [Fa
 
 O runner inclui Terraform 1.13.5 e OpenTofu 1.13.9. O perfil local seleciona `iac: terraform`. Os steps encaminham o binário selecionado em `IAC_BIN` para init, validate, geração e leitura do plano, revalidação, apply e verificação. O destroy usa o mesmo binário e as mesmas garantias.
 
-Para exercitar OpenTofu, use um perfil com `iac: tofu` e uma chave de state e slot exclusivos, cadastrados pelo Platform Team. Conclua o destroy e remova os Workflows antigos antes de trocar o perfil de execução. O vínculo persistido inclui a ferramenta. Mantenha separados os states, os planos salvos e os arquivos de lock de dependências dos dois CLIs. O backend é S3; a chave e o binding não podem ser reutilizados por ferramenta diferente sem migração explícita. [Perfil do Simulator](argo-workflows/terraformstack/simulator.json) · [Instalação oficial do OpenTofu em imagens](https://opentofu.org/docs/intro/install/docker/)
+Para exercitar OpenTofu, use um perfil com `iac: tofu` e uma chave de state e slot exclusivos, cadastrados pelo Platform Team. Conclua o destroy e remova os Workflows antigos antes de trocar o perfil de execução. O vínculo persistido inclui a ferramenta. Mantenha separados os states, os planos salvos e os arquivos de lock de dependências dos dois CLIs. O backend é S3; a chave e o binding não podem ser reutilizados por ferramenta diferente sem migração explícita. [Perfil do Simulator](argo-workflows/iacstack/simulator.json) · [Instalação oficial do OpenTofu em imagens](https://opentofu.org/docs/intro/install/docker/)

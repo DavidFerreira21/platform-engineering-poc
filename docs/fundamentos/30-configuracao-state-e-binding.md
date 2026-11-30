@@ -17,7 +17,7 @@ A troca de ferramenta, backend ou destino pode exigir migração explícita. Nã
 ## Leitura complementar
 
 - [Foundation e Configuration](../../foundation/README.md)
-- [Execution Contract](../flows/terraformstack-execution-contract.md)
+- [Execution Contract](../flows/iacstack-execution-contract.md)
 
 ---
 

@@ -20,7 +20,7 @@ Sem autorização, não existe limite atômico conhecido para o início da alter
 
 ## Leitura complementar
 
-- [Fluxo do TerraformStack](../flows/terraformstack.md)
+- [Fluxo do IaCStack](../flows/iacstack.md)
 - [Kubernetes — conceitos da API e resourceVersion](https://kubernetes.io/docs/reference/using-api/api-concepts/)
 
 ---

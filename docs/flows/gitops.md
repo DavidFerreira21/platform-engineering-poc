@@ -4,7 +4,7 @@
 
 A Etapa 01 provisiona o Hub EKS com a capability Argo CD. A Etapa 02 valida o primeiro sync no próprio Hub. O Argo CD autogerenciado dos Management EKS atende à entrega de workloads nos destinos locais autorizados. [Roadmap](../learning-roadmap.md) · [ADR-0008](../adr/0008-managed-argocd-connectivity.md)
 
-![Fluxo GitOps: Platform Addons, Crossplane, TerraformStack e Domain Applications](./gitops-flow.png)
+![Fluxo GitOps: Platform Addons, Crossplane, IaCStack e Domain Applications](./gitops-flow.png)
 
 [Visualizar o diagrama em tamanho completo](./gitops-flow.png)
 
@@ -18,7 +18,7 @@ O GitOps abrange quatro fluxos complementares:
 | --- | --- | --- | --- |
 | **Platform GitOps** | Catálogo de add-ons e Applications | Argo CD central | Componentes Kubernetes da plataforma |
 | **Infrastructure GitOps — Crossplane** | CRs de Capabilities | Crossplane central e Provider AWS | S3, Aurora PostgreSQL e demais Capabilities |
-| **Infrastructure GitOps — Terraform** | CR `TerraformStack` | TerraformStack Controller → Argo Workflows → Terraform Executor | ConfigMap no Simulator. Foundation, rede, IAM e EKS no alvo AWS |
+| **Infrastructure GitOps — Terraform** | CR `IaCStack` | IaC Stack Controller → Argo Workflows → Terraform Executor | ConfigMap no Simulator. Foundation, rede, IAM e EKS no alvo AWS |
 | **Domain GitOps** | Manifests de aplicações no repositório da squad | Argo CD local | Aplicações nos clusters PCI/Non-PCI autorizados |
 
 > **Importante:** o diagrama é **lógico**, não prova de conectividade entre VPCs/landing zones nem de recursos AWS já implantados. O Argo CD central não executa diretamente Terraform nem substitui o Crossplane.
@@ -47,7 +47,7 @@ Perfis previstos:
 
 | Perfil | Escopo de add-ons |
 | --- | --- |
-| **Hub** | Argo Workflows (Helm via Argo CD), Crossplane e solicitações do TerraformStack Simulator. O CRD, controller e pipeline TerraformStack também são sincronizados pelo Argo CD; a EKS Capability entra na Foundation. |
+| **Hub** | Argo Workflows (Helm via Argo CD), Crossplane e solicitações do IaCStack Simulator. O CRD, controller e pipeline IaCStack também são sincronizados pelo Argo CD; a EKS Capability entra na Foundation. |
 | **Management** | Argo CD local, OTel Collector, OTel Gateway, Loki e Tempo |
 | **PCI** | Add-ons do perfil PCI, incluindo Collector quando a fronteira de telemetria for aprovada |
 | **Non-PCI** | Add-ons do perfil padrão, incluindo OTel Collector |
@@ -67,17 +67,17 @@ Cada cluster poderá receber labels como `entity`, `environment`, `cluster-role`
 
 As duas primeiras Capabilities do roadmap são **`ObjectStorage` (S3)** e **`Database` (Aurora PostgreSQL)**. Crossplane não precisa executar um Terraform Workflow para reconciliá-las. **`Synced` no Argo CD confirma a entrega do manifesto, não necessariamente o recurso AWS pronto.**
 
-## 5. Infrastructure GitOps — TerraformStack
+## 5. Infrastructure GitOps — IaCStack
 
-1. O Platform Team (ou persona autorizada) propõe um `TerraformStack` em Git.
+1. O Platform Team (ou persona autorizada) propõe um `IaCStack` em Git.
 2. Após validação e revisão, o Argo CD central sincroniza **o CR de intenção** no Hub.
-3. O **TerraformStack Controller** valida a estrutura da intenção, verifica dependências e agenda cada tentativa. O CR identifica a fonte em `spec.sourceRef` e pode informar `spec.context` e `spec.workflowRef.name`. O alias seleciona uma integração cadastrada, ou usa o default. Há no máximo um Workflow ativo por CR.
+3. O **IaC Stack Controller** valida a estrutura da intenção, verifica dependências e agenda cada tentativa. O CR identifica a fonte em `spec.sourceRef` e pode informar `spec.inputs` e `spec.workflowRef.name`. O alias seleciona uma integração cadastrada, ou usa o default. Há no máximo um Workflow ativo por CR.
 4. A pipeline de referência no **Argo Workflows** resolve a revisão Git, o destino e o state conforme o perfil confiável. O Terraform Executor disponibiliza os binários para `plan`, avaliação OPA e, quando exigida, validação da aprovação humana.
-5. Com o handshake habilitado (default), o controller concede autorização e o executor registra o claim antes do apply. Uma integração compatível pode desabilitar esse handshake; nesse caso, o controller aguarda o término da execução ativa antes de agendar outra. A pipeline publica o resultado tipado e o controller atualiza `TerraformStack.status`. Logs JSON, Events e métricas expõem a saúde da reconciliação independentemente de coleta externa.
+5. Com o handshake habilitado (default), o controller concede autorização e o executor registra o claim antes do apply. Uma integração compatível pode desabilitar esse handshake; nesse caso, o controller aguarda o término da execução ativa antes de agendar outra. A pipeline publica o resultado tipado e o controller atualiza `IaCStack.status`. Logs JSON, Events e métricas expõem a saúde da reconciliação independentemente de coleta externa.
 
 **Não há `terraform apply` em todo reconcile da API Kubernetes.** A Etapa 06 exercita Terraform, OPA, aprovação e drift no Simulator. A Etapa 13 leva o apply aprovado à Network UAT. As Etapas 28–29 validam drift e políticas na AWS.
 
-A exclusão padrão do CR retém os recursos. O teardown habilitado explicitamente exige execução verificada; a referência governada aplica plano, política e aprovação conforme a decisão da pipeline. O fluxo detalha também concorrência, state e retry. [Fluxo do TerraformStack](terraformstack.md) · [ADR-0006](../adr/0006-terraformrun-and-application-ci.md)
+A exclusão padrão do CR retém os recursos. O teardown habilitado explicitamente exige execução verificada; a referência governada aplica plano, política e aprovação conforme a decisão da pipeline. O fluxo detalha também concorrência, state e retry. [Fluxo do IaCStack](iacstack.md) · [ADR-0006](../adr/0006-terraformrun-and-application-ci.md)
 
 ## 6. Domain GitOps — aplicações das entidades
 
@@ -96,7 +96,7 @@ A squad mantém **código, testes, pipeline CI/CD e manifests Kubernetes em repo
 | Componentes Kubernetes da plataforma | Argo CD central | Detecta OutOfSync; `selfHeal` corrige quando habilitado e autorizado |
 | Domain Applications | Argo CD local | Sync e rollback conforme políticas de aplicação |
 | Capabilities AWS | Crossplane | Reconciliação contínua conforme configuração/provider |
-| Foundation e EKS via Terraform | TerraformStack Controller + Terraform | Plan/avaliação de drift e remediação conforme política |
+| Foundation e EKS via Terraform | IaC Stack Controller + Terraform | Plan/avaliação de drift e remediação conforme política |
 
 **GitOps não substitui controles preventivos.** IAM, RBAC, admission, segregação PCI/Non-PCI, revisão de PR e autorização de destinos continuam obrigatórios.
 
@@ -104,7 +104,7 @@ A squad mantém **código, testes, pipeline CI/CD e manifests Kubernetes em repo
 
 O onboarding futuro tem três operações independentes:
 
-1. **Provisionar:** TerraformStack cria EKS e suas dependências AWS.
+1. **Provisionar:** IaCStack cria EKS e suas dependências AWS.
 2. **Registrar e autorizar:** automação estabelece identidade, permissões, endpoint/acesso e labels do destino no Argo CD apropriado. **Publicar outputs no Parameter Store, por si só, não registra o cluster.**
 3. **Configurar:** ApplicationSet identifica o cluster autorizado e gera Applications para os perfis aprovados.
 
@@ -147,7 +147,7 @@ O bootstrap manual do Hub e o primeiro sync precedem a instalação dos add-ons.
 
 - [Arquitetura principal](../architecture.md)
 - [Roadmap](../learning-roadmap.md)
-- [TerraformStack Flow](terraformstack.md) · [GitOps Bridge Flow](gitops-bridge.md)
+- [IaCStack Flow](iacstack.md) · [GitOps Bridge Flow](gitops-bridge.md)
 - [ADR-0003 — Reconciliação e GitOps](../adr/0003-reconciliation-and-gitops.md)
 
 ## 13. Inspirações externas

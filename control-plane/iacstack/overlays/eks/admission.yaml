@@ -1,0 +1,83 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: iacstack-execution
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [argoproj.io]
+        apiVersions: [v1alpha1]
+        operations: [CREATE]
+        resources: [workflows]
+  matchConditions:
+    - name: executor-reservado
+      expression: >-
+        request.namespace == 'argo-workflows' &&
+        ((has(object.spec.serviceAccountName) && object.spec.serviceAccountName == 'iacstack-executor') ||
+        (has(object.spec.workflowTemplateRef) && object.spec.workflowTemplateRef.name == 'iacstack'))
+  validations:
+    - expression: request.userInfo.username == 'system:serviceaccount:platform-system:iacstack-controller'
+      message: Somente o controller pode criar uma execução IaCStack.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: iacstack-execution
+spec:
+  policyName: iacstack-execution
+  validationActions: [Deny]
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: iacstack-claim
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [iacstack.io]
+        apiVersions: [v1alpha1]
+        operations: [UPDATE]
+        resources: [iacstacks/status]
+  matchConditions:
+    - name: executor-local
+      expression: request.userInfo.username == 'system:serviceaccount:argo-workflows:iacstack-executor'
+  validations:
+    - expression: >-
+        has(oldObject.status.execution) && !has(oldObject.status.claim) && has(object.status.claim) &&
+        has(oldObject.status.execution.authorization) && oldObject.status.execution.authorization != '' &&
+        (!has(oldObject.status.execution.cancelling) || !oldObject.status.execution.cancelling) &&
+        object.status.claim.workflow == oldObject.status.execution.workflow &&
+        object.status.claim.intentHash == oldObject.status.execution.intentHash &&
+        object.status.claim.authorization == oldObject.status.execution.authorization
+      message: O executor só pode registrar o claim vigente autorizado pelo controller.
+    - expression: >-
+        object.status.execution == oldObject.status.execution &&
+        object.status.?observedGeneration == oldObject.status.?observedGeneration &&
+        object.status.?conditions == oldObject.status.?conditions &&
+        object.status.?result == oldObject.status.?result &&
+        object.status.?resolvedSource == oldObject.status.?resolvedSource &&
+        object.status.?deletionIntent == oldObject.status.?deletionIntent &&
+        object.status.?lastCheckTime == oldObject.status.?lastCheckTime &&
+        object.status.?lastDriftTime == oldObject.status.?lastDriftTime &&
+        object.status.?driftPending == oldObject.status.?driftPending &&
+        object.status.?lastSuccessTime == oldObject.status.?lastSuccessTime
+      message: O executor pode alterar somente status.claim.
+    - expression: >-
+        (!has(object.spec.suspend) || !object.spec.suspend) &&
+        oldObject.status.execution.intent.uid == object.metadata.uid &&
+        oldObject.status.execution.intent.generation == object.metadata.generation &&
+        oldObject.status.execution.intent.deleting == has(object.metadata.deletionTimestamp) &&
+        oldObject.status.execution.intent.revisionAnnotation ==
+        (has(object.metadata.annotations) && 'iacstack.io/revision' in object.metadata.annotations ?
+         object.metadata.annotations['iacstack.io/revision'] : '')
+      message: A intenção autorizada precisa corresponder à revisão vigente da stack.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: iacstack-claim
+spec:
+  policyName: iacstack-claim
+  validationActions: [Deny, Audit]

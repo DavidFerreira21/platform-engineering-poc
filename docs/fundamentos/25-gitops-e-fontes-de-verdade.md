@@ -14,7 +14,7 @@ Argo CD pode marcar uma Application como Synced porque o CR corresponde ao Git, 
 
 ## Aplicação na POC
 
-O Argo CD central entrega TerraformStack e XRs ao Hub. O controller e o Crossplane reconciliam seus respectivos recursos; a squad mantém seus manifests em outro repositório, entregue por Argo CD local. A aprovação do PR não equivale à aprovação de um plano de infraestrutura. O catálogo de add-ons também não substitui os contratos de consumo.
+O Argo CD central entrega IaCStack e XRs ao Hub. O controller e o Crossplane reconciliam seus respectivos recursos; a squad mantém seus manifests em outro repositório, entregue por Argo CD local. A aprovação do PR não equivale à aprovação de um plano de infraestrutura. O catálogo de add-ons também não substitui os contratos de consumo.
 
 No Simulator, sincronizar a mesma revisão durante uma espera de aprovação não deveria criar outra tentativa. Uma nova revisão pode modificar a intenção, mas o controller preserva as garantias de concorrência.
 

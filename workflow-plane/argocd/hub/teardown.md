@@ -2,7 +2,7 @@
 
 Este procedimento desmonta o Hub construído nas Etapas 01–02, preservando o bucket de state e o ECR. Não é um destroy genérico das spokes nem dos recursos das Etapas 03–35. Se etapas posteriores foram executadas, concluir seus procedimentos de limpeza antes de remover a base, incluindo o [teardown do Argo Workflows](../../argo-workflows/teardown.md) da Etapa 03. A capability usa `RETAIN`: excluir a capability não equivale a excluir os workloads que ela gerencia.
 
-Para desmontar as Etapas 01–08, seguir primeiro o [teardown Crossplane](../../../control-plane/crossplane/teardown.md) (08–07), depois o [teardown TerraformStack](../../../control-plane/terraformstack/teardown.md) (06–04), o [teardown Argo Workflows](../../argo-workflows/teardown.md) (03) e finalmente este procedimento (02–01). Pular somente componentes nunca instalados.
+Para desmontar as Etapas 01–08, seguir primeiro o [teardown Crossplane](../../../control-plane/crossplane/teardown.md) (08–07), depois o [teardown IaCStack](../../../control-plane/iacstack/teardown.md) (06–04), o [teardown Argo Workflows](../../argo-workflows/teardown.md) (03) e finalmente este procedimento (02–01). Pular somente componentes nunca instalados.
 
 ## 1. Conectar e inventariar
 
@@ -23,7 +23,7 @@ hub get ingress -A
 hub get nodeclaims
 ```
 
-Confirmar que o ambiente corresponde às Etapas 01–02. Se houver Applications de outros componentes, ApplicationSets, TerraformStacks, XRs, workflows, PVCs, load balancers ou recursos de etapas posteriores, interromper e concluir seu teardown específico. Não remover finalizers à força nem excluir namespaces para contornar reconciliação ou destroy pendente. Recursos externos devem ser destruídos pelos respectivos owners enquanto os controllers ainda estiverem ativos.
+Confirmar que o ambiente corresponde às Etapas 01–02. Se houver Applications de outros componentes, ApplicationSets, IaCStacks, XRs, workflows, PVCs, load balancers ou recursos de etapas posteriores, interromper e concluir seu teardown específico. Não remover finalizers à força nem excluir namespaces para contornar reconciliação ou destroy pendente. Recursos externos devem ser destruídos pelos respectivos owners enquanto os controllers ainda estiverem ativos.
 
 ## 2. Remover o exercício GitOps
 

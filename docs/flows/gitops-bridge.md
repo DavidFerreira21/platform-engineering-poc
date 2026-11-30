@@ -1,6 +1,6 @@
 # GitOps Bridge Flow — Platform Engineering POC
 
-[← Arquitetura](../architecture.md) · [GitOps Flow](gitops.md) · [TerraformStack Flow](terraformstack.md) · [Roadmap](../learning-roadmap.md) · [Padrões em avaliação](../../README.md#padrões-em-avaliação)
+[← Arquitetura](../architecture.md) · [GitOps Flow](gitops.md) · [IaCStack Flow](iacstack.md) · [Roadmap](../learning-roadmap.md) · [Padrões em avaliação](../../README.md#padrões-em-avaliação)
 
 O Simulator termina com a verificação do ConfigMap local. Nas Etapas 13–14, as raízes AWS selecionam seus outputs e instanciam o módulo Terraform compartilhado [GitOps Bridge](../../foundation/modules/gitops-bridge/README.md), que gerencia os parâmetros SSM no mesmo state da stack. A Etapa 17 valida o consumo por External Secrets Operator (ESO) no Management EKS. O diagrama mostra a topologia-alvo.
 
@@ -14,11 +14,11 @@ O **GitOps Bridge** conecta informações produzidas pela infraestrutura com as 
 
 A responsabilidade é dividida em três processos:
 
-1. **Produzir e publicar:** cada raiz Terraform provisiona infraestrutura e parâmetros SSM com uma allowlist explícita de metadados; o TerraformStack apenas orquestra.
+1. **Produzir e publicar:** cada raiz Terraform provisiona infraestrutura e parâmetros SSM com uma allowlist explícita de metadados; o IaCStack apenas orquestra.
 2. **Distribuir e consumir:** consumidores específicos leem os parâmetros na conta AWS correta; o ESO, quando usado, materializa informações como Kubernetes Secrets.
 3. **Configurar e reconciliar:** aplicações e add-ons utilizam os dados por interfaces declarativas, conforme seu ownership.
 
-**Fonte de verdade não significa armazenamento único:** Git define intenção, contratos e versões desejadas. O Parameter Store armazena **valores resultantes/dinâmicos**. O `TerraformStack.status` registra condições e referências de execução. Nenhum deles substitui o Terraform state.
+**Fonte de verdade não significa armazenamento único:** Git define intenção, contratos e versões desejadas. O Parameter Store armazena **valores resultantes/dinâmicos**. O `IaCStack.status` registra condições e referências de execução. Nenhum deles substitui o Terraform state.
 
 ## 2. Topologia e ownership
 
@@ -27,7 +27,7 @@ Na arquitetura AWS futura há pelo menos **duas fronteiras**: a conta de platafo
 | Componente | Onde executa / reside | Ownership |
 | --- | --- | --- |
 | **Argo CD central** | EKS Capability for Argo CD na conta da Plataforma | Platform Team |
-| **TerraformStack Controller e Argo Workflows** | Hub EKS na topologia-alvo | Platform Team |
+| **IaC Stack Controller e Argo Workflows** | Hub EKS na topologia-alvo | Platform Team |
 | **VPC, IAM, Management EKS, PCI e Non-PCI** | Conta AWS do Environment selecionado | Foundation / Entity Core, sob governança do Platform Team |
 | **AWS SSM Parameter Store** | **Mesma conta e região autorizadas do Environment** para os parâmetros publicados nesse destino | Lifecycle da stack produtora, governado pela plataforma |
 | **External Secrets Operator para consumo de gestão** | **Management EKS do Environment**, quando esse cluster já existir | Instalação/configuração-base via Platform GitOps |
@@ -45,13 +45,13 @@ Da mesma forma, **o ESO do Management não entrega automaticamente metadados ao 
 ### 3.1 Provisionamento
 
 ```text
-Git (TerraformStack) → Argo CD central → Kubernetes API
-  → TerraformStack Controller → Argo Workflows
+Git (IaCStack) → Argo CD central → Kubernetes API
+  → IaC Stack Controller → Argo Workflows
   → plan → política / aprovação → autorização → claim → apply → verify
   → recursos na conta AWS de Entity / Environment
 ```
 
-Este é o fluxo AWS governado previsto para a POC, não uma obrigação de steps para qualquer integração do controller. A publicação pertence à raiz Terraform, não ao Workflow, ao controller nem à coleta de métricas. O processo completo de aprovação e status está documentado no [TerraformStack Flow](terraformstack.md). **Não criar uma segunda pipeline de Terraform dentro do Bridge.**
+Este é o fluxo AWS governado previsto para a POC, não uma obrigação de steps para qualquer integração do controller. A publicação pertence à raiz Terraform, não ao Workflow, ao controller nem à coleta de métricas. O processo completo de aprovação e status está documentado no [IaCStack Flow](iacstack.md). **Não criar uma segunda pipeline de Terraform dentro do Bridge.**
 
 ### 3.2 Publicação declarativa no apply Terraform
 
@@ -120,7 +120,7 @@ Os três passos são independentes:
 
 | Operação | Mecanismo | Resultado |
 | --- | --- | --- |
-| **Provisionar** | TerraformStack + Argo Workflows | EKS e recursos AWS no Environment |
+| **Provisionar** | IaCStack + Argo Workflows | EKS e recursos AWS no Environment |
 | **Registrar e autorizar** | Automação de onboarding | Cluster conhecido pelo Argo CD apropriado, com identidade, RBAC, destino e conectividade autorizados |
 | **Configurar** | Argo CD + ApplicationSet + operadores locais | Add-ons e aplicações permitidos |
 
@@ -138,20 +138,20 @@ A arquitetura AWS adota a **EKS Capability for Argo CD** como Argo CD central. A
 | **KMS** | Se `SecureString` for usado, controlar chave e autorização de `kms:Decrypt`; acesso ao Parameter Store não basta automaticamente |
 | **Isolamento** | `Entity + Environment` validado contra account/region reais; UAT e PROD com parâmetros e papéis separados |
 | **Kubernetes** | Restringir `SecretStore`, `ExternalSecret`, Secrets, namespaces e service accounts por RBAC/admission policies |
-| **Auditoria** | Correlacionar `TerraformStack`, revisão, Workflow, versão de output, parâmetro e resultado do consumidor |
+| **Auditoria** | Correlacionar `IaCStack`, revisão, Workflow, versão de output, parâmetro e resultado do consumidor |
 | **Falhas** | Falha de criação/atualização SSM falha o apply da stack; sem Ready até convergência. Consumidor possui aceite independente |
 
 **Observação:** o tipo `Secret` do Kubernetes **não torna seu conteúdo automaticamente criptografado ou inacessível**. O cluster precisa de controles adequados de acesso, criptografia em repouso e distribuição. O nome do componente External Secrets não autoriza replicar dados sensíveis para qualquer namespace.
 
 ## 7. Atualização, drift e remoção
 
-**Mudança desejada via Git:** um novo `TerraformStack` produz novo plan e, após autorização, aplica novos valores e verifica convergência. Consumidores reconciliam as atualizações conforme seus intervalos e contratos.
+**Mudança desejada via Git:** um novo `IaCStack` produz novo plan e, após autorização, aplica novos valores e verifica convergência. Consumidores reconciliam as atualizações conforme seus intervalos e contratos.
 
 **Drift detectado:** uma checagem sem apply **não deve sobrescrever parâmetros automaticamente** com valores externos não aprovados. O plan detecta drift no recurso SSM; somente apply autorizado reconcilia o valor.
 
 **Alteração externa no Parameter Store:** um valor mudado manualmente pode propagar-se ao consumidor; portanto, controles IAM, alertas e verificação de integridade são necessários. O Parameter Store **não é um mecanismo de aprovação** por si.
 
-**Remoção/recriação de recurso:** retirar um parâmetro pode quebrar consumidores. O state Terraform gerencia a remoção; a política inicial bloqueia delete/replacement durante apply e permite destroy explícito aprovado. Planejar migração dos consumidores antes de descontinuar parâmetros. **Deletar `TerraformStack` não apaga automaticamente parâmetros e nem autoriza `terraform destroy`.**
+**Remoção/recriação de recurso:** retirar um parâmetro pode quebrar consumidores. O state Terraform gerencia a remoção; a política inicial bloqueia delete/replacement durante apply e permite destroy explícito aprovado. Planejar migração dos consumidores antes de descontinuar parâmetros. **Deletar `IaCStack` não apaga automaticamente parâmetros e nem autoriza `terraform destroy`.**
 
 **Idempotência:** republicar a mesma versão não pode provocar efeitos colaterais indevidos. Eventos duplicados, falhas parciais e parâmetros ausentes devem gerar sinais observáveis, não estados falsamente saudáveis.
 
@@ -169,7 +169,7 @@ Objetivo: demonstrar o conceito produtor → distribuição → consumidor, sem 
 
 ### Integração AWS na Etapa 17
 
-A evolução exige conta UAT autorizada, TerraformStack real, role de execução do provider AWS, parâmetros criados nas Etapas 13–14, Management EKS consumidor, ESO, RBAC e verificações. O [Roadmap V2](../learning-roadmap.md) prevê o aceite do consumo ESO na **Etapa 17**, após o provisionamento e onboarding dos clusters das Etapas 14–16.
+A evolução exige conta UAT autorizada, IaCStack real, role de execução do provider AWS, parâmetros criados nas Etapas 13–14, Management EKS consumidor, ESO, RBAC e verificações. O [Roadmap V2](../learning-roadmap.md) prevê o aceite do consumo ESO na **Etapa 17**, após o provisionamento e onboarding dos clusters das Etapas 14–16.
 
 Não antecipar contas, clusters ou custos AWS apenas para validar o desenho.
 
@@ -200,8 +200,8 @@ O fluxo proposto adapta o padrão GitOps Bridge ao contexto de **contas AWS sepa
 
 - [Arquitetura da POC](../architecture.md)
 - [GitOps Flow](gitops.md)
-- [TerraformStack Flow](terraformstack.md)
-- [ADR-0006 — TerraformStack, status, aprovação e drift](../adr/0006-terraformrun-and-application-ci.md)
+- [IaCStack Flow](iacstack.md)
+- [ADR-0006 — IaCStack, status, aprovação e drift](../adr/0006-terraformrun-and-application-ci.md)
 - [Roadmap](../learning-roadmap.md)
 
 **Sequência aprovada:** o [Roadmap V2](../learning-roadmap.md) coloca a publicação seletiva no SSM nas **Etapas 13–14** e o consumo ESO no Management EKS na **Etapa 17**. A simulação local é opcional; a validação real exige identidade AWS e cluster autorizados. A documentação não provisiona infraestrutura.

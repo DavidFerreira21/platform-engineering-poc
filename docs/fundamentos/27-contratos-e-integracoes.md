@@ -10,14 +10,14 @@ Flexibilidade operacional também não significa liberdade para escolher qualque
 
 ## Aplicação na POC
 
-O TerraformStack usa a interface interna de execução e um adapter Argo. O Platform Team cadastra aliases para WorkflowTemplates, com default, namespace, ServiceAccount e mapeamento de parâmetros. O CR escolhe um alias autorizado. O handshake de autorização tem default true, mas pode ser desligado por integração compatível. OPA, aprovação humana e ferramenta de IaC continuam decisões da pipeline.
+O IaCStack usa a interface interna de execução e um adapter Argo. O Platform Team cadastra aliases para WorkflowTemplates, com default, namespace, ServiceAccount e mapeamento de parâmetros. O CR escolhe um alias autorizado. O handshake de autorização tem default true, mas pode ser desligado por integração compatível. OPA, aprovação humana e ferramenta de IaC continuam decisões da pipeline.
 
 Não há categorias obrigatórias de workflows nem um segundo tipo de adapter implementado. Com autorização desligada, o resultado Verified ainda exige identidade, resolução válida e término nativo bem-sucedido; o controller não infere a fase de apply. O template de referência conserva o handshake.
 
 ## Leitura complementar
 
-- [Execution Contract](../flows/terraformstack-execution-contract.md)
-- [Configuração e integração](../../control-plane/terraformstack/controller/README.md)
+- [Execution Contract](../flows/iacstack-execution-contract.md)
+- [Configuração e integração](../../control-plane/iacstack/controller/README.md)
 
 ---
 

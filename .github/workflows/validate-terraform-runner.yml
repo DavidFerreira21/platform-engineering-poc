@@ -5,25 +5,25 @@ on:
   push:
     branches: [main]
     paths:
-      - "control-plane/terraformstack/**"
+      - "control-plane/iacstack/**"
       - "workflow-plane/terraform-executor/**"
       - "foundation/modules/configuration/**"
       - "foundation/config/common.yaml"
       - "foundation/stacks/simulator/**"
       - "workflow-plane/policy-engine/**"
-      - "workflow-plane/argo-workflows/terraformstack/**"
-      - "tests/test_terraformstack_resolution.py"
+      - "workflow-plane/argo-workflows/iacstack/**"
+      - "tests/test_iacstack_resolution.py"
       - ".github/workflows/validate-terraform-runner.yml"
   pull_request:
     paths:
-      - "control-plane/terraformstack/**"
+      - "control-plane/iacstack/**"
       - "workflow-plane/terraform-executor/**"
       - "foundation/modules/configuration/**"
       - "foundation/config/common.yaml"
       - "foundation/stacks/simulator/**"
       - "workflow-plane/policy-engine/**"
-      - "workflow-plane/argo-workflows/terraformstack/**"
-      - "tests/test_terraformstack_resolution.py"
+      - "workflow-plane/argo-workflows/iacstack/**"
+      - "tests/test_iacstack_resolution.py"
       - ".github/workflows/validate-terraform-runner.yml"
 
 permissions:
@@ -36,28 +36,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Construir imagem do controller
-        run: docker build -t terraformstack-controller:local control-plane/terraformstack/controller
+        run: docker build -t iacstack-controller:local control-plane/iacstack/controller
       - name: Construir runner genérico
         run: |
           for attempt in 1 2 3; do
-            if docker build -t terraformstack-runner:local workflow-plane/terraform-executor; then exit 0; fi
+            if docker build -t iacstack-runner:local workflow-plane/terraform-executor; then exit 0; fi
             if [ "$attempt" -lt 3 ]; then sleep $((attempt * 20)); fi
           done
           exit 1
       - name: Verificar ferramentas
         run: |
-          docker run --rm terraformstack-runner:local -ec 'terraform version; tofu version; git --version; jq --version; kubectl version --client; aws --version'
+          docker run --rm iacstack-runner:local -ec 'terraform version; tofu version; git --version; jq --version; kubectl version --client; aws --version'
       - name: Validar o Simulator com OpenTofu em workspace isolado
         run: |
           check_dir="$(mktemp -d)"
           cp -a foundation "$check_dir/"
           docker run --rm --user "$(id -u):$(id -g)" \
             -v "$check_dir:/work" -w /work/foundation/stacks/simulator \
-            terraformstack-runner:local -ec 'tofu init -backend=false -input=false -no-color; tofu validate -no-color; tofu test -no-color'
+            iacstack-runner:local -ec 'tofu init -backend=false -input=false -no-color; tofu validate -no-color; tofu test -no-color'
       - name: Testar resolução Git e proteção do destino
         run: |
           python3 -m pip install --disable-pip-version-check PyYAML
-          python3 tests/test_terraformstack_resolution.py
+          python3 tests/test_iacstack_resolution.py
         # O cadastro comum é testado também sem credenciais AWS.
       - name: Testar regras do OPA
         run: |
@@ -66,7 +66,7 @@ jobs:
       - name: Validar empacotamento Kustomize
         run: |
           python3 -m pip install PyYAML
-          kubectl kustomize workflow-plane/argo-workflows/terraformstack > /tmp/terraformstack.yaml
+          kubectl kustomize workflow-plane/argo-workflows/iacstack > /tmp/iacstack.yaml
           python3 - <<'PY'
           import json
           from pathlib import Path
@@ -75,8 +75,8 @@ jobs:
 
           import yaml
 
-          docs = list(yaml.safe_load_all(open("/tmp/terraformstack.yaml")))
-          cm = next(d for d in docs if d and d["kind"] == "ConfigMap" and d["metadata"]["name"].startswith("terraformstack-policy-"))
+          docs = list(yaml.safe_load_all(open("/tmp/iacstack.yaml")))
+          cm = next(d for d in docs if d and d["kind"] == "ConfigMap" and d["metadata"]["name"].startswith("iacstack-policy-"))
           wf = next(d for d in docs if d and d["kind"] == "WorkflowTemplate")
           assert set(cm["data"]) == {"decision.rego", "common.rego", "simulator.rego", "network.rego", "eks.rego", "bridge.rego", "profiles.yaml"}
           assert cm["immutable"] is True
@@ -110,12 +110,12 @@ jobs:
               ], stdout=subprocess.PIPE, text=True, check=True)
               assert json.loads(result.stdout)["decision"] == "NoChanges"
           PY
-          kubectl kustomize control-plane/terraformstack/overlays/eks > /tmp/controller.yaml
-          kubectl kustomize control-plane/terraformstack/examples/simulator/runtime > /tmp/simulator-runtime.yaml
+          kubectl kustomize control-plane/iacstack/overlays/eks > /tmp/controller.yaml
+          kubectl kustomize control-plane/iacstack/examples/simulator/runtime > /tmp/simulator-runtime.yaml
           python3 - <<'PY'
           import yaml
           docs = list(yaml.safe_load_all(open('/tmp/controller.yaml')))
-          deployment = next(d for d in docs if d and d['kind'] == 'Deployment' and d['metadata']['name'] == 'terraformstack-controller')
+          deployment = next(d for d in docs if d and d['kind'] == 'Deployment' and d['metadata']['name'] == 'iacstack-controller')
           maps = {d['metadata']['name']: d for d in docs if d and d['kind'] == 'ConfigMap'}
           sim = list(yaml.safe_load_all(open('/tmp/simulator-runtime.yaml')))
           assert not any(d and d['kind'] in ('StorageClass', 'PersistentVolumeClaim') for d in docs)

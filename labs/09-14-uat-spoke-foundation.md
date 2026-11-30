@@ -4,7 +4,7 @@
 
 ## Objetivo
 
-Preparar as roles TerraformClient e TerraformExecution na conta UAT. Depois disso, a intenção de infraestrutura vem exclusivamente do Git: Argo CD sincroniza o TerraformStack no Hub, o controller dispara o Argo Workflows e o executor assume a role de destino. Não executar terraform apply local nas spokes.
+Preparar as roles TerraformClient e TerraformExecution na conta UAT. Depois disso, a intenção de infraestrutura vem exclusivamente do Git: Argo CD sincroniza o IaCStack no Hub, o controller dispara o Argo Workflows e o executor assume a role de destino. Não executar terraform apply local nas spokes.
 
 ## Etapas 09–10 — Preparação e aceite do Hub
 
@@ -19,7 +19,7 @@ Revisar os parâmetros:
 | [common.yaml](../foundation/config/common.yaml) | Contas, regiões, sessão SSO, permission sets, bucket central e padrão das roles |
 | [network.yaml](../foundation/config/entity-a/uat/network.yaml) | CIDR e AZs da UAT; sobrescritas de Network |
 | [eks.yaml](../foundation/config/entity-a/uat/eks.yaml) | Perfis EKS habilitados, versão Kubernetes e acesso privado |
-| [Perfil AWS](../workflow-plane/argo-workflows/terraformstack/aws-spoke.json) | Repositório, paths, contexto, nomes das stacks e políticas autorizadas |
+| [Perfil AWS](../workflow-plane/argo-workflows/iacstack/aws-spoke.json) | Repositório, paths, contexto, nomes das stacks e políticas autorizadas |
 
 O padrão continua usando os módulos Configuration, Network e EKS. Cada raiz seleciona os outputs e chama o módulo [GitOps Bridge](../foundation/modules/gitops-bridge/README.md); os módulos de infraestrutura continuam independentes e o Workflow permanece genérico. A primeira instalação habilita Management; Non-PCI fica para a Etapa 15 e PCI para a Etapa 30. O perfil inicial da spoke usa criptografia padrão do EKS, Pod Identity, sem chave KMS dedicada ou IRSA. O Hub mantém seu perfil existente. Validar versões, permissões, cotas e custos de NAT, EKS, nodes e logs antes do apply.
 
@@ -62,7 +62,7 @@ hub_arn="$(aws --profile platform-hub --region "$region" --no-cli-pager eks desc
   --name platform-hub --query cluster.arn --output text)"
 revision="$(git ls-remote --exit-code origin refs/heads/main | cut -f1)"
 test "$revision" = "$(git rev-parse HEAD)" && test -z "$(git status --porcelain)" && \
-  kubectl --context "${hub_arn:?}" -n platform-system get role,rolebinding terraformstack-executor-claim
+  kubectl --context "${hub_arn:?}" -n platform-system get role,rolebinding iacstack-executor-claim
 ```
 
 A pipeline confirma a cadeia de roles no primeiro Workflow da Network, antes de gerar o plano. O provider AWS usa a Execution da UAT. Backend S3 e artifacts usam a Client do Hub. [Identidade do executor](../foundation/iam/executor/README.md)
@@ -76,14 +76,14 @@ kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.re
   application/entity-a-uat-network --timeout=15m
 kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.status}=Synced" \
   application/entity-a-uat-network --timeout=15m
-kubectl --context "${hub_arn:?}" -n platform-system get terraformstack entity-a-uat-network -o yaml
+kubectl --context "${hub_arn:?}" -n platform-system get iacstack entity-a-uat-network -o yaml
 kubectl --context "${hub_arn:?}" -n argo-workflows get workflows
 ```
 
 Na UI do Argo Workflows, abrir o nó `plan` e revisar o plano nativo nos **Logs** ou no artifact `plan-review`. Conferir conta, região e revisão da execução. Abrir o nó `approval`, selecionar **Resume**, escolher `Approve` e confirmar. A pipeline vincula a decisão ao plano dessa execução. Após a decisão, o plano permanece no nó `plan` e o resultado da aplicação aparece em `apply`. A política exige aprovação para mudanças e bloqueia recursos fora do escopo, CIDR público e delete/replacement em apply. Destroy explícito é separado e também exige aprovação.
 
 ```bash
-kubectl --context "${hub_arn:?}" -n platform-system wait terraformstack/entity-a-uat-network --for=condition=Ready --timeout=60m
+kubectl --context "${hub_arn:?}" -n platform-system wait iacstack/entity-a-uat-network --for=condition=Ready --timeout=60m
 aws --profile entity-a-uat ssm get-parameters-by-path --path /platform/entity-a/uat/network --recursive --query 'Parameters[].Name' --output table
 ```
 
@@ -100,7 +100,7 @@ kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.re
   application/entity-a-uat-eks --timeout=15m
 kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.status}=Synced" \
   application/entity-a-uat-eks --timeout=15m
-kubectl --context "${hub_arn:?}" -n platform-system get terraformstack entity-a-uat-eks -o yaml
+kubectl --context "${hub_arn:?}" -n platform-system get iacstack entity-a-uat-eks -o yaml
 kubectl --context "${hub_arn:?}" -n argo-workflows get workflows
 ```
 
@@ -109,7 +109,7 @@ A stack depende de Network e lê os outputs publicados via data sources SSM com 
 Revisar e aprovar o plan no Argo Workflows, depois:
 
 ```bash
-kubectl --context "${hub_arn:?}" -n platform-system wait terraformstack/entity-a-uat-eks --for=condition=Ready --timeout=90m
+kubectl --context "${hub_arn:?}" -n platform-system wait iacstack/entity-a-uat-eks --for=condition=Ready --timeout=90m
 aws --profile entity-a-uat eks describe-cluster --name entity-a-uat-management --query 'cluster.{status:status,version:version,private:resourcesVpcConfig.endpointPrivateAccess,public:resourcesVpcConfig.endpointPublicAccess}' --output table
 ```
 

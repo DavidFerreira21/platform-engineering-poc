@@ -98,14 +98,14 @@ lab_ready() {
     02) app lab02-gitops-demo && hub -n platform-system get configmap lab02-gitops-demo >/dev/null ;;
     03) app argo-workflows && established workflows.argoproj.io && established workflowtemplates.argoproj.io &&
         hub -n argo-workflows get serviceaccount argo-workflow >/dev/null ;;
-    04) app terraformstack-crd && established terraformstacks.platform.example.io ;;
-    05) app terraformstack-pipeline && app terraformstack-controller &&
-        healthy_deployment platform-system terraformstack-controller &&
-        hub -n argo-workflows get workflowtemplate terraformstack >/dev/null &&
-        hub -n argo-workflows get serviceaccount terraformstack-executor >/dev/null &&
-        hub -n argo-workflows get configmap terraformstack-common terraformstack-platform terraformstack-artifact-repository >/dev/null ;;
-    06) app terraformstack-simulator-runtime && app terraformstack-simulator synced &&
-        hub -n platform-system get terraformstack simulator-network simulator-dependent >/dev/null ;;
+    04) app iacstack-crd && established iacstacks.iacstack.io ;;
+    05) app iacstack-pipeline && app iacstack-controller &&
+        healthy_deployment platform-system iacstack-controller &&
+        hub -n argo-workflows get workflowtemplate iacstack >/dev/null &&
+        hub -n argo-workflows get serviceaccount iacstack-executor >/dev/null &&
+        hub -n argo-workflows get configmap iacstack-common iacstack-platform iacstack-artifact-repository >/dev/null ;;
+    06) app iacstack-simulator-runtime && app iacstack-simulator synced &&
+        hub -n platform-system get iacstack simulator-network simulator-dependent >/dev/null ;;
     07) app crossplane-core && app crossplane-demo-api &&
         established labmessages.lab.platform.example &&
         hub get function.pkg.crossplane.io lab03-patch-and-transform -o json |

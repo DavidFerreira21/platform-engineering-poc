@@ -8,9 +8,9 @@ O lab usa o **Hub EKS Auto Mode**. As etapas seguem a ordem de dependências do 
 | **01** | [Bootstrap do Hub EKS Auto Mode](01-platform-management-cluster.md) | Workload de teste validado; novo bootstrap Argo CD pendente de aceite |
 | **02** | [Primeiro sync no Argo CD gerenciado](02-argocd-central.md) | Primeiro sync comprovado na revisão anterior; novo modelo pendente de aceite |
 | **03** | [Argo Workflows](03-argo-workflows.md) | Smoke test com Helm CLI validado; instalação via Argo CD pendente de aceite |
-| **04** | [API do TerraformStack via GitOps](04-terraformstack-crd.md) | CRD validado anteriormente; novo sync GitOps e testes de schema pendentes de aceite |
-| **05** | [Controller e pipeline do TerraformStack](05-terraformstack-runtime.md) | Runtime anterior validado; novo sync GitOps pendente de aceite |
-| **06** | [Terraform Stack Simulator de ponta a ponta](06-terraformstack-simulator.md) | Primeiro apply anterior validado; novo fluxo GitOps pendente de aceite |
+| **04** | [API do IaCStack via GitOps](04-iacstack-crd.md) | CRD validado anteriormente; novo sync GitOps e testes de schema pendentes de aceite |
+| **05** | [Controller e pipeline do IaCStack](05-iacstack-runtime.md) | Runtime anterior validado; novo sync GitOps pendente de aceite |
+| **06** | [Simulator do IaCStack de ponta a ponta](06-iacstack-simulator.md) | Primeiro apply anterior validado; novo fluxo GitOps pendente de aceite |
 | **07** | [Crossplane Core e smoke test](07-crossplane-core.md) | Core e API anteriores validados; novo sync GitOps pendente de aceite |
 | **08** | [Crossplane de ponta a ponta](08-crossplane-gitops.md) | XR e drift anteriores validados; novo aceite e prune pendentes |
 
