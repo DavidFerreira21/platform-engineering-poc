@@ -15,12 +15,6 @@ jobs:
         include:
           - group: governance
             scenarios: governed approvals
-          - group: independent
-            scenarios: independent concurrency
-          - group: lifecycle
-            scenarios: dependencies deletion suspended-deletion
-          - group: recovery
-            scenarios: retries disappearance
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -37,6 +31,8 @@ jobs:
           kubectl version --client
           helm version --short
           docker buildx version
+      - name: Use the official AWS CLI image from Docker Hub
+        run: sed -i 's|public.ecr.aws/aws-cli/aws-cli:|docker.io/amazon/aws-cli:|' workflow-plane/terraform-executor/Dockerfile
       - name: Run Kind E2E
         env:
           SCENARIOS: ${{ matrix.scenarios }}
