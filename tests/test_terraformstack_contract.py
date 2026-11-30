@@ -213,11 +213,18 @@ class TerraformStackContractTest(unittest.TestCase):
         approval = next(step for group in templates["execute"]["steps"] for step in group
                         if step["name"] == "approval")
         self.assertNotIn("arguments", approval)
-        self.assertEqual({p["name"] for p in templates["approval"]["inputs"]["parameters"]},
-                         {"approval", "approved-hash"})
-        self.assertEqual({p["name"] for p in templates["approval"]["outputs"]["parameters"]
-                          if "supplied" in p["valueFrom"]},
-                         {"approval", "approved-hash"})
+        self.assertEqual(templates["approval"]["inputs"]["parameters"], [
+            {"name": "approval", "default": "Reject", "enum": ["Reject", "Approve"]},
+        ])
+        self.assertEqual(templates["approval"]["outputs"]["parameters"], [
+            {"name": "approval", "valueFrom": {"supplied": {}, "default": "Reject"}},
+        ])
+        authorize = next(step for group in templates["execute"]["steps"] for step in group
+                         if step["name"] == "authorize")
+        arguments = {p["name"]: p["value"] for p in authorize["arguments"]["parameters"]}
+        self.assertEqual(set(arguments), {"decision", "plan-hash", "approval"})
+        self.assertEqual(arguments["plan-hash"], "{{steps.plan.outputs.parameters.plan-hash}}")
+        self.assertIn("steps.approval.outputs.parameters.approval", arguments["approval"])
         self.assertIn("plan-hash", {p["name"] for p in templates["plan"]["outputs"]["parameters"]})
         review = next(artifact for artifact in templates["plan"]["outputs"]["artifacts"]
                       if artifact["name"] == "plan-review")

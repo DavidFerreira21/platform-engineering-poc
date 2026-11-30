@@ -100,8 +100,6 @@ spec:
                 - {name: plan-hash, value: '{{steps.plan.outputs.parameters.plan-hash}}'}
                 - name: approval
                   value: "{{=steps.decision.outputs.parameters.decision == 'RequireApproval' ? steps.approval.outputs.parameters.approval : 'Reject'}}"
-                - name: approved-hash
-                  value: "{{=steps.decision.outputs.parameters.decision == 'RequireApproval' ? steps.approval.outputs.parameters['approved-hash'] : 'unconfirmed'}}"
         - - name: apply
             template: apply
             when: "{{=steps.authorize.outputs.parameters['apply-request'] != 'none'}}"
@@ -285,18 +283,12 @@ spec:
           - name: approval
             default: Reject
             enum: [Reject, Approve]
-          - name: approved-hash
-            default: unconfirmed
       outputs:
         parameters:
           - name: approval
             valueFrom:
               supplied: {}
               default: Reject
-          - name: approved-hash
-            valueFrom:
-              supplied: {}
-              default: unconfirmed
     - name: authorize
       activeDeadlineSeconds: 60
       inputs:
@@ -304,7 +296,6 @@ spec:
           - {name: decision}
           - {name: plan-hash}
           - {name: approval}
-          - {name: approved-hash}
       container:
         <<: *runner
         args: [authorize]
@@ -315,7 +306,6 @@ spec:
           - {name: DECISION, value: '{{inputs.parameters.decision}}'}
           - {name: PLAN_HASH, value: '{{inputs.parameters.plan-hash}}'}
           - {name: APPROVAL, value: '{{inputs.parameters.approval}}'}
-          - {name: APPROVED_HASH, value: '{{inputs.parameters.approved-hash}}'}
       outputs:
         parameters:
           - {name: apply-request, valueFrom: {path: /tmp/apply-request}}

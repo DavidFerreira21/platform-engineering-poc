@@ -127,6 +127,7 @@ resolve() {
 }
 
 intent_hash="$(value .intentHash)"
+[[ "$WORKFLOW" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?$ ]]
 [[ "$(value .workflow)" == "$WORKFLOW" && "$intent_hash" =~ ^[a-f0-9]{64}$ ]]
 if [[ "$1" == resolve ]]; then
   resolve
@@ -334,8 +335,8 @@ case "$1" in
     case "$DECISION" in
       AutoApply) [[ "$operation" == apply ]] ;;
       RequireApproval)
-        if [[ "$APPROVAL" != Approve || "$APPROVED_HASH" != "$PLAN_HASH" ]]; then
-          result Blocked ApprovalRejected 'A aprovação foi rejeitada ou o hash informado diverge.'
+        if [[ "$APPROVAL" != Approve ]]; then
+          result Blocked ApprovalRejected 'A aprovação não foi concedida.'
           exit 0
         fi
         ;;
@@ -395,7 +396,6 @@ case "$1" in
     result Verified PlanVerified 'O plano aplicado foi verificado.'
     ;;
   cleanup)
-    [[ "$WORKFLOW" =~ ^tf-[a-z0-9][a-z0-9-]*$ ]]
     # Artifacts são mantidos pelo lifecycle S3; não apagar state ou binding.
     printf '%s\n' "Workspace efêmero; artifacts expiram pela política do bucket."
     ;;

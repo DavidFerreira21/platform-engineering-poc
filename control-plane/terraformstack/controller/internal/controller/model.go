@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io/fs"
 	"regexp"
+	"strings"
 	"time"
 
 	api "github.com/DavidFerreira21/platform-engineering-poc/terraformstack/api/v1alpha1"
@@ -152,7 +153,13 @@ func retryDelay(p api.RetryPolicy, attempt int64) (time.Duration, error) {
 func execution(d, old M, trigger string, attempt int64) M {
 	sequence := num(old["sequence"]) + 1
 	sum := sha256.Sum256([]byte(canonical(d)))
-	return M{"intent": d, "intentHash": fmt.Sprintf("%x", sum), "workflow": fmt.Sprintf("tf-%s-%x-%d", str(d["uid"]), sum[:6], sequence), "sequence": sequence, "attempt": attempt, "trigger": trigger, "phase": string(execengine.Pending)}
+	suffix := fmt.Sprintf("-%x-%d", sum[:8], sequence)
+	prefix := strings.ReplaceAll(str(d["stack"]), ".", "-")
+	// Argo usa o nome do Workflow como valor de label dos Pods.
+	if limit := 63 - len(suffix); len(prefix) > limit {
+		prefix = strings.TrimRight(prefix[:limit], "-")
+	}
+	return M{"intent": d, "intentHash": fmt.Sprintf("%x", sum), "workflow": prefix + suffix, "sequence": sequence, "attempt": attempt, "trigger": trigger, "phase": string(execengine.Pending)}
 }
 func conditionTrue(o *unstructured.Unstructured, kind string) bool {
 	status := obj(o.Object["status"])

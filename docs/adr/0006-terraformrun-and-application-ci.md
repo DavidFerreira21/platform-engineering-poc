@@ -146,7 +146,7 @@ O passo de política do Workflow executa OPA com regras Rego versionadas sobre `
 
 ### Aprovação humana na Argo Workflows UI
 
-O canal de aprovação é a UI do Argo Workflows. No Simulator, o step `approval` suspende a execução quando o OPA retorna `RequireApproval`. O aprovador autorizado usa **Resume**, escolhe `Approve` e informa o hash do plano. O step `authorize` valida a resposta. O apply confere o binário e compara o efeito previsto com um novo plan. A função `claim()` confirma a intenção vigente e registra o início do apply no CR. A Etapa 13 exige esse gate humano para todo plano AWS permitido. [Pipeline e aprovação](../flows/terraformstack.md#3-pipeline-e-aprovação)
+O canal de aprovação é a UI do Argo Workflows. No Simulator, o step `approval` suspende a execução quando o OPA retorna `RequireApproval`. O aprovador autorizado usa **Resume**, escolhe `Approve` e confirma. O step `authorize` vincula a decisão ao hash do plano da execução. O apply confere o binário e compara o efeito previsto com um novo plan. A função `claim()` confirma a intenção vigente e registra o início do apply no CR. A Etapa 13 exige esse gate humano para todo plano AWS permitido. [Pipeline e aprovação](../flows/terraformstack.md#3-pipeline-e-aprovação)
 
 **Requisitos para a integração AWS:**
 
