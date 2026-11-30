@@ -17,6 +17,8 @@ case "$1" in
     iacstack authorization request --token local-change
     ;;
   mutate)
+    engine="${IACSTACK_E2E_ENGINE:?}"
+    case "$engine" in tofu|terraform) ;; *) exit 2 ;; esac
     : > /tmp/execution-state
     if [[ "$(kubectl -n e2e-target get cm "control-$slot" -o jsonpath='{.data.mode}')" == fail ]]; then
       echo 'Falha intencional do executor de teste.' >&2
@@ -27,7 +29,7 @@ case "$1" in
     git -C /tmp/source checkout -q --detach FETCH_HEAD
     [[ "$(git -C /tmp/source rev-parse HEAD)" == "$REVISION" ]]
     cd /tmp/source/simulator
-    tofu init -input=false -no-color -backend-config=namespace=e2e-state "-backend-config=secret_suffix=$slot"
+    "$engine" init -input=false -no-color -backend-config=namespace=e2e-state "-backend-config=secret_suffix=$slot"
     export TF_VAR_slot="$slot" TF_VAR_namespace=e2e-target
     TF_VAR_cidr="$(jq -er .intent.inputs.cidr <<<"$intent")"
     TF_VAR_second="$(jq -er '.intent.inputs.second // "false"' <<<"$intent")"
@@ -35,13 +37,13 @@ case "$1" in
     args=()
     if [[ "$mode" == destroy ]]; then args+=(-destroy); fi
     status=0
-    tofu plan -input=false -no-color -detailed-exitcode -out=/tmp/change.plan "${args[@]}" || status=$?
+    "$engine" plan -input=false -no-color -detailed-exitcode -out=/tmp/change.plan "${args[@]}" || status=$?
     if [[ "$status" == 0 && "$mode" == apply && "$REQUIRES_CLAIM" != true ]]; then
       iacstack result --outcome NoChanges
       exit 0
     fi
     [[ "$status" == 0 || "$status" == 2 ]]
-    if tofu show -json /tmp/change.plan | jq -e 'any(.resource_drift[]?; .change.actions != ["no-op"])' >/dev/null; then
+    if "$engine" show -json /tmp/change.plan | jq -e 'any(.resource_drift[]?; .change.actions != ["no-op"])' >/dev/null; then
       iacstack progress --phase Running --drift-detected=true
     fi
     if [[ "$REQUIRES_CLAIM" == true ]]; then
@@ -51,8 +53,8 @@ case "$1" in
     while [[ "$(kubectl -n e2e-target get cm "control-$slot" -o jsonpath='{.data.mode}')" == hold ]]; do
       sleep 1
     done
-    tofu apply -input=false -no-color /tmp/change.plan
-    tofu plan -input=false -no-color -detailed-exitcode "${args[@]}"
+    "$engine" apply -input=false -no-color /tmp/change.plan
+    "$engine" plan -input=false -no-color -detailed-exitcode "${args[@]}"
     iacstack result --outcome Verified
     ;;
 esac
