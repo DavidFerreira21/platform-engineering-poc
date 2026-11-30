@@ -7,7 +7,7 @@ python3 -m pip install PyYAML
 python3 tests/e2e/iacstack/run.py
 ```
 
-No GitHub, abra **Actions → IaCStack E2E em Kind → Run workflow**. A execução sob demanda distribui a bateria entre governança, workflow independente, lifecycle e recuperação. Cada grupo guarda seus diagnósticos como artefato, inclusive quando um cenário falha.
+No GitHub, abra **Actions → IaCStack E2E em Kind → Run workflow**. A execução sob demanda distribui a bateria entre governança, workflow independente, lifecycle, recuperação, mudanças durante a execução e adoção. Cada grupo guarda seus diagnósticos como artefato, inclusive quando um cenário falha.
 
 Há dois workflows reais. A referência usa o runner e os módulos OPA da POC. O overlay local troca a resolução do destino AWS pelo Git da fixture e pelo backend Kubernetes e guarda os artefatos em um endpoint S3 de teste (Moto). O workflow independente usa outro template, sem OPA, e tem variantes com e sem claim. O OpenTofu gerencia ConfigMaps no Kind e os testes alteram esses ConfigMaps diretamente para detectar drift e conferir a remediação. Os comandos passam um kubeconfig exclusivo ao kubectl e ao Helm.
 
@@ -22,6 +22,12 @@ Há dois workflows reais. A referência usa o runner e os módulos OPA da POC. O
 | `deletion` | Retain, destroy explícito e retry de teardown rejeitado preservando o alvo. |
 | `suspended-deletion` | Teardown após retirar a suspensão, com mudança de alvo bloqueada e aprovação do alvo original. |
 | `concurrency` | Claims de stacks independentes em paralelo e coalescência de alterações enquanto um claim está ativo. |
+
+| `approved-stale` | A CLI recusa o claim de um plano aprovado cuja intenção mudou, mesmo com o controller temporariamente parado. |
+| `restart-active` | O controller reinicia com um gate aberto e outro workflow em Applying. O gate, o claim e as duas identidades são preservados. |
+| `changed-target` | Uma mudança externa após o plan faz a revalidação abortar o apply antes do claim. |
+| `partial-apply` | O segundo recurso falha após a criação do primeiro. O retry converge e preserva o UID do primeiro recurso. |
+| `brownfield` | Um Job legado grava o state e cria o recurso. A adesão ao mesmo backend resulta em NoChanges e preserva o UID. |
 
 Use `--scenario` várias vezes para rodar um recorte. Cada espera tem limite ajustável com `--timeout`.
 

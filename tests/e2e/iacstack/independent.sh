@@ -30,7 +30,8 @@ case "$1" in
     tofu init -input=false -no-color -backend-config=namespace=e2e-state "-backend-config=secret_suffix=$slot"
     export TF_VAR_slot="$slot" TF_VAR_namespace=e2e-target
     TF_VAR_cidr="$(jq -er .intent.inputs.cidr <<<"$intent")"
-    export TF_VAR_cidr
+    TF_VAR_second="$(jq -er '.intent.inputs.second // "false"' <<<"$intent")"
+    export TF_VAR_cidr TF_VAR_second
     args=()
     if [[ "$mode" == destroy ]]; then args+=(-destroy); fi
     status=0

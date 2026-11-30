@@ -21,6 +21,10 @@ jobs:
             scenarios: dependencies deletion suspended-deletion
           - group: recovery
             scenarios: retries disappearance
+          - group: active-execution
+            scenarios: approved-stale restart-active changed-target
+          - group: adoption
+            scenarios: partial-apply brownfield
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5

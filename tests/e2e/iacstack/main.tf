@@ -43,3 +43,22 @@ resource "kubernetes_config_map_v1" "network" {
     "network.json" = jsonencode({ vpc = { cidr = var.cidr } })
   }
 }
+
+variable "second" {
+  type    = bool
+  default = false
+}
+
+resource "kubernetes_config_map_v1" "second" {
+  count = var.second ? 1 : 0
+
+  metadata {
+    name      = "${var.slot}-second"
+    namespace = var.namespace
+  }
+  data = {
+    owner = "opentofu"
+  }
+
+  depends_on = [kubernetes_config_map_v1.network]
+}
