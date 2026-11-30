@@ -1,0 +1,36 @@
+# IaCStack E2E em Kind
+
+A bateria sobe um cluster Kind exclusivo e instala o CRD, o controller e o Argo Workflows. Execute sob demanda, a partir da raiz da POC, com Docker em execução, Docker Buildx, Kind, kubectl, Helm, Python 3 e PyYAML. O primeiro uso baixa as imagens, o chart do Argo e o provider Kubernetes do OpenTofu.
+
+```bash
+python3 -m pip install PyYAML
+python3 tests/e2e/iacstack/run.py
+```
+
+Há dois workflows reais. A referência usa o runner e os módulos OPA da POC. O overlay local troca a resolução do destino AWS pelo Git da fixture e pelo backend Kubernetes e guarda os artefatos em MinIO. O workflow independente usa outro template, sem OPA, e tem variantes com e sem claim. O OpenTofu gerencia ConfigMaps no Kind e os testes alteram esses ConfigMaps diretamente para detectar drift e conferir a remediação. Os comandos passam um kubeconfig exclusivo ao kubectl e ao Helm.
+
+| Cenário | Aceite |
+| --- | --- |
+| `governed` | Criação por AutoApply, atualização aprovada, NoChanges, drift com remediação automática e com aprovação, Deny, substituição no diff e verificação do log, do artefato e do resumo do plan. |
+| `independent` | Apply, drift automático e mudança permitida por template sem OPA, além de uma variante com claim. |
+| `approvals` | Rejeição, expiração e tentativa de aprovar depois que outra revisão substituiu a anterior. |
+| `dependencies` | Perda de Ready cancela a tentativa antes do claim, e o retorno da dependência inicia outra tentativa. |
+| `retries` | Três retries, esgotamento persistido após reinício do controller, drift parado e retry manual sem replay da anotação. |
+| `disappearance` | Workflow removido antes do claim, depois do claim e em integração sem handshake. |
+| `deletion` | Retain, destroy explícito e retry de teardown rejeitado preservando o alvo. |
+| `suspended-deletion` | Teardown depois de retirar a suspensão. O diagnóstico conhecido de snapshot divergente é reportado como XFAIL. |
+| `concurrency` | Claims de stacks independentes em paralelo e coalescência de alterações enquanto um claim está ativo. |
+
+Use `--scenario` várias vezes para rodar um recorte. Use `--strict` para que uma reprodução de XFAIL também retorne erro. Cada espera tem limite ajustável com `--timeout`.
+
+```bash
+python3 tests/e2e/iacstack/run.py --scenario governed --scenario independent --keep-cluster
+```
+
+A bateria imprime o diretório de diagnóstico com status dos CRs e workflows, eventos e logs. Por padrão, apaga o cluster ao terminar. Com `--keep-cluster`, também imprime o nome e o kubeconfig para inspeção manual.
+
+```bash
+kubectl --kubeconfig CAMINHO -n argo-workflows port-forward svc/argo-workflows-server 2746:2746
+```
+
+Para inspeção visual, abra `https://localhost:2746` com a autenticação de cliente da instalação. A automação confere a saída do nó e o artefato pela API. A aparência do gate continua sendo um aceite visual. O ensaio no EKS cobre em separado Pod Identity, S3 AWS, roles e rede.

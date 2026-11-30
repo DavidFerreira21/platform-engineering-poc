@@ -126,6 +126,7 @@ fi
 workspace="/state/$WORKFLOW"
 root="$workspace/source/$(bound .path)"
 operation="$(value .intent.operation)"
+intent_hash="$(value .intentHash)"
 saved="$workspace/plan.bin"
 IAC_BIN="$(bound .iac)"
 case "$IAC_BIN" in terraform|tofu) ;; *) exit 2 ;; esac
