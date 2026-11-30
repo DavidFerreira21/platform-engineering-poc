@@ -187,6 +187,31 @@ verify_integrity() {
   cmp -s "$workspace/integrity.json" /tmp/current-integrity.json
 }
 
+plan_progress() {
+  LC_ALL=C awk '
+    /: (Refreshing state|Reading)\.\.\./ {
+      match($0, /: (Refreshing state|Reading)\.\.\./)
+      address = substr($0, 1, RSTART - 1)
+      action = substr($0, RSTART + 2, RLENGTH - 2)
+      # Omitir chaves de for_each e tudo que vem depois da ação, inclusive IDs.
+      gsub(/\["([^"\\]|\\.)*"\]/, "[?]", address)
+      if (address !~ /^[a-zA-Z0-9_.?\[\]-]+$/) {
+        address = "(endereço omitido)"
+      }
+      print address ": " action
+      fflush()
+    }
+    /Error acquiring the state lock/ && !lock++ {
+      print "Erro no plan: não foi possível obter o lock do state."
+      fflush()
+    }
+    /Error:/ && !diagnostic++ {
+      print "O Terraform/OpenTofu reportou um erro durante o plan. Detalhes brutos foram omitidos."
+      fflush()
+    }
+  '
+}
+
 plan() {
   local result=0 path="$1"
   local args=(-input=false -no-color -detailed-exitcode -lock-timeout=30s
@@ -194,7 +219,23 @@ plan() {
   if [[ "$operation" == destroy ]]; then
     args+=(-destroy)
   fi
-  "$IAC_BIN" -chdir="$root" plan "${args[@]}" > "$workspace/terraform-plan.log" 2>&1 || result=$?
+  if [[ "${2:-}" == review ]]; then
+    local -a statuses
+    # Publicar somente progresso conhecido e diagnósticos com texto fixo.
+    # stdout fica reservado ao código de saída lido pelo chamador.
+    if "$IAC_BIN" -chdir="$root" plan "${args[@]}" 2>&1 | plan_progress >&2; then
+      result=0
+    else
+      statuses=("${PIPESTATUS[@]}")
+      if [[ "${statuses[1]}" != 0 ]]; then
+        echo 'Não foi possível processar a saída do plan.' >&2
+        return 1
+      fi
+      result="${statuses[0]}"
+    fi
+  else
+    "$IAC_BIN" -chdir="$root" plan "${args[@]}" >/dev/null 2>&1 || result=$?
+  fi
   if [[ "$result" != 0 && "$result" != 2 ]]; then
     echo "$IAC_BIN plan retornou $result." >&2
     return 1
@@ -244,7 +285,7 @@ case "$1" in
       cat /tmp/plan-init.log >&2
       exit 1
     fi
-    code="$(plan "$saved")"
+    code="$(plan "$saved" review)"
     "$IAC_BIN" -chdir="$root" show -json "$saved" > "$workspace/plan.json"
     jq -c --arg operation "$operation" --argjson exitCode "$code" \
       '{operation:$operation, target, variables, policyProfile, exitCode:$exitCode}' \
@@ -255,6 +296,14 @@ case "$1" in
     "$IAC_BIN" -chdir="$root" show -no-color "$saved" |
       python3 /platform/scripts/redact-plan-log.py "$workspace/plan.json" |
       tee "$workspace/plan-review.txt"
+    jq -r '
+      [.resource_changes[]? | .change.actions] as $actions |
+      ($actions | map(select(. == ["create"])) | length) as $create |
+      ($actions | map(select(. == ["update"])) | length) as $update |
+      ($actions | map(select(. == ["delete"])) | length) as $delete |
+      ($actions | map(select(. == ["delete","create"] or . == ["create","delete"])) | length) as $replace |
+      "Review plan · +\($create) ~\($update) -\($delete) · \($replace) replacements"
+    ' "$workspace/plan.json" > /tmp/plan-summary
     digest "$workspace/plan.json" > /tmp/document-hash
     digest "$workspace/policy-context.json" > /tmp/context-hash
     printf '%s\n' "$code" > /tmp/plan-exit
