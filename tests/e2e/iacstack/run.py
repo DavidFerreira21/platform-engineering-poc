@@ -117,6 +117,7 @@ class Lab:
         self.created = False
         self.controller_image = f"iacstack-controller:{self.cluster}"
         self.runner_image = f"iacstack-runner:{self.cluster}"
+        self.artifacts_image = f"iacstack-artifacts:{self.cluster}"
         self.images_built = False
 
     def kubectl(self, *args, **kwargs):
@@ -155,10 +156,11 @@ class Lab:
         command("docker", "buildx", "build", "--load", "--build-context", f"iacstack-source={CONTROLLER}",
                 "-t", self.runner_image, ROOT / "workflow-plane/terraform-executor", capture=False)
 
+        command("docker", "build", "-f", HERE / "artifacts.Dockerfile", "-t", self.artifacts_image, HERE, capture=False)
         self.created = True
         command("kind", "create", "cluster", "--name", self.cluster, "--kubeconfig", self.kubeconfig,
                 "--wait", "180s", capture=False)
-        command("kind", "load", "docker-image", self.controller_image, self.runner_image,
+        command("kind", "load", "docker-image", self.controller_image, self.runner_image, self.artifacts_image,
                 "--name", self.cluster, capture=False)
         for namespace in (WORKFLOWS, STACKS, TARGET, "e2e-state"):
             self.kubectl("create", "namespace", namespace)
@@ -196,6 +198,7 @@ class Lab:
                        name: (HERE / name).read_text() for name in ("main.tf", "independent.sh")
                    }))
         services = (HERE / "services.yaml").read_text().replace("iacstack-runner:local", self.runner_image)
+        services = services.replace("iacstack-artifacts:local", self.artifacts_image)
         self.kubectl("apply", "-f", "-", data=services)
         for namespace in (TARGET, "e2e-state", STACKS):
             self.kubectl("-n", namespace, "create", "rolebinding", "e2e-executor", "--role=e2e-executor",
