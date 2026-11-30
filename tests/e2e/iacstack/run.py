@@ -60,7 +60,17 @@ def reference_script():
     require((resolved, bound) == (1, 1), "Ajuste os pontos de integração do runner local.")
     region = 'export AWS_REGION="$(bound .backend.region)"'
     require(script.count(region) == 1, "Atualize a adaptação local da região do backend.")
-    return script.replace(region, "export AWS_REGION=us-east-1")
+    claim = '    iacstack authorization claim --token "$PLAN_HASH" || {'
+    require(script.count(claim) == 1, "Atualize o ponto de pausa anterior ao claim.")
+    # Ativo só na fixture de corrida entre aprovação e claim.
+    before_claim = '''    if [[ "$(value .intent.stack)" == approved-stale ]]; then
+      echo E2E_BEFORE_CLAIM
+      while [[ "$(kubectl -n e2e-target get cm control-approved-stale -o jsonpath='{.data.mode}')" == preclaim ]]; do
+        sleep 1
+      done
+    fi
+'''
+    return script.replace(region, "export AWS_REGION=us-east-1").replace(claim, before_claim + claim)
 
 
 def parameter(name, global_name=None, path=None):
@@ -294,6 +304,26 @@ class Lab:
     def cidr(self, name):
         resource = self.get(TARGET, "cm", name, missing=True)
         return json.loads(resource["data"]["network.json"])["vpc"]["cidr"] if resource else None
+
+    def controller_replicas(self, replicas):
+        self.kubectl("-n", STACKS, "scale", "deployment/iacstack-controller", f"--replicas={replicas}")
+        if replicas == 0:
+            self.wait("controller encerrado", lambda: not self.get(
+                STACKS, "pods", selector="app=iacstack-controller")["items"])
+        else:
+            self.kubectl("-n", STACKS, "rollout", "status", "deployment/iacstack-controller", "--timeout=180s")
+
+    def rollout_controller(self):
+        self.controller_replicas(0)
+        self.controller_replicas(1)
+
+    def workflow_log(self, workflow, message):
+        result = self.kubectl("-n", WORKFLOWS, "logs", "-l", f"workflows.argoproj.io/workflow={workflow}",
+                              "-c", "main", "--tail=200", "--max-log-requests=25", check=False)
+        return message in result.stdout
+
+    def config_uid(self, name):
+        return self.get(TARGET, "configmap", name)["metadata"]["uid"]
 
     def external_change(self, name):
         self.kubectl("-n", TARGET, "patch", "configmap", name, "--type=merge",
@@ -607,6 +637,138 @@ def concurrency(lab):
         require_cidr(lab, name, BASELINE)
 
 
+def approved_stale(lab):
+    name = "approved-stale"
+    lab.new(name, cidr=CHANGE, mode="preclaim")
+    gate = lab.wait("gate da intenção antiga", lambda: lab.gate(name))
+    lab.approval(gate, "Approve")
+    lab.wait("executor pausado entre aprovação e claim",
+             lambda: lab.workflow_log(gate[0], "E2E_BEFORE_CLAIM"))
+    # A CLI precisa rejeitar pela geração da API mesmo com a autorização antiga persistida.
+    lab.wait("autorização publicada", lambda: lab.execution(name).get("authorization"))
+    lab.controller_replicas(0)
+    try:
+        lab.patch(name, inputs={"cidr": "10.83.0.0/16"})
+        lab.control(name, "run")
+
+        def invalidated():
+            run = lab.get(WORKFLOWS, "workflow", gate[0])["status"]
+            if run.get("phase") not in ("Succeeded", "Failed", "Error"):
+                return None
+            outputs = {p["name"]: p.get("value") for p in run.get("outputs", {}).get("parameters", [])}
+            return json.loads(outputs.get("execution-result") or "{}")
+
+        result = lab.wait("resultado tipado do claim recusado", invalidated)
+        require(result.get("outcome") == "Cancelled" and result.get("reason") == "ClaimUnavailable",
+                f"Resultado inesperado da tentativa obsoleta: {result}")
+        require_cidr(lab, name, None)
+        require(not lab.stack(name)["status"].get("claim"), "A tentativa obsoleta obteve claim.")
+    finally:
+        lab.controller_replicas(1)
+    current = lab.wait("gate da nova intenção",
+                       lambda: (now := lab.gate(name)) and now[0] != gate[0] and now)
+    require_cidr(lab, name, None)
+    lab.approval(current, "Approve")
+    lab.terminal(name, "Ready", after=1)
+    require_cidr(lab, name, "10.83.0.0/16")
+
+
+def restart_active(lab):
+    waiting, applying = "restart-waiting", "restart-applying"
+    lab.new(waiting, cidr=CHANGE)
+    lab.new(applying, workflow="iacstack-claim", mode="hold")
+    gate = lab.wait("gate antes do reinício", lambda: lab.gate(waiting))
+    claim = lab.wait("claim antes do reinício", lambda: lab.stack(applying)["status"].get("claim"))
+    lab.rollout_controller()
+    lab.wait("mesmo gate após reinício", lambda: lab.gate(waiting) == gate)
+    lab.wait("mesma execução em Applying", lambda: lab.execution(applying).get("phase") == "Applying")
+    require(lab.stack(applying)["status"].get("claim") == claim, "Claim mudou durante o reinício.")
+    for name in (waiting, applying):
+        require(len(lab.workflows(name)) == 1, f"{name} disparou outra tentativa após o reinício.")
+        require_cidr(lab, name, None)
+    lab.control(applying, "run")
+    lab.approval(gate, "Approve")
+    require(lab.terminal(waiting, "Ready")["workflow"] == gate[0], "O workflow do gate mudou.")
+    require(lab.terminal(applying, "Ready")["workflow"] == claim["workflow"], "O workflow com claim mudou.")
+    require_cidr(lab, waiting, CHANGE)
+    require_cidr(lab, applying, BASELINE)
+
+
+def changed_target(lab):
+    name = "changed-target"
+    lab.new(name)
+    first = lab.terminal(name, "Ready")
+    lab.patch(name, inputs={"cidr": CHANGE})
+    gate = lab.wait("plan anterior à mudança externa", lambda: lab.gate(name))
+    lab.external_change(name)
+    lab.approval(gate, "Approve")
+    run = lab.terminal(name, "Failed", after=first["sequence"])
+    require(run["workflow"] == gate[0], "A falha deve pertencer ao plano aprovado.")
+    require(lab.workflow_log(gate[0], "O destino ou o state mudou desde o plan."),
+            "O apply não reportou a divergência na revalidação.")
+    require(not lab.stack(name)["status"].get("claim"), "O apply obteve claim após a mudança externa.")
+    require_cidr(lab, name, EXTERNAL)
+
+
+def partial_apply(lab):
+    name = "partial-apply"
+    second = f"{name}-second"
+    lab.apply(configmap(second, TARGET, {"owner": "blocker"}))
+    blocker = lab.config_uid(second)
+    lab.new(name, workflow="iacstack-independent", inputs={"cidr": BASELINE, "second": "true"})
+    failed = lab.terminal(name, "Failed")
+    require_cidr(lab, name, BASELINE)
+    original = lab.config_uid(name)
+    require(lab.config_uid(second) == blocker, "O apply sobrescreveu o recurso em conflito.")
+
+    lab.kubectl("-n", TARGET, "delete", "configmap", second, "--wait=true")
+    lab.retry(name, failed["workflow"])
+    ready = lab.terminal(name, "Ready", after=failed["sequence"])
+    require(ready["trigger"] == "ManualRetry", "A falha parcial não retomou pelo retry manual.")
+    require(lab.config_uid(name) == original, "O retry recriou o recurso gravado na execução anterior.")
+    require(lab.get(TARGET, "configmap", second)["data"]["owner"] == "opentofu",
+            "O segundo recurso não convergiu.")
+
+
+def brownfield(lab):
+    name = "brownfield"
+    legacy_apply = """work=$(mktemp -d)
+cp /fixture/main.tf "$work/main.tf"
+cd "$work"
+tofu init -input=false -no-color -backend-config=namespace=e2e-state "-backend-config=secret_suffix=$TF_VAR_slot"
+tofu apply -input=false -no-color -auto-approve"""
+    # Job fora do IaCStack, usando a mesma fonte, variáveis e chave de state.
+    lab.apply({
+        "apiVersion": "batch/v1", "kind": "Job",
+        "metadata": {"name": "legacy-apply", "namespace": WORKFLOWS},
+        "spec": {
+            "backoffLimit": 0, "activeDeadlineSeconds": 240,
+            "template": {"spec": {
+                "restartPolicy": "Never", "serviceAccountName": "iacstack-executor",
+                "volumes": [{"name": "source", "configMap": {"name": "e2e-fixture"}}],
+                "containers": [{
+                    "name": "main", "image": lab.runner_image, "imagePullPolicy": "IfNotPresent",
+                    "command": ["bash", "-euc"],
+                    "args": [legacy_apply],
+                    "env": [{"name": "TF_VAR_slot", "value": name}, {"name": "TF_VAR_namespace", "value": TARGET},
+                            {"name": "TF_VAR_cidr", "value": BASELINE}],
+                    "volumeMounts": [{"name": "source", "mountPath": "/fixture", "readOnly": True}],
+                }],
+            }},
+        },
+    })
+    lab.kubectl("-n", WORKFLOWS, "wait", "--for=condition=Complete", "job/legacy-apply", "--timeout=240s")
+    require(not lab.workflows(name), "O IaCStack não deve participar do apply legado.")
+    require_cidr(lab, name, BASELINE)
+    uid = lab.config_uid(name)
+
+    lab.new(name, workflow="iacstack-independent")
+    ready = lab.terminal(name, "Ready", reason="NoChanges")
+    require(ready["sequence"] == 1 and lab.config_uid(name) == uid,
+            "A adoção não preservou a identidade do recurso existente.")
+    require_cidr(lab, name, BASELINE)
+
+
 SCENARIOS = {
     "governed": governed,
     "independent": independent,
@@ -617,6 +779,11 @@ SCENARIOS = {
     "deletion": deletion,
     "suspended-deletion": suspended_deletion,
     "concurrency": concurrency,
+    "approved-stale": approved_stale,
+    "restart-active": restart_active,
+    "changed-target": changed_target,
+    "partial-apply": partial_apply,
+    "brownfield": brownfield,
 }
 
 
