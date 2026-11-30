@@ -89,9 +89,11 @@ Na lista do Argo Workflows, cada tentativa começa com o nome do IaCStack, como 
 | --- | --- |
 | `GitOps` | Primeira intenção válida ou mudança na intenção declarada, inclusive geração, revisão GitOps ou exclusão que pede teardown. |
 | `DriftCheck` | A última execução ficou `Ready` e já decorreu o `driftCheckInterval` desde `status.execution.finishedAt`. |
+| `ManualRetry` | O operador solicitou nova tentativa para a execução identificada na anotação. |
+| `DependencyReady` | Uma dependência se recuperou após interromper a tentativa antes do claim. |
 | `Retry` | A última execução ficou `Failed` e `retryPolicy` permite outra tentativa após o intervalo. |
 
-Drift e retry preservam a referência imutável já resolvida. A pipeline do Simulator sinaliza mudanças externas pelo campo `resource_drift` do plan e aplica as regras OPA para decidir a remediação. O controller registra `lastCheckTime` no fim da tentativa (inclusive falha), conserva a última detecção em `lastDriftTime` e mantém `driftPending` após drift reportado até confirmação de convergência. A ausência de `driftPending` significa estado desconhecido, não ausência de drift. O acionamento manual dedicado por annotation, o jitter e a exposição da próxima checagem são evoluções planejadas. [Ensaio de drift](../../labs/06-iacstack-simulator.md#4-observar-drift) · [Roadmap](../learning-roadmap.md#fase-6--observabilidade-operação-e-governança)
+Drift e retry preservam a referência imutável já resolvida. A pipeline do Simulator sinaliza mudanças externas pelo campo `resource_drift` do plan e aplica as regras OPA para decidir a remediação. O controller registra `lastCheckTime` no fim da tentativa (inclusive falha), conserva a última detecção em `lastDriftTime` e mantém `driftPending` após drift reportado até confirmação de convergência. A ausência de `driftPending` significa estado desconhecido, não ausência de drift. O jitter e a exposição da próxima checagem de drift são evoluções planejadas. [Ensaio de drift](../../labs/06-iacstack-simulator.md#4-observar-drift) · [Roadmap](../learning-roadmap.md#fase-6--observabilidade-operação-e-governança)
 
 A exclusividade de execução é uma garantia estrutural: no máximo um Workflow ativo por CR, independentemente de alias, intenção ou modo de autorização. CRs independentes podem executar em paralelo; dependências são respeitadas. O lock de state continua necessário, inclusive quando CRs distintos apontam para o mesmo backend. Um sync repetido com a mesma intenção ou um reinício do controller conserva a execução ativa. Com autorização habilitada, se chega uma nova revisão enquanto o Workflow espera aprovação, o controller encerra o Workflow anterior antes de agendar o novo. Se o apply já fez o claim, ele aguarda a conclusão da execução anterior. `suspend: true` impede novas execuções e cancela a ativa quando a autorização está habilitada e ela ainda não marcou o início do apply. Sem autorização, o controller aguarda o término de qualquer Workflow ativo, inclusive diante de nova intenção; não há claim que delimite o início da alteração. Antes de submeter, o controller persiste `launchAttempted`; se a submissão ficar ambígua ou o Workflow desaparecer, bloqueia novas tentativas com `ExecutionMissing` até investigação. Alterar a configuração de uma integração ativa também bloqueia a reconciliação até restaurar o snapshot original. [Reconciliação](../../control-plane/iacstack/controller/internal/controller/reconciler.go)
 
@@ -148,3 +150,17 @@ O contrato da POC se inspira no [Tofu Controller](https://github.com/flux-iac/to
 ## Contrato Controller / Workflow
 
 O [Execution Contract](iacstack-execution-contract.md) define a intenção, os estados operacionais, a autorização, o claim e os resultados. O [controller-config.yaml](../../control-plane/iacstack/controller/controller-config.yaml) configura os nomes de transporte, a ServiceAccount e o template. O snapshot por tentativa protege a interpretação de execuções ativas. Drene os Workflows antes de mudar o contrato e revise RBAC, políticas de admissão e GitOps quando mudar a integração. [ADR-0009](../adr/0009-iacstack-runtime.md)
+
+### Recuperação de uma tentativa
+
+Um erro terminal usa exclusivamente a política de retry da intenção. Com `Fixed`, intervalo de `24h` e `maxRetries: 3`, há uma execução inicial e até três adicionais. A tentativa registra `attempt`, o motivo original em `reason` e a data da próxima tentativa em `nextRetryAt` enquanto aguarda. Ao atingir `RetriesExhausted`, o drift também fica parado até uma nova intenção ou um retry manual. Um resultado funcional bloqueado aguarda intervenção.
+
+Para repetir uma tentativa encerrada em falha ou bloqueio, copie seu identificador de `status.execution.workflow` para a anotação. A nova tentativa reinicia o orçamento de retries e preserva o alvo congelado em uma exclusão. Reaplicar a mesma anotação não repete a operação.
+
+```bash
+stack=simulator-network
+attempt=$(kubectl -n platform-system get iacstack "$stack" -o jsonpath='{.status.execution.workflow}')
+kubectl -n platform-system annotate iacstack "$stack" "iacstack.io/retry-execution=$attempt" --overwrite
+```
+
+Se a execução desaparecer antes do claim obrigatório, o controller encerra a tentativa com controle de versão e aplica a política de falhas. Com claim registrado ou handshake desabilitado, `ExecutionMissing` exige verificar que o executor anterior terminou e conferir o destino antes de usar a anotação. Nesse caso a anotação reconhece explicitamente o término incerto. Uma retomada após perda de dependência conserva o contador de retries e espera o encerramento da execução interrompida.

@@ -58,7 +58,7 @@ func boundedReason(s string) string {
 		"Cancelling", "Cancelled", "Verified", "NoChanges", "ExecutionFailed", "ExecutionBlocked",
 		"InvalidExecutionContract", "InvalidExecution", "InvalidIntent", "IntegrationChanged",
 		"UnknownWorkflow", "ExecutionMissing", "PreviousExecutionFinished", "Suspended",
-		"DependencyBlocked", "DependencyCycle", "ExternalChange":
+		"DependencyBlocked", "DependencyCycle", "ExternalChange", "RetriesExhausted", "RetryScheduled":
 		return s
 	default:
 		return "Unknown"
@@ -76,7 +76,7 @@ func boundedPhase(s string) string {
 
 func boundedTrigger(s string) string {
 	switch s {
-	case "GitOps", "DriftCheck", "Retry":
+	case "GitOps", "DriftCheck", "Retry", "ManualRetry", "DependencyReady":
 		return s
 	default:
 		return "Unknown"

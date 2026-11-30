@@ -106,6 +106,7 @@ spec:
                           type: string
                           pattern: '^([0-9]+(s|m|h))+$'
                         maxRetries:
+                          description: Número de tentativas automáticas adicionais após falha; ausente ou zero desabilita retries.
                           type: integer
                           minimum: 0
                 lifecycle:
@@ -137,6 +138,9 @@ spec:
                     workflowRef:
                       type: string
                       description: Alias da integração selecionada para a tentativa.
+                    nextRetryAt:
+                      type: string
+                      format: date-time
                     scheduledAt:
                       type: string
                       format: date-time
