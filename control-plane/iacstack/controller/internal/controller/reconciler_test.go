@@ -249,7 +249,7 @@ func TestMissingWorkflow(t *testing.T) {
 		t.Fatal(e)
 	}
 	tick(t, r, 2)
-	if reason(t, r) != "ExecutionMissing" {
+	if reason(t, r) != "RetriesExhausted" || getRun(t, r)["reason"] != "ExecutionMissing" {
 		t.Fatal(reason(t, r))
 	}
 }
@@ -672,5 +672,133 @@ func TestWithoutAuthorizationSuspensionPreservesExecution(t *testing.T) {
 	tick(t, r, 3)
 	if reason(t, r) != "Suspended" || getRun(t, r)["workflow"] != old {
 		t.Fatal(getRun(t, r))
+	}
+}
+
+func requestRetry(t *testing.T, r *Reconciler) {
+	t.Helper()
+	o := getStack(t, r)
+	annotations := o.GetAnnotations()
+	annotations[retryAnnotation] = str(obj(obj(o.Object["status"])["execution"])["workflow"])
+	o.SetAnnotations(annotations)
+	if err := r.Update(context.Background(), o); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestRetryBudgetStopsDriftAcrossRestart(t *testing.T) {
+	r, _ := fixture(t)
+	change(t, r, "reconciliation", M{"driftCheckInterval": "1h", "retryPolicy": M{"strategy": "Fixed", "interval": "24h", "maxRetries": int64(3)}})
+	now := fixed
+	r.Now = func() time.Time { return now }
+	tick(t, r, 4)
+	for attempt := int64(0); attempt <= 3; attempt++ {
+		if num(getRun(t, r)["attempt"]) != attempt {
+			t.Fatal(getRun(t, r))
+		}
+		workflowStatus(t, r, "Failed", "", "", "")
+		tick(t, r, 2)
+		if attempt < 3 {
+			if getRun(t, r)["nextRetryAt"] != now.Add(24*time.Hour).Format(time.RFC3339) {
+				t.Fatal(getRun(t, r))
+			}
+			now = now.Add(24 * time.Hour)
+			tick(t, r, 3)
+		}
+	}
+	restarted, _ := fixture(t)
+	restarted.Client, restarted.Reader, restarted.Engines = r.Client, r.Reader, r.Engines
+	now = now.Add(7 * 24 * time.Hour)
+	restarted.Now = func() time.Time { return now }
+	if result := tick(t, restarted, 3); result.RequeueAfter != 0 || reason(t, restarted) != "RetriesExhausted" || num(getRun(t, restarted)["sequence"]) != 4 {
+		t.Fatal(result, getRun(t, restarted))
+	}
+	requestRetry(t, restarted)
+	tick(t, restarted, 5)
+	run := getRun(t, restarted)
+	if run["trigger"] != "ManualRetry" || num(run["attempt"]) != 0 || num(run["sequence"]) != 5 {
+		t.Fatal(run)
+	}
+}
+
+func TestMissingClaimedExecutionRequiresAcknowledgement(t *testing.T) {
+	r, _ := fixture(t)
+	tick(t, r, 4)
+	grantAndClaim(t, r)
+	if err := r.Delete(context.Background(), current(t, r)); err != nil {
+		t.Fatal(err)
+	}
+	tick(t, r, 3)
+	if reason(t, r) != "ExecutionMissing" || getRun(t, r)["finishedAt"] != nil {
+		t.Fatal(getRun(t, r))
+	}
+	requestRetry(t, r)
+	tick(t, r, 5)
+	if run := getRun(t, r); run["trigger"] != "ManualRetry" || num(run["sequence"]) != 2 {
+		t.Fatal(run)
+	}
+}
+
+func TestBlockedDeletionCanRetryFrozenIntent(t *testing.T) {
+	r, _ := fixture(t)
+	change(t, r, "lifecycle", M{"deletionPolicy": "Destroy"})
+	tick(t, r, 1)
+	if err := r.Delete(context.Background(), getStack(t, r)); err != nil {
+		t.Fatal(err)
+	}
+	tick(t, r, 5)
+	first := getRun(t, r)
+	workflowStatus(t, r, "Succeeded", "", "Blocked", "")
+	tick(t, r, 3)
+	requestRetry(t, r)
+	tick(t, r, 5)
+	run := getRun(t, r)
+	if run["trigger"] != "ManualRetry" || run["workflow"] == first["workflow"] || !equal(run["intent"], first["intent"]) {
+		t.Fatal(run)
+	}
+}
+
+func TestDependencyRecoveryWaitsForTerminatedExecution(t *testing.T) {
+	r, _ := fixture(t)
+	change(t, r, "dependsOn", []any{M{"name": "network"}})
+	dep := getStack(t, r).DeepCopy()
+	dep.SetResourceVersion("")
+	dep.SetName("network")
+	dep.SetUID("network-uid")
+	delete(obj(dep.Object["spec"]), "dependsOn")
+	ctx := context.Background()
+	if err := r.Create(ctx, dep); err != nil {
+		t.Fatal(err)
+	}
+	intent, err := Intent(dep)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dep.Object["status"] = M{}
+	setReady := func(value string) {
+		t.Helper()
+		status := obj(dep.Object["status"])
+		status["execution"] = M{"intent": intent}
+		status["observedGeneration"] = dep.GetGeneration()
+		status["conditions"] = []any{M{"type": "Ready", "status": value, "observedGeneration": dep.GetGeneration()}}
+		if err := r.Status().Update(ctx, dep); err != nil {
+			t.Fatal(err)
+		}
+	}
+	setReady("True")
+	tick(t, r, 4)
+	first := getRun(t, r)
+	setReady("False")
+	tick(t, r, 2)
+	setReady("True")
+	tick(t, r, 2)
+	if getRun(t, r)["workflow"] != first["workflow"] {
+		t.Fatal("tentativas concorrentes")
+	}
+	workflowStatus(t, r, "Failed", "", "", "")
+	tick(t, r, 5)
+	run := getRun(t, r)
+	if run["trigger"] != "DependencyReady" || num(run["sequence"]) != 2 || num(run["attempt"]) != 0 {
+		t.Fatal(run)
 	}
 }

@@ -15,6 +15,8 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/log"
 )
 
+const retryAnnotation = "iacstack.io/retry-execution"
+
 type Reconciler struct {
 	client.Client
 	Reader          client.Reader // Leitura consistente antes de decisões de autorização.
@@ -214,6 +216,7 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 	logger.V(1).Info("dependencies evaluated", "event", "dependency.evaluated", "eligible", eligible, "reason", dependency)
 	changed := !equal(d, run["intent"]) || desiredErr != nil || (str(run["workflowRef"]) != "" && desiredName != str(run["workflowRef"]))
 	suspended := s.Suspend
+	manualRetry := str(run["workflow"]) != "" && o.GetAnnotations()[retryAnnotation] == run["workflow"]
 	if active && (changed || suspended || !eligible) && !canCancel {
 		logger.V(1).Info("active execution preserved", "event", "execution.preserved", "workflowRef", selectedName, "workflow", str(run["workflow"]), "authorizationRequired", requiresAuthorization)
 	}
@@ -221,7 +224,16 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 		switch {
 		case w == nil:
 			if yes(run["created"]) || yes(run["launchAttempted"]) || applying {
-				return done(r.report(ctx, o, "Failed", "ExecutionMissing", "Execução removida; investigar Pods e state.", M{}))
+				// A claim and this status update compete on the same resourceVersion.
+				if !canCancel && !manualRetry {
+					return done(r.report(ctx, o, "Failed", "ExecutionMissing", "Confirme o encerramento do executor antes de solicitar retry.", M{}))
+				}
+				delete(run, "authorization")
+				run["finishedAt"], run["result"], run["reason"], run["phase"] = r.stamp(), "Failed", "ExecutionMissing", string(execengine.Failed)
+				return again(r.report(ctx, o, "Failed", "ExecutionMissing", request.Workflow, M{"execution": run, "lastCheckTime": r.stamp()}))
+			}
+			if !eligible && !changed && !suspended {
+				run["dependencyInterrupted"] = true
 			}
 			if !changed && !suspended && eligible && !yes(run["cancelling"]) {
 				if !requiresAuthorization {
@@ -241,6 +253,9 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 		case !w.Phase.Terminal() && (changed || suspended || !eligible || yes(run["cancelling"])) && canCancel:
 			if !yes(run["cancelling"]) {
 				run["created"], run["cancelling"] = true, true
+				if !eligible && !changed && !suspended {
+					run["dependencyInterrupted"] = true
+				}
 				delete(run, "authorization")
 				return again(r.report(ctx, o, "ReconcilePending", "Cancelling", request.Workflow, M{"execution": run}))
 			}
@@ -296,6 +311,9 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 			return done(r.report(ctx, o, kind, reason, request.Workflow, values))
 		}
 
+		if w != nil && w.Result != nil && w.Result.Outcome == execengine.OutcomeBlocked {
+			delete(run, "dependencyInterrupted")
+		}
 		kind, reason, phase := terminalResult(run, w, applying, contractError)
 		run["finishedAt"], run["result"], run["reason"], run["phase"] = r.stamp(), kind, reason, string(phase)
 		values["lastCheckTime"] = r.stamp()
@@ -326,24 +344,37 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 		if err != nil {
 			return done(err)
 		}
-		var delay time.Duration
-		if run["result"] == "Ready" {
-			delay = interval
+		switch {
+		case manualRetry && (run["result"] == "Failed" || run["result"] == "ReconcileBlocked"):
+			trigger = "ManualRetry"
+		case run["reason"] == "Cancelled" && yes(run["dependencyInterrupted"]):
+			trigger, attempt = "DependencyReady", num(run["attempt"])
+		case run["result"] == "Ready":
+			if interval == 0 {
+				return done(nil)
+			}
+			if remaining := finished.Add(interval).Sub(r.clock()); remaining > 0 {
+				return ctrl.Result{RequeueAfter: remaining}, nil
+			}
 			trigger = "DriftCheck"
-		} else if run["result"] == "Failed" {
-			delay, err = retryDelay(s.Reconciliation.RetryPolicy, num(run["attempt"]))
+		case run["result"] == "Failed":
+			delay, err := retryDelay(s.Reconciliation.RetryPolicy, num(run["attempt"]))
 			if err != nil {
 				return done(err)
 			}
-			trigger = "Retry"
-			attempt = num(run["attempt"]) + 1
-		}
-		if delay == 0 {
+			if delay == 0 {
+				delete(run, "nextRetryAt")
+				return done(r.report(ctx, o, "Failed", "RetriesExhausted", "Novas tentativas exigem intervenção.", M{"execution": run}))
+			}
+			deadline := finished.Add(delay)
+			if remaining := deadline.Sub(r.clock()); remaining > 0 {
+				run["nextRetryAt"] = deadline.Format(time.RFC3339)
+				err := r.report(ctx, o, "Failed", "RetryScheduled", str(run["workflow"]), M{"execution": run})
+				return ctrl.Result{RequeueAfter: remaining}, err
+			}
+			trigger, attempt = "Retry", num(run["attempt"])+1
+		default:
 			return done(nil)
-		}
-		if remaining := finished.Add(delay).Sub(r.clock()); remaining > 0 {
-			logger.V(1).Info("requeue scheduled", "event", "reconcile.requeue", "trigger", trigger, "delay", remaining.String())
-			return ctrl.Result{RequeueAfter: remaining}, nil
 		}
 	}
 	next := execution(d, run, trigger, attempt)
