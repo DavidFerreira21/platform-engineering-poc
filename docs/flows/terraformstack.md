@@ -56,8 +56,8 @@ Os steps Terraform usam a mesma imagem de runner com ferramentas, e o `pipeline.
 | `init` e `validate` | Inicializam backend e providers e validam a configuração. |
 | `plan` | Gera o binário e o JSON do plano. Mostra o plano salvo em formato nativo nos Logs e no artifact `plan-review`. Calcula SHA-256 do binário, do JSON e do contexto da decisão. |
 | `opa` e `decision` | Avaliam as ações propostas sobre o JSON e o contexto. A pipeline valida os hashes devolvidos e publica o estado operacional, a decisão, o hash do plano e o digest do pacote de políticas. |
-| `approval` | Abre um nó suspenso na UI quando a política retorna `RequireApproval`. O campo `approved-hash` registra o hash informado pelo aprovador. |
-| `authorize` | Emite o hash como pedido de apply quando a decisão permite. No caminho manual, exige `Approve` e o hash correto. |
+| `approval` | Abre um nó suspenso na UI quando a política retorna `RequireApproval`. O aprovador escolhe `Approve` ou `Reject` para o plano da execução. |
+| `authorize` | Emite o hash calculado no `plan` como pedido de apply quando a decisão permite. No caminho manual, exige `Approve`. |
 | `apply` e `verify` | Revalidam e aplicam o binário salvo, executam o `verify.sh` da stack quando presente e exigem um plan pós-apply sem mudanças. |
 | `cleanup` | Libera o diretório da tentativa quando a execução dos passos termina. Preserva state e vínculo. Uma falha na limpeza é observada no Workflow e não invalida o resultado funcional. |
 
@@ -68,7 +68,7 @@ Os steps Terraform usam a mesma imagem de runner com ferramentas, e o `pipeline.
 | `Deny` | Tentar configurar `0.0.0.0/0` ou mudar recursos fora do contrato do Simulator. | Encerra antes do apply e preserva o recurso. |
 | `NoChanges` | Plan regular sem diferenças. | Encerra a verificação sem apply. |
 
-Uma falha de avaliação do OPA ou uma decisão incompatível com o plano bloqueia o apply. No caminho manual, o aprovador autorizado revisa os **Logs** do nó `plan` ou abre o artifact `plan-review`. Copia `plan-hash` dos **Outputs** do nó `plan`. Depois abre o nó `approval`, seleciona **Resume**, escolhe `Approve` e cola o hash em `approved-hash`. O gate tem `Reject` como padrão. No Hub descartável, o operador usa a identidade administrativa existente, sem perfil dedicado de aprovador. O gate e a verificação do hash continuam ativos, mas não constituem uma barreira contra um administrador com acesso amplo. A auditoria da identidade que retomou a execução permanece um critério de aceite. [Rego](../../workflow-plane/policy-engine/README.md) · [Aprovação pela UI](../../labs/06-terraformstack-simulator.md#3-exercitar-as-decisões-opa-pelo-gitops) · [Referência de admissão](../../control-plane/terraformstack/overlays/eks/admission.yaml)
+Uma falha de avaliação do OPA ou uma decisão incompatível com o plano bloqueia o apply. No caminho manual, o aprovador autorizado revisa os **Logs** do nó `plan` ou abre o artifact `plan-review`. Depois abre o nó `approval`, seleciona **Resume**, escolhe `Approve` e confirma. A pipeline usa o hash calculado pelo nó `plan` da mesma execução para emitir a autorização. O runner valida o hash do plano salvo antes do apply. O gate tem `Reject` como padrão. No Hub descartável, o operador usa a identidade administrativa existente, sem perfil dedicado de aprovador. O gate e a verificação do hash continuam ativos, mas não constituem uma barreira contra um administrador com acesso amplo. A auditoria da identidade que retomou a execução permanece um critério de aceite. [Rego](../../workflow-plane/policy-engine/README.md) · [Aprovação pela UI](../../labs/06-terraformstack-simulator.md#3-exercitar-as-decisões-opa-pelo-gitops) · [Referência de admissão](../../control-plane/terraformstack/overlays/eks/admission.yaml)
 
 A saída de revisão vem de `terraform show -no-color` ou `tofu show -no-color` sobre o mesmo plano binário usado na aprovação. Ela inclui o diff e as observações do plano. As linhas de refresh ficam no log privado do workspace. Antes de publicar o texto, a pipeline também oculta cópias de valores identificados como sensíveis nas mudanças do JSON. [Terraform show](https://developer.hashicorp.com/terraform/cli/commands/show)
 
@@ -82,6 +82,8 @@ A saída de revisão vem de `terraform show -no-color` ou `tofu show -no-color` 
 O `claim()` do script marca o início do apply no CR. [Pipeline](../../workflow-plane/argo-workflows/terraformstack/pipeline.sh) · [Controller](../../control-plane/terraformstack/controller/internal/controller/reconciler.go)
 
 ## 4. Gatilhos, drift e concorrência
+
+Na lista do Argo Workflows, cada tentativa começa com o nome do TerraformStack, como `entity-a-uat-network-95fa9fa945dd3c0c-2`. O sufixo distingue a intenção e a sequência da tentativa. Consulte `status.execution.workflow` para obter o nome completo da execução registrada no CR.
 
 | `status.execution.trigger` | Quando o controller agenda |
 | --- | --- |

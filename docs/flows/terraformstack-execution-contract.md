@@ -10,7 +10,7 @@ O adapter publica um parâmetro global de entrada chamado `intent` na pipeline d
 
 ```json
 {
-  "workflow": "tf-123-95fa9fa945dd-2",
+  "workflow": "simulator-network-95fa9fa945dd3c0c-2",
   "intentHash": "95fa9fa945dd3c0c4f674a88710607e76d171ba334688eaec85bf63d125ce151",
   "intent": {
     "stack": "simulator-network",
@@ -36,6 +36,8 @@ O adapter publica um parâmetro global de entrada chamado `intent` na pipeline d
 
 `pinnedReference` e `binding` são opcionais. O executor devolve a referência imutável e o vínculo efetivo do destino. O controller fixa a referência usada na tentativa anterior nos próximos retries e checagens periódicas. Para destroy, fixa a referência conhecida. O vínculo acompanha as próximas solicitações da stack. A pipeline verifica seu significado e recusa deriva de backend ou destino.
 
+Ao agendar, o controller monta o nome do Workflow a partir do nome do CR, de um trecho do hash da intenção e da sequência. Substitui pontos por hífens e encurta o prefixo quando necessário para respeitar o limite de 63 caracteres da label dos Pods. As tentativas já registradas são acompanhadas pelo nome persistido em `status.execution.workflow`.
+
 ## Saídas globais
 
 As saídas são strings JSON com `workflow` e `intentHash` iguais aos da solicitação. Na pipeline de referência, os nomes têm este mapeamento.
@@ -51,7 +53,7 @@ Exemplo de publicação depois que o gate da pipeline libera uma alteração.
 
 ```json
 {
-  "workflow": "tf-123-95fa9fa945dd-2",
+  "workflow": "simulator-network-95fa9fa945dd3c0c-2",
   "intentHash": "95fa9fa945dd3c0c4f674a88710607e76d171ba334688eaec85bf63d125ce151",
   "token": "plan-version-42"
 }
@@ -68,7 +70,7 @@ Com `contract.authorization` ausente ou `true`, o controller registra `Pending` 
 ```yaml
 status:
   claim:
-    workflow: tf-123-95fa9fa945dd-2
+    workflow: simulator-network-95fa9fa945dd3c0c-2
     intentHash: 95fa9fa945dd3c0c4f674a88710607e76d171ba334688eaec85bf63d125ce151
     authorization: plan-version-42
 ```

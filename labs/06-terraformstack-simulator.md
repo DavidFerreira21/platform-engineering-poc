@@ -101,7 +101,7 @@ kubectl --context "${hub_arn:?}" -n platform-system get terraformstack simulator
 kubectl --context "${hub_arn:?}" -n argo-workflows get workflows
 ```
 
-Esperado: RequireApproval e gate approval suspenso. O gate tem duração máxima de 24 horas; sem aprovação válida, a autorização deve ser rejeitada e um novo plan será necessário. Validar também a expiração do gate em um ensaio com duração reduzida e restaurar o valor de 24h antes do aceite. Na UI, revisar o plano nativo nos **Logs** do nó `plan` ou abrir o artifact `plan-review`. Copiar `plan-hash` dos **Outputs** de `plan`. No nó `approval`, selecionar **Resume**, escolher `Approve` e colar o hash em `approved-hash`. Após a decisão, o plano continua disponível no nó `plan`. Não alterar diretamente o status do TerraformStack nem contornar o claim. Confirmar Verified e CIDR 10.82.0.0/16. O resultado da aprovação deve corresponder ao Workflow e à revisão observados.
+Esperado: RequireApproval e gate approval suspenso. O gate tem duração máxima de 24 horas; sem aprovação válida, a autorização deve ser rejeitada e um novo plan será necessário. Validar também a expiração do gate em um ensaio com duração reduzida e restaurar o valor de 24h antes do aceite. Na UI, revisar o plano nativo nos **Logs** do nó `plan` ou abrir o artifact `plan-review`. No nó `approval`, selecionar **Resume**, escolher `Approve` e confirmar. A pipeline vincula a decisão ao plano dessa execução. Após a decisão, o plano continua disponível no nó `plan`. Não alterar diretamente o status do TerraformStack nem contornar o claim. Confirmar Verified e CIDR 10.82.0.0/16. O resultado da aprovação deve corresponder ao Workflow e à revisão observados.
 
 Para Deny, publicar outra revisão na mesma branch:
 
@@ -156,7 +156,7 @@ O apply confere o manifesto de integridade do workspace (fonte, variáveis, lock
 | --- | --- |
 | Primeiro apply | Verified |
 | Checagem periódica | NoChanges |
-| OPA RequireApproval | Gate e hash do plano |
+| OPA RequireApproval | Decisão explícita no gate vinculado ao plano da execução |
 | OPA Deny | Sem apply |
 | Drift | AutoApply e baseline restaurado |
 | Dependências | Ordem respeitada e state isolado |

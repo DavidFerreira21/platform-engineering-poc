@@ -15,6 +15,7 @@ import (
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/apimachinery/pkg/util/validation"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
@@ -162,7 +163,7 @@ func TestIdempotency(t *testing.T) {
 	r, _ := fixture(t)
 	tick(t, r, 2)
 	run := getRun(t, r)
-	if num(run["sequence"]) != 1 {
+	if num(run["sequence"]) != 1 || !strings.HasPrefix(str(run["workflow"]), name+"-") {
 		t.Fatal(run)
 	}
 	w, e := r.Engines[r.DefaultWorkflow].(*argo.Adapter).Raw(context.Background(), str(run["workflow"]))
@@ -174,6 +175,23 @@ func TestIdempotency(t *testing.T) {
 		t.Fatal("duplicação")
 	}
 }
+
+func TestWorkflowName(t *testing.T) {
+	intent := M{"stack": "entity-a.network-" + strings.Repeat("network-", 9) + "uat", "uid": "first-uid"}
+	first := execution(intent, nil, "GitOps", 0)
+	firstName := str(first["workflow"])
+	if errors := validation.IsDNS1123Label(firstName); len(errors) != 0 || !strings.HasPrefix(firstName, "entity-a-network-") {
+		t.Fatalf("nome inválido %q: %v", firstName, errors)
+	}
+	if retry := str(execution(intent, first, "Retry", 1)["workflow"]); retry == firstName || !strings.HasSuffix(retry, "-2") {
+		t.Fatalf("nova tentativa sem sequência distinta: %q", retry)
+	}
+	intent["uid"] = "second-uid"
+	if recreated := str(execution(intent, nil, "GitOps", 0)["workflow"]); recreated == firstName {
+		t.Fatalf("stack recriada reutilizou o nome %q", recreated)
+	}
+}
+
 func TestAuthorization(t *testing.T) {
 	for _, test := range []struct {
 		name, phase, outcome, token string
