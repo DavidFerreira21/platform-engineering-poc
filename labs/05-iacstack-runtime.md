@@ -98,14 +98,18 @@ O token do ECR fica em uma configuração temporária do Docker durante a public
 
   for component in controller runner; do
     repository="platform-hub/iacstack-$component"
+    build_context=()
     case "$component" in
       controller) context=control-plane/iacstack/controller ;;
-      runner) context=workflow-plane/terraform-executor ;;
+      runner)
+        context=workflow-plane/terraform-executor
+        build_context=(--build-context iacstack-source=control-plane/iacstack/controller)
+        ;;
     esac
     if result="$(aws --profile platform-hub --region "$region" --no-cli-pager ecr describe-images --repository-name "$repository" --image-ids "imageTag=$image_tag" 2>&1)"; then
       printf 'Reutilizando %s:%s\n' "$repository" "$image_tag"
     elif [[ "$result" == *ImageNotFoundException* ]]; then
-      docker buildx build --platform linux/amd64 --provenance=false --sbom=false --push --tag "$registry/$repository:$image_tag" "$context"
+      docker buildx build --platform linux/amd64 --provenance=false --sbom=false --push --tag "$registry/$repository:$image_tag" "${build_context[@]}" "$context"
     else
       printf '%s\n' "$result" >&2
       exit 1
@@ -120,6 +124,8 @@ O token do ECR fica em uma configuração temporária do Docker durante a public
   done
 )
 ```
+
+O build do runner compila `iacstack` a partir do mesmo módulo Go usado pelo controller. A pipeline usa o binário para publicar os envelopes e registrar o claim. [CLI de execução](../docs/flows/iacstack-execution-cli.md)
 
 ## 4. Configurar backend e Artifact Repository
 

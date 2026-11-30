@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercita a resolução Git no mesmo runner usado pelo Workflow."""
+"""Exercita resolução Git e autorização no runner usado pelo Workflow."""
 
 import json
 import os
@@ -49,21 +49,28 @@ class IaCStackResolutionTest(unittest.TestCase):
             "-c", "user.email=simulator@example.invalid", *args,
         ], text=True).strip()
 
-    def resolve(self, *, version="latest", annotation="", inputs=None, **controls):
-        profile = self.fixture / "simulator.json"
-        profile.write_text(json.dumps(self.profile))
-        request = {
+    def request(self, *, version="latest", annotation="", inputs=None, operation="apply", **controls):
+        return {
             "workflow": "fixture",
             "intentHash": "a" * 64,
             "intent": {
                 "stack": "simulator-network",
                 "namespace": self.profile["stackNamespace"],
+                "uid": "fixture-stack",
+                "generation": 1,
+                "deleting": False,
+                "operation": operation,
                 "sourceRef": {"repository": REPOSITORY, "path": self.profile["path"], "version": version},
                 "revisionAnnotation": annotation,
                 "inputs": self.profile["context"] if inputs is None else inputs,
             },
             **controls,
         }
+
+    def resolve(self, **intent):
+        profile = self.fixture / "simulator.json"
+        profile.write_text(json.dumps(self.profile))
+        request = self.request(**intent)
         output = subprocess.check_output([
             "docker", "run", "--rm", "--network=none", "--user", f"{os.getuid()}:{os.getgid()}",
             "-v", f"{self.fixture}:/fixture:ro",
@@ -113,6 +120,40 @@ class IaCStackResolutionTest(unittest.TestCase):
     def test_rejects_unapproved_context_and_gitops_annotation(self):
         self.assertEqual(self.resolve(inputs={"environment": "other"})["reason"], "ContextNotAllowed")
         self.assertEqual(self.resolve(annotation="HEAD")["reason"], "InvalidGitOpsRevision")
+
+    def test_authorization_uses_the_saved_plan_without_a_manual_hash(self):
+        token = "b" * 64
+        context = json.dumps({"path": "network", "iac": "terraform", "backend": {"region": "us-east-1"}})
+        cases = (
+            ("RequireApproval", "Approve", "apply", None),
+            ("RequireApproval", "Approve", "destroy", None),
+            ("RequireApproval", "Reject", "apply", "ApprovalRejected"),
+            ("AutoApply", "Reject", "apply", None),
+            ("Deny", "Reject", "apply", "PolicyDenied"),
+            ("NoChanges", "Reject", "apply", "PlanNoChanges"),
+        )
+        for decision, approval, operation, blocked_reason in cases:
+            with self.subTest(decision=decision, approval=approval, operation=operation):
+                intent = self.request(operation=operation)
+                output = subprocess.check_output([
+                    "docker", "run", "--rm", "--network=none",
+                    "-v", f"{PIPELINE / 'pipeline.sh'}:/pipeline.sh:ro",
+                    "-e", f"INTENT={json.dumps(intent)}", "-e", "WORKFLOW=fixture",
+                    "-e", f"EXECUTION_CONTEXT={context}", "-e", f"PLAN_HASH={token}",
+                    "-e", f"DECISION={decision}", "-e", f"APPROVAL={approval}", RUNNER,
+                    "-ec", "bash /pipeline.sh authorize; "
+                    "jq -cn --rawfile request /tmp/authorization-request "
+                    "--rawfile result /tmp/execution-result '{request:$request,result:$result}'",
+                ], text=True)
+                envelopes = json.loads(output)
+                if blocked_reason is not None:
+                    self.assertEqual(envelopes["request"], "")
+                    self.assertEqual(json.loads(envelopes["result"])["reason"], blocked_reason)
+                else:
+                    self.assertEqual(envelopes["result"], "")
+                    self.assertEqual(json.loads(envelopes["request"]), {
+                        "workflow": intent["workflow"], "intentHash": intent["intentHash"], "token": token,
+                    })
 
 
 if __name__ == "__main__":
