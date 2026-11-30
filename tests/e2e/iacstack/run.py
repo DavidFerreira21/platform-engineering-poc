@@ -26,7 +26,7 @@ SOURCE = "git://fixture-git.argo-workflows.svc.cluster.local/fixture"
 BASELINE = "10.81.0.0/16"
 CHANGE = "10.82.0.0/16"
 EXTERNAL = "10.99.0.0/16"
-S3_ENDPOINT = "http://minio.argo-workflows.svc.cluster.local:9000"
+S3_ENDPOINT = "http://artifact-store.argo-workflows.svc.cluster.local:9000"
 
 
 def command(*args, data=None, capture=True, check=True):
@@ -66,7 +66,7 @@ def reference_script():
 def parameter(name, global_name=None, path=None):
     return {
         "name": name, "globalName": global_name or name,
-        "valueFrom": {"path": path or f"/tmp/{name}"},
+        "valueFrom": {"path": path or f"/tmp/{name}", "default": ""},
     }
 
 
@@ -203,7 +203,7 @@ class Lab:
         for namespace in (TARGET, "e2e-state", STACKS):
             self.kubectl("-n", namespace, "create", "rolebinding", "e2e-executor", "--role=e2e-executor",
                          f"--serviceaccount={WORKFLOWS}:iacstack-executor")
-        for deployment in ("minio", "fixture-git"):
+        for deployment in ("artifact-store", "fixture-git"):
             self.kubectl("-n", WORKFLOWS, "rollout", "status", f"deployment/{deployment}", "--timeout=240s")
         self.artifact_command("create-bucket", "--bucket", "iacstack-artifacts")
 

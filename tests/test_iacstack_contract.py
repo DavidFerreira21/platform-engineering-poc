@@ -216,14 +216,13 @@ class IaCStackContractTest(unittest.TestCase):
         approval = next(step for group in templates["execute"]["steps"] for step in group
                         if step["name"] == "approval")
         self.assertNotIn("arguments", approval)
-        self.assertEqual(templates["approval"]["annotations"]["workflows.argoproj.io/display-name"],
-                         "{{workflow.outputs.parameters.plan-summary}}")
+        self.assertNotIn("workflows.argoproj.io/display-name", templates["approval"].get("annotations", {}))
         self.assertIn({"name": "plan-summary", "globalName": "plan-summary",
                        "valueFrom": {"path": "/tmp/plan-summary"}},
                       templates["plan"]["outputs"]["parameters"])
         self.assertEqual(templates["approval"]["inputs"]["parameters"], [
             {"name": "approval", "default": "Reject", "enum": ["Reject", "Approve"],
-             "description": "Open the **plan** node and read its logs or the **plan-review** artifact before deciding. Replacements are counted separately."},
+             "description": "{{workflow.outputs.parameters.plan-summary}}. Open the **plan** node and read its logs or the **plan-review** artifact before deciding. Replacements are counted separately."},
         ])
         self.assertEqual(templates["approval"]["outputs"]["parameters"], [
             {"name": "approval", "valueFrom": {"supplied": {}, "default": "Reject"}},

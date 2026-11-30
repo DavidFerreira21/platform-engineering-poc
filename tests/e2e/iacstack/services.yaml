@@ -16,7 +16,7 @@ data:
   s3: |
     s3:
       bucket: iacstack-artifacts
-      endpoint: minio.argo-workflows.svc.cluster.local:9000
+      endpoint: artifact-store.argo-workflows.svc.cluster.local:9000
       insecure: true
       accessKeySecret:
         name: e2e-artifact-keys
@@ -28,26 +28,26 @@ data:
 apiVersion: v1
 kind: Service
 metadata:
-  name: minio
+  name: artifact-store
   namespace: argo-workflows
 spec:
-  selector: {app: minio}
+  selector: {app: artifact-store}
   ports: [{port: 9000}]
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: minio
+  name: artifact-store
   namespace: argo-workflows
 spec:
   selector:
-    matchLabels: {app: minio}
+    matchLabels: {app: artifact-store}
   template:
     metadata:
-      labels: {app: minio}
+      labels: {app: artifact-store}
     spec:
       containers:
-        - name: minio
+        - name: artifact-store
           image: iacstack-artifacts:local
           imagePullPolicy: IfNotPresent
           args: ["-H", "0.0.0.0", "-p", "9000"]
