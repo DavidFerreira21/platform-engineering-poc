@@ -7,7 +7,7 @@ python3 -m pip install PyYAML
 python3 tests/e2e/iacstack/run.py
 ```
 
-Há dois workflows reais. A referência usa o runner e os módulos OPA da POC. O overlay local troca a resolução do destino AWS pelo Git da fixture e pelo backend Kubernetes e guarda os artefatos em MinIO. O workflow independente usa outro template, sem OPA, e tem variantes com e sem claim. O OpenTofu gerencia ConfigMaps no Kind e os testes alteram esses ConfigMaps diretamente para detectar drift e conferir a remediação. Os comandos passam um kubeconfig exclusivo ao kubectl e ao Helm.
+Há dois workflows reais. A referência usa o runner e os módulos OPA da POC. O overlay local troca a resolução do destino AWS pelo Git da fixture e pelo backend Kubernetes e guarda os artefatos em um endpoint S3 de teste (Moto). O workflow independente usa outro template, sem OPA, e tem variantes com e sem claim. O OpenTofu gerencia ConfigMaps no Kind e os testes alteram esses ConfigMaps diretamente para detectar drift e conferir a remediação. Os comandos passam um kubeconfig exclusivo ao kubectl e ao Helm.
 
 | Cenário | Aceite |
 | --- | --- |

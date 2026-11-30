@@ -277,8 +277,6 @@ spec:
           - {name: decision, valueFrom: {path: /tmp/decision}}
           - {name: execution-state, globalName: execution-state, valueFrom: {path: /tmp/execution-state}}
     - name: approval
-      annotations:
-        workflows.argoproj.io/display-name: '{{workflow.outputs.parameters.plan-summary}}'
       suspend:
         duration: "24h"
       inputs:
@@ -286,7 +284,7 @@ spec:
           - name: approval
             default: Reject
             enum: [Reject, Approve]
-            description: 'Open the **plan** node and read its logs or the **plan-review** artifact before deciding. Replacements are counted separately.'
+            description: '{{workflow.outputs.parameters.plan-summary}}. Open the **plan** node and read its logs or the **plan-review** artifact before deciding. Replacements are counted separately.'
       outputs:
         parameters:
           - name: approval

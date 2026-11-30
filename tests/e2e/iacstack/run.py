@@ -26,7 +26,7 @@ SOURCE = "git://fixture-git.argo-workflows.svc.cluster.local/fixture"
 BASELINE = "10.81.0.0/16"
 CHANGE = "10.82.0.0/16"
 EXTERNAL = "10.99.0.0/16"
-S3_ENDPOINT = "http://minio.argo-workflows.svc.cluster.local:9000"
+S3_ENDPOINT = "http://artifact-store.argo-workflows.svc.cluster.local:9000"
 
 
 def command(*args, data=None, capture=True, check=True):
@@ -66,7 +66,7 @@ def reference_script():
 def parameter(name, global_name=None, path=None):
     return {
         "name": name, "globalName": global_name or name,
-        "valueFrom": {"path": path or f"/tmp/{name}"},
+        "valueFrom": {"path": path or f"/tmp/{name}", "default": ""},
     }
 
 
@@ -117,6 +117,7 @@ class Lab:
         self.created = False
         self.controller_image = f"iacstack-controller:{self.cluster}"
         self.runner_image = f"iacstack-runner:{self.cluster}"
+        self.artifacts_image = f"iacstack-artifacts:{self.cluster}"
         self.images_built = False
 
     def kubectl(self, *args, **kwargs):
@@ -155,10 +156,11 @@ class Lab:
         command("docker", "buildx", "build", "--load", "--build-context", f"iacstack-source={CONTROLLER}",
                 "-t", self.runner_image, ROOT / "workflow-plane/terraform-executor", capture=False)
 
+        command("docker", "build", "-f", HERE / "artifacts.Dockerfile", "-t", self.artifacts_image, HERE, capture=False)
         self.created = True
         command("kind", "create", "cluster", "--name", self.cluster, "--kubeconfig", self.kubeconfig,
                 "--wait", "180s", capture=False)
-        command("kind", "load", "docker-image", self.controller_image, self.runner_image,
+        command("kind", "load", "docker-image", self.controller_image, self.runner_image, self.artifacts_image,
                 "--name", self.cluster, capture=False)
         for namespace in (WORKFLOWS, STACKS, TARGET, "e2e-state"):
             self.kubectl("create", "namespace", namespace)
@@ -196,11 +198,12 @@ class Lab:
                        name: (HERE / name).read_text() for name in ("main.tf", "independent.sh")
                    }))
         services = (HERE / "services.yaml").read_text().replace("iacstack-runner:local", self.runner_image)
+        services = services.replace("iacstack-artifacts:local", self.artifacts_image)
         self.kubectl("apply", "-f", "-", data=services)
         for namespace in (TARGET, "e2e-state", STACKS):
             self.kubectl("-n", namespace, "create", "rolebinding", "e2e-executor", "--role=e2e-executor",
                          f"--serviceaccount={WORKFLOWS}:iacstack-executor")
-        for deployment in ("minio", "fixture-git"):
+        for deployment in ("artifact-store", "fixture-git"):
             self.kubectl("-n", WORKFLOWS, "rollout", "status", f"deployment/{deployment}", "--timeout=240s")
         self.artifact_command("create-bucket", "--bucket", "iacstack-artifacts")
 
