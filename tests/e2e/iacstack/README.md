@@ -18,10 +18,10 @@ Há dois workflows reais. A referência usa o runner e os módulos OPA da POC. O
 | `retries` | Três retries, esgotamento persistido após reinício do controller, drift parado e retry manual sem replay da anotação. |
 | `disappearance` | Workflow removido antes do claim, depois do claim e em integração sem handshake. |
 | `deletion` | Retain, destroy explícito e retry de teardown rejeitado preservando o alvo. |
-| `suspended-deletion` | Teardown depois de retirar a suspensão. O diagnóstico conhecido de snapshot divergente é reportado como XFAIL. |
+| `suspended-deletion` | Teardown após retirar a suspensão, com mudança de alvo bloqueada e aprovação do alvo original. |
 | `concurrency` | Claims de stacks independentes em paralelo e coalescência de alterações enquanto um claim está ativo. |
 
-Use `--scenario` várias vezes para rodar um recorte. Use `--strict` para que uma reprodução de XFAIL também retorne erro. Cada espera tem limite ajustável com `--timeout`.
+Use `--scenario` várias vezes para rodar um recorte. Cada espera tem limite ajustável com `--timeout`.
 
 ```bash
 python3 tests/e2e/iacstack/run.py --scenario governed --scenario independent --keep-cluster
