@@ -8,6 +8,124 @@ O diagrama ilustra a pipeline de referência com autorização habilitada e os c
 
 ![Fluxo do IaCStack e reconciliação de drift](iacstack-flow.png)
 
+## Separação de responsabilidades — Manage · Orchestrate · Execute
+
+Nesta POC, separamos o gerenciamento declarativo do lifecycle da orquestração e da implementação da pipeline. O núcleo, a interface de execução e o adapter Argo pertencem ao mesmo processo do IaC Stack Controller. O Execution Contract é o protocolo compartilhado com o workflow; a CLI implementa seu lado cliente dentro do runner, sem criar outro serviço.
+
+```mermaid
+flowchart TD
+    I["IaCStack CR<br/>Intenção declarativa · Kubernetes API"]
+
+    subgraph CP["CONTROL PLANE · IaC Stack Controller"]
+        direction TB
+        C["Controller Core<br/>Reconciliação · Lifecycle · Dependências<br/>Concorrência · Drift · Retry · Autorização<br/>Status · Events · Logs · Métricas"]
+        E["Execution Contract<br/>Intent · Resolution · Progress · Authorization · Result"]
+        A["Argo Adapter<br/>Traduzir · Submeter · Observar · Cancelar"]
+        C <--> E
+        E <--> A
+    end
+
+    subgraph WP["WORKFLOW PLANE · Argo Workflows"]
+        W["Workflow Engine<br/>Orquestração · Steps · Pods<br/>Artifacts · Suspend / Resume · Inputs / Outputs"]
+    end
+
+    subgraph EX["EXECUTION LAYER · Pipeline de referência"]
+        direction TB
+        P["Resolve / Prepare<br/>Fonte imutável · Identidade · Backend · Inputs"]
+        V["Init / Validate"]
+        L["Plan"]
+        O["OPA / Decision"]
+        D{"Decisão"}
+        H["Aprovação humana<br/>Approve / Reject"]
+        R["Authorization request"]
+        K["Revalidar plano e binding<br/>Claim atômico"]
+        T["Terraform / OpenTofu Apply"]
+        Z["Verify"]
+        N["NoChanges"]
+        B["Blocked"]
+        X["Cancelled"]
+        Y["Verified"]
+        F["Falha operacional"]
+        S["Resultado tipado ou fase nativa de falha"]
+        CLI["IaC Stack CLI<br/>Cliente reutilizável do Execution Contract"]
+
+        P --> V --> L --> O --> D
+        P -->|Recusa de entrada| B
+        D -->|NoChanges| N
+        D -->|Deny ou erro de política| B
+        D -->|RequireApproval| H
+        D -->|AutoApply| R
+        H -->|Approve| R
+        H -->|Reject| B
+        R --> K
+        K -->|Claim confirmado| T
+        K -->|Intenção rejeitada| X
+        K -->|Timeout ou erro| F
+        T --> Z --> Y
+        T -->|Falha| F
+        Z -->|Falha| F
+        N --> S
+        B --> S
+        X --> S
+        Y --> S
+        F --> S
+        CLI -.-> P
+        CLI -.-> O
+        CLI -.-> R
+        CLI -.-> K
+        CLI -.-> S
+    end
+
+    INF["Infraestrutura gerenciada<br/>Simulator Kubernetes ou destino AWS autorizado"]
+
+    I <--> C
+    A <--> W
+    W --> P
+    S -. "Outputs e fase via Workflow status" .-> W
+    K -. "Autorização e claim via API Kubernetes" .-> I
+    T --> INF
+
+    classDef intent fill:#f1f5f9,stroke:#64748b,color:#0f172a
+    classDef control fill:#dbeafe,stroke:#2563eb,color:#172554
+    classDef orchestration fill:#fef3c7,stroke:#d97706,color:#78350f
+    classDef execute fill:#ccfbf1,stroke:#0d9488,color:#134e4a
+    classDef good fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef stop fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    classDef wait fill:#fef3c7,stroke:#d97706,color:#78350f
+    class I,INF intent
+    class C,E,A control
+    class W orchestration
+    class P,V,L,O,D,R,K,T,Z,S,CLI execute
+    class N,Y good
+    class B,X,F stop
+    class H wait
+    style CP fill:#eff6ff,stroke:#2563eb,stroke-width:2px,color:#172554
+    style WP fill:#fffbeb,stroke:#d97706,stroke-width:2px,color:#78350f
+    style EX fill:#f0fdfa,stroke:#0d9488,stroke-width:2px,color:#134e4a
+```
+
+*As etapas e decisões do desenho representam a integração governada de referência, com handshake habilitado; não são etapas obrigatórias do controller. As setas tracejadas representam comunicação de contrato e participação transversal da CLI, não novos steps. Falhas podem ocorrer em qualquer etapa; o cleanup de artifacts foi omitido para destacar as responsabilidades.*
+
+| Camada | Responsabilidade | Não é responsabilidade desta camada |
+| --- | --- | --- |
+| **Manage — Controller Core** | Observar a intenção e as dependências, selecionar a integração cadastrada, agendar e acompanhar uma tentativa por CR, coordenar lifecycle, drift, retry, autorização operacional e status. | Interpretar Git, backend, variáveis, plano Terraform, OPA ou aprovar mudanças de negócio. |
+| **Manage — Execution Contract e Argo Adapter** | Definir a interface de execução e traduzir a intenção, fase e outputs do Workflow em sinais tipados; criar, observar e solicitar cancelamento conforme a decisão do reconciliador. | Executar comandos IaC ou impor steps, políticas e aprovação. |
+| **Orchestrate — Argo Workflows** | Executar a estrutura do WorkflowTemplate, agendar Pods, transportar parâmetros e artifacts e suspender/retomar steps. | Definir a intenção declarativa de infraestrutura ou decidir por conta própria se um plano pode ser aplicado. |
+| **Execute — Pipeline** | Resolver fonte e destino, identidade, configuração, state e locking; executar plan, OPA, aprovação, revalidação, claim, apply e verificação. | Implementar o reconciliation loop global ou redefinir o protocolo. |
+| **Execute — IaC Stack CLI** | Ler a intenção, construir os envelopes padronizados e registrar o claim com controle de concorrência. | Decidir políticas, resolver backend ou executar e verificar a infraestrutura. |
+
+### Comunicação e reconciliação contínua
+
+- O adapter cria o Workflow com o parâmetro `intent`. A pipeline recebe esse parâmetro; os comandos da CLI escrevem os arquivos de saída, que o Argo publica em `status.outputs.parameters` após a conclusão dos steps correspondentes.
+- O controller observa alterações de IaCStacks e Workflows via watches da API Kubernetes. O adapter interpreta os outputs da tentativa e o reconciliador atualiza o status e as conditions do CR. Não há webhook nem API REST própria entre a pipeline e o controller.
+- O handshake tem dois momentos: a pipeline publica `authorization-request`; o controller verifica se a intenção continua elegível e grava o token em `status.execution.authorization`. Em outro step, após revalidar o plano e o destino, a CLI lê essa autorização e registra `status.claim` por patch condicional com `resourceVersion`. Somente após claim confirmado a pipeline pode iniciar a mutação.
+- O retorno da pipeline alimenta a reconciliação contínua: o controller acompanha a fase nativa do Workflow e o resultado funcional, atualiza a stack e agenda as próximas checagens conforme a política. O sucesso nativo do Argo sozinho não comprova a convergência.
+- Integrações sem handshake podem omitir autorização e claim; continuam obrigadas a cumprir o contrato, validar destino e proteger o state. Nesse modo, o controller não infere o início do apply nem cancela automaticamente uma tentativa ativa para substituí-la.
+
+**Manage → Orchestrate → Execute.** Padronizamos o contrato e o lifecycle sem impor a implementação da execução. Argo Workflows é a única integração de execução da POC.
+
+[Controller](../../control-plane/iacstack/controller/README.md) · [Execution Contract](iacstack-execution-contract.md) · [CLI de execução](iacstack-execution-cli.md) · [WorkflowTemplate](../../workflow-plane/argo-workflows/iacstack/workflowtemplate.yaml) · [Pipeline](../../workflow-plane/argo-workflows/iacstack/pipeline.sh)
+
 ## 1. Do Git ao Workflow
 
 1. O Git versiona o manifesto e os YAMLs de configuração. O Argo CD sincroniza o CR na API do Hub e injeta o SHA resolvido pela Application em `iacstack.io/revision`. O estado `Synced` indica que o manifesto foi entregue à API. [Application do Simulator](../../workflow-plane/argocd/hub/catalog/iacstack/iacstack-simulator.yaml)
@@ -76,10 +194,10 @@ A saída de revisão vem de `terraform show -no-color` ou `tofu show -no-color` 
 
 1. O controller recebe o pedido de apply produzido por `authorize`. Se o pedido pertence à execução e a intenção ainda está vigente e elegível, registra o token opaco em `status.execution.authorization`.
 2. O step `apply` copia o plano salvo, confere seu SHA-256 e gera um plano de revalidação. Ele compara `resource_changes`, `resource_drift` e `output_changes` com os do binário salvo. Uma divergência encerra a tentativa antes do apply.
-3. A função `claim()` confere UID, geração, revisão GitOps, Workflow, intenção, estado de exclusão, suspensão e hash autorizado. Faz um patch condicional com `resourceVersion` para registrar `status.claim` com Workflow, hash da intenção e autorização. Se a intenção mudar ou a autorização ficar fora de vigência, a execução encerra sem aplicar.
+3. O comando `iacstack authorization claim` confere UID, geração, revisão GitOps, Workflow, intenção, estado de exclusão, suspensão e hash autorizado. Faz um patch condicional com `resourceVersion` para registrar `status.claim` com Workflow, hash da intenção e autorização. Se a intenção mudar ou a autorização ficar fora de vigência, a execução encerra sem aplicar.
 4. Com o claim obtido, Terraform aplica a cópia verificada do binário original. O plano de revalidação serve para comparação. O step `verify` verifica o recurso e publica o resultado para o controller.
 
-O `claim()` do script marca o início do apply no CR. [Pipeline](../../workflow-plane/argo-workflows/iacstack/pipeline.sh) · [Controller](../../control-plane/iacstack/controller/internal/controller/reconciler.go)
+O claim registrado pela CLI marca a aquisição da autorização para iniciar o apply no CR. [Pipeline](../../workflow-plane/argo-workflows/iacstack/pipeline.sh) · [Controller](../../control-plane/iacstack/controller/internal/controller/reconciler.go)
 
 ## 4. Gatilhos, drift e concorrência
 
