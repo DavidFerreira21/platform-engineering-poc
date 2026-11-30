@@ -562,10 +562,6 @@ def deletion(lab):
     require_cidr(lab, "destroy", None)
 
 
-class KnownGap(Exception):
-    pass
-
-
 def suspended_deletion(lab):
     name = "suspended-delete"
     lab.new(name, lifecycle={"deletionPolicy": "Destroy"})
@@ -573,16 +569,19 @@ def suspended_deletion(lab):
     lab.patch(name, suspend=True)
     lab.wait("stack suspensa", lambda: lab.reason(name) == "Suspended")
     lab.remove_stack(name)
-    lab.wait("snapshot de exclusão persistido", lambda: lab.stack(name)["status"].get("deletionIntent"))
-    lab.patch(name, suspend=False)
-    result = lab.wait("gate de teardown ou diagnóstico do snapshot",
-                      lambda: lab.gate(name) or (lab.reason(name) == "InvalidIntent" and "InvalidIntent"))
-    if result == "InvalidIntent":
-        condition = next(c for c in lab.stack(name)["status"]["conditions"] if c["status"] == "True")
-        require("exclusão diverge do snapshot" in condition["message"], condition["message"])
-        require_cidr(lab, name, BASELINE)
-        raise KnownGap("Retirar suspend durante a exclusão muda a geração e invalida o snapshot congelado.")
-    lab.approval(result, "Approve")
+    original = lab.wait("snapshot de exclusão persistido",
+                        lambda: lab.stack(name)["status"].get("deletionIntent"))
+    lab.patch(name, suspend=False, inputs={"cidr": CHANGE})
+    lab.wait("mudança de alvo bloqueada", lambda: lab.reason(name) == "InvalidIntent")
+    require(lab.stack(name)["status"]["deletionIntent"] == original,
+            "Uma edição do alvo modificou o snapshot de exclusão.")
+    require_cidr(lab, name, BASELINE)
+    lab.patch(name, inputs={"cidr": BASELINE})
+    gate = lab.wait("gate de teardown depois de restaurar o alvo", lambda: lab.gate(name))
+    snapshot = lab.stack(name)["status"]["deletionIntent"]
+    require(snapshot == {**original, "generation": lab.stack(name)["metadata"]["generation"]},
+            "O snapshot deve atualizar somente a geração para o claim.")
+    lab.approval(gate, "Approve")
     lab.wait("teardown após retirar a suspensão", lambda: lab.stack(name) is None)
     require_cidr(lab, name, None)
 
@@ -625,7 +624,6 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scenario", action="append", choices=SCENARIOS, help="Executa apenas os cenários escolhidos.")
     parser.add_argument("--keep-cluster", action="store_true", help="Preserva o cluster e seu kubeconfig para inspeção.")
-    parser.add_argument("--strict", action="store_true", help="Considera reproduções de falhas conhecidas como falhas da bateria.")
     parser.add_argument("--timeout", type=int, default=240, help="Tempo limite em segundos por espera.")
     parser.add_argument("--diagnostics", default=Path(tempfile.gettempdir()) / "iacstack-e2e",
                         help="Diretório pai para diagnósticos.")
@@ -639,10 +637,6 @@ def main():
             try:
                 SCENARIOS[name](lab)
                 print(f"PASS {name}", flush=True)
-            except KnownGap as gap:
-                print(f"XFAIL {name}: {gap}", flush=True)
-                if args.strict:
-                    failed.append(name)
             except (AssertionError, RuntimeError, KeyError, StopIteration, subprocess.TimeoutExpired) as error:
                 print(f"FAIL {name}: {error}", file=sys.stderr, flush=True)
                 failed.append(name)

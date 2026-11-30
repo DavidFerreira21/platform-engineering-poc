@@ -125,8 +125,14 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 	if e == nil && d["operation"] != "retain" && s.Reconciliation.DriftCheckInterval != "" {
 		interval, e = duration(s.Reconciliation.DriftCheckInterval)
 	}
-	if e == nil && deleting && status["deletionIntent"] != nil && !equal(status["deletionIntent"], d) {
-		e = fmt.Errorf("intenção de exclusão diverge do snapshot")
+	if e == nil && deleting && status["deletionIntent"] != nil {
+		// A geração acompanha os controles operacionais, como suspend.
+		// Compare todo o alvo congelado antes de atualizar a geração para o claim.
+		frozen := copyMap(obj(status["deletionIntent"]))
+		frozen["generation"] = d["generation"]
+		if !equal(frozen, d) {
+			e = fmt.Errorf("intenção de exclusão diverge do snapshot")
+		}
 	}
 	active := len(run) > 0 && str(run["finishedAt"]) == ""
 	desiredRef := ""
@@ -196,7 +202,7 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 		}
 		return done(r.report(ctx, o, "ReconcileBlocked", "InvalidIntent", e.Error(), M{}))
 	}
-	if e == nil && deleting && status["deletionIntent"] == nil {
+	if e == nil && deleting && !equal(status["deletionIntent"], d) {
 		status = copyMap(status)
 		status["deletionIntent"] = d
 		o.Object["status"] = status
