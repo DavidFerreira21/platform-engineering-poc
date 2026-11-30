@@ -80,7 +80,7 @@ def parameter(name, global_name=None, path=None):
     }
 
 
-def independent_template(name, claim, image):
+def independent_template(name, claim, image, engine):
     def task(stage, outputs):
         env = [
             {"name": "INTENT", "value": "{{workflow.parameters.intent}}"},
@@ -88,7 +88,10 @@ def independent_template(name, claim, image):
             {"name": "REQUIRES_CLAIM", "value": str(claim).lower()},
         ]
         if stage == "mutate":
-            env.append({"name": "REVISION", "value": "{{workflow.outputs.parameters.fixture-revision}}"})
+            env.extend([
+                {"name": "REVISION", "value": "{{workflow.outputs.parameters.fixture-revision}}"},
+                {"name": "IACSTACK_E2E_ENGINE", "value": engine},
+            ])
         return {
             "name": stage, "activeDeadlineSeconds": 180,
             "container": {
@@ -195,6 +198,8 @@ class Lab:
         spec["volumes"] = [volume for volume in spec["volumes"] if volume["name"] not in unused]
         for step in spec["templates"]:
             container = step.get("container", {})
+            if step["name"] == "resolve":
+                container["env"].append({"name": "IACSTACK_E2E_ENGINE", "value": self.args.engine})
             if container.get("image") == "iacstack-runner:local":
                 container["image"] = self.runner_image
             if "volumeMounts" in container:
@@ -202,8 +207,8 @@ class Lab:
         expiry = copy.deepcopy(template)
         expiry["metadata"]["name"] = "iacstack-expiry"
         next(step for step in expiry["spec"]["templates"] if step["name"] == "approval")["suspend"]["duration"] = "25s"
-        self.apply(*docs, expiry, independent_template("iacstack-independent", False, self.runner_image),
-                   independent_template("iacstack-claim", True, self.runner_image),
+        self.apply(*docs, expiry, independent_template("iacstack-independent", False, self.runner_image, self.args.engine),
+                   independent_template("iacstack-claim", True, self.runner_image, self.args.engine),
                    configmap("e2e-fixture", WORKFLOWS, {
                        name: (HERE / name).read_text() for name in ("main.tf", "independent.sh")
                    }))
@@ -215,6 +220,8 @@ class Lab:
                          f"--serviceaccount={WORKFLOWS}:iacstack-executor")
         for deployment in ("artifact-store", "fixture-git"):
             self.kubectl("-n", WORKFLOWS, "rollout", "status", f"deployment/{deployment}", "--timeout=240s")
+        print(self.kubectl("-n", WORKFLOWS, "exec", "deployment/fixture-git", "--",
+                           self.args.engine, "version").stdout, flush=True)
         self.artifact_command("create-bucket", "--bucket", "iacstack-artifacts")
 
         self.kubectl("apply", "-f", ROOT / "control-plane/iacstack/crd/iacstack.yaml")
@@ -735,8 +742,8 @@ def brownfield(lab):
     legacy_apply = """work=$(mktemp -d)
 cp /fixture/main.tf "$work/main.tf"
 cd "$work"
-tofu init -input=false -no-color -backend-config=namespace=e2e-state "-backend-config=secret_suffix=$TF_VAR_slot"
-tofu apply -input=false -no-color -auto-approve"""
+"$IACSTACK_E2E_ENGINE" init -input=false -no-color -backend-config=namespace=e2e-state "-backend-config=secret_suffix=$TF_VAR_slot"
+"$IACSTACK_E2E_ENGINE" apply -input=false -no-color -auto-approve"""
     # Job fora do IaCStack, usando a mesma fonte, variáveis e chave de state.
     lab.apply({
         "apiVersion": "batch/v1", "kind": "Job",
@@ -750,7 +757,8 @@ tofu apply -input=false -no-color -auto-approve"""
                     "name": "main", "image": lab.runner_image, "imagePullPolicy": "IfNotPresent",
                     "command": ["bash", "-euc"],
                     "args": [legacy_apply],
-                    "env": [{"name": "TF_VAR_slot", "value": name}, {"name": "TF_VAR_namespace", "value": TARGET},
+                    "env": [{"name": "IACSTACK_E2E_ENGINE", "value": lab.args.engine},
+                            {"name": "TF_VAR_slot", "value": name}, {"name": "TF_VAR_namespace", "value": TARGET},
                             {"name": "TF_VAR_cidr", "value": BASELINE}],
                     "volumeMounts": [{"name": "source", "mountPath": "/fixture", "readOnly": True}],
                 }],
@@ -789,6 +797,8 @@ SCENARIOS = {
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--engine", choices=("tofu", "terraform"), default="tofu",
+                        help="Binário usado em todos os cenários. Padrão: tofu.")
     parser.add_argument("--scenario", action="append", choices=SCENARIOS, help="Executa apenas os cenários escolhidos.")
     parser.add_argument("--keep-cluster", action="store_true", help="Preserva o cluster e seu kubeconfig para inspeção.")
     parser.add_argument("--timeout", type=int, default=240, help="Tempo limite em segundos por espera.")

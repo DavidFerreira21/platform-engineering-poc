@@ -2,6 +2,13 @@ name: IaCStack E2E em Kind
 
 on:
   workflow_dispatch:
+    inputs:
+      engine:
+        description: Binário de IaC
+        type: choice
+        options: [tofu, terraform]
+        default: tofu
+        required: true
 permissions:
   contents: read
 jobs:
@@ -43,6 +50,7 @@ jobs:
           docker buildx version
       - name: Executar cenários no Kind
         env:
+          IAC_ENGINE: ${{ inputs.engine }}
           SCENARIOS: ${{ matrix.scenarios }}
         run: |
           set -o pipefail
@@ -51,12 +59,12 @@ jobs:
           args=()
           for scenario in "${scenarios[@]}"; do args+=(--scenario "$scenario"); done
           "$RUNNER_TEMP/iacstack-venv/bin/python" -u tests/e2e/iacstack/run.py \
-            --timeout 420 --diagnostics "$RUNNER_TEMP/iacstack-diagnostics" "${args[@]}" \
+            --engine "$IAC_ENGINE" --timeout 420 --diagnostics "$RUNNER_TEMP/iacstack-diagnostics" "${args[@]}" \
             2>&1 | tee "$RUNNER_TEMP/iacstack-diagnostics/run.log"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: iacstack-e2e-${{ matrix.group }}
+          name: iacstack-e2e-${{ inputs.engine }}-${{ matrix.group }}
           path: ${{ runner.temp }}/iacstack-diagnostics
           if-no-files-found: warn
           retention-days: 7
