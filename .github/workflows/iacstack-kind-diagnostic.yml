@@ -15,6 +15,12 @@ jobs:
         include:
           - group: governance
             scenarios: governed approvals
+          - group: independent
+            scenarios: independent concurrency
+          - group: lifecycle
+            scenarios: dependencies deletion suspended-deletion
+          - group: recovery
+            scenarios: retries disappearance
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
