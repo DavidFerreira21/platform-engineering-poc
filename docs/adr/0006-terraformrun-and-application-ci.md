@@ -24,7 +24,7 @@ O recurso **`IaCStack`** tem um CRD próprio versionado na Etapa 04. Na Etapa 05
 
 ### Contrato inicial
 
-A Etapa 04 publica `iacstack.io/v1alpha1` com escopo de namespace. O schema exige `spec.sourceRef.repository/path`. `sourceRef.version` tem default `latest` e `inputs` aceita um mapa opcional de strings. A Etapa 04 valida o dry-run na API do Hub e a Etapa 06 executa a solicitação do Simulator. [Schema](../../control-plane/iacstack/crd/iacstack.yaml) · [Exemplo](../../control-plane/iacstack/examples/simulator/stacks.yaml) · [Guia da Etapa 04](../../labs/04-iacstack-crd.md)
+A Etapa 04 publica `iacstack.io/v1alpha1` com escopo de namespace. O schema exige `spec.sourceRef.repository/path`. `sourceRef.version` tem default `latest` e `inputs` aceita um mapa opcional de strings. A Etapa 04 valida o dry-run na API do Hub e a Etapa 06 executa a solicitação do Simulator. [Schema](https://github.com/iacstack/iac-stack-controller/blob/v0.1.0-alpha.2/config/crd/iacstack.yaml) · [Exemplo](../../control-plane/iacstack/examples/simulator/stacks.yaml) · [Guia da Etapa 04](../../labs/04-iacstack-crd.md)
 
 ### Configuração por entidade e ambiente
 
@@ -185,7 +185,7 @@ O status atual publica a condição ativa em `status.conditions` e os dados da t
 
 ## Relação com os demais componentes
 
-O código, a pipeline CI/CD **e os manifests Kubernetes da aplicação de exemplo** **não ficarão neste monorepo**; o repositório da aplicação de demonstração será definido e integrado em etapa posterior. GitHub Actions realizará build, tests, scans e publicação de imagem; a entrega será por alteração declarativa GitOps e **Argo CD local**, e não por deploy imperativo padrão da pipeline ao EKS. O workflow `.github/workflows/validate.yml` valida documentação, contratos, código Go, envtest e Terraform local; a validação do runner e OPA é complementar. Nenhum deles é CI/CD da aplicação. As três personas e o modelo de Golden Paths são definidos no [ADR-0007](0007-personas-and-developer-experience.md).
+O código, a pipeline CI/CD **e os manifests Kubernetes da aplicação de exemplo** **não ficarão neste monorepo**; o repositório da aplicação de demonstração será definido e integrado em etapa posterior. GitHub Actions realizará build, tests, scans e publicação de imagem; a entrega será por alteração declarativa GitOps e **Argo CD local**, e não por deploy imperativo padrão da pipeline ao EKS. O workflow `.github/workflows/validate.yml` valida documentação, o contrato e o chart da release oficial e Terraform local; a validação do runner e OPA é complementar. Nenhum deles é CI/CD da aplicação. As três personas e o modelo de Golden Paths são definidos no [ADR-0007](0007-personas-and-developer-experience.md).
 
 **Domain Applications** permanecem independentes: GitHub Actions de uma aplicação de teste rodará em **outro repositório**; após build/test/scan/publicação, uma atualização de manifesto GitOps será revisada/aprovada e aplicada pelo **Argo CD local**. Nenhuma pipeline de aplicação é criada neste monorepo agora.
 

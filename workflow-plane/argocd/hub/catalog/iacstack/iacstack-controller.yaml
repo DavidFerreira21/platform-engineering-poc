@@ -5,13 +5,19 @@ metadata:
   namespace: argocd
 spec:
   project: control-plane
-  source:
-    repoURL: https://github.com/DavidFerreira21/platform-engineering-poc.git
-    targetRevision: main
-    path: control-plane/iacstack/overlays/eks
-    kustomize:
-      images:
-        - iacstack-controller=CONTROLLER_IMAGE
+  sources:
+    - repoURL: oci://ghcr.io/iacstack/charts/iacstack-controller
+      targetRevision: 0.1.0-alpha.2
+      path: .
+      helm:
+        releaseName: iacstack-controller
+        skipCrds: true # A Application iacstack-crd instala e preserva a API.
+        valueFiles:
+          - $poc/control-plane/iacstack/values.yaml
+    - repoURL: https://github.com/DavidFerreira21/platform-engineering-poc.git
+      targetRevision: main
+      ref: poc
+      path: control-plane/iacstack/overlays/eks
   destination:
     server: HUB_EKS_ARN
     namespace: platform-system

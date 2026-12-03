@@ -8,11 +8,11 @@ Instalar o controller e a integração de execução pelo Argo CD, sem iniciar s
 
 ## O que será feito
 
-Preparar o ECR, publicar as imagens, resolver os digests de latest, sincronizar a pipeline e o controller e validar o runtime.
+Instalar o chart oficial do IaC Stack Controller e sincronizar o WorkflowTemplate da POC com um runner derivado das imagens oficiais. O controller não é compilado nem publicado no ECR pela POC.
 
 ## Por que fizemos assim
 
-O controller pertence ao Control Plane; o WorkflowTemplate, runner e políticas ao Workflow Plane. Cada Application tem lifecycle próprio. As imagens são publicadas com a tag latest nesta POC, mas cada instalação fixa o digest para que uma tentativa não misture versões. A ServiceAccount do runner usa Pod Identity com a TerraformClient da Plataforma para state e artifacts. A pipeline assume a TerraformExecution local ou passa pela Client da conta de destino. O RBAC de claim é instalado uma vez em `platform-system`, junto com a política de admissão. Os recursos específicos do Simulator são preparados na Etapa 06. A integração de referência ainda contém seu perfil e políticas. O operador usa a identidade administrativa existente para aprovar; OPA, hash do plano, claim e controles das identidades técnicas continuam ativos.
+O controller pertence ao Control Plane; o WorkflowTemplate, runner e políticas ao Workflow Plane. Cada Application tem lifecycle próprio. A Application do controller fixa o chart OCI `0.1.0-alpha.2` e usa a imagem pública da [release oficial](https://github.com/iacstack/iac-stack-controller/releases/tag/v0.1.0-alpha.2). Apenas o runner específico da POC é publicado no ECR, com tag por revisão e digest fixado no WorkflowTemplate. A ServiceAccount do runner usa Pod Identity com a TerraformClient da Plataforma para state e artifacts. A pipeline assume a TerraformExecution local ou passa pela Client da conta de destino. O RBAC de claim é instalado uma vez em `platform-system`, junto com as políticas de admissão no overlay da POC. Os recursos específicos do Simulator são preparados na Etapa 06. A integração de referência ainda contém seu perfil e políticas. O operador usa a identidade administrativa existente para aprovar; OPA, hash do plano, claim e controles das identidades técnicas continuam ativos.
 
 ## 1. Conectar e verificar dependências
 
@@ -30,11 +30,16 @@ kubectl --context "${hub_arn:?}" wait crd/iacstacks.iacstack.io crd/workflows.ar
 kubectl --context "${hub_arn:?}" -n argocd get appprojects control-plane workflow-plane
 # Não substituir o runtime com solicitações existentes; drenagem/migração é manual.
 test "$(kubectl --context "${hub_arn:?}" get iacstacks -A -o json | jq '.items | length')" = 0
+legacy="$(kubectl --context "${hub_arn:?}" -n platform-system get deployment iacstack-controller --ignore-not-found -o json)"
+if [[ -n "$legacy" ]] && ! jq -e '.spec.selector.matchLabels["app.kubernetes.io/instance"] == "iacstack-controller"' <<< "$legacy" >/dev/null; then
+  echo 'Deployment legado detectado; siga a seção de migração antes de continuar.' >&2
+  exit 1
+fi
 ```
 
 Confirmar que Argo Workflows e API IaCStack estão sincronizados. Não migrar automaticamente uma instalação anterior com solicitações ativas.
 
-## 2. Preparar ECR
+## 2. Preparar ECR para o runner
 
 Conferir conta e região antes de criar repositórios. Reutilizar os existentes entre ciclos. Se a consulta falhar por autorização ou conectividade, corrigir antes de continuar.
 
@@ -42,7 +47,7 @@ Conferir conta e região antes de criar repositórios. Reutilizar os existentes 
 ```bash
 (
   set -euo pipefail
-  for repository in platform-hub/iacstack-controller platform-hub/iacstack-runner; do
+  for repository in platform-hub/iacstack-runner; do
     if result="$(aws --profile platform-hub --region "$region" --no-cli-pager ecr describe-repositories --repository-names "$repository" 2>&1)"; then
       printf '%s\n' "$result"
     elif [[ "$result" == *RepositoryNotFoundException* ]]; then
@@ -55,11 +60,11 @@ Conferir conta e região antes de criar repositórios. Reutilizar os existentes 
 )
 ```
 
-Os repositórios precisam permitir a atualização de latest. Não alterar automaticamente a política de um repositório existente.
+O controller e o chart vêm do GHCR público. O ECR guarda só a imagem do executor da POC. Não altere a política de repositórios já existentes.
 
-## 3. Publicar imagens
+## 3. Publicar o runner da POC
 
-Usar um checkout limpo da revisão aprovada. A tag por commit permite reutilizar builds existentes; latest aponta para a publicação selecionada. Não atualizar o runtime enquanto houver execução ativa ou aguardando aprovação.
+Usar um checkout limpo da revisão aprovada. A tag por commit permite reutilizar builds existentes. Não atualizar o runtime enquanto houver execução ativa ou aguardando aprovação.
 
 <!-- make:up -->
 ```bash
@@ -96,36 +101,20 @@ O token do ECR fica em uma configuração temporária do Docker durante a public
     ' > "$ecr_docker_config/config.json"
   export DOCKER_CONFIG="$ecr_docker_config"
 
-  for component in controller runner; do
-    repository="platform-hub/iacstack-$component"
-    build_context=()
-    case "$component" in
-      controller) context=control-plane/iacstack/controller ;;
-      runner)
-        context=workflow-plane/terraform-executor
-        build_context=(--build-context iacstack-source=control-plane/iacstack/controller)
-        ;;
-    esac
-    if result="$(aws --profile platform-hub --region "$region" --no-cli-pager ecr describe-images --repository-name "$repository" --image-ids "imageTag=$image_tag" 2>&1)"; then
-      printf 'Reutilizando %s:%s\n' "$repository" "$image_tag"
-    elif [[ "$result" == *ImageNotFoundException* ]]; then
-      docker buildx build --platform linux/amd64 --provenance=false --sbom=false --push --tag "$registry/$repository:$image_tag" "${build_context[@]}" "$context"
-    else
-      printf '%s\n' "$result" >&2
-      exit 1
-    fi
-    manifest="$(aws --profile platform-hub --region "$region" --no-cli-pager ecr batch-get-image --repository-name "$repository" --image-ids "imageTag=$image_tag" --query 'images[0].imageManifest' --output text)"
-    test -n "$manifest" && test "$manifest" != None || exit 1
-    digest="$(aws --profile platform-hub --region "$region" --no-cli-pager ecr describe-images --repository-name "$repository" --image-ids "imageTag=$image_tag" --query 'imageDetails[0].imageDigest' --output text)"
-    current="$(aws --profile platform-hub --region "$region" --no-cli-pager ecr list-images --repository-name "$repository" --filter tagStatus=TAGGED --query "imageIds[?imageTag=='latest'].imageDigest | [0]" --output text)"
-    if [[ "$current" != "$digest" ]]; then
-      aws --profile platform-hub --region "$region" --no-cli-pager ecr put-image --repository-name "$repository" --image-tag latest --image-manifest "$manifest"
-    fi
-  done
+  repository="platform-hub/iacstack-runner"
+  if result="$(aws --profile platform-hub --region "$region" --no-cli-pager ecr describe-images --repository-name "$repository" --image-ids "imageTag=$image_tag" 2>&1)"; then
+    printf 'Reutilizando %s:%s\n' "$repository" "$image_tag"
+  elif [[ "$result" == *ImageNotFoundException* ]]; then
+    docker buildx build --platform linux/amd64 --provenance=false --sbom=false --push \
+      --tag "$registry/$repository:$image_tag" workflow-plane/terraform-executor
+  else
+    printf '%s\n' "$result" >&2
+    exit 1
+  fi
 )
 ```
 
-O build do runner compila `iacstack` a partir do mesmo módulo Go usado pelo controller. A pipeline usa o binário para publicar os envelopes e registrar o claim. [CLI de execução](../docs/flows/iacstack-execution-cli.md)
+O [Dockerfile da POC](../workflow-plane/terraform-executor/Dockerfile) parte dos runners oficiais da mesma release. Reutiliza a CLI já publicada e acrescenta Python, PyYAML, AWS CLI e kubectl porque a pipeline da POC usa essas ferramentas. Não copia nem recompila o código Go do controller. [CLI de execução](../docs/flows/iacstack-execution-cli.md)
 
 ## 4. Configurar backend e Artifact Repository
 
@@ -151,23 +140,19 @@ sed -e "s|STATE_BUCKET|${stack_bucket:?}|g" \
 
 A Application da pipeline também entrega o ConfigMap iacstack-common a partir de foundation/config/common.yaml, por uma segunda fonte Kustomize. Alterar o cadastro, o repositório de artifacts ou a identidade somente com execuções drenadas. Nenhuma credencial estática é criada.
 
-## 5. Resolver imagens e sincronizar pipeline
+## 5. Fixar o digest do runner e sincronizar a pipeline
 
 <!-- make:up -->
 ```bash
 runner_digest="$(aws --profile platform-hub --region "$region" --no-cli-pager ecr describe-images \
-  --repository-name platform-hub/iacstack-runner --image-ids imageTag=latest \
+  --repository-name platform-hub/iacstack-runner --image-ids "imageTag=$image_tag" \
   --query 'imageDetails[0].imageDigest' --output text)"
-controller_digest="$(aws --profile platform-hub --region "$region" --no-cli-pager ecr describe-images \
-  --repository-name platform-hub/iacstack-controller --image-ids imageTag=latest \
-  --query 'imageDetails[0].imageDigest' --output text)"
-[[ "$runner_digest" =~ ^sha256:[a-f0-9]{64}$ && "$controller_digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+[[ "$runner_digest" =~ ^sha256:[a-f0-9]{64}$ ]]
 runner_image="$registry/platform-hub/iacstack-runner@$runner_digest"
-controller_image="$registry/platform-hub/iacstack-controller@$controller_digest"
-printf '%s\n' "$runner_image" "$controller_image"
+printf '%s\n' "$runner_image"
 ```
 
-Confirmar que ambos os digests pertencem à revisão publicada. A Application usa o override de imagem Kustomize; não versionar o ARN ou o registry da conta.
+A Application aplica o digest do runner via override Kustomize. O chart fixa o controller separadamente; não é necessário criar uma tag `latest`.
 
 <!-- make:up -->
 ```bash
@@ -205,9 +190,8 @@ Conferir que todos os steps do runner usam o digest resolvido; a imagem OPA mant
 <!-- make:up -->
 ```bash
 sed -e "s|HUB_EKS_ARN|${hub_arn:?}|g" -e "s|targetRevision: main$|targetRevision: ${revision:?}|g" \
-    -e "s|CONTROLLER_IMAGE|${controller_image:?}|g" \
   workflow-plane/argocd/hub/catalog/iacstack/iacstack-controller.yaml | kubectl --context "${hub_arn:?}" apply -f -
-kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.revision}=$revision" \
+kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.revisions[1]}=$revision" \
   application/iacstack-controller --timeout=10m
 kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.status}=Synced" \
   application/iacstack-controller --timeout=10m
@@ -215,12 +199,13 @@ kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.health.
   application/iacstack-controller --timeout=10m
 ```
 
-O auto-sync inicia após a pipeline ficar pronta. Não habilitar prune automático. O overlay instala o controller e as proteções de execução e claim, sem recursos auxiliares do Simulator.
+O auto-sync inicia após a pipeline ficar pronta. A Application usa o chart OCI oficial e os valores e o overlay deste repositório. O overlay só fornece a admissão e o RBAC do executor; a Etapa 04 continua sendo dona do CRD. Não habilite prune automático nem instale um segundo controller com Helm CLI sobre a mesma Application.
 
 ## 7. Validar runtime
 
 <!-- make:up -->
 ```bash
+controller_image=ghcr.io/iacstack/iacstack-controller:v0.1.0-alpha.2
 kubectl --context "${hub_arn:?}" -n argocd get applications iacstack-controller iacstack-pipeline
 kubectl --context "${hub_arn:?}" -n platform-system wait \
   --for="jsonpath={.spec.template.spec.containers[0].image}=$controller_image" \
@@ -237,7 +222,13 @@ kubectl --context "${hub_arn:?}" get iacstacks -A
 test "$(kubectl --context "${hub_arn:?}" -n platform-system get deployment iacstack-controller -o jsonpath='{.spec.template.spec.containers[0].image}')" = "$controller_image"
 ```
 
-Conferir duas réplicas prontas, Lease ativa, imagens por digest e Applications Synced/Healthy. Nenhuma solicitação deve existir em um Hub limpo. O namespace e as permissões específicas do Simulator entram na Etapa 06. Não há PVC nem StorageClass do Simulator. Conferir o ConfigMap iacstack-common e iacstack-artifact-repository sem imprimir tokens. O acesso humano permanece pelo modo client do Argo Workflows com a identidade administrativa; não criar grupo ou token administrativo adicional.
+Conferir duas réplicas prontas, Lease ativa, a versão oficial do controller, o digest do runner e Applications Synced/Healthy. Nenhuma solicitação deve existir em um Hub limpo. O namespace e as permissões específicas do Simulator entram na Etapa 06. Não há PVC nem StorageClass do Simulator. Conferir o ConfigMap iacstack-common e iacstack-artifact-repository sem imprimir tokens. O acesso humano permanece pelo modo client do Argo Workflows com a identidade administrativa; não criar grupo ou token administrativo adicional.
+
+## Migrar um Hub que ainda usa o controller antigo
+
+Não troque o Deployment enquanto houver workflows ativos, inclusive gates de aprovação. Drene as execuções e coordene uma janela de manutenção. Preserve os CRs, o CRD, o state e o bucket de artifacts.
+
+O chart usa um selector de Deployment diferente, que o Kubernetes não deixa alterar em um objeto existente. Em um **Hub descartável sem IaCStacks nem execuções ativas**, desabilite o auto-sync da Application legada, confira que ela não tem finalizer de cascata e remova apenas essa Application sem cascata e o Deployment antigo. Então rode os Labs 04 e 05. Não apague o CRD, o namespace nem o state para trocar o controller. Em um Hub com stacks existentes, o make bloqueia por segurança: planeje migração e rollback antes de trocar a Application.
 
 ## Limpar o exercício
 
@@ -245,4 +236,4 @@ Não há solicitação criada nesta etapa. Para desmontar o runtime, seguir o [t
 
 ## Evidências
 
-A instalação anterior por Kustomize foi validada no EKS com duas réplicas, Lease e execução do Simulator. A instalação GitOps com resolução de latest por digest e o teardown ainda precisam de aceite.
+O runtime anterior foi exercitado no EKS. A instalação do chart OCI, o sync das proteções locais e a execução do Simulator com as imagens desta release precisam de aceite no Hub. A validação em Kind não substitui a verificação de Pod Identity, S3 e Argo CD no EKS.

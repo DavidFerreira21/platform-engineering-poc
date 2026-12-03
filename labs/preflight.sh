@@ -101,6 +101,8 @@ lab_ready() {
     04) app iacstack-crd && established iacstacks.iacstack.io ;;
     05) app iacstack-pipeline && app iacstack-controller &&
         healthy_deployment platform-system iacstack-controller &&
+        hub -n platform-system get deployment iacstack-controller -o json |
+          jq -e '.spec.template.spec.containers[0].image == "ghcr.io/iacstack/iacstack-controller:v0.1.0-alpha.2"' >/dev/null &&
         hub -n argo-workflows get workflowtemplate iacstack >/dev/null &&
         hub -n argo-workflows get serviceaccount iacstack-executor >/dev/null &&
         hub -n argo-workflows get configmap iacstack-common iacstack-platform iacstack-artifact-repository >/dev/null ;;

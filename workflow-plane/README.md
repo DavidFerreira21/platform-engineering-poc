@@ -27,6 +27,6 @@ A integração com o Terraform Executor e o aceite no Hub EKS fazem parte da [Fa
 
 ## Binário de IaC no Simulator
 
-O runner inclui Terraform 1.13.5 e OpenTofu 1.13.9. O perfil local seleciona `iac: terraform`. Os steps encaminham o binário selecionado em `IAC_BIN` para init, validate, geração e leitura do plano, revalidação, apply e verificação. O destroy usa o mesmo binário e as mesmas garantias.
+O runner deriva da release oficial do IaC Stack Controller: Terraform 1.17.2 e OpenTofu 1.13.11, com a CLI da mesma release. O perfil local seleciona `iac: terraform`. Os steps encaminham o binário selecionado em `IAC_BIN` para init, validate, geração e leitura do plano, revalidação, apply e verificação. O destroy usa o mesmo binário e as mesmas garantias.
 
 Para exercitar OpenTofu, use um perfil com `iac: tofu` e uma chave de state e slot exclusivos, cadastrados pelo Platform Team. Conclua o destroy e remova os Workflows antigos antes de trocar o perfil de execução. O vínculo persistido inclui a ferramenta. Mantenha separados os states, os planos salvos e os arquivos de lock de dependências dos dois CLIs. O backend é S3; a chave e o binding não podem ser reutilizados por ferramenta diferente sem migração explícita. [Perfil do Simulator](argo-workflows/iacstack/simulator.json) · [Instalação oficial do OpenTofu em imagens](https://opentofu.org/docs/intro/install/docker/)

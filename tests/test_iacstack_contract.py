@@ -4,6 +4,7 @@
 import json
 import importlib.util
 import tempfile
+import subprocess
 from pathlib import Path
 import unittest
 
@@ -12,22 +13,56 @@ from jsonschema import Draft7Validator, ValidationError
 
 ROOT = Path(__file__).resolve().parents[1]
 IACSTACK = ROOT / "control-plane/iacstack"
-CRD = IACSTACK / "crd/iacstack.yaml"
+CRD = IACSTACK / "crd"
 SIMULATOR = IACSTACK / "examples/simulator/stacks.yaml"
-CONTROLLER = IACSTACK / "controller"
+CONTROLLER_VALUES = IACSTACK / "values.yaml"
+CATALOG = ROOT / "workflow-plane/argocd/hub/catalog/iacstack"
 PIPELINE = ROOT / "workflow-plane/argo-workflows/iacstack"
 
 
 class IaCStackContractTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        crd = yaml.safe_load(CRD.read_text(encoding="utf-8"))
+        crd = yaml.safe_load(subprocess.check_output(["kubectl", "kustomize", CRD], text=True))
+        cls.crd = crd
         cls.schema = crd["spec"]["versions"][0]["schema"]["openAPIV3Schema"]
         Draft7Validator.check_schema(cls.schema)
         spec = cls.schema["properties"]["spec"]
         for fields in (spec, spec["properties"]["sourceRef"], spec["properties"]["lifecycle"]):
             fields["additionalProperties"] = False
         cls.validator = Draft7Validator(cls.schema)
+
+    def test_official_release_keeps_one_crd_owner_and_poc_permissions(self):
+        app = yaml.safe_load((CATALOG / "iacstack-controller.yaml").read_text())
+        chart, local = app["spec"]["sources"]
+        version = chart["targetRevision"]
+        self.assertEqual(chart["repoURL"], "oci://ghcr.io/iacstack/charts/iacstack-controller")
+        self.assertEqual(chart["path"], ".")
+        self.assertEqual(chart["helm"]["valueFiles"], ["$poc/control-plane/iacstack/values.yaml"])
+        self.assertEqual(local["ref"], "poc")
+        self.assertTrue(chart["helm"]["skipCrds"])
+        self.assertFalse(app["spec"]["syncPolicy"]["automated"]["prune"])
+        self.assertIn(f"/v{version}/", (CRD / "kustomization.yaml").read_text())
+        dockerfile = (ROOT / "workflow-plane/terraform-executor/Dockerfile").read_text()
+        for engine in ("terraform", "opentofu"):
+            self.assertIn(f"FROM ghcr.io/iacstack/iacstack-runner-{engine}:v{version}", dockerfile)
+        self.assertNotIn("iacstack-source", dockerfile)
+        self.assertEqual(self.crd["metadata"]["annotations"]["argocd.argoproj.io/sync-options"],
+                         "Prune=false,Delete=false")
+        rendered = list(yaml.safe_load_all(subprocess.check_output(
+            ["helm", "template", chart["helm"]["releaseName"], chart["repoURL"], "--version", version,
+             "--namespace", app["spec"]["destination"]["namespace"], "-f", CONTROLLER_VALUES], text=True)))
+        dep = next(d for d in rendered if d and d["kind"] == "Deployment")
+        spec = dep["spec"]["template"]["spec"]
+        self.assertEqual(spec["serviceAccountName"], "iacstack-controller")
+        self.assertEqual(spec["containers"][0]["image"], f"ghcr.io/iacstack/iacstack-controller:v{version}")
+        guardrails = list(yaml.safe_load_all(subprocess.check_output(
+            ["kubectl", "kustomize", IACSTACK / "overlays/eks"], text=True)))
+        self.assertEqual({d["kind"] for d in guardrails},
+                         {"Role", "RoleBinding", "ValidatingAdmissionPolicy", "ValidatingAdmissionPolicyBinding"})
+        app_crd = yaml.safe_load((CATALOG / "iacstack-crd.yaml").read_text())
+        self.assertEqual(app_crd["spec"]["source"]["path"], "control-plane/iacstack/crd")
+        self.assertNotIn("finalizers", app_crd["metadata"])
 
     @staticmethod
     def example(**changes):
@@ -192,7 +227,7 @@ class IaCStackContractTest(unittest.TestCase):
             lifecycle={"destroy": False, "deletionPolicy": "Destroy"},
         ))
         template = yaml.safe_load((PIPELINE / "workflowtemplate.yaml").read_text(encoding="utf-8"))
-        config = yaml.safe_load((CONTROLLER / "controller-config.yaml").read_text(encoding="utf-8"))
+        config = yaml.safe_load(CONTROLLER_VALUES.read_text(encoding="utf-8"))
         transport = next(w["parameters"] for w in config["workflows"] if w["name"] == config["defaultWorkflow"])
         inputs = {p["name"] for p in template["spec"]["arguments"]["parameters"]}
         self.assertEqual(inputs, {transport["input"]["intent"]})

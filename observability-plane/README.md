@@ -18,7 +18,7 @@ O Management EKS também gera telemetria. Seu Collector coleta métricas do Argo
 
 ## Sinais já disponíveis no IaCStack
 
-O controller publica logs estruturados JSON em stdout, Events na API Kubernetes e métricas nativas/customizadas em `:8080/metrics`, incluindo condição, fase, drift pendente, horários e tentativas por CR. Os gauges são derivados do cache de status e os contadores de transições são locais ao processo. Correlacionar ausência de sinal de drift com status, logs e métricas de runtime para diagnosticar falhas anteriores à persistência do status. [Catálogo de métricas e diagnóstico](../control-plane/iacstack/controller/README.md#observabilidade-operacional)
+O controller publica logs estruturados JSON em stdout, Events na API Kubernetes e métricas nativas/customizadas em `:8080/metrics`, incluindo condição, fase, drift pendente, horários e tentativas por CR. Os gauges são derivados do cache de status e os contadores de transições são locais ao processo. Correlacionar ausência de sinal de drift com status, logs e métricas de runtime para diagnosticar falhas anteriores à persistência do status. [Catálogo de métricas e diagnóstico](https://iacstack.io/pt-br/docs/operations/observability/)
 
 ## Etapas de aprendizado
 

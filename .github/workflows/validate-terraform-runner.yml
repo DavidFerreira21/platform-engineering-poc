@@ -3,7 +3,7 @@ name: Validate Terraform runner and policy
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, refactor/use-iacstack-release]
     paths:
       - "control-plane/iacstack/**"
       - "workflow-plane/terraform-executor/**"
@@ -35,12 +35,10 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Construir imagem do controller
-        run: docker build -t iacstack-controller:local control-plane/iacstack/controller
       - name: Construir runner genérico
         run: |
           for attempt in 1 2 3; do
-            if docker buildx build --load --build-context iacstack-source=control-plane/iacstack/controller -t iacstack-runner:local workflow-plane/terraform-executor; then exit 0; fi
+            if docker buildx build --load -t iacstack-runner:local workflow-plane/terraform-executor; then exit 0; fi
             if [ "$attempt" -lt 3 ]; then sleep $((attempt * 20)); fi
           done
           exit 1
@@ -110,18 +108,14 @@ jobs:
               ], stdout=subprocess.PIPE, text=True, check=True)
               assert json.loads(result.stdout)["decision"] == "NoChanges"
           PY
-          kubectl kustomize control-plane/iacstack/overlays/eks > /tmp/controller.yaml
+          kubectl kustomize control-plane/iacstack/overlays/eks > /tmp/guardrails.yaml
           kubectl kustomize control-plane/iacstack/examples/simulator/runtime > /tmp/simulator-runtime.yaml
           python3 - <<'PY'
           import yaml
-          docs = list(yaml.safe_load_all(open('/tmp/controller.yaml')))
-          deployment = next(d for d in docs if d and d['kind'] == 'Deployment' and d['metadata']['name'] == 'iacstack-controller')
-          maps = {d['metadata']['name']: d for d in docs if d and d['kind'] == 'ConfigMap'}
+          docs = list(yaml.safe_load_all(open('/tmp/guardrails.yaml')))
+          assert not any(d and d['kind'] == 'Deployment' for d in docs)
           sim = list(yaml.safe_load_all(open('/tmp/simulator-runtime.yaml')))
           assert not any(d and d['kind'] in ('StorageClass', 'PersistentVolumeClaim') for d in docs)
           assert not any(d and d['kind'] in ('StorageClass', 'PersistentVolumeClaim') for d in sim)
           assert any(d and d['kind'] == 'Namespace' for d in sim)
-          for volume in deployment['spec']['template']['spec']['volumes']:
-              if 'configMap' in volume:
-                  assert maps[volume['configMap']['name']]['immutable'] is True
           PY

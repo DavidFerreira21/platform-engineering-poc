@@ -1,6 +1,13 @@
 name: IaCStack E2E em Kind
 
 on:
+  push:
+    branches: [refactor/use-iacstack-release]
+    paths:
+      - 'control-plane/iacstack/**'
+      - 'workflow-plane/terraform-executor/**'
+      - 'tests/e2e/iacstack/**'
+      - '.github/workflows/iacstack-kind-e2e.yml'
   workflow_dispatch:
     inputs:
       engine:
@@ -50,7 +57,7 @@ jobs:
           docker buildx version
       - name: Executar cenários no Kind
         env:
-          IAC_ENGINE: ${{ inputs.engine }}
+          IAC_ENGINE: ${{ inputs.engine || 'tofu' }}
           SCENARIOS: ${{ matrix.scenarios }}
         run: |
           set -o pipefail
@@ -64,7 +71,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: iacstack-e2e-${{ inputs.engine }}-${{ matrix.group }}
+          name: iacstack-e2e-${{ inputs.engine || 'tofu' }}-${{ matrix.group }}
           path: ${{ runner.temp }}/iacstack-diagnostics
           if-no-files-found: warn
           retention-days: 7

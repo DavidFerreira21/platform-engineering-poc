@@ -21,7 +21,7 @@ O controller não instala coletores, backends, dashboards ou alertas. O operador
 
 ## Leitura complementar
 
-- [Operação do IaCStack](../../control-plane/iacstack/controller/README.md#observabilidade-operacional)
+- [Operação do IaCStack](https://iacstack.io/pt-br/docs/operations/observability/)
 - [Observability Plane](../../observability-plane/README.md)
 - [Prometheus — tipos de métricas](https://prometheus.io/docs/concepts/metric_types/)
 

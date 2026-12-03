@@ -111,7 +111,7 @@ O CRD ainda deve existir e a listagem de instâncias deve continuar vazia. Se n�
 Somente após aprovar a remoção da API e confirmar novamente a ausência de instâncias:
 
 ```bash
-hub delete -f control-plane/iacstack/crd/iacstack.yaml --ignore-not-found --wait=true --timeout=180s
+hub delete crd iacstacks.iacstack.io --ignore-not-found --wait=true --timeout=180s
 hub get crd iacstacks.iacstack.io --ignore-not-found
 hub api-resources --api-group=iacstack.io
 ```

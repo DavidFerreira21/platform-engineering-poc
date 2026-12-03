@@ -17,7 +17,8 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
 HERE = Path(__file__).resolve().parent
-CONTROLLER = ROOT / "control-plane/iacstack/controller"
+IACSTACK = ROOT / "control-plane/iacstack"
+CONTROLLER_APP = ROOT / "workflow-plane/argocd/hub/catalog/iacstack/iacstack-controller.yaml"
 PIPELINE = ROOT / "workflow-plane/argo-workflows/iacstack"
 WORKFLOWS = "argo-workflows"
 STACKS = "platform-system"
@@ -128,7 +129,6 @@ class Lab:
         self.diagnostics = Path(args.diagnostics).expanduser().resolve() / self.cluster
         self.kubeconfig = self.diagnostics / "kubeconfig"
         self.created = False
-        self.controller_image = f"iacstack-controller:{self.cluster}"
         self.runner_image = f"iacstack-runner:{self.cluster}"
         self.artifacts_image = f"iacstack-artifacts:{self.cluster}"
         self.images_built = False
@@ -164,16 +164,15 @@ class Lab:
             require(shutil.which(tool), f"Dependência ausente: {tool}")
         command("docker", "info")
         self.diagnostics.mkdir(parents=True, mode=0o700)
-        command("docker", "build", "-t", self.controller_image, CONTROLLER, capture=False)
         self.images_built = True
-        command("docker", "buildx", "build", "--load", "--build-context", f"iacstack-source={CONTROLLER}",
+        command("docker", "buildx", "build", "--load",
                 "-t", self.runner_image, ROOT / "workflow-plane/terraform-executor", capture=False)
 
         command("docker", "build", "-f", HERE / "artifacts.Dockerfile", "-t", self.artifacts_image, HERE, capture=False)
         self.created = True
         command("kind", "create", "cluster", "--name", self.cluster, "--kubeconfig", self.kubeconfig,
                 "--wait", "180s", capture=False)
-        command("kind", "load", "docker-image", self.controller_image, self.runner_image, self.artifacts_image,
+        command("kind", "load", "docker-image", self.runner_image, self.artifacts_image,
                 "--name", self.cluster, capture=False)
         for namespace in (WORKFLOWS, STACKS, TARGET, "e2e-state"):
             self.kubectl("create", "namespace", namespace)
@@ -224,19 +223,21 @@ class Lab:
                            self.args.engine, "version").stdout, flush=True)
         self.artifact_command("create-bucket", "--bucket", "iacstack-artifacts")
 
-        self.kubectl("apply", "-f", ROOT / "control-plane/iacstack/crd/iacstack.yaml")
+        self.kubectl("apply", "-k", IACSTACK / "crd")
         self.kubectl("wait", "--for=condition=Established", "crd/iacstacks.iacstack.io", "--timeout=120s")
-        self.kubectl("apply", "-f", CONTROLLER / "rbac.yaml")
-        config = yaml.safe_load((CONTROLLER / "controller-config.yaml").read_text())
+        config = yaml.safe_load((IACSTACK / "values.yaml").read_text())
         for name, claim in (("iacstack-expiry", True), ("iacstack-independent", False), ("iacstack-claim", True)):
             alias = copy.deepcopy(config["workflows"][0])
             alias.update(name=name, templateRef={"name": name}, contract={"authorization": claim})
             config["workflows"].append(alias)
-        deployment = yaml.safe_load((CONTROLLER / "deployment.yaml").read_text())
-        deployment["spec"]["replicas"] = 1
-        deployment["spec"]["template"]["spec"]["containers"][0]["image"] = self.controller_image
-        self.apply(deployment, configmap("iacstack-controller-config", STACKS,
-                                        {"controller-config.yaml": yaml.safe_dump(config)}))
+        chart = yaml.safe_load(CONTROLLER_APP.read_text())["spec"]["sources"][0]
+        config["replicaCount"] = 1
+        values = self.diagnostics / "controller-values.yaml"
+        values.write_text(yaml.safe_dump(config))
+        command("helm", "upgrade", "--install", chart["helm"]["releaseName"], chart["repoURL"],
+                "--version", chart["targetRevision"], "--kubeconfig", self.kubeconfig,
+                "--namespace", STACKS, "--skip-crds", "-f", values,
+                "--wait", "--timeout", "5m", capture=False)
         self.kubectl("-n", STACKS, "rollout", "status", "deployment/iacstack-controller", "--timeout=240s")
 
     def artifact_command(self, subcommand, *args):
@@ -371,7 +372,7 @@ class Lab:
                     capture=False)
             self.kubeconfig.unlink(missing_ok=True)
         if self.images_built:
-            command("docker", "image", "rm", self.controller_image, self.runner_image, check=False)
+            command("docker", "image", "rm", self.runner_image, check=False)
 
 
 def require_cidr(lab, name, expected):

@@ -17,7 +17,7 @@ Não há categorias obrigatórias de workflows nem um segundo tipo de adapter im
 ## Leitura complementar
 
 - [Execution Contract](../flows/iacstack-execution-contract.md)
-- [Configuração e integração](../../control-plane/iacstack/controller/README.md)
+- [Configuração e integração](../../control-plane/iacstack/README.md)
 
 ---
 

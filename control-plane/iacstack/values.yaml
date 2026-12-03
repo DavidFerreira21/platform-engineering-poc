@@ -1,4 +1,4 @@
-# Configuração operacional e nomes de transporte sob controle do Platform Team.
+# Valores da POC para o chart oficial. A imagem vem do appVersion da release.
 controller:
   stackNamespace: platform-system
   workers: 4

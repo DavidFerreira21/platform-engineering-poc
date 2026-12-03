@@ -12,7 +12,7 @@ Registrar a Application no projeto `control-plane`, sincronizar o CRD canônico,
 
 ## Por que fizemos assim
 
-O [CRD](../control-plane/iacstack/crd/iacstack.yaml) estende a API Kubernetes com o tipo `iacstack.io/v1alpha1`, `kind: IaCStack`. O CRD é cluster-scoped, mas cada instância é namespaced. O schema OpenAPI define campos, tipos e defaults; CEL restringe os caminhos da fonte. O subrecurso `/status` permite ao controller publicar o resultado sem alterar a intenção declarada em `spec`.
+O [CRD da release](https://github.com/iacstack/iac-stack-controller/blob/v0.1.0-alpha.2/config/crd/iacstack.yaml) estende a API Kubernetes com o tipo `iacstack.io/v1alpha1`, `kind: IaCStack`. O CRD é cluster-scoped, mas cada instância é namespaced. O schema OpenAPI define campos, tipos e defaults; CEL restringe os caminhos da fonte. O subrecurso `/status` permite ao controller publicar o resultado sem alterar a intenção declarada em `spec`.
 
 Esta etapa usa um Hub limpo. `spec.inputs` encaminha os parâmetros declarados ao workflow. `spec.lifecycle.deletionPolicy` usa `Retain` por padrão e aceita `Destroy` para solicitar teardown governado na exclusão do CR.
 
@@ -41,7 +41,7 @@ kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.health.
   application/iacstack-crd --timeout=10m
 ```
 
-Abrir `iacstack-crd` no Argo CD, conferir o projeto, destino por ARN, revisão Git e diff. A [Application](../workflow-plane/argocd/hub/catalog/iacstack/iacstack-crd.yaml) aponta exclusivamente para o diretório do CRD, sem Helm. A sincronização ocorre automaticamente ao registrar a Application.
+Abrir `iacstack-crd` no Argo CD, conferir o projeto, destino por ARN, revisão Git e diff. A [Application](../workflow-plane/argocd/hub/catalog/iacstack/iacstack-crd.yaml) aponta para um overlay pequeno que usa o schema oficial da release `v0.1.0-alpha.2`. O overlay só acrescenta as proteções de remoção do Argo CD. O chart do controller na Etapa 05 pula a instalação de CRDs para manter um único dono da API. A sincronização ocorre automaticamente ao registrar a Application.
 
 O CRD tem as anotações `Prune=false,Delete=false` em `argocd.argoproj.io/sync-options`. A Application não tem finalizer de cascata. Essas proteções preservam a API quando o manifesto deixa de ser desejado ou a Application é removida pelo Argo CD. Não protegem contra uma exclusão explícita por um operador Kubernetes.
 
@@ -103,4 +103,4 @@ Não há fixtures persistidos a remover. Preservar a Application e o CRD para os
 
 ## Evidências
 
-O CRD e os exemplos foram validados anteriormente na API do EKS. O sync pelo Argo CD com a nova autorização, os testes negativos e defaults e o teardown explícito ainda precisam de aceite no Hub limpo.
+A POC usa o schema oficial fixado pela release. O sync desse overlay, o dry-run dos exemplos e o teardown ainda precisam de aceite em um Hub EKS limpo.

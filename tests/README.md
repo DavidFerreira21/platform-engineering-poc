@@ -8,18 +8,12 @@ A suíte atual cobre contratos Kubernetes, schemas, controller IaCStack, runner,
 
 ## Regressão do IaC Stack Controller
 
-A suíte Go em `control-plane/iacstack/controller/internal/controller` e `internal/execution/argo` usa cliente fake e relógio determinístico; o envtest usa API Kubernetes e etcd reais. Não acessa AWS.
+Os testes Go e envtest do controller ficam no [repositório oficial](https://github.com/iacstack/iac-stack-controller). Nesta POC, os testes validam o schema oficial, o chart OCI, os aliases, a resolução da fonte e o WorkflowTemplate. A suíte Kind instala a mesma release do catálogo e não acessa AWS.
 
 ```bash
-cd control-plane/iacstack/controller
-go mod tidy -diff
-go test -race ./...
-```
-
-A CI executa testes unitários e envtest em PRs e pushes na main. O envtest verifica a disputa concorrente pelo `resourceVersion`. Os testes unitários cobrem seleção de integração, autorização opcional, exclusividade e perda de Workflow. `internal/observability` testa transições, drift pendente, remoção de séries e Events sanitizados. O runner também passa por testes de resolução de branch, tag, SHA e vínculo de destino em um repositório descartável.
-
-```bash
-docker buildx build --load --build-context iacstack-source=control-plane/iacstack/controller -t iacstack-runner:local workflow-plane/terraform-executor
+python3 -m pip install PyYAML jsonschema
+python3 -m unittest discover -s tests -p 'test_iacstack_contract.py'
+docker buildx build --load -t iacstack-runner:local workflow-plane/terraform-executor
 python3 tests/test_iacstack_resolution.py
 ```
 
