@@ -2,19 +2,22 @@
 
 Executar antes do [teardown do Hub](../argocd/hub/teardown.md). Este procedimento pressupõe que as etapas posteriores foram limpas pelos respectivos owners. Concluir primeiro o [teardown da API IaCStack](../../control-plane/iacstack/teardown.md#etapa-04--remover-a-api), se instalada. Não remover o motor enquanto existir IaCStack que possa depender de um Workflow, inclusive para destroy.
 
-## 1. Conferir consumidores
+## 1. Remover o endpoint público e conferir consumidores
 
 Na raiz do monorepo, com o profile e região do Hub autenticados:
 
 ```bash
 source labs/hub.sh
 hub_connect
+bash labs/argo-ui-preview.sh down
 hub -n argocd get application argo-workflows
 hub -n argo-workflows get workflows,workflowtemplates
 hub get crd iacstacks.iacstack.io --ignore-not-found
 hub -n platform-system get deployment iacstack-controller --ignore-not-found
 hub -n argo-workflows get pvc
 ```
+
+O comando remove só o Service público e aguarda a limpeza pelo EKS. Se o Service já recebeu hostname, também confere a exclusão do NLB pelo nome na VPC. Não continue se o comando falhar. O Service interno fica disponível para os consumidores restantes.
 
 Se o CRD IaCStack existir, listar os CRs em todos os namespaces e concluir o destroy autorizado ou a retenção explicitamente revisada, conforme seu contrato. Interromper enquanto houver controller, CRs, templates consumidores, PVCs ou execuções ativas de etapas posteriores. Não apagar state nem remover finalizers para contornar bloqueios.
 

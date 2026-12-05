@@ -75,7 +75,18 @@ Se falhar, consultar `kubectl --context "${hub_arn:?}" -n argo-workflows describ
 
 ## 4. Acessar a interface web
 
-O Argo Server mantém `ClusterIP`, HTTPS e autenticação `client`. Não criar Ingress, LoadBalancer ou controller adicional. O acesso local utiliza a API Kubernetes e as permissões do operador.
+O Service original permanece `ClusterIP`. O Lab 03 cria um segundo Service para o EKS Auto Mode provisionar um NLB público em TCP 443. O próprio Argo continua com HTTPS autoassinado e autenticação `client`. Não há Ingress nem mudança na API do EKS ou no DNS. A tela de login fica aberta à internet, sem restrição de IP. Use só no Hub descartável.
+
+Se o Hub já existe sem as sub-redes públicas `public-lb`, rode `make up-01` com esta revisão e revise o plano antes de repetir a Etapa 03.
+
+<!-- make:up -->
+```bash
+bash labs/argo-ui-preview.sh up
+```
+
+O comando imprime `Argo Workflows (Lab 03): https://<hostname>`. A atribuição do hostname não prova que os destinos já estão saudáveis; se não abrir, confira os eventos de `service/argo-workflows-ui-preview` e os destinos do NLB.
+
+**Antes de colar o token**, compare o SHA-256 exibido no certificado pelo navegador com o do Argo, obtido pelo port-forward abaixo. Se o certificado não bater ou não puder ser conferido, não use o token público. O port-forward também continua disponível como alternativa local.
 
 Em um terminal na raiz do repositório:
 
@@ -88,7 +99,14 @@ kubectl --context "${hub_arn:?}" -n argo-workflows get service argo-workflows-se
 kubectl --context "${hub_arn:?}" -n argo-workflows port-forward --address 127.0.0.1 svc/argo-workflows-server 2746:2746
 ```
 
-Manter o terminal aberto e acessar [https://localhost:2746](https://localhost:2746). O certificado local pode não ser confiável pelo navegador; conferir que o endereço é o loopback do port-forward.
+Com o port-forward ativo, obtenha a impressão SHA-256 em outro terminal:
+
+```bash
+openssl s_client -connect 127.0.0.1:2746 </dev/null 2>/dev/null |
+  openssl x509 -noout -fingerprint -sha256
+```
+
+Feche o port-forward depois de conferir a impressão e continue pelo NLB. Para acesso somente local, mantenha o encaminhamento e abra [https://localhost:2746](https://localhost:2746).
 
 Em outro terminal, na raiz do repositório, obter o token temporário da própria identidade AWS autorizada:
 
@@ -101,7 +119,7 @@ Inserir o valor completo, incluindo `Bearer`, no campo de autenticação da UI. 
 
 Abrir o namespace `argo-workflows`, conferir o Workflow `hub-workflow-smoke`, seu DAG, fase e logs antes de limpar o exercício. Se houver erro de autenticação, conferir a validade do token, a sessão SSO e os detalhes de autorização. Se o navegador não acessar a porta pelo WSL, conferir o encaminhamento local de localhost sem expor a porta em todas as interfaces.
 
-Ao terminar, interromper o port-forward com Ctrl+C. [Argo Server](https://argo-workflows.readthedocs.io/en/latest/argo-server/) · [Modos de autenticação](https://argo-workflows.readthedocs.io/en/latest/argo-server-auth-mode/).
+Ao terminar, feche o port-forward se estiver aberto e remova o acesso público com `bash labs/argo-ui-preview.sh down`. O teardown da Etapa 03 também chama esse comando. [Argo Server](https://argo-workflows.readthedocs.io/en/latest/argo-server/) · [Modos de autenticação](https://argo-workflows.readthedocs.io/en/latest/argo-server-auth-mode/).
 
 O Artifact Repository S3 específico do IaCStack será configurado na Etapa 05, usando a Pod Identity preparada na Etapa 01. O smoke test desta etapa não usa artifacts.
 
@@ -119,4 +137,4 @@ Para desmontar também o componente, seguir o [teardown do Argo Workflows](../wo
 
 ## Evidência no Hub EKS
 
-Em 28/11/2026, o chart 2.0.18 foi instalado no Hub limpo pelo Helm CLI. O Workflow chegou a `Succeeded` e o log exibiu a mensagem esperada. A instalação pelo Argo CD com a nova autorização, o smoke test, o acesso web via port-forward e o teardown ainda precisam de aceite no EKS.
+Em 28/11/2026, o chart 2.0.18 foi instalado no Hub limpo pelo Helm CLI. O Workflow chegou a `Succeeded` e o log exibiu a mensagem esperada. A instalação pelo Argo CD com a nova autorização, o smoke test, o acesso web pelo NLB e o teardown ainda precisam de aceite no EKS.

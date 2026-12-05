@@ -48,10 +48,10 @@ make check-labs
 make up-01
 make up-05
 make up-all-steps
-# Alias: make up
+# Aliases: make up ou make all
 ```
 
-Os alvos up-01 a up-08 instalam apenas a etapa solicitada; o preflight confere a presença real das dependências anteriores e interrompe em caso de falta, sem reinstalá-las. Uma demo removida durante a limpeza pode precisar ser reinstalada para retomar a montagem cumulativa. make up ou make up-all-steps executa as oito em ordem, interrompendo na primeira falha. Não executar simultaneamente em outro terminal. Cada etapa inicia uma sessão Bash própria na raiz do monorepo. A instalação cria as Applications de demonstração dos Labs 02, 06 e 08, mas não roda smoke Pods, Workflows avulsos, testes de schema, alterações de CIDR, drift, destroy, prune ou limpeza. Esperas de disponibilidade e verificação de dependências fazem parte da instalação. A aprovação do Terraform do Hub não é automatizada; não há -auto-approve.
+Os alvos up-01 a up-08 instalam apenas a etapa solicitada; o preflight confere a presença real das dependências anteriores e interrompe em caso de falta, sem reinstalá-las. Uma demo removida durante a limpeza pode precisar ser reinstalada para retomar a montagem cumulativa. make up ou make up-all-steps executa as oito em ordem, interrompendo na primeira falha. Não executar simultaneamente em outro terminal. Cada etapa inicia uma sessão Bash própria na raiz do monorepo. O Lab 03 cria um NLB público temporário e imprime a URL HTTPS. Remova-o no teardown, mesmo se a subida parar numa etapa posterior. A instalação cria as Applications de demonstração dos Labs 02, 06 e 08, mas não roda smoke Pods, Workflows avulsos, testes de schema, alterações de CIDR, drift, destroy, prune ou limpeza. Esperas de disponibilidade e verificação de dependências fazem parte da instalação. A aprovação do Terraform do Hub não é automatizada; não há -auto-approve.
 
 As fontes Git das Applications são fixadas no SHA publicado do checkout na instalação; as versões Helm são preservadas. Auto-sync e self-heal são habilitados, prune automático não. Alterações de revisão são explícitas para não misturar código e imagens nem disparar testes enquanto outras etapas estão em andamento. O Makefile não realiza upgrades de runtime com CRs existentes, migração de state ou teardown. Para remover recursos, seguir os guias em ordem inversa.
 

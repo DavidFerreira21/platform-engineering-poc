@@ -68,6 +68,12 @@ hub get pv
 hub get services,ingress -A
 vpc_id="$(aws_hub eks describe-cluster --name platform-hub --query 'cluster.resourcesVpcConfig.vpcId' --output text)"
 printf '%s\n' "$vpc_id"
+remaining_nlbs="$(aws_hub elbv2 describe-load-balancers \
+  --query "length(LoadBalancers[?VpcId=='$vpc_id'])" --output text)" &&
+  test "$remaining_nlbs" = 0 || {
+    printf 'Ainda há balanceadores na VPC ou a consulta falhou. Não destrua a Foundation.\n' >&2
+    exit 1
+  }
 ```
 
 Preparar o mesmo backend da Etapa 01 e conferir o inventário do Terraform. Não reconfigurar para outro bucket durante a desmontagem.
