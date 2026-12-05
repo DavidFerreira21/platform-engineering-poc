@@ -44,8 +44,10 @@ class IaCStackContractTest(unittest.TestCase):
         self.assertFalse(app["spec"]["syncPolicy"]["automated"]["prune"])
         self.assertIn(f"/v{version}/", (CRD / "kustomization.yaml").read_text())
         dockerfile = (ROOT / "workflow-plane/terraform-executor/Dockerfile").read_text()
-        for engine in ("terraform", "opentofu"):
-            self.assertIn(f"FROM ghcr.io/iacstack/iacstack-runner-{engine}:v{version}", dockerfile)
+        lines = {line.strip() for line in dockerfile.splitlines()}
+        for engine, arg, stage in (("terraform", "TF_BASE", ""), ("opentofu", "TOFU_BASE", " AS opentofu")):
+            self.assertIn(f"ARG {arg}=ghcr.io/iacstack/iacstack-runner-{engine}:v{version}", lines)
+            self.assertIn("FROM ${" + arg + "}" + stage, lines)
         self.assertNotIn("iacstack-source", dockerfile)
         self.assertEqual(self.crd["metadata"]["annotations"]["argocd.argoproj.io/sync-options"],
                          "Prune=false,Delete=false")
