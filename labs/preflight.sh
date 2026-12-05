@@ -2,6 +2,7 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 source labs/hub.sh
+source labs/iacstack-release-mode.sh
 
 ok() { printf '[OK] %s\n' "$*"; }
 fail() { printf '[ERRO] %s\n' "$*" >&2; return 1; }
@@ -98,11 +99,24 @@ lab_ready() {
     02) app lab02-gitops-demo && hub -n platform-system get configmap lab02-gitops-demo >/dev/null ;;
     03) app argo-workflows && established workflows.argoproj.io && established workflowtemplates.argoproj.io &&
         hub -n argo-workflows get serviceaccount argo-workflow >/dev/null ;;
-    04) app iacstack-crd && established iacstacks.iacstack.io ;;
-    05) app iacstack-pipeline && app iacstack-controller &&
+    04)
+        if [[ "${ECR:-0}" == 1 ]]; then
+          rc_expected >/dev/null && established iacstacks.iacstack.io && established iacstackapprovals.iacstack.io
+        else
+          rc_assert_official && app iacstack-crd && established iacstacks.iacstack.io
+        fi ;;
+    05) app iacstack-pipeline &&
+        { if [[ "${ECR:-0}" == 1 ]]; then
+            local expected
+            expected="$(rc_expected)" &&
+            hub -n platform-system get deployment iacstack-controller -o json |
+              jq -e --arg image "$expected" '.metadata.annotations["meta.helm.sh/release-name"] == "iacstack-controller" and .spec.template.spec.containers[0].image == $image' >/dev/null
+          else
+            rc_assert_official && app iacstack-controller &&
+            hub -n platform-system get deployment iacstack-controller -o json |
+              jq -e '.spec.template.spec.containers[0].image == "ghcr.io/iacstack/iacstack-controller:v0.1.0-alpha.2"' >/dev/null
+          fi; } &&
         healthy_deployment platform-system iacstack-controller &&
-        hub -n platform-system get deployment iacstack-controller -o json |
-          jq -e '.spec.template.spec.containers[0].image == "ghcr.io/iacstack/iacstack-controller:v0.1.0-alpha.2"' >/dev/null &&
         hub -n argo-workflows get workflowtemplate iacstack >/dev/null &&
         hub -n argo-workflows get serviceaccount iacstack-executor >/dev/null &&
         hub -n argo-workflows get configmap iacstack-common iacstack-platform iacstack-artifact-repository >/dev/null ;;

@@ -60,7 +60,7 @@ Conferir conta e região antes de criar repositórios. Reutilizar os existentes 
 )
 ```
 
-O controller e o chart vêm do GHCR público. O ECR guarda só a imagem do executor da POC. Não altere a política de repositórios já existentes.
+No modo oficial, o controller e o chart vêm do GHCR público e o ECR guarda a imagem do executor da POC. O [modo ECR](iacstack-candidate.md) usa o chart e as imagens candidatos preparados separadamente. Não altere a política de repositórios já existentes.
 
 ## 3. Publicar o runner da POC
 
@@ -71,6 +71,16 @@ Usar um checkout limpo da revisão aprovada. A tag por commit permite reutilizar
 hub_account="$(aws --profile platform-hub --region "$region" --no-cli-pager sts get-caller-identity --query Account --output text)"
 registry="${hub_account:?}.dkr.ecr.$region.amazonaws.com"
 image_tag="lab-$(git rev-parse --short=12 HEAD)"
+source labs/hub.sh
+source labs/iacstack-release-mode.sh
+rc_validate
+runner_build_args=()
+if [[ "${ECR:-0}" == 1 ]]; then
+  rc_resolve && rc_require_marker
+  test "$registry" = "$rc_registry"
+  image_tag="$image_tag-$VERSION-$(printf '%s\n' "$rc_base_tf" "$rc_base_tofu" | sha256sum | cut -c1-12)"
+  runner_build_args=(--build-arg "TF_BASE=$rc_base_tf" --build-arg "TOFU_BASE=$rc_base_tofu")
+fi
 ```
 
 O token do ECR fica em uma configuração temporária do Docker durante a publicação. Isso evita depender do gerenciador de credenciais do Docker Desktop no WSL e preserva o contexto e o builder selecionados. Se a imagem da revisão já existir, reutilizar o manifesto.
@@ -105,7 +115,7 @@ O token do ECR fica em uma configuração temporária do Docker durante a public
   if result="$(aws --profile platform-hub --region "$region" --no-cli-pager ecr describe-images --repository-name "$repository" --image-ids "imageTag=$image_tag" 2>&1)"; then
     printf 'Reutilizando %s:%s\n' "$repository" "$image_tag"
   elif [[ "$result" == *ImageNotFoundException* ]]; then
-    docker buildx build --platform linux/amd64 --provenance=false --sbom=false --push \
+    docker buildx build --platform linux/amd64 --provenance=false --sbom=false --push "${runner_build_args[@]}" \
       --tag "$registry/$repository:$image_tag" workflow-plane/terraform-executor
   else
     printf '%s\n' "$result" >&2
@@ -189,6 +199,9 @@ Conferir que todos os steps do runner usam o digest resolvido; a imagem OPA mant
 
 <!-- make:up -->
 ```bash
+if [[ "${ECR:-0}" == 1 ]]; then
+  bash labs/install-iacstack-ecr.sh controller
+else
 sed -e "s|HUB_EKS_ARN|${hub_arn:?}|g" -e "s|targetRevision: main$|targetRevision: ${revision:?}|g" \
   workflow-plane/argocd/hub/catalog/iacstack/iacstack-controller.yaml | kubectl --context "${hub_arn:?}" apply -f -
 kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.revisions[1]}=$revision" \
@@ -197,16 +210,22 @@ kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.st
   application/iacstack-controller --timeout=10m
 kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.health.status}=Healthy" \
   application/iacstack-controller --timeout=10m
+fi
 ```
 
-O auto-sync inicia após a pipeline ficar pronta. A Application usa o chart OCI oficial e os valores e o overlay deste repositório. O overlay só fornece a admissão e o RBAC do executor; a Etapa 04 continua sendo dona do CRD. Não habilite prune automático nem instale um segundo controller com Helm CLI sobre a mesma Application.
+O auto-sync inicia após a pipeline ficar pronta. A Application usa o chart OCI oficial e os valores e o overlay deste repositório. O overlay só fornece a admissão e o RBAC do executor; a Etapa 04 continua sendo dona do CRD. Não habilite prune automático nem instale um segundo controller com Helm CLI sobre a mesma Application. No [modo ECR](iacstack-candidate.md), só a pipeline continua gerenciada pelo Argo CD: o operador baixa e instala o chart privado via Helm, sem colocar token ECR no Argo.
 
 ## 7. Validar runtime
 
 <!-- make:up -->
 ```bash
 controller_image=ghcr.io/iacstack/iacstack-controller:v0.1.0-alpha.2
-kubectl --context "${hub_arn:?}" -n argocd get applications iacstack-controller iacstack-pipeline
+if [[ "${ECR:-0}" == 1 ]]; then
+  controller_image="$(rc_expected)"
+  kubectl --context "${hub_arn:?}" -n argocd get application iacstack-pipeline
+else
+  kubectl --context "${hub_arn:?}" -n argocd get applications iacstack-controller iacstack-pipeline
+fi
 kubectl --context "${hub_arn:?}" -n platform-system wait \
   --for="jsonpath={.spec.template.spec.containers[0].image}=$controller_image" \
   deployment/iacstack-controller --timeout=240s

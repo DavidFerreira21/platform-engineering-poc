@@ -61,7 +61,20 @@ hub -n argo-workflows get workflows,pvc
 hub -n argocd get applications
 ```
 
-A infraestrutura Kubernetes do Simulator deve ter sido removida conforme a Etapa 06 abaixo, ou nunca instalada. Na UI, conferir que as Applications do runtime não têm sync ativo e que não serão recriadas automaticamente. Excluir primeiro o controller, com cascata explicitamente autorizada na UI do Argo CD; aguardar a remoção dos recursos gerenciados. Depois excluir a pipeline da mesma forma. Não usar exclusão não-cascata como substituto para remover os recursos. Conferir:
+**Modo ECR:** se existir `configmap/iacstack-candidate` em `platform-system`, o
+controller foi instalado pelo Helm, não pela Application do Argo CD. Depois de
+confirmar que não há consumidores ou execuções ativas, desinstale só a release
+candidata e remova o overlay local:
+
+```bash
+helm --kube-context "${hub_arn:?}" uninstall iacstack-controller -n platform-system --wait
+hub delete -k control-plane/iacstack/overlays/eks --ignore-not-found --wait=true
+```
+
+Depois remova a Application da pipeline pelo procedimento abaixo. Preserve o
+ConfigMap marcador até limpar as CRDs na Etapa 04.
+
+A infraestrutura Kubernetes do Simulator deve ter sido removida conforme a Etapa 06 abaixo, ou nunca instalada. Na UI, conferir que as Applications do runtime não têm sync ativo e que não serão recriadas automaticamente. No modo oficial, excluir primeiro o controller, com cascata explicitamente autorizada na UI do Argo CD; aguardar a remoção dos recursos gerenciados. Depois excluir a pipeline da mesma forma. Não usar exclusão não-cascata como substituto para remover os recursos. Conferir:
 
 ```bash
 hub -n argocd get applications
@@ -108,12 +121,24 @@ O CRD ainda deve existir e a listagem de instâncias deve continuar vazia. Se n�
 
 ### 3. Excluir explicitamente o CRD
 
-Somente após aprovar a remoção da API e confirmar novamente a ausência de instâncias:
+Somente após aprovar a remoção da API e confirmar novamente a ausência de instâncias.
+Se o Hub está em modo ECR, confirme também que não existem instâncias de aprovação
+e remova a API de aprovação da candidata:
+
+```bash
+if [[ -n "$(hub -n platform-system get configmap iacstack-candidate --ignore-not-found -o name)" ]]; then
+  test "$(hub get iacstackapprovals -A -o json | jq '.items | length')" = 0 || exit 1
+  hub delete crd iacstackapprovals.iacstack.io --ignore-not-found --wait=true --timeout=180s
+fi
+```
+
+Em seguida, remova a API principal:
 
 ```bash
 hub delete crd iacstacks.iacstack.io --ignore-not-found --wait=true --timeout=180s
 hub get crd iacstacks.iacstack.io --ignore-not-found
 hub api-resources --api-group=iacstack.io
+hub -n platform-system delete configmap iacstack-candidate --ignore-not-found --wait=true
 ```
 
 Confirmar a ausência do CRD e do tipo IaCStack. Preservar o namespace platform-system e os AppProjects compartilhados. Continuar com o [teardown do Argo Workflows](../../workflow-plane/argo-workflows/teardown.md) e depois o [teardown do Hub](../../workflow-plane/argocd/hub/teardown.md), conforme o escopo da desmontagem.

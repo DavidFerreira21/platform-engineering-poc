@@ -31,6 +31,13 @@ hub_arn="$(aws --profile platform-hub --region "$region" --no-cli-pager eks desc
 kubectl --context "${hub_arn:?}" get --raw=/readyz
 revision="$(git rev-parse HEAD)"
 kubectl --context "${hub_arn:?}" -n argocd get appproject control-plane
+source labs/hub.sh
+source labs/iacstack-release-mode.sh
+rc_validate
+if [[ "${ECR:-0}" == 1 ]]; then
+  bash labs/install-iacstack-ecr.sh crds
+else
+  rc_assert_official
 sed -e "s|HUB_EKS_ARN|${hub_arn:?}|g" -e "s|targetRevision: main$|targetRevision: ${revision:?}|g" \
   workflow-plane/argocd/hub/catalog/iacstack/iacstack-crd.yaml | kubectl --context "${hub_arn:?}" apply -f -
 kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.revision}=$revision" \
@@ -39,6 +46,7 @@ kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.st
   application/iacstack-crd --timeout=10m
 kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.health.status}=Healthy" \
   application/iacstack-crd --timeout=10m
+fi
 ```
 
 Abrir `iacstack-crd` no Argo CD, conferir o projeto, destino por ARN, revisão Git e diff. A [Application](../workflow-plane/argocd/hub/catalog/iacstack/iacstack-crd.yaml) aponta para um overlay pequeno que usa o schema oficial da release `v0.1.0-alpha.2`. O overlay só acrescenta as proteções de remoção do Argo CD. O chart do controller na Etapa 05 pula a instalação de CRDs para manter um único dono da API. A sincronização ocorre automaticamente ao registrar a Application.
@@ -49,13 +57,17 @@ O CRD tem as anotações `Prune=false,Delete=false` em `argocd.argoproj.io/sync-
 
 <!-- make:up -->
 ```bash
-kubectl --context "${hub_arn:?}" -n argocd get application iacstack-crd
+if [[ "${ECR:-0}" == 1 ]]; then
+  kubectl --context "${hub_arn:?}" wait --for=condition=Established crd/iacstackapprovals.iacstack.io --timeout=120s
+else
+  kubectl --context "${hub_arn:?}" -n argocd get application iacstack-crd
+fi
 kubectl --context "${hub_arn:?}" wait --for=condition=Established crd/iacstacks.iacstack.io --timeout=120s
 kubectl --context "${hub_arn:?}" api-resources --api-group=iacstack.io
 kubectl --context "${hub_arn:?}" explain iacstack.spec --api-version=iacstack.io/v1alpha1
 ```
 
-A Application deve ficar `Synced` e `Healthy`. Conferir o tipo namespaced e a versão `v1alpha1`. Se a sincronização falhar, revisar `kubectl --context "${hub_arn:?}" -n argocd describe application iacstack-crd` e a operação na UI. Não aplicar o CRD em paralelo por outro reconciliador.
+No modo oficial, a Application deve ficar `Synced` e `Healthy`. No [modo ECR](iacstack-candidate.md), as duas CRDs são extraídas do mesmo chart candidato e instaladas pelo operador, sem segundo reconciliador. Conferir o tipo namespaced e a versão `v1alpha1`. Se a sincronização falhar, revisar `kubectl --context "${hub_arn:?}" -n argocd describe application iacstack-crd` e a operação na UI. Não aplicar o CRD em paralelo por outro reconciliador.
 
 ## 3. Validar exemplos e defaults
 

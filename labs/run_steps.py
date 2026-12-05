@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Executa exclusivamente os blocos de instalação marcados nos guias."""
 import argparse
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -44,6 +45,10 @@ def main():
     if args.show or args.check:
         return
     subprocess.run(["bash", "labs/preflight.sh", "--tools"], cwd=ROOT, check=True)
+    if os.environ.get("ECR") == "1" and any(step in {"04", "05"} for step in args.steps):
+        # Fail before building AWS infrastructure if the complete candidate is missing.
+        subprocess.run(["bash", "-c", "set -euo pipefail; source labs/hub.sh; "
+                        "source labs/iacstack-release-mode.sh; rc_resolve"], cwd=ROOT, check=True)
     for step, script in scripts:
         print(f"\n=== Instalar etapa {step} — {GUIDES[step]} ===", flush=True)
         # bash -c mantém stdin do operador para SSO e aprovação Terraform.
