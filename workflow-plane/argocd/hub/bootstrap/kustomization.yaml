@@ -4,3 +4,4 @@ resources:
   - namespaces.yaml
   - projects.yaml
   - cluster.yaml
+  - argocd-cm.yaml

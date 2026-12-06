@@ -51,12 +51,17 @@ hub get all,configmaps,secrets,pvc -n crossplane-system
 Os namespaces devem conter apenas objetos automáticos do Kubernetes, sem workloads ou recursos de etapas posteriores. Após revisão, executar:
 
 ```bash
+argo_cm="$(hub -n argocd get configmap argocd-cm --ignore-not-found -o name)"
+if [[ -n "$argo_cm" ]]; then
+  hub -n argocd patch configmap argocd-cm --type=merge \
+    -p '{"data":{"resource.customizations.health.iacstack.io_IaCStack":null}}'
+fi
 hub delete -f workflow-plane/argocd/hub/bootstrap/projects.yaml --ignore-not-found --wait=true --timeout=120s
 hub -n argocd delete secret platform-hub --ignore-not-found --wait=true --timeout=120s
 hub delete -f workflow-plane/argocd/hub/bootstrap/namespaces.yaml --ignore-not-found --wait=true --timeout=180s
 ```
 
-Não excluir o namespace gerenciado `argocd` manualmente; a capability e sua associação de acesso pertencem à stack Terraform.
+A remoção acima retira somente a chave de saúde da POC, sem apagar outras configurações do ConfigMap. Não excluir o namespace gerenciado `argocd` manualmente; a capability e sua associação de acesso pertencem à stack Terraform.
 
 ## 4. Destruir Foundation
 

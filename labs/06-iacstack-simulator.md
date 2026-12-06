@@ -126,6 +126,26 @@ kubectl --context "${hub_arn:?}" -n terraformstack-simulator patch configmap sim
 
 Aguardar a próxima reconciliação e confirmar AutoApply e retorno a 10.81.0.0/16 sem novo sync do Argo CD. Correlacionar o status da stack, Events e logs do Workflow. Usar jq no terminal para ler JSON, sem imprimir state, tokens ou arquivos de plano.
 
+### Ensaio para o vídeo
+
+A [Etapa 01](01-platform-management-cluster.md#4-configurar-o-argo-cd-central) instala o check da capability gerenciada. No Argo **CD**, abra a Application **iacstack-simulator** e selecione o recurso **IaCStack/simulator-network**. Use o indicador de saúde **desse recurso**: a dependente suspensa pode alterar a saúde agregada da Application.
+
+Para não depender de capturar um alerta que some rápido, use o caso de aprovação que já existe no Simulator, sem alterar a política:
+
+1. Siga a seção 3 até aprovar e aplicar o CIDR declarado **10.82.0.0/16**. Pare antes da demonstração de Deny e da volta ao baseline. Mostre a stack pronta e a Application **Synced**.
+2. Repita a alteração externa desta seção para **10.83.0.0/16** no ConfigMap, sem mudar o Git nem a IaCStack. A correção desejada é para **10.82.0.0/16**. A [política do Simulator](../workflow-plane/policy-engine/modules/simulator/policy.rego) só dá auto-apply para o baseline nestas correções; para 10.82, espere **RequireApproval**.
+3. Antes de aprovar, confirme no terminal:
+
+   ```bash
+   kubectl --context "${hub_arn:?}" -n platform-system get iacstack simulator-network      -o jsonpath='{.status.driftPending}{"
+"}'
+   ```
+
+   Espere `true` e observe **Degraded** na stack, com a mensagem de drift, enquanto o sync continua **Synced**. Não altere o status manualmente.
+4. No Argo **Workflows**, abra a execução atual, revise o plano e aprove a correção. Volte ao Argo **CD** e confira a saúde da stack voltar a **Healthy** após `Ready`, sem novo sync. O ConfigMap deve voltar a **10.82.0.0/16**. Para seguir os outros exercícios, restaure o baseline como no fim da seção 3.
+
+A previsão acima depende da próxima checagem de 45s mais o tempo da pipeline e da atualização da UI. Sem drift pendente, **Synced** não atesta a saúde da AWS; atesta a sincronização do manifesto. A gravação é manual e não faz parte do `make up`.
+
 ## 5. Validar dependências e state
 
 Na branch de ensaio, editar somente simulator-dependent em control-plane/iacstack/examples/simulator/stacks.yaml: definir suspend: false, manter dependsOn: simulator-network. Publicar o commit, atualizar targetRevision pelo SHA como na seção 3 e sincronizar. Confirmar Ready e Verified da dependente, state S3 e ConfigMap próprios.
