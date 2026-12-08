@@ -103,7 +103,7 @@ lab_ready() {
         if [[ "${ECR:-0}" == 1 ]]; then
           rc_expected >/dev/null && established iacstacks.iacstack.io && established iacstackapprovals.iacstack.io
         else
-          rc_assert_official && app iacstack-crd && established iacstacks.iacstack.io
+          rc_assert_official && app iacstack-crd && established iacstacks.iacstack.io && established iacstackapprovals.iacstack.io
         fi ;;
     05) app iacstack-pipeline &&
         { if [[ "${ECR:-0}" == 1 ]]; then
@@ -114,7 +114,7 @@ lab_ready() {
           else
             rc_assert_official && app iacstack-controller &&
             hub -n platform-system get deployment iacstack-controller -o json |
-              jq -e '.spec.template.spec.containers[0].image == "ghcr.io/iacstack/iacstack-controller:v0.1.0-alpha.2"' >/dev/null
+              jq -e '.spec.template.spec.containers[0].image == "ghcr.io/iacstack/iacstack-controller:v0.1.0"' >/dev/null
           fi; } &&
         healthy_deployment platform-system iacstack-controller &&
         hub -n argo-workflows get workflowtemplate iacstack >/dev/null &&
