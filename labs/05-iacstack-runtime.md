@@ -253,6 +253,31 @@ Não troque o Deployment enquanto houver workflows ativos, inclusive gates de ap
 
 O chart usa um selector de Deployment diferente, que o Kubernetes não deixa alterar em um objeto existente. Em um **Hub descartável sem IaCStacks nem execuções ativas**, desabilite o auto-sync da Application legada, confira que ela não tem finalizer de cascata e remova apenas essa Application sem cascata e o Deployment antigo. Então rode os Labs 04 e 05. Não apague o CRD, o namespace nem o state para trocar o controller. Em um Hub com stacks existentes, o make bloqueia por segurança: planeje migração e rollback antes de trocar a Application.
 
+## Abrir relatórios do workflow no Argo
+
+A Foundation associa a ServiceAccount `argo-workflows-server` a uma role
+separada. Ela só lê `plan-review.txt`, `plan-review.html` e
+`policy-review.html` sob o prefixo de artifacts. O runner continua com sua
+identidade própria. A UI não ganha permissão para ler state, workspace,
+entrada bruta de política ou para gravar no S3.
+
+Em um Hub já instalado, confira a conta e rode `make up-01` com a revisão
+publicada. Revise o plano: para acrescentar apenas esse acesso, não espere
+substituições ou destruição. Depois da associação, reinicie **só** o Argo
+Server, para os Pods receberem a identidade na criação; o rollout do servidor
+não reinicia os pods dos Workflows. Abra um novo port-forward se o anterior
+tiver fechado. No contexto do Hub:
+
+```bash
+kubectl -n argo-workflows rollout restart deployment/argo-workflows-server
+kubectl -n argo-workflows rollout status deployment/argo-workflows-server --timeout=180s
+```
+
+Abra um relatório já existente e confirme que funciona; não é necessário
+reexecutar o apply só para testar a leitura. O workspace bruto permanece
+inacessível pela UI. Se o relatório não abrir, compare o `head-object` com a
+identidade do operador e o log do Deployment do Argo Server.
+
 ## Limpar o exercício
 
 Não há solicitação criada nesta etapa. Para desmontar o runtime, seguir o [teardown](../control-plane/iacstack/teardown.md) antes da remoção da API. Preservar ECR e backend para o próximo ciclo.
