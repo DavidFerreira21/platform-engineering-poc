@@ -7,7 +7,7 @@ spec:
   project: control-plane
   sources:
     - repoURL: oci://ghcr.io/iacstack/charts/iacstack-controller
-      targetRevision: 0.1.0-alpha.2
+      targetRevision: 0.1.0
       path: .
       helm:
         releaseName: iacstack-controller

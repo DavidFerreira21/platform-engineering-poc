@@ -1,6 +1,6 @@
 # IaC Stack na POC
 
-O controller é instalado da [release oficial v0.1.0-alpha.2](https://github.com/iacstack/iac-stack-controller/releases/tag/v0.1.0-alpha.2). Esta POC mantém somente as configurações e os exemplos que consomem a ferramenta.
+O controller é instalado da [release oficial v0.1.0](https://github.com/iacstack/iac-stack-controller/releases/tag/v0.1.0). Esta POC mantém somente as configurações e os exemplos que consomem a ferramenta.
 
 | Arquivo | Responsabilidade |
 | --- | --- |

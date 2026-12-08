@@ -12,7 +12,7 @@ Instalar o chart oficial do IaC Stack Controller e sincronizar o WorkflowTemplat
 
 ## Por que fizemos assim
 
-O controller pertence ao Control Plane; o WorkflowTemplate, runner e políticas ao Workflow Plane. Cada Application tem lifecycle próprio. A Application do controller fixa o chart OCI `0.1.0-alpha.2` e usa a imagem pública da [release oficial](https://github.com/iacstack/iac-stack-controller/releases/tag/v0.1.0-alpha.2). Apenas o runner específico da POC é publicado no ECR, com tag por revisão e digest fixado no WorkflowTemplate. A ServiceAccount do runner usa Pod Identity com a TerraformClient da Plataforma para state e artifacts. A pipeline assume a TerraformExecution local ou passa pela Client da conta de destino. O RBAC de claim é instalado uma vez em `platform-system`, junto com as políticas de admissão no overlay da POC. Os recursos específicos do Simulator são preparados na Etapa 06. A integração de referência ainda contém seu perfil e políticas. O operador usa a identidade administrativa existente para aprovar; OPA, hash do plano, claim e controles das identidades técnicas continuam ativos.
+O controller pertence ao Control Plane; o WorkflowTemplate, runner e políticas ao Workflow Plane. Cada Application tem lifecycle próprio. A Application do controller fixa o chart OCI `0.1.0` e usa a imagem pública da [release oficial](https://github.com/iacstack/iac-stack-controller/releases/tag/v0.1.0). Apenas o runner específico da POC é publicado no ECR, com tag por revisão e digest fixado no WorkflowTemplate. A ServiceAccount do runner usa Pod Identity com a TerraformClient da Plataforma para state e artifacts. A pipeline assume a TerraformExecution local ou passa pela Client da conta de destino. O RBAC de claim é instalado uma vez em `platform-system`, junto com as políticas de admissão no overlay da POC. Os recursos específicos do Simulator são preparados na Etapa 06. A integração de referência ainda contém seu perfil e políticas. O operador usa a identidade administrativa existente para aprovar; OPA, hash do plano, claim e controles das identidades técnicas continuam ativos.
 
 ## 1. Conectar e verificar dependências
 
@@ -26,7 +26,7 @@ hub_arn="$(aws --profile platform-hub --region "$region" --no-cli-pager eks desc
   --name platform-hub --query cluster.arn --output text)"
 kubectl --context "${hub_arn:?}" get --raw=/readyz
 revision="$(git rev-parse HEAD)"
-kubectl --context "${hub_arn:?}" wait crd/iacstacks.iacstack.io crd/workflows.argoproj.io --for=condition=Established --timeout=120s
+kubectl --context "${hub_arn:?}" wait crd/iacstacks.iacstack.io crd/iacstackapprovals.iacstack.io crd/workflows.argoproj.io --for=condition=Established --timeout=120s
 kubectl --context "${hub_arn:?}" -n argocd get appprojects control-plane workflow-plane
 # Não substituir o runtime com solicitações existentes; drenagem/migração é manual.
 test "$(kubectl --context "${hub_arn:?}" get iacstacks -A -o json | jq '.items | length')" = 0
@@ -219,7 +219,7 @@ O auto-sync inicia após a pipeline ficar pronta. A Application usa o chart OCI 
 
 <!-- make:up -->
 ```bash
-controller_image=ghcr.io/iacstack/iacstack-controller:v0.1.0-alpha.2
+controller_image=ghcr.io/iacstack/iacstack-controller:v0.1.0
 if [[ "${ECR:-0}" == 1 ]]; then
   controller_image="$(rc_expected)"
   kubectl --context "${hub_arn:?}" -n argocd get application iacstack-pipeline
@@ -242,6 +242,10 @@ test "$(kubectl --context "${hub_arn:?}" -n platform-system get deployment iacst
 ```
 
 Conferir duas réplicas prontas, Lease ativa, a versão oficial do controller, o digest do runner e Applications Synced/Healthy. Nenhuma solicitação deve existir em um Hub limpo. O namespace e as permissões específicas do Simulator entram na Etapa 06. Não há PVC nem StorageClass do Simulator. Conferir o ConfigMap iacstack-common e iacstack-artifact-repository sem imprimir tokens. O acesso humano permanece pelo modo client do Argo Workflows com a identidade administrativa; não criar grupo ou token administrativo adicional.
+
+## Atualizar um Hub com a alpha.2 instalada
+
+Antes de iniciar a demo, com o Hub descartável sem IaCStacks nem execuções ativas, atualize o checkout da `main` com `git pull --ff-only` e execute `make up-04` seguido de `make up-05`. O Argo CD preserva o CRD de stacks, instala o CRD de aprovação e substitui a imagem do controller no lugar. Não desinstale a alpha, não use Helm direto no runtime gerenciado pelo Argo CD e não remova o state ou o ECR. Para um Hub com stacks ou workflows ativos, siga o [guia de upgrade](https://iacstack.io/docs/operations/troubleshooting/#upgrade-from-alpha2-to-v010) e não use este roteiro de Hub vazio.
 
 ## Migrar um Hub que ainda usa o controller antigo
 

@@ -23,8 +23,9 @@ PIPELINE = ROOT / "workflow-plane/argo-workflows/iacstack"
 class IaCStackContractTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        crd = yaml.safe_load(subprocess.check_output(["kubectl", "kustomize", CRD], text=True))
-        cls.crd = crd
+        docs = yaml.safe_load_all(subprocess.check_output(["kubectl", "kustomize", CRD], text=True))
+        cls.crds = {doc["metadata"]["name"]: doc for doc in docs if doc}
+        crd = cls.crd = cls.crds["iacstacks.iacstack.io"]
         cls.schema = crd["spec"]["versions"][0]["schema"]["openAPIV3Schema"]
         Draft7Validator.check_schema(cls.schema)
         spec = cls.schema["properties"]["spec"]
@@ -49,8 +50,10 @@ class IaCStackContractTest(unittest.TestCase):
             self.assertIn(f"ARG {arg}=ghcr.io/iacstack/iacstack-runner-{engine}:v{version}", lines)
             self.assertIn("FROM ${" + arg + "}" + stage, lines)
         self.assertNotIn("iacstack-source", dockerfile)
-        self.assertEqual(self.crd["metadata"]["annotations"]["argocd.argoproj.io/sync-options"],
-                         "Prune=false,Delete=false")
+        self.assertEqual(set(self.crds), {"iacstacks.iacstack.io", "iacstackapprovals.iacstack.io"})
+        for crd in self.crds.values():
+            self.assertEqual(crd["metadata"]["annotations"]["argocd.argoproj.io/sync-options"],
+                             "Prune=false,Delete=false")
         rendered = list(yaml.safe_load_all(subprocess.check_output(
             ["helm", "template", chart["helm"]["releaseName"], chart["repoURL"], "--version", version,
              "--namespace", app["spec"]["destination"]["namespace"], "-f", CONTROLLER_VALUES], text=True)))
