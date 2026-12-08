@@ -13,8 +13,8 @@ base_path=control-plane/iacstack/examples/demo-ec2
 health_key=resource.customizations.health.iacstack.io_IaCStack
 export POC_LAB_BRANCH="$branch"
 command="${1:-}"
-[[ "$command" =~ ^(prepare|up|status|down)$ ]] || {
-  echo "Uso: $0 prepare VPC_ID SUBNET_ID AMI_ID | up | status | down" >&2; exit 2;
+[[ "$command" =~ ^(prepare|repair-iam|up|status|down)$ ]] || {
+  echo "Uso: $0 prepare VPC_ID SUBNET_ID AMI_ID | repair-iam | up | status | down" >&2; exit 2;
 }
 region="${HUB_REGION:-us-east-1}"
 hub_connect >/dev/null
@@ -113,6 +113,25 @@ case "$command" in
     fi
     replace_health
     echo "Preparo concluído, sem EC2. Rode $0 up para criar a intenção GitOps."
+    ;;
+  repair-iam)
+    [[ $# -eq 1 ]] || { echo 'repair-iam não recebe argumentos.' >&2; exit 2; }
+    hub_release_revision >/dev/null
+    profile="$(profile_get)"
+    revision="$(jq -er '.revision' <<<"$profile")"
+    app="$(a_get)"
+    jq -e --arg revision "$revision" --arg path "$base_path/active" \
+      '.spec.source.targetRevision==$revision and .spec.source.path==$path' <<<"$app" >/dev/null ||
+      { echo 'Application ativa não corresponde ao perfil preparado; não alterei IAM.' >&2; exit 1; }
+    workflow="$(stack_get | jq -er '.status.execution.workflow | select(type=="string" and startswith("iacstack-ec2-demo-"))')"
+    phase="$("${w[@]}" get workflow "$workflow" -o jsonpath='{.status.phase}')"
+    [[ "$phase" == Failed || "$phase" == Error ]] ||
+      { echo "A execução $workflow não está em falha terminal; não alterei IAM." >&2; exit 1; }
+    iam="$(python3 labs/iacstack-ec2-iam.py "$hub_account" "$region" \
+      "$(jq -er .variables.vpc_id <<<"$profile")" "$(jq -er .variables.subnet_id <<<"$profile")" \
+      "$(jq -er .variables.ami_id <<<"$profile")")"
+    aws_hub iam put-role-policy --role-name "$role" --policy-name "$policy" --policy-document "$iam"
+    echo "Policy da demo atualizada para $workflow; nenhum workflow foi reiniciado."
     ;;
   up)
     ready_runtime

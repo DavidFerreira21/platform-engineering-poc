@@ -64,6 +64,17 @@ class DemoTest(unittest.TestCase):
         self.assertNotIn("<script>", raw)
         self.assertNotIn("<secret>", raw)
 
+    def test_security_group_create_keeps_tag_and_vpc_grants_separate(self):
+        raw = subprocess.check_output(["python3", str(ROOT / "labs/iacstack-ec2-iam.py"),
+                                       "111111111111", "us-east-1", "vpc-0123456789abcdef0",
+                                       "subnet-0123456789abcdef0", "ami-0123456789abcdef0"], text=True)
+        rules = {rule["Sid"]: rule for rule in json.loads(raw)["Statement"]}
+        self.assertEqual(rules["CreateDemoGroup"]["Condition"], {
+            "StringEquals": {"aws:RequestTag/IacStackDemo": "iacstack-ec2-demo"},
+        })
+        self.assertEqual(rules["CreateGroupInVPC"]["Resource"],
+                         "arn:aws:ec2:us-east-1:111111111111:vpc/vpc-0123456789abcdef0")
+
     def test_iam_keeps_destroy_tag_scoped(self):
         raw = subprocess.check_output(["python3", str(ROOT / "labs/iacstack-ec2-iam.py"),
                                        "111111111111", "us-east-1", "vpc-0123456789abcdef0",

@@ -19,8 +19,10 @@ def allow(sid, action, resource, conditions=None):
 
 rules = [
     allow("ReadDemoRegion", ["ec2:Describe*"], "*"),
+    # CreateSecurityGroup does not provide ec2:Vpc for the new security-group
+    # resource. The separate VPC resource grant limits the request to the lab VPC.
     allow("CreateDemoGroup", "ec2:CreateSecurityGroup", base + "security-group/*",
-          {"StringEquals": req, "ArnEquals": {"ec2:Vpc": base + f"vpc/{vpc}"}}),
+          {"StringEquals": req}),
     allow("CreateGroupInVPC", "ec2:CreateSecurityGroup", base + f"vpc/{vpc}"),
     allow("RunOnApprovedDependencies", "ec2:RunInstances", [
         f"arn:aws:ec2:{region}::image/{ami}", base + f"subnet/{subnet}"]),
