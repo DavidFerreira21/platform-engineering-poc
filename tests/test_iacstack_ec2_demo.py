@@ -59,8 +59,10 @@ class DemoTest(unittest.TestCase):
 
     def test_policy_review_contains_no_raw_plan_payload(self):
         raw = subprocess.check_output(["python3", str(WF / "render-policy-review.py"),
-                                       "RequireApproval", "<script>", "true", "<secret>"], text=True)
+                                       "RequireApproval", "<script>", "true", "<secret>", "b" * 64], text=True)
         self.assertIn("Aprovação manual", raw)
+        self.assertIn("OPA Decision", raw)
+        self.assertIn("b" * 64, raw)
         self.assertNotIn("<script>", raw)
         self.assertNotIn("<secret>", raw)
 
