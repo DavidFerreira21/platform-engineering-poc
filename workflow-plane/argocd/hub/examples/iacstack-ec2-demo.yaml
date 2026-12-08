@@ -1,0 +1,23 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: iacstack-ec2-demo
+  namespace: argocd
+spec:
+  project: control-plane
+  source:
+    repoURL: https://github.com/DavidFerreira21/platform-engineering-poc.git
+    targetRevision: DEMO_REVISION
+    path: control-plane/iacstack/examples/demo-ec2/DEMO_MODE
+    kustomize:
+      commonAnnotations:
+        iacstack.io/revision: ${ARGOCD_APP_REVISION}
+      commonAnnotationsEnvsubst: true
+  destination:
+    server: HUB_EKS_ARN
+    namespace: platform-system
+  syncPolicy:
+    automated:
+      enabled: true
+      prune: false
+      selfHeal: true

@@ -1,0 +1,44 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-cm
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: argocd
+data:
+  resource.customizations.health.iacstack.io_IaCStack: |
+    local status = obj.status or {}
+    -- Enquanto o gate nativo espera, a reconciliação já publicou o sinal de drift.
+    -- Só a condição atual vale; não interpretar todo Waiting como drift.
+    local spec = obj.spec or {}
+    local meta = obj.metadata or {}
+    if status.driftPending == true then
+      return {status = "Degraded", message = "IaCStack drift detected; reconciliation pending"}
+    end
+    if spec.suspend == true then
+      return {status = "Suspended", message = "IaCStack reconciliation is suspended"}
+    end
+    if meta.generation ~= nil and status.observedGeneration ~= meta.generation then
+      return {status = "Progressing", message = "Waiting for IaCStack reconciliation"}
+    end
+    local conditions = status.conditions or {}
+    for i = 1, #conditions do
+      local condition = conditions[i]
+      if condition.status == "True" and condition.type == "DriftDetected"
+         and (status.phase == "Waiting" or status.phase == "Running") then
+        return {status = "Degraded", message = "IaCStack drift detected; remediation in progress"}
+      end
+    end
+    for i = 1, #conditions do
+      local condition = conditions[i]
+      if condition.status == "True" then
+        if condition.type == "Ready" then
+          return {status = "Healthy", message = "IaCStack is ready"}
+        elseif condition.type == "Failed" or condition.type == "ReconcileBlocked" then
+          return {status = "Degraded", message = "IaCStack reconciliation failed or was blocked; inspect stack status"}
+        elseif condition.type == "Destroyed" then
+          return {status = "Healthy", message = "IaCStack teardown is complete"}
+        end
+      end
+    end
+    return {status = "Progressing", message = "Waiting for IaCStack reconciliation"}

@@ -60,3 +60,5 @@ Os alvos up-01 a up-08 instalam apenas a etapa solicitada; o preflight confere a
 As fontes Git das Applications são fixadas no SHA publicado do checkout na instalação; as versões Helm são preservadas. Auto-sync e self-heal são habilitados, prune automático não. Alterações de revisão são explícitas para não misturar código e imagens nem disparar testes enquanto outras etapas estão em andamento. O Makefile não realiza upgrades de runtime com CRs existentes, migração de state ou teardown. Para remover recursos, seguir os guias em ordem inversa.
 
 [← Página inicial](../README.md) · [Arquitetura](../docs/architecture.md) · [Fundamentos](../docs/fundamentos/README.md)
+
+[Demo opcional de EC2, OPA e drift na conta do Hub](iacstack-ec2-demo.md): alternativa à Etapa 06 após o runtime.

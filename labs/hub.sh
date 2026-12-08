@@ -32,11 +32,12 @@ hub_check_account() {
 # Fixar fontes Git na revisão publicada do checkout, sem alterar versões Helm.
 # Atualizações deliberadas são feitas reaplicando a Application na nova revisão.
 hub_release_revision() {
-  local revision remote
+  local revision remote branch="${POC_LAB_BRANCH:-main}"
+  case "$branch" in main|demo/iacstack-ec2) ;; *) printf 'Branch de laboratório não suportada.\n' >&2; return 1 ;; esac
   revision="$(git rev-parse HEAD)" || return
-  remote="$(git ls-remote --exit-code origin refs/heads/main | cut -f1)" || return
+  remote="$(git ls-remote --exit-code origin "refs/heads/$branch" | cut -f1)" || return
   if [[ "$revision" != "$remote" ]] || [[ -n "$(git status --porcelain)" ]]; then
-    printf 'Use checkout limpo da main publicada para registrar Applications.\n' >&2
+    printf 'Use checkout limpo da branch publicada %s para registrar Applications.\n' "$branch" >&2
     return 1
   fi
   printf '%s\n' "$revision"

@@ -81,10 +81,10 @@ Se o Hub já existe sem as sub-redes públicas `public-lb`, rode `make up-01` co
 
 <!-- make:up -->
 ```bash
-bash labs/argo-ui-preview.sh up
+if [[ "${ARGO_UI_PREVIEW:-1}" == 1 ]]; then bash labs/argo-ui-preview.sh up; fi
 ```
 
-O comando imprime `Argo Workflows (Lab 03): https://<hostname>`. A atribuição do hostname não prova que os destinos já estão saudáveis; se não abrir, confira os eventos de `service/argo-workflows-ui-preview` e os destinos do NLB.
+Para não publicar o NLB, execute `ARGO_UI_PREVIEW=0 make up-03` e use o port-forward local abaixo. Se habilitada, a publicação imprime `Argo Workflows (Lab 03): https://<hostname>`. A atribuição do hostname não prova que os destinos já estão saudáveis; se não abrir, confira os eventos de `service/argo-workflows-ui-preview` e os destinos do NLB.
 
 **Antes de colar o token**, compare o SHA-256 exibido no certificado pelo navegador com o do Argo, obtido pelo port-forward abaixo. Se o certificado não bater ou não puder ser conferido, não use o token público. O port-forward também continua disponível como alternativa local.
 
