@@ -16,7 +16,7 @@ O catálogo reúne Applications do Argo Workflows, do Crossplane e das solicita�
 | [../demo/application.yaml](../demo/application.yaml) | Application descartável da Etapa 02 |
 | [../demo/manifests/configmap.yaml](../demo/manifests/configmap.yaml) | Recurso sincronizado pelo exercício |
 
-A Etapa 01 aplica os manifests separadamente, em ordem explícita. Para inspecionar a composição completa, usar `kubectl kustomize workflow-plane/argocd/hub/bootstrap`; o marcador `HUB_EKS_ARN` precisa ser resolvido antes de qualquer apply. A Etapa 02 não altera os projetos compartilhados. O diretório de origem da demo contém apenas os workloads, não o manifesto da própria Application.
+A Etapa 01 aplica os manifests separadamente, em ordem explícita. Para inspecionar a composição completa, usar `kubectl kustomize workflow-plane/argocd/hub/bootstrap`; o marcador `HUB_EKS_ARN` precisa ser resolvido antes de qualquer apply. A Etapa 01 também aplica o [ConfigMap de saúde do IaCStack](bootstrap/argocd-cm.yaml) para a capability gerenciada. A Etapa 02 não altera os projetos compartilhados. Veja o [ensaio para o vídeo](../../../labs/06-iacstack-simulator.md#ensaio-para-o-vídeo) para observar o drift pelo Argo CD. O diretório de origem da demo contém apenas os workloads, não o manifesto da própria Application.
 
 ## Ciclo das Applications
 

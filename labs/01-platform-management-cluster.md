@@ -233,6 +233,14 @@ kubectl --context "${hub_arn:?}" apply -f workflow-plane/argocd/hub/bootstrap/na
 kubectl --context "${hub_arn:?}" apply -f workflow-plane/argocd/hub/bootstrap/projects.yaml
 ```
 
+**Configurar a saúde do IaCStack.** Este Hub usa a capability gerenciada de Argo CD do EKS, não Helm. O [ConfigMap](../workflow-plane/argocd/hub/bootstrap/argocd-cm.yaml) declara a regra que o Argo CD usa para exibir drift pendente. O label identifica o ConfigMap para a capability. O apply do lado do servidor usa um gerenciador próprio para não reescrever outras chaves; se houver conflito, revise o dono da chave sem forçar a substituição. Nenhum ajuste no controller é necessário. [Configuração oficial da capability](https://docs.aws.amazon.com/eks/latest/userguide/argocd-configure-settings.html)
+
+<!-- make:up -->
+```bash
+kubectl --context "${hub_arn:?}" apply --server-side --field-manager=platform-poc-bootstrap \
+  -f workflow-plane/argocd/hub/bootstrap/argocd-cm.yaml
+```
+
 **Conferir a configuração.**
 
 <!-- make:up -->
