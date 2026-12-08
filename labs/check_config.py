@@ -57,6 +57,11 @@ def origin_url(root=ROOT):
     return github_url(subprocess.check_output(["git", "remote", "get-url", "origin"], cwd=root, text=True))
 
 
+def application_git_references(spec):
+    return [src["repoURL"] for src in spec.get("sources", [spec.get("source")])
+            if src and not src.get("chart") and not src["repoURL"].startswith("oci://")]
+
+
 def repository_references(root=ROOT):
     """Lista apenas campos Git efetivos; preserva URLs dos charts e exemplos históricos."""
     paths = [root / "workflow-plane/argocd/demo/application.yaml"]
@@ -66,8 +71,7 @@ def repository_references(root=ROOT):
         if not doc or doc.get("kind") != "Application":
             continue
         spec = doc["spec"]
-        refs = [src["repoURL"] for src in spec.get("sources", [spec.get("source")])
-                if src and not src.get("chart")]
+        refs = application_git_references(spec)
         if refs:
             yield path, "repoURL", refs
     for name in ("simulator.json", "aws-spoke.json"):
