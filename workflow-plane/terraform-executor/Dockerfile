@@ -1,6 +1,6 @@
 # Extend the official runners; keep the released IaCStack CLI and engine versions.
-ARG TOFU_BASE=ghcr.io/iacstack/iacstack-runner-opentofu:v0.1.0-alpha.2
-ARG TF_BASE=ghcr.io/iacstack/iacstack-runner-terraform:v0.1.0-alpha.2
+ARG TOFU_BASE=ghcr.io/iacstack/iacstack-runner-opentofu:v0.1.0
+ARG TF_BASE=ghcr.io/iacstack/iacstack-runner-terraform:v0.1.0
 FROM ${TOFU_BASE} AS opentofu
 FROM registry.k8s.io/kubectl:v1.35.0 AS kubectl
 FROM docker.io/amazon/aws-cli:2.27.41 AS awscli
