@@ -13,7 +13,11 @@ plan := json.unmarshal(input.document)
 context := json.unmarshal(input.context)
 
 changes := [c | some c in object.get(plan, "resource_changes", []); c.change.actions != ["no-op"]]
-drifts := [c | some c in object.get(plan, "resource_drift", []); c.change.actions != ["no-op"]]
+drifts := [c |
+	some c in object.get(plan, "resource_drift", [])
+	c.change.actions != ["no-op"]
+	not empty_root_volume_tags_refresh(c)
+]
 
 is_resource(c) if {
 	c.mode == "managed"
@@ -21,6 +25,24 @@ is_resource(c) if {
 	parts := split(c.address, ".")
 	parts[0] == c.type
 	c.address in addresses
+}
+
+# O refresh do provider pode normalizar tags ausentes do volume raiz para {}.
+empty_root_volume_tags_refresh(c) if {
+	is_resource(c)
+	c.address == instance
+	c.change.actions == ["update"]
+	b := c.change.before
+	a := c.change.after
+	b.tags == demo_tags
+	object.remove(b, {"root_block_device"}) == object.remove(a, {"root_block_device"})
+	count(b.root_block_device) == 1
+	count(a.root_block_device) == 1
+	before := b.root_block_device[0]
+	after := a.root_block_device[0]
+	object.get(before, "tags", null) == null
+	after.tags == {}
+	object.remove(before, {"tags"}) == object.remove(after, {"tags"})
 }
 
 # A execução inicial deve criar exatamente a EC2, seu SG privado e a regra
