@@ -348,11 +348,12 @@ case "$1" in
       printf '%s\n' Error > /tmp/decision
     fi
     decision="$(< /tmp/decision)"
-    python3 /platform/scripts/render-policy-review.py "$decision" "$operation" "$DRIFT_DETECTED" "$PLAN_HASH" > /tmp/policy-review.html
+    policy_hash="$(policy_digest)"
+    python3 /platform/scripts/render-policy-review.py "$decision" "$operation" "$DRIFT_DETECTED" "$PLAN_HASH" "$policy_hash" > /tmp/policy-review.html
     phase=Running
     if [[ "$decision" == RequireApproval ]]; then phase=Waiting; fi
     iacstack progress --phase "$phase" --drift-detected="$DRIFT_DETECTED" \
-      --detail "policyDecision=$decision" --detail "planHash=$PLAN_HASH" --detail "policyDigest=$(policy_digest)"
+      --detail "policyDecision=$decision" --detail "planHash=$PLAN_HASH" --detail "policyDigest=$policy_hash"
     ;;
   authorize)
     printf '%s\n' none > /tmp/apply-request

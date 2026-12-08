@@ -96,7 +96,9 @@ execução da stack `platform-system/iacstack-ec2-demo`. Abra o artifact
 O comando `iacstack report plan` da v0.1.0 gera o HTML oficial com o logo e
 o resumo das ações e dos recursos. Use o TXT filtrado `plan-review` para
 ver os detalhes das mudanças. Compare o parâmetro de saída `plan-hash`
-do nó `plan` com o SHA-256 exibido no `policy-review`.
+do nó `plan` com o SHA-256 exibido no `policy-review`. O relatório de
+decisão usa o layout OPA Decision do laboratório oficial v0.1.0, com a
+decisão e o SHA-256 da política aplicada nesta POC.
 Se a interface não conseguir servir os artifacts, baixe no S3 só os arquivos
 `plan-review.html` e `policy-review.html` com suas credenciais autorizadas.
 Não abra nem compartilhe o `workspace.tgz` para revisar o plano. Confirme:
