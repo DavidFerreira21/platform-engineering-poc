@@ -19,12 +19,12 @@ conseguem ler. Não inclua credenciais, ARNs de acesso privado, state ou tfvars
 locais no commit. Comece com a branch limpa e sincronizada com a origem.
 
 ```bash
-git fetch origin demo/iacstack-ec2
-git switch demo/iacstack-ec2
+git switch main
+git pull --ff-only
 git status --short
 git rev-parse HEAD
-git rev-parse origin/demo/iacstack-ec2
-export POC_LAB_BRANCH=demo/iacstack-ec2
+git rev-parse origin/main
+export POC_LAB_BRANCH=main
 aws sso login --profile platform-hub
 make preflight
 make up-01

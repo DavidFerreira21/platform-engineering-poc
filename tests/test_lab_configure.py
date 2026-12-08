@@ -34,6 +34,14 @@ class ConfigureTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             build_common(original, "111122223333", "111122223333", "777788889999")
 
+    def test_controller_origin_excludes_oci_chart(self):
+        path = ROOT / "workflow-plane/argocd/hub/catalog/iacstack/iacstack-controller.yaml"
+        sources = yaml.safe_load(path.read_text())["spec"]["sources"]
+        self.assertTrue(sources[0]["repoURL"].startswith("oci://"))
+        self.assertFalse(sources[0].get("chart"))
+        refs = next(refs for source, _, refs in repository_references() if source == path)
+        self.assertEqual(refs, [sources[1]["repoURL"]])
+
     def test_fork_rewrites_only_git_sources(self):
         destination = "https://github.com/example/reproduction.git"
         with tempfile.TemporaryDirectory() as tmp:
@@ -55,7 +63,7 @@ class ConfigureTests(unittest.TestCase):
                             before_spec, after_spec = before["spec"], after["spec"]
                             for old, new in zip(before_spec.get("sources", [before_spec.get("source")]),
                                                 after_spec.get("sources", [after_spec.get("source")])):
-                                if old.get("chart"):
+                                if old.get("chart") or old["repoURL"].startswith("oci://"):
                                     self.assertEqual(old, new)
                                 else:
                                     old["repoURL"] = destination

@@ -14,7 +14,7 @@ import tempfile
 import yaml
 
 sys.dont_write_bytecode = True
-from check_config import ROOT, origin_url, repository_references, require, validate_common
+from check_config import application_git_references, ROOT, origin_url, repository_references, require, validate_common
 
 REGION = "us-east-1"
 PROFILE = "platform-hub"
@@ -173,8 +173,7 @@ def repository_changes(root, origin):
             docs = list(yaml.safe_load_all(updated))
             if field == "repoURL":
                 spec = docs[0]["spec"]
-                found = [src["repoURL"] for src in spec.get("sources", [spec.get("source")])
-                         if src and not src.get("chart")]
+                found = application_git_references(spec)
             else:
                 found = [doc["spec"]["sourceRef"]["repository"] for doc in docs
                          if doc and doc.get("kind") == "IaCStack"
