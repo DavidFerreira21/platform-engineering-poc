@@ -75,6 +75,20 @@ class IaCStackContractTest(unittest.TestCase):
         spec.update(changes)
         return {"spec": spec}
 
+    def test_ec2_demo_retries_once_without_changing_destroy_policy(self):
+        demo = IACSTACK / "examples" / "demo-ec2"
+        manifests = {}
+        for overlay in ("active", "destroy"):
+            manifest = yaml.safe_load(subprocess.check_output(
+                ["kubectl", "kustomize", demo / overlay], text=True))
+            self.validator.validate(manifest)
+            manifests[overlay] = manifest["spec"]
+        active, destroy = manifests["active"], manifests["destroy"]
+        self.assertEqual(active["reconciliation"]["retryPolicy"],
+                         {"strategy": "Fixed", "interval": "1m", "maxRetries": 1})
+        self.assertEqual(destroy["reconciliation"]["retryPolicy"], {"strategy": "None"})
+        self.assertTrue(destroy["lifecycle"]["destroy"])
+
     def test_simulator_manifests_match_pipeline_profile(self):
         manifests = list(yaml.safe_load_all(SIMULATOR.read_text(encoding="utf-8")))
         profile = json.loads((PIPELINE / "simulator.json").read_text(encoding="utf-8"))

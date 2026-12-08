@@ -136,6 +136,15 @@ kubectl -n platform-system annotate iacstack iacstack-ec2-demo \
 Use o contexto do Hub. Se houve criação parcial, revise o **novo plan**
 e a decisão de política; não force autorização nem apague state.
 
+### Retry automático
+
+A stack ativa tenta novamente **uma única vez após um minuto** em caso de falha.
+A nova tentativa gera outro plan e volta a passar pela política. Um bloqueio
+do OPA ou uma aprovação rejeitada não entra no retry automático. Confira
+`status.execution.nextRetryAt` antes de solicitar retry manual: não agende
+uma tentativa adicional se já houver uma pendente. Se houve criação parcial,
+revise o novo plan e não force apply. O destroy continua sem retry automático.
+
 ## 4. Provocar apenas drift de descrição e aprovar o plano
 
 Use os outputs `security_group_id` e `egress_rule_id` ou consulte os IDs na
