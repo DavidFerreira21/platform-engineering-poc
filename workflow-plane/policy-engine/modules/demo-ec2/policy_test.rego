@@ -113,6 +113,22 @@ test_corrective_drift_with_initial_empty_group_projection_requires_approval if {
 	data.iacstack.decision.decision == "RequireApproval" with input as request("apply", 2, [correction], [drift, refreshed])
 }
 
+test_corrective_drift_with_root_volume_tag_normalization_requires_approval if {
+	before := object.union(base_ec2, {"root_block_device": [{"encrypted": true, "volume_type": "gp3", "tags": null}]})
+	after := object.union(base_ec2, {"root_block_device": [{"encrypted": true, "volume_type": "gp3", "tags": {}}]})
+	volume_refresh := delta(instance, ["update"], before, after)
+	refreshed := delta(group, ["update"], base_group, sg_with_rule(manual.description))
+	data.iacstack.decision.decision == "RequireApproval" with input as request("apply", 2, [correction], [drift, refreshed, volume_refresh])
+	data.iacstack.decision.decision == "NoChanges" with input as request("apply", 0, [], [volume_refresh])
+}
+
+test_corrective_drift_with_root_volume_change_denied if {
+	before := object.union(base_ec2, {"root_block_device": [{"encrypted": true, "volume_type": "gp3", "tags": null}]})
+	after := object.union(base_ec2, {"root_block_device": [{"encrypted": true, "volume_type": "gp3", "tags": {"Name": "external"}}]})
+	volume_change := delta(instance, ["update"], before, after)
+	data.iacstack.decision.decision == "Deny" with input as request("apply", 2, [correction], [drift, volume_change])
+}
+
 test_unrelated_group_drift_denied if {
 	bad := object.union(sg_with_rule(manual.description), {"description": "also changed the group"})
 	group_drift := delta(group, ["update"], sg_with_rule(description), bad)

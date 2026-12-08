@@ -182,7 +182,9 @@ Se o badge não aparecer, não o trate como validado: mostre a stack com
 `driftPending` e a execução aguardando aprovação no Argo Workflows.
 
 No relatório de política do novo Workflow, confira `RequireApproval` e o
-nó `approval` suspenso. Revise o plano e confirme que o Workflow e a revisão
+nó `approval` suspenso. O refresh pode normalizar as tags ausentes do volume
+raiz da EC2 para um mapa vazio. A política ignora essa diferença somente
+quando todos os demais campos permanecem iguais. Revise o plano e confirme que o Workflow e a revisão
 são os esperados. No nó `approval`, use **Resume**, escolha **Approve** e
 confirme apenas se o plano for a restauração da descrição. Não use Resume
 genérico, não altere status na mão nem aprove uma execução diferente. Se
