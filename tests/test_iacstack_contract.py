@@ -157,18 +157,12 @@ class IaCStackContractTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             module.resolve(common, dict(platform, bucket="untrusted-bucket"), "entity-a", "uat", "network")
 
-    def test_plan_review_html_renders_text_without_active_markup(self):
-        text = '+ name = "<img src=x onerror=alert(1)>"\n~ secret = (sensitive value)'
-        report = subprocess.check_output(
-            ["python3", str(PIPELINE / "render-plan-review.py"), "<i>summary</i>", "a" * 64],
-            input=text, text=True,
+    def test_plan_review_html_uses_official_cli(self):
+        pipeline = (PIPELINE / "pipeline.sh").read_text()
+        self.assertIn(
+            'iacstack report plan --output /tmp/plan-review.html < "$workspace/plan.json"',
+            pipeline,
         )
-        self.assertIn("&lt;img src=x onerror=alert(1)&gt;", report)
-        self.assertIn("&lt;i&gt;summary&lt;/i&gt;", report)
-        self.assertIn("(sensitive value)", report)
-        self.assertIn("a" * 64, report)
-        self.assertIn("Content-Security-Policy", report)
-        self.assertNotIn("<img", report)
 
     def test_native_plan_log_redacts_copies_of_sensitive_values(self):
         spec = importlib.util.spec_from_file_location("redact_plan_log", PIPELINE / "redact-plan-log.py")

@@ -93,7 +93,10 @@ inputs; o módulo define o restante das regras de criação. No Argo CD confirme
 a Application desta demo na revisão publicada. No Argo Workflows, abra a
 execução da stack `platform-system/iacstack-ec2-demo`. Abra o artifact
 `plan-review-html` no nó `plan` e o `policy-review` no nó `decision`.
-Compare o SHA-256 nos dois relatórios. O TXT `plan-review` continua disponível.
+O comando `iacstack report plan` da v0.1.0 gera o HTML oficial com o logo e
+o resumo das ações e dos recursos. Use o TXT filtrado `plan-review` para
+ver os detalhes das mudanças. Compare o parâmetro de saída `plan-hash`
+do nó `plan` com o SHA-256 exibido no `policy-review`.
 Se a interface não conseguir servir os artifacts, baixe no S3 só os arquivos
 `plan-review.html` e `policy-review.html` com suas credenciais autorizadas.
 Não abra nem compartilhe o `workspace.tgz` para revisar o plano. Confirme:
