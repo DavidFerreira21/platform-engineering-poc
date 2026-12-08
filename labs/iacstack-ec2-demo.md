@@ -104,6 +104,34 @@ diferente, não desabilite OPA nem amplie a role para liberar a demo: revise os
 logs e os inputs. Antes de provocar drift, espere uma checagem normal sem
 mudanças e confirme `NoChanges` na execução nova, não em um status antigo.
 
+### Se a primeira criação falhar por IAM na demo já registrada
+
+Antes de repetir, abra o erro real do `apply` e confira se houve criação parcial.
+Se a tentativa terminou com `UnauthorizedOperation` em `CreateSecurityGroup`
+e foi iniciada com a política anterior, atualize a `main` e execute:
+
+```bash
+bash labs/iacstack-ec2-demo.sh repair-iam
+```
+
+O comando só atualiza a policy temporária da demo na role existente, com
+os IDs do perfil preparado. Não regrava o perfil, não troca a revisão
+GitOps, não executa Terraform e não reinicia o workflow. Ele exige uma
+tentativa em falha terminal. Não adicione `PowerUserAccess`.
+
+Depois de conferir o erro e o estado, solicite uma **nova** execução
+pelo IaC Stack v0.1.0, sem reusar o apply ou a aprovação anterior:
+
+```bash
+workflow="$(kubectl -n platform-system get iacstack iacstack-ec2-demo \
+  -o jsonpath='{.status.execution.workflow}')"
+kubectl -n platform-system annotate iacstack iacstack-ec2-demo \
+  "iacstack.io/retry-execution=${workflow:?}" --overwrite
+```
+
+Use o contexto do Hub. Se houve criação parcial, revise o **novo plan**
+e a decisão de política; não force autorização nem apague state.
+
 ## 4. Provocar apenas drift de descrição e aprovar o plano
 
 Use os outputs `security_group_id` e `egress_rule_id` ou consulte os IDs na
