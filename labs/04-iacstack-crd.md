@@ -12,7 +12,7 @@ Registrar a Application no projeto `control-plane`, sincronizar o CRD canônico,
 
 ## Por que fizemos assim
 
-O [CRD da release](https://github.com/iacstack/iac-stack-controller/blob/v0.1.0-alpha.2/config/crd/iacstack.yaml) estende a API Kubernetes com o tipo `iacstack.io/v1alpha1`, `kind: IaCStack`. O CRD é cluster-scoped, mas cada instância é namespaced. O schema OpenAPI define campos, tipos e defaults; CEL restringe os caminhos da fonte. O subrecurso `/status` permite ao controller publicar o resultado sem alterar a intenção declarada em `spec`.
+O [CRD da release](https://github.com/iacstack/iac-stack-controller/blob/v0.1.0/config/crd/iacstack.yaml) estende a API Kubernetes com o tipo `iacstack.io/v1alpha1`, `kind: IaCStack`. O CRD é cluster-scoped, mas cada instância é namespaced. O schema OpenAPI define campos, tipos e defaults; CEL restringe os caminhos da fonte. O subrecurso `/status` permite ao controller publicar o resultado sem alterar a intenção declarada em `spec`.
 
 Esta etapa usa um Hub limpo. `spec.inputs` encaminha os parâmetros declarados ao workflow. `spec.lifecycle.deletionPolicy` usa `Retain` por padrão e aceita `Destroy` para solicitar teardown governado na exclusão do CR.
 
@@ -30,6 +30,7 @@ hub_arn="$(aws --profile platform-hub --region "$region" --no-cli-pager eks desc
   --name platform-hub --query cluster.arn --output text)"
 kubectl --context "${hub_arn:?}" get --raw=/readyz
 revision="$(git rev-parse HEAD)"
+stack_crd_uid="$(kubectl --context "${hub_arn:?}" get crd iacstacks.iacstack.io --ignore-not-found -o jsonpath='{.metadata.uid}')"
 kubectl --context "${hub_arn:?}" -n argocd get appproject control-plane
 source labs/hub.sh
 source labs/iacstack-release-mode.sh
@@ -49,20 +50,22 @@ kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.health.
 fi
 ```
 
-Abrir `iacstack-crd` no Argo CD, conferir o projeto, destino por ARN, revisão Git e diff. A [Application](../workflow-plane/argocd/hub/catalog/iacstack/iacstack-crd.yaml) aponta para um overlay pequeno que usa o schema oficial da release `v0.1.0-alpha.2`. O overlay só acrescenta as proteções de remoção do Argo CD. O chart do controller na Etapa 05 pula a instalação de CRDs para manter um único dono da API. A sincronização ocorre automaticamente ao registrar a Application.
+Abrir `iacstack-crd` no Argo CD, conferir o projeto, destino por ARN, revisão Git e diff. A [Application](../workflow-plane/argocd/hub/catalog/iacstack/iacstack-crd.yaml) aponta para um overlay pequeno que usa os schemas oficiais de stack e aprovação da release `v0.1.0`. O overlay só acrescenta as proteções de remoção do Argo CD. O chart do controller na Etapa 05 pula a instalação de CRDs para manter um único dono da API. A sincronização ocorre automaticamente ao registrar a Application.
 
-O CRD tem as anotações `Prune=false,Delete=false` em `argocd.argoproj.io/sync-options`. A Application não tem finalizer de cascata. Essas proteções preservam a API quando o manifesto deixa de ser desejado ou a Application é removida pelo Argo CD. Não protegem contra uma exclusão explícita por um operador Kubernetes.
+Os dois CRDs têm as anotações `Prune=false,Delete=false` em `argocd.argoproj.io/sync-options`. A Application não tem finalizer de cascata. Essas proteções preservam a API quando o manifesto deixa de ser desejado ou a Application é removida pelo Argo CD. Não protegem contra uma exclusão explícita por um operador Kubernetes.
 
 ## 2. Conferir a API
 
 <!-- make:up -->
 ```bash
-if [[ "${ECR:-0}" == 1 ]]; then
-  kubectl --context "${hub_arn:?}" wait --for=condition=Established crd/iacstackapprovals.iacstack.io --timeout=120s
-else
+if [[ "${ECR:-0}" != 1 ]]; then
   kubectl --context "${hub_arn:?}" -n argocd get application iacstack-crd
 fi
-kubectl --context "${hub_arn:?}" wait --for=condition=Established crd/iacstacks.iacstack.io --timeout=120s
+kubectl --context "${hub_arn:?}" wait --for=condition=Established --timeout=120s \
+  crd/iacstacks.iacstack.io crd/iacstackapprovals.iacstack.io
+if [[ -n "$stack_crd_uid" ]]; then
+  test "$stack_crd_uid" = "$(kubectl --context "${hub_arn:?}" get crd iacstacks.iacstack.io -o jsonpath='{.metadata.uid}')"
+fi
 kubectl --context "${hub_arn:?}" api-resources --api-group=iacstack.io
 kubectl --context "${hub_arn:?}" explain iacstack.spec --api-version=iacstack.io/v1alpha1
 ```
