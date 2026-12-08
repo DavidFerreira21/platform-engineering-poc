@@ -325,8 +325,7 @@ case "$1" in
       ($actions | map(select(. == ["delete","create"] or . == ["create","delete"])) | length) as $replace |
       "Review plan · +\($create) ~\($update) -\($delete) · \($replace) replacements"
     ' "$workspace/plan.json" > /tmp/plan-summary
-    python3 /platform/scripts/render-plan-review.py "$(cat /tmp/plan-summary)" "$(cat /tmp/plan-hash)" \
-      < "$workspace/plan-review.txt" > /tmp/plan-review.html
+    iacstack report plan --output /tmp/plan-review.html < "$workspace/plan.json"
     digest "$workspace/plan.json" > /tmp/document-hash
     digest "$workspace/policy-context.json" > /tmp/context-hash
     printf '%s\n' "$code" > /tmp/plan-exit
