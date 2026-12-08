@@ -7,7 +7,7 @@ O OPA avalia o JSON do Terraform plan e o contexto resolvido pela pipeline. O Wo
 ## Organização
 
 - [engine/decision.rego](engine/decision.rego): contrato de saída, agregação, cobertura e precedência.
-- [profiles/profiles.yaml](profiles/profiles.yaml): composição declarativa dos perfis Simulator, Network e EKS.
+- [profiles/profiles.yaml](profiles/profiles.yaml): composição declarativa dos perfis Simulator, Network, EKS e demo EC2.
 - [modules/common/policy.rego](modules/common/policy.rego): regras transversais obrigatórias.
 - [modules/simulator/policy.rego](modules/simulator/policy.rego): regras do exercício local, com CIDR, identidade do ConfigMap e drift.
 - [modules/bridge/policy.rego](modules/bridge/policy.rego): cobertura explícita dos parâmetros SSM gerenciados pelo módulo Terraform, allowlist e proteção de remoção.

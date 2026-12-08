@@ -43,6 +43,19 @@ resolve() {
     profile=/tmp/aws-profile.json
     aws_stack="$(jq -er .stack "$profile")"
   fi
+  if [[ "$slot" == iacstack-ec2-demo ]]; then
+    profile=/platform/demo/profile.json
+    [[ -s "$profile" ]] || { block DemoNotPrepared 'Prepare o perfil de laboratório no Hub.'; return; }
+    aws_stack=iacstack-demo-ec2
+    jq -e '.policyProfile == "demo-ec2" and .iac == "terraform" and
+      .context == {entity:"platform",environment:"hub"} and .slots == ["iacstack-ec2-demo"] and
+      .path == "foundation/stacks/iacstack-demo-ec2" and
+      .stackNamespace == "platform-system" and (.revision | test("^[a-f0-9]{40}$")) and
+      (.variables.vpc_id | test("^vpc-[0-9a-f]+$")) and
+      (.variables.subnet_id | test("^subnet-[0-9a-f]+$")) and
+      (.variables.ami_id | test("^ami-[0-9a-f]+$"))' "$profile" >/dev/null ||
+      { block DemoProfileInvalid 'Perfil autorizado de demonstração inválido.'; return; }
+  fi
   repository="$(value .intent.sourceRef.repository)"
   path="$(value .intent.sourceRef.path)"
   if ! jq -e --arg repo "$repository" --arg path "$path" \
@@ -74,8 +87,11 @@ resolve() {
     resolved="$(jq -ceS --argjson target "$target" '
       {repository, path, configurationPath, backend:$target.backend, backendAccount:$target.backendAccount,
        policyProfile, iac, context, stackNamespace, target:$target.target,
-       variables:{entity:.context.entity, environment:.context.environment, region:$target.target.region,
-                  account_id:$target.target.accountId, execution_role_arn:$target.target.roleArn}}' "$profile")"
+       variables:({region:$target.target.region, account_id:$target.target.accountId,
+                   execution_role_arn:$target.target.roleArn} +
+                  (if .policyProfile == "demo-ec2" then .variables |
+                     {vpc_id,subnet_id,ami_id}
+                   else {entity:.context.entity,environment:.context.environment} end))}' "$profile")"
   else
     target="$(python3 /platform/scripts/resolve-target.py /platform/common/common.yaml /platform/platform/platform.json simulator "$slot")"
     resolved="$(jq -ceS --arg slot "$slot" --argjson target "$target" '
@@ -100,6 +116,10 @@ resolve() {
       fi
       reference=${annotation:-HEAD}
     fi
+  fi
+  if [[ "$slot" == iacstack-ec2-demo && "$reference" != "$(jq -er .revision "$profile")" ]]; then
+    block DemoRevisionNotAllowed 'A revisão da stack precisa ser a revisão preparada para a demo.'
+    return
   fi
   if [[ ! "$reference" =~ ^[a-zA-Z0-9][a-zA-Z0-9._/-]*$ ]] || ! git check-ref-format --allow-onelevel "$reference"; then
     block InvalidReference 'A referência Git tem formato inválido.'
@@ -327,6 +347,7 @@ case "$1" in
       printf '%s\n' Error > /tmp/decision
     fi
     decision="$(< /tmp/decision)"
+    python3 /platform/scripts/render-policy-review.py "$decision" "$operation" "$DRIFT_DETECTED" "$PLAN_HASH" > /tmp/policy-review.html
     phase=Running
     if [[ "$decision" == RequireApproval ]]; then phase=Waiting; fi
     iacstack progress --phase "$phase" --drift-detected="$DRIFT_DETECTED" \

@@ -36,7 +36,7 @@ def resolve(common, platform, entity, environment, stack):
         target_account = str(entry["accountId"])
         if not re.fullmatch(r"[0-9]{12}", target_account):
             raise ValueError("Conta de destino inválida")
-        if stack not in {"network", "eks"}:
+        if stack not in {"network", "eks"} and (entity, environment, stack) != ("platform", "hub", "iacstack-demo-ec2"):
             raise ValueError("Raiz AWS não cadastrada")
         role = tf["execution"]["roleNamePattern"].format(entity=entity, environment=environment)
         if not re.fullmatch(r"[A-Za-z0-9+=,.@_-]{1,64}", role):

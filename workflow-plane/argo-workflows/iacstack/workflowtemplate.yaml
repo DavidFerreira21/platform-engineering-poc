@@ -31,6 +31,10 @@ spec:
     - name: policy
       configMap:
         name: iacstack-policy
+    - name: ec2-demo-profile
+      configMap:
+        name: iacstack-ec2-demo-profile
+        optional: true
     - name: profile
       configMap:
         name: iacstack-simulator-profile
@@ -128,6 +132,7 @@ spec:
         volumeMounts:
           - {name: scripts, mountPath: /platform/scripts, readOnly: true}
           - {name: profile, mountPath: /platform/profile, readOnly: true}
+          - {name: ec2-demo-profile, mountPath: /platform/demo, readOnly: true}
           - {name: common, mountPath: /platform/common, readOnly: true}
           - {name: platform, mountPath: /platform/platform, readOnly: true}
         securityContext: &restricted
@@ -276,6 +281,12 @@ spec:
         parameters:
           - {name: decision, valueFrom: {path: /tmp/decision}}
           - {name: execution-state, globalName: execution-state, valueFrom: {path: /tmp/execution-state}}
+        artifacts:
+          - name: policy-review
+            path: /tmp/policy-review.html
+            archive: {none: {}}
+            s3:
+              key: artifacts/{{workflow.uid}}/{{pod.name}}/policy-review.html
     - name: approval
       suspend:
         duration: "24h"

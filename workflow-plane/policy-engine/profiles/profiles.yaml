@@ -13,3 +13,7 @@ profiles:
     - common
     - eks
     - bridge
+
+  demo-ec2:
+    - common
+    - demo_ec2

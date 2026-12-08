@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        stack: [network, eks, platform-hub]
+        stack: [network, eks, platform-hub, iacstack-demo-ec2]
     defaults:
       run:
         working-directory: foundation/stacks/${{ matrix.stack }}
@@ -22,7 +22,7 @@ jobs:
           terraform_version: 1.10.5
       - run: terraform init -backend=false
       - run: terraform validate
-      - if: matrix.stack == 'network'
+      - if: matrix.stack == 'network' || matrix.stack == 'iacstack-demo-ec2'
         run: terraform test
       - if: matrix.stack == 'network'
         name: Testar módulo GitOps Bridge sem AWS
