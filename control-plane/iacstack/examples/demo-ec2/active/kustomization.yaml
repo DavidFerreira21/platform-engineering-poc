@@ -1,3 +1,14 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources: [../base]
+patches:
+  - target:
+      kind: IaCStack
+      name: iacstack-ec2-demo
+    patch: |-
+      - op: replace
+        path: /spec/reconciliation/retryPolicy
+        value:
+          strategy: Fixed
+          interval: 1m
+          maxRetries: 1
