@@ -9,7 +9,7 @@ configurations:
   - names.yaml
 configMapGenerator:
   - name: iacstack-scripts
-    files: [pipeline.sh, resolve-target.py, workspace-integrity.py, redact-plan-log.py, render-policy-review.py]
+    files: [pipeline.sh, resolve-target.py, workspace-integrity.py, redact-plan-log.py, render-plan-review.py, render-policy-review.py]
   - name: iacstack-simulator-profile
     files: [simulator.json, aws-spoke.json]
 generatorOptions:

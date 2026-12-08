@@ -91,8 +91,12 @@ cria a instância. `up` entrega a intenção ao Argo CD e inicia a reconciliaç�
 No manifesto, mostre módulo (`foundation/stacks/iacstack-demo-ec2`), workflow e
 inputs; o módulo define o restante das regras de criação. No Argo CD confirme
 a Application desta demo na revisão publicada. No Argo Workflows, abra a
-execução da stack `platform-system/iacstack-ec2-demo`, examine o `plan` e o
-HTML `policy-review` no nó `decision` e o TXT `plan-review` no nó `plan` e confirme:
+execução da stack `platform-system/iacstack-ec2-demo`. Abra o artifact
+`plan-review-html` no nó `plan` e o `policy-review` no nó `decision`.
+Compare o SHA-256 nos dois relatórios. O TXT `plan-review` continua disponível.
+Se a interface não conseguir servir os artifacts, baixe no S3 só os arquivos
+`plan-review.html` e `policy-review.html` com suas credenciais autorizadas.
+Não abra nem compartilhe o `workspace.tgz` para revisar o plano. Confirme:
 
 1. Plano cria só os recursos esperados da demo, sem substituições.
 2. OPA retorna `AutoApply` e a execução não para no gate manual.
