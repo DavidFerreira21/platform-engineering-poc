@@ -51,7 +51,7 @@ O repositório mantém os valores em `foundation/config/`. As stacks com configu
 - `workflow-plane/argocd/hub/` separa `bootstrap/` (registro por ARN, namespaces e AppProjects) de `catalog/` (Applications por componente). `workflow-plane/argocd/demo/` contém a Application e os manifests do exercício em diretórios separados. [Catálogo do Hub](../workflow-plane/argocd/hub/README.md)
 - `foundation/stacks/platform-hub/` provisiona o Hub EKS e a capability opcional do Argo CD via Terraform. [Etapa 01](../labs/01-platform-management-cluster.md)
 - [Guias das etapas](../labs/README.md) em `labs/`, começando pelo Hub EKS na Etapa 01.
-- `foundation/config/entity-a/{uat,prod}/environment.yaml` contém os registros de UAT e PROD com baseline de rede e clusters EKS previstos. Os IDs e regiões distintos ficam exclusivamente em common.yaml. O roteiro usa UAT pela primeira vez na [Etapa 11](learning-roadmap.md#etapa-11--registro-de-uat). PROD entra na Etapa 31 para validar isolamento.
+- `foundation/config/entity-a/{uat,prod}/environment.yaml` contém os registros de UAT e PROD com baseline de rede e clusters EKS previstos. Os IDs e regiões distintos ficam exclusivamente em common.yaml. O primeiro provisionamento da UAT usa a [Spoke Foundation](../labs/09-14-uat-spoke-foundation.md#pré-requisitos-para-a-spoke-foundation). PROD entra na Etapa 31 para validar isolamento.
 
 ### Situação de migração
 

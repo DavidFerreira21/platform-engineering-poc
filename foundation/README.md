@@ -4,13 +4,13 @@ A Foundation é de **ownership da plataforma central**. O monorepo reutiliza sta
 
 - [GitOps Bridge](modules/gitops-bridge/README.md): módulo Terraform compartilhado; cada raiz seleciona os metadados e gerencia seus parâmetros SSM no próprio state.
 - [Preparação da Spoke Foundation e dos EKS de workloads](stacks/README.md) com os módulos compartilhados, perfis Hub/spoke e outputs do Bridge.
-- Os registros [UAT](config/entity-a/uat/environment.yaml) e [PROD](config/entity-a/prod/environment.yaml) declaram o baseline de rede e os clusters EKS previstos. O [cadastro comum](config/common.yaml) concentra os IDs das contas, regiões, padrão de roles e configuração S3. Use o [modelo](environment.example.yaml) para novos registros. O operador valida UAT via IAM Identity Center na [Etapa 11](../docs/learning-roadmap.md#etapa-11--registro-de-uat). PROD entra no [exercício de isolamento](../docs/learning-roadmap.md#etapa-31--isolamento-por-environment).
+- Os registros [UAT](config/entity-a/uat/environment.yaml) e [PROD](config/entity-a/prod/environment.yaml) declaram o baseline de rede e os clusters EKS previstos. O [cadastro comum](config/common.yaml) concentra os IDs das contas, regiões, padrão de roles e configuração S3. Use o [modelo](environment.example.yaml) para novos registros. A UAT usa [IAM existente](../labs/09-14-uat-spoke-foundation.md#pré-requisitos-para-a-spoke-foundation). PROD entra no [exercício de isolamento](../docs/learning-roadmap.md#etapa-31--isolamento-por-environment).
 
 [← Início](../README.md) · [Arquitetura](../docs/architecture.md) · [Roadmap](../docs/learning-roadmap.md)
 
 Os registros `environment.yaml` descrevem o destino e a topologia pretendida; as flags `core.eks*` não são as flags de provisionamento da raiz EKS. A Spoke Foundation sempre cria Management; a raiz EKS de workloads habilita clusters por `eks.clusters.nonPci` e `eks.clusters.pci`. Na UAT, Non-PCI entra na Etapa 15 e PCI na Etapa 30, sob autorização. A mudança de uma flag de `true` para `false` em cluster já gerenciado pode propor destroy. A implementação das raízes e utilitários não implica provisionamento AWS concluído.
 
-A Etapa 06 usa a raiz Simulator em Kubernetes. A [Etapa 01](../labs/01-platform-management-cluster.md) provisiona o Hub EKS. As Etapas 09–10 consolidam os pré-requisitos das spokes. A [Etapa 12](../docs/learning-roadmap.md#etapa-12--identidade-do-executor-e-state) valida a identidade temporária e o backend do executor no Hub EKS para o primeiro apply da spoke na Etapa 13.
+O exercício opcional 06 usa a raiz Simulator em Kubernetes. A [Etapa 01](../labs/01-platform-management-cluster.md) provisiona o Hub EKS. O primeiro Workflow da Spoke Foundation confere identidade e backend antes do plan.
 
 ## Configuration
 

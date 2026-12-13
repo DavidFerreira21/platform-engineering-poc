@@ -2,14 +2,14 @@
 
 [← Início](../README.md) · [Arquitetura](architecture.md) · [Guias das etapas](../labs/README.md) · [GitOps](flows/gitops.md) · [IaCStack](flows/iacstack.md) · [Observabilidade](flows/observability.md)
 
-A POC é montada em **oito fases e 36 etapas (00–35)**. Cada etapa instala um bloco ou valida um comportamento sobre os blocos já instalados. Os diretórios de implementação seguem os componentes. A numeração organiza os guias e o roteiro. As etapas futuras descrevem entregas e evidências esperadas. [Convenção dos guias](../labs/README.md#como-ler-e-reproduzir-uma-etapa)
+A POC é montada em **oito fases**. Cada etapa instala um bloco ou valida um comportamento sobre os blocos já instalados. Os diretórios de implementação seguem os componentes. A numeração existente foi preservada para manter links e referências. Os exercícios 06 e 08 são opcionais; os pré-requisitos anteriores da UAT foram reunidos na entrada da Spoke Foundation. As etapas futuras descrevem entregas e evidências esperadas. [Convenção dos guias](../labs/README.md#como-ler-e-reproduzir-uma-etapa)
 
 ## Estado da POC
 
 | Marco | Evidência registrada | Próximo aceite |
 | --- | --- | --- |
 | Hub EKS | Workload descartável concluído e primeiro sync gerenciado a partir de `main`. [Etapa 01](../labs/01-platform-management-cluster.md#o-que-observar) · [Etapa 02](../labs/02-argocd-central.md#evidência-no-hub-eks) | Consolidar o catálogo de add-ons no EKS. |
-| IaCStack e Crossplane | O Simulator terminou em `Verified` e o Crossplane reconciliou o ConfigMap de demonstração no Hub EKS. [Simulator](../labs/06-iacstack-simulator.md#evidências-de-aceite) · [Crossplane](../labs/08-crossplane-gitops.md#evidências-de-aceite) | Consolidar a instalação GitOps e repetir os cenários restantes de governança no EKS. |
+| IaCStack e Crossplane | O Simulator terminou em `Verified` e o Crossplane reconciliou o ConfigMap de demonstração no Hub EKS. [Simulator](../labs/06-iacstack-simulator.md#evidências-de-aceite) · [Crossplane](../labs/08-crossplane-gitops.md#evidências-de-aceite) | Conferir a prontidão na instalação do Hub; usar as demos apenas se for preciso reproduzir evidências. |
 | Spokes AWS e observabilidade | A rede da UAT foi exercitada no ciclo anterior; a Spoke Foundation e a raiz de EKS de workloads estão versionadas. A topologia de observabilidade está definida. [Raízes Terraform](../foundation/stacks/README.md) · [ADR-0010](adr/0010-observability-topology.md) | Preparar UAT, validar identidade e backend, aplicar a Spoke Foundation e avançar até o aceite de observabilidade nas Etapas 26–27. |
 
 Os quadros das fases descrevem **evidências esperadas para aceitar cada etapa**. O estado acima registra o que foi observado nas execuções documentadas.
@@ -19,8 +19,8 @@ Os quadros das fases descrevem **evidências esperadas para aceitar cada etapa**
 | Fase | Etapas | Marco técnico |
 | --- | --- | --- |
 | **1 — Base do Hub EKS** | 00–03 | Hub EKS Auto Mode, Argo CD gerenciado e Argo Workflows |
-| **2 — Control Plane no Hub** | 04–08 | IaCStack e Crossplane validados com recursos Kubernetes de teste |
-| **3 — Foundation e spokes** | 09–18 | Preparação para UAT, rede e clusters das spokes, GitOps e Bridge |
+| **2 — Control Plane no Hub** | 04, 05, 07 | API e runtime do IaCStack; Crossplane Core |
+| **3 — Foundation e spokes** | 13–18 | Spoke Foundation, clusters de workload, GitOps e Bridge |
 | **4 — Domain Infrastructure** | 19–21 | Capabilities S3 e Aurora PostgreSQL via Crossplane |
 | **5 — Primeira aplicação e CI/CD** | 22–25 | FastAPI, Aurora, S3, GitHub Actions, ECR e deploy GitOps |
 | **6 — Observabilidade e operação** | 26–31 | Telemetria, diagnóstico, drift, políticas e isolamento |
@@ -39,42 +39,30 @@ Os quadros das fases descrevem **evidências esperadas para aceitar cada etapa**
 
 ## Fase 2 — Control Plane no Hub
 
-Concluir o ciclo IaCStack antes do Crossplane. Cada reconciliador gerencia seu próprio recurso de teste no Kubernetes. Os aceites no Hub EKS usam dados fictícios e recursos de teste.
+Instalar IaCStack e Crossplane Core. Conferir a prontidão na própria instalação, sem repetir as demos para avançar.
 
 | Etapa | Entrega | Evidência esperada |
 | :--- | :--- | :--- |
 | **04** | [API do IaCStack](../labs/04-iacstack-crd.md) | CRD `v1alpha1` sincronizado pelo Argo CD, estabelecido e validado por dry-run positivo, negativo e defaults |
 | **05** | [Controller e pipeline do IaCStack](../labs/05-iacstack-runtime.md) | Controller e WorkflowTemplate sincronizados pelo Argo CD com Kustomize, imagens por digest no ECR, duas réplicas prontas, Lease e RBAC verificados |
-| **06** | [Simulator do IaCStack](../labs/06-iacstack-simulator.md) | GitOps, Terraform real, três decisões OPA, aprovação auditada, claim, drift, retry e destroy comprovados no ConfigMap e no status. Repetir com OpenTofu e state próprio |
-| **07** | [Crossplane Core e smoke test](../labs/07-crossplane-core.md) | Core Helm e API sincronizados pelo Argo CD; Function saudável, XRD estabelecido e Composition disponível |
-| **08** | [Crossplane de ponta a ponta](../labs/08-crossplane-gitops.md) | Argo CD sincroniza XR e o Crossplane cria, atualiza e remove um ConfigMap distinto do Simulator. Conferir schema, `Synced`, `Ready`, ownership, re-sync e permissões |
+| **07** | [Crossplane Core](../labs/07-crossplane-core.md) | Chart sincronizado pelo Argo CD; Deployments disponíveis e APIs do Core estabelecidas |
 
-**Marco da fase.** IaCStack e Crossplane reconciliam pelo GitOps com os blocos instalados no Hub EKS. A identidade AWS do Provider Crossplane e as Capabilities reais entram nas Etapas 19–21.
+**Exercícios opcionais.** [06: Simulator do IaCStack](../labs/06-iacstack-simulator.md) e [08: Crossplane de ponta a ponta](../labs/08-crossplane-gitops.md) preservam testes e evidências; não bloqueiam a montagem.
+
+**Marco da fase.** IaCStack e Crossplane Core disponíveis no Hub EKS. A identidade AWS do Provider Crossplane e as Capabilities reais entram nas Etapas 19–21.
 
 ## Fase 3 — Foundation, spokes e GitOps Bridge
 
-Conferir os pré-requisitos da conta de plataforma e consolidar os aceites do Hub EKS antes de preparar as spokes. Cada destino mantém identidade e state próprios. Aplicações e workloads de negócio entram nas fases seguintes.
+A UAT já tem as roles Client e Execution e o Hub tem seu runtime instalado. O [guia da Spoke Foundation](../labs/09-14-uat-spoke-foundation.md#pré-requisitos-para-a-spoke-foundation) reúne os pré-requisitos. Não há etapa para recriar IAM. Cada destino mantém identidade e state próprios. Aplicações e workloads de negócio entram nas fases seguintes.
 
 | Etapa | Entrega | Evidência esperada |
 | :--- | :--- | :--- |
-| **09** | Foundation e módulos para as spokes | Conferir o escopo do state do executor, os destinos e os planos da Spoke Foundation e dos EKS de workloads |
-| **10** | Aceite operacional do Hub EKS | Consolidar as evidências de IaCStack e Crossplane, acesso ao Git e aos registries, imagens por digest e armazenamento antes do primeiro apply de spoke |
-| **11** | Registro de UAT | Validar o profile de UAT e preparar as roles Client e Execution da conta |
-| **12** | Identidade do executor e state | Conferir o RBAC de claim compartilhado e usar o primeiro Workflow da Spoke Foundation para comprovar a cadeia de roles até a Execution UAT |
 | **13** | Spoke Foundation via GitOps | Em uma stack, planejar e aplicar VPC, quatro grupos de subnets, IAM do cluster, EKS Management e publicação dos outputs no Parameter Store |
 | **14** | Aceite da Spoke Foundation | Verificar Management ativo com acesso privado, API pública limitada ao IPv4 /32 do operador e subnets dedicadas, stack Ready e sete metadados publicados. Sem segundo apply de cluster |
 | **15** | EKS Non-PCI em UAT | Habilitar Non-PCI na raiz EKS de workloads, em state separado. Exigir Foundation Ready e consumir VPC/subnets por SSM. PCI segue para a Etapa 30 |
 | **16** | Platform GitOps multicluster e add-ons | Criar Access Entries, registrar ARNs e labels, comprovar sincronização por ARN entre VPCs isoladas pela EKS Capability for Argo CD. ApplicationSets entregam add-ons por perfil. Argo CD local recebe destinos autorizados na própria VPC. A instalação dos componentes de observabilidade em UAT entra nas Etapas 26–27. [ADR-0008](adr/0008-managed-argocd-connectivity.md) |
 | **17** | GitOps Bridge | Comprovar consumo via ESO no Management EKS dos outputs permitidos e publicados pela Spoke Foundation na Etapa 13 |
 | **18** | Smoke test HTTP do Non-PCI | Argo CD local sincroniza workload mínimo, verifica serviço e remove os recursos do teste |
-
-### Etapa 11 — Registro de UAT
-
-Seguir o [guia operacional das Etapas 09–14](../labs/09-14-uat-spoke-foundation.md). Usar o [modelo de Environment](../foundation/environment.example.yaml) e o registro de UAT da POC. Criar manualmente somente a role de execução e sua policy na conta UAT; a partir daí, provisionar por GitOps. Conferir conta e região com uma sessão temporária do operador. O registro fornece o destino confiável para as stacks da spoke.
-
-### Etapa 12 — Identidade do executor e state
-
-Conferir o RBAC compartilhado instalado na Etapa 05. O primeiro Workflow confirma a Client da Plataforma e a assunção da Client e da Execution de UAT usando STS. Reutilizar o bucket central preparado na Etapa 01 e validar chaves e locks por destino e stack. Conferir autorização, região e custo antes das operações AWS. A etapa termina com identidade e backend verificados.
 
 **Plan e apply da Etapa 13.** Usar a raiz Spoke Foundation e o contrato de execução validado no Simulator. O perfil AWS restringe fonte, destino, backend e identidade ao cadastro autorizado de UAT; o módulo Terraform GitOps Bridge integra os parâmetros SSM ao plan, apply e state da Spoke Foundation. O ciclo anterior exercitou rede e drift; o aceite da nova fundação integrada ainda está pendente. A revisão GitOps e os SHAs efetivos ligam o plano à configuração. O OPA encaminha um plano permitido à aprovação humana e bloqueia violações ou erro de avaliação. Os cenários de auto apply e remediação de drift na AWS entram na Etapa 29. [Raízes Terraform](../foundation/stacks/README.md) · [Contrato de execução](flows/iacstack-execution-contract.md).
 

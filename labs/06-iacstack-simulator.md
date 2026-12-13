@@ -1,6 +1,8 @@
-# Etapa 06 — IaCStack Simulator
+# Exercício 06 — IaCStack Simulator
 
 [← Etapa 05](05-iacstack-runtime.md) · [Etapa 07 →](07-crossplane-core.md)
+
+Este exercício é opcional. A montagem padrão da POC não depende dele.
 
 ## Objetivo
 
