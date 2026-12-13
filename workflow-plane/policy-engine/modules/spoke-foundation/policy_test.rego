@@ -25,7 +25,7 @@ test_reject_workload_in_foundation if {
 	result.decision == "Deny" with input as policy_input([vpc, unexpected])
 }
 
-test_reject_public_management if {
+test_reject_public_management_without_cidr if {
 	public := object.union(management, {"change": {"actions": ["create"], "after": {"vpc_config": [{"endpoint_private_access": true, "endpoint_public_access": true}]}}})
 	result.decision == "Deny" with input as policy_input([public])
 }
@@ -39,4 +39,30 @@ test_integrated_profile_requests_approval_for_aws_bridge_and_wait if {
 	wait := {"mode": "managed", "type": "time_sleep", "address": "module.management.module.cluster[\"management\"].time_sleep.this[0]", "change": {"actions": ["create"]}}
 	bridge := {"mode": "managed", "type": "aws_ssm_parameter", "address": "module.gitops_bridge.aws_ssm_parameter.this[\"management/cluster-endpoint\"]", "change": {"actions": ["create"], "after": {"name": "/platform/entity-a/uat/spoke-foundation/management/cluster-endpoint", "type": "String", "tier": "Standard"}}}
 	data.iacstack.decision.decision == "RequireApproval" with input as policy_input([vpc, management, wait, bridge])
+}
+
+public_management(cidrs, private) := object.union(management, {"change": {"actions": ["create"], "after": {"vpc_config": [{
+	"endpoint_private_access": private,
+	"endpoint_public_access": true,
+	"public_access_cidrs": cidrs,
+}]}}})
+
+test_public_management_single_ip_requires_approval if {
+	c := public_management(["192.0.2.10/32"], true)
+	result.decision == "RequireApproval" with input as policy_input([c])
+}
+
+test_public_management_rejects_open_endpoint if {
+	c := public_management(["0.0.0.0/0"], true)
+	result.decision == "Deny" with input as policy_input([c])
+}
+
+test_public_management_rejects_network_range if {
+	c := public_management(["192.0.2.0/24"], true)
+	result.decision == "Deny" with input as policy_input([c])
+}
+
+test_public_management_keeps_private_endpoint if {
+	c := public_management(["192.0.2.10/32"], false)
+	result.decision == "Deny" with input as policy_input([c])
 }

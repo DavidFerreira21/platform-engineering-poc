@@ -62,9 +62,9 @@ Conferir os pré-requisitos da conta de plataforma e consolidar os aceites do Hu
 | **11** | Registro de UAT | Validar o profile de UAT e preparar as roles Client e Execution da conta |
 | **12** | Identidade do executor e state | Conferir o RBAC de claim compartilhado e usar o primeiro Workflow da Spoke Foundation para comprovar a cadeia de roles até a Execution UAT |
 | **13** | Spoke Foundation via GitOps | Em uma stack, planejar e aplicar VPC, quatro grupos de subnets, IAM do cluster, EKS Management e publicação dos outputs no Parameter Store |
-| **14** | Aceite da Spoke Foundation | Verificar Management ativo com API privada e subnets dedicadas, stack Ready e sete metadados publicados. Sem segundo apply de cluster |
+| **14** | Aceite da Spoke Foundation | Verificar Management ativo com acesso privado, API pública limitada ao IPv4 /32 do operador e subnets dedicadas, stack Ready e sete metadados publicados. Sem segundo apply de cluster |
 | **15** | EKS Non-PCI em UAT | Habilitar Non-PCI na raiz EKS de workloads, em state separado. Exigir Foundation Ready e consumir VPC/subnets por SSM. PCI segue para a Etapa 30 |
-| **16** | Platform GitOps multicluster e add-ons | Criar Access Entries, registrar ARNs e labels, comprovar sincronização de APIs privadas entre VPCs isoladas pela EKS Capability for Argo CD. ApplicationSets entregam add-ons por perfil. Argo CD local recebe destinos autorizados na própria VPC. A instalação dos componentes de observabilidade em UAT entra nas Etapas 26–27. [ADR-0008](adr/0008-managed-argocd-connectivity.md) |
+| **16** | Platform GitOps multicluster e add-ons | Criar Access Entries, registrar ARNs e labels, comprovar sincronização por ARN entre VPCs isoladas pela EKS Capability for Argo CD. ApplicationSets entregam add-ons por perfil. Argo CD local recebe destinos autorizados na própria VPC. A instalação dos componentes de observabilidade em UAT entra nas Etapas 26–27. [ADR-0008](adr/0008-managed-argocd-connectivity.md) |
 | **17** | GitOps Bridge | Comprovar consumo via ESO no Management EKS dos outputs permitidos e publicados pela Spoke Foundation na Etapa 13 |
 | **18** | Smoke test HTTP do Non-PCI | Argo CD local sincroniza workload mínimo, verifica serviço e remove os recursos do teste |
 

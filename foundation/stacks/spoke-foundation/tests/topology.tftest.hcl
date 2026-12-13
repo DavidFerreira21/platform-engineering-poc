@@ -1,4 +1,7 @@
 mock_provider "aws" {
+  mock_data "aws_ssm_parameter" {
+    defaults = { value = "192.0.2.10/32" }
+  }
   mock_data "aws_region" {
     defaults = { region = "us-east-1" }
   }

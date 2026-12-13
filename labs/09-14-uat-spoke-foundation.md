@@ -67,6 +67,18 @@ test "$revision" = "$(git rev-parse HEAD)" && test -z "$(git status --porcelain)
 
 A pipeline confirma a cadeia de roles no primeiro Workflow da Spoke Foundation, antes de gerar o plano. O provider AWS usa a Execution da UAT. Backend S3 e artifacts usam a Client do Hub. [Identidade do executor](../foundation/iam/executor/README.md)
 
+### Acesso público restrito à API do Management
+
+Antes do plan da fundação, cadastrar na conta UAT o IPv4 público de saída do operador com máscara `/32`. Esse parâmetro fica fora do Git; não usar IP privado nem abrir para a Internet inteira. Confirmar conta, perfil e região autorizados antes de cadastrar.
+
+```bash
+aws --profile entity-a-uat --region "${UAT_REGION:?}" ssm put-parameter \
+  --name /platform/entity-a/uat/lab-config/management-api-public-cidr \
+  --type String --value "${OPERATOR_PUBLIC_CIDR:?}" --overwrite
+```
+
+O parâmetro é uma entrada operacional, não um output do GitOps Bridge. A role de execução precisa conseguir lê-lo. Se estiver ausente ou inválido, o plan falha. O operador ainda precisa de Access Entry e permissões Kubernetes. Se o IP de saída mudar, atualizar o valor e revisar um novo plan; não alterar a API do cluster manualmente.
+
 ## Etapa 13 — Spoke Foundation
 
 ```bash
@@ -80,7 +92,7 @@ kubectl --context "${hub_arn:?}" -n platform-system get iacstack entity-a-uat-sp
 kubectl --context "${hub_arn:?}" -n argo-workflows get workflows
 ```
 
-Na UI do Argo Workflows, abrir o nó `plan` e revisar o plano nativo nos **Logs** ou no artifact `plan-review`. Conferir conta, região e revisão da execução. Abrir o nó `approval`, selecionar **Resume**, escolher `Approve` e confirmar. A pipeline vincula a decisão ao plano dessa execução. Após a decisão, o plano permanece no nó `plan` e o resultado da aplicação aparece em `apply`. A política exige aprovação para mudanças e bloqueia recursos fora do escopo, CIDR público e delete/replacement em apply. Destroy explícito é separado e também exige aprovação.
+Na UI do Argo Workflows, abrir o nó `plan` e revisar o plano nativo nos **Logs** ou no artifact `plan-review`. Conferir conta, região e revisão da execução. Abrir o nó `approval`, selecionar **Resume**, escolher `Approve` e confirmar. A pipeline vincula a decisão ao plano dessa execução. Após a decisão, o plano permanece no nó `plan` e o resultado da aplicação aparece em `apply`. A política exige aprovação para mudanças e bloqueia recursos fora do escopo, CIDR público na VPC, endpoint público fora do /32 do Management e delete/replacement em apply. Destroy explícito é separado e também exige aprovação.
 
 ```bash
 kubectl --context "${hub_arn:?}" -n platform-system wait iacstack/entity-a-uat-spoke-foundation --for=condition=Ready --timeout=60m
@@ -98,11 +110,11 @@ O Bridge publica sete parâmetros não secretos no mesmo apply: ID da VPC, quatr
 Não há um segundo apply de cluster nesta etapa. Depois do `Ready` da Spoke Foundation, conferir na conta UAT:
 
 ```bash
-aws --profile entity-a-uat eks describe-cluster --name entity-a-uat-management --query 'cluster.{status:status,version:version,private:resourcesVpcConfig.endpointPrivateAccess,public:resourcesVpcConfig.endpointPublicAccess,subnets:resourcesVpcConfig.subnetIds}' --output table
+aws --profile entity-a-uat eks describe-cluster --name entity-a-uat-management --query 'cluster.{status:status,version:version,private:resourcesVpcConfig.endpointPrivateAccess,public:resourcesVpcConfig.endpointPublicAccess,cidrs:resourcesVpcConfig.publicAccessCidrs,subnets:resourcesVpcConfig.subnetIds}' --output table
 aws --profile entity-a-uat ssm get-parameters-by-path --path /platform/entity-a/uat/spoke-foundation --recursive --query 'Parameters[].Name' --output table
 ```
 
-Esperado: Management `ACTIVE`, API só privada, três subnets de Management e sete parâmetros no prefixo autorizado. Confirmar identidade, custos e persistência dos parâmetros antes de liberar o Non-PCI. O acesso kubectl exige conectividade privada autorizada; não expor o endpoint para contornar essa dependência.
+Esperado: Management `ACTIVE`, API privada habilitada e acesso público limitado ao `/32` cadastrado, três subnets de Management e sete parâmetros no prefixo autorizado. Confirmar identidade, custos e persistência dos parâmetros antes de liberar o Non-PCI. Testar kubectl da saída autorizada. O Argo CD central registra o Management por ARN e Access Entry; não depende da entrada pública do operador. PCI e Non-PCI permanecem só privados.
 
 ## Pronto para a Etapa 15
 
