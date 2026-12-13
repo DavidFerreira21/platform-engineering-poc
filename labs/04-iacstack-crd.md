@@ -72,45 +72,9 @@ kubectl --context "${hub_arn:?}" explain iacstack.spec --api-version=iacstack.io
 
 No modo oficial, a Application deve ficar `Synced` e `Healthy`. No [modo ECR](iacstack-candidate.md), as duas CRDs são extraídas do mesmo chart candidato e instaladas pelo operador, sem segundo reconciliador. Conferir o tipo namespaced e a versão `v1alpha1`. Se a sincronização falhar, revisar `kubectl --context "${hub_arn:?}" -n argocd describe application iacstack-crd` e a operação na UI. Não aplicar o CRD em paralelo por outro reconciliador.
 
-## 3. Validar exemplos e defaults
-
-Os [exemplos do Simulator](../control-plane/iacstack/examples/simulator/stacks.yaml) permanecem canônicos para a Etapa 06. Os [fixtures de validação](../control-plane/iacstack/examples/validation/valid.yaml) são exclusivos para dry-run; nunca sincronizar esse diretório pelo Argo CD.
-
-```bash
-kubectl --context "${hub_arn:?}" apply --dry-run=server -k control-plane/iacstack/examples/simulator
-kubectl --context "${hub_arn:?}" create --dry-run=server -f control-plane/iacstack/examples/validation/valid.yaml -o yaml
-```
-
-O servidor deve aceitar os exemplos e retornar `spec.sourceRef.version: latest`, `spec.suspend: false`, `spec.lifecycle.destroy: false` e `spec.lifecycle.deletionPolicy: Retain`. Os defaults de lifecycle também se aplicam quando o bloco é omitido. A resolução da revisão Git e a autorização de apply/destroy são responsabilidades do runtime, não do schema.
-
-## 4. Validar rejeições
-
-Executar os comandos separadamente. Ambos devem falhar com erro de validação do campo indicado, não com erro de autenticação, conectividade ou discovery.
-
-```bash
-kubectl --context "${hub_arn:?}" create --dry-run=server -f control-plane/iacstack/examples/validation/invalid-source.yaml
-```
-
-Esperado: ausência de `spec.sourceRef.path`.
-
-```bash
-kubectl --context "${hub_arn:?}" create --dry-run=server -f control-plane/iacstack/examples/validation/invalid-path.yaml
-```
-
-Esperado: rejeição do segmento `..` pela regra CEL.
-
 ## O que observar
 
-- Application sincronizada e API estabelecida.
-- Exemplos válidos aceitos; defaults materializados pelo servidor.
-- Exemplos inválidos rejeitados pelos motivos esperados.
-- Nenhuma IaCStack de validação persistida e nenhuma execução Terraform disparada.
-
-```bash
-kubectl --context "${hub_arn:?}" get iacstacks -A
-```
-
-Em um Hub limpo nesta etapa, a listagem não contém instâncias. O dry-run não cria recursos persistentes. Não excluir stacks existentes para obter esse resultado.
+Validação funcional opcional: [testes manuais no EKS](testes-eks.md#iac-stack).
 
 ## Limpar o exercício
 

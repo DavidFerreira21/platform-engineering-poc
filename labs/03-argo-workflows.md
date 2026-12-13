@@ -1,14 +1,14 @@
 # Etapa 03 — Argo Workflows
 
-[← Etapa 02](02-argocd-central.md) · [Etapa 04 →](04-iacstack-crd.md)
+[← Bootstrap do Hub](01-platform-management-cluster.md) · [Etapa 04 →](04-iacstack-crd.md)
 
 ## Objetivo
 
-Instalar o Argo Workflows pelo Argo CD central e comprovar a execução de um Workflow simples no Hub EKS.
+Instalar o Argo Workflows pelo Argo CD central no Hub EKS.
 
 ## O que será feito
 
-Registrar a Application no projeto `workflow-plane`, sincronizar o chart Helm oficial com os values versionados, verificar o controller e executar um Workflow descartável.
+Registrar a Application no projeto `workflow-plane`, sincronizar o chart Helm oficial com os values versionados e aguardar a prontidão do controller.
 
 ## Por que fizemos assim
 
@@ -60,20 +60,7 @@ kubectl --context "${hub_arn:?}" -n argo-workflows wait --for=condition=Availabl
 
 A Application deve ficar `Synced` e `Healthy`. Se a comparação ou sincronização falhar, conferir `kubectl --context "${hub_arn:?}" -n argocd describe application argo-workflows`, a associação da Access Policy e os detalhes da operação na UI. Não contornar o erro instalando em paralelo pelo Helm CLI.
 
-## 3. Executar e verificar o Workflow
-
-O [manifest do exercício](../workflow-plane/argo-workflows/demo/workflow.yaml) usa a ServiceAccount criada pelo chart e um Pod BusyBox.
-
-```bash
-kubectl --context "${hub_arn:?}" -n argo-workflows get serviceaccount argo-workflow
-kubectl --context "${hub_arn:?}" create -f workflow-plane/argo-workflows/demo/workflow.yaml
-kubectl --context "${hub_arn:?}" -n argo-workflows wait --for=jsonpath='{.status.phase}'=Succeeded workflow/hub-workflow-smoke --timeout=240s
-kubectl --context "${hub_arn:?}" -n argo-workflows logs -l workflows.argoproj.io/workflow=hub-workflow-smoke -c main
-```
-
-Se falhar, consultar `kubectl --context "${hub_arn:?}" -n argo-workflows describe workflow hub-workflow-smoke` e os Pods do Workflow. Antes de repetir, limpar a execução anterior.
-
-## 4. Acessar a interface web
+## 3. Acessar a interface web
 
 O Service original permanece `ClusterIP`. O Lab 03 cria um segundo Service para o EKS Auto Mode provisionar um NLB público em TCP 443. O próprio Argo continua com HTTPS autoassinado e autenticação `client`. Não há Ingress nem mudança na API do EKS ou no DNS. A tela de login fica aberta à internet, sem restrição de IP. Use só no Hub descartável.
 
@@ -117,7 +104,7 @@ printf 'Bearer %s\n' "$(aws --profile platform-hub --region "$region" --no-cli-p
 
 Inserir o valor completo, incluindo `Bearer`, no campo de autenticação da UI. O token EKS tem validade curta (normalmente 15 minutos); gerar outro quando expirar. Não salvar, versionar ou compartilhar o token. O RBAC da identidade do operador continua valendo; não criar ServiceAccount administrativa adicional nem mudar o modo de autenticação para `server`.
 
-Abrir o namespace `argo-workflows`, conferir o Workflow `hub-workflow-smoke`, seu DAG, fase e logs antes de limpar o exercício. Se houver erro de autenticação, conferir a validade do token, a sessão SSO e os detalhes de autorização. Se o navegador não acessar a porta pelo WSL, conferir o encaminhamento local de localhost sem expor a porta em todas as interfaces.
+Para exercitar o DAG e os logs, seguir o guia de testes manuais. Se houver erro de autenticação, conferir a validade do token, a sessão SSO e os detalhes de autorização. Se o navegador não acessar a porta pelo WSL, conferir o encaminhamento local de localhost sem expor a porta em todas as interfaces.
 
 Ao terminar, feche o port-forward se estiver aberto e remova o acesso público com `bash labs/argo-ui-preview.sh down`. O teardown da Etapa 03 também chama esse comando. [Argo Server](https://argo-workflows.readthedocs.io/en/latest/argo-server/) · [Modos de autenticação](https://argo-workflows.readthedocs.io/en/latest/argo-server-auth-mode/).
 
@@ -125,15 +112,7 @@ O Artifact Repository S3 específico do IaCStack será configurado na Etapa 05, 
 
 ## O que observar
 
-O Workflow chega a `Succeeded` e os logs mostram `Workflow executado no Hub EKS`. A interface web mostra a execução e os logs com a identidade temporária do operador. A Application permanece instalada para a Etapa 05.
-
-## Limpar o exercício
-
-```bash
-kubectl --context "${hub_arn:?}" -n argo-workflows delete workflow hub-workflow-smoke --ignore-not-found --wait=true --timeout=120s
-```
-
-Para desmontar também o componente, seguir o [teardown do Argo Workflows](../workflow-plane/argo-workflows/teardown.md) antes de desmontar o Hub.
+Validação funcional opcional: [testes manuais no EKS](testes-eks.md#argo-workflows).
 
 ## Evidência no Hub EKS
 

@@ -27,7 +27,7 @@ allowed(c) if {
 }
 
 # Exceção do lab: apenas Management UAT, com API privada preservada
-# e acesso público permitido de um único IPv4 de operador.
+# e acesso público IPv4 aberto somente no ciclo descartável.
 allowed(c) if {
 	c.mode == "managed"
 	c.type == "aws_eks_cluster"
@@ -37,10 +37,7 @@ allowed(c) if {
 	endpoint := c.change.after.vpc_config[0]
 	endpoint.endpoint_private_access == true
 	endpoint.endpoint_public_access == true
-	count(endpoint.public_access_cidrs) == 1
-	cidr := endpoint.public_access_cidrs[0]
-	regex.match(`^([0-9]{1,3}[.]){3}[0-9]{1,3}/32$`, cidr)
-	net.cidr_is_valid(cidr)
+	endpoint.public_access_cidrs == ["0.0.0.0/0"]
 }
 
 default result := {"decision": "Deny", "reason": "Contexto ou recursos fora do escopo Spoke Foundation", "covered": []}

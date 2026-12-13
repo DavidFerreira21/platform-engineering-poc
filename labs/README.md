@@ -2,19 +2,16 @@
 
 O lab usa o **Hub EKS Auto Mode**. As etapas seguem a ordem de dependências do roteiro. A coluna de disponibilidade indica se o guia já traz comandos ou descreve a entrega prevista. [Estado da POC e evidências](../docs/learning-roadmap.md#estado-da-poc)
 
-| Etapa | Guia | Disponibilidade |
-| :--- | :--- | :--- |
-| **00** | [Documentação e monorepo](../docs/repository-structure.md) | Referência da estrutura |
-| **01** | [Bootstrap do Hub EKS Auto Mode](01-platform-management-cluster.md) | Workload de teste validado; novo bootstrap Argo CD pendente de aceite |
-| **02** | [Primeiro sync no Argo CD gerenciado](02-argocd-central.md) | Primeiro sync comprovado na revisão anterior; novo modelo pendente de aceite |
-| **03** | [Argo Workflows](03-argo-workflows.md) | Smoke test com Helm CLI validado; instalação via Argo CD pendente de aceite |
-| **04** | [API do IaCStack via GitOps](04-iacstack-crd.md) | CRD validado anteriormente; novo sync GitOps e testes de schema pendentes de aceite |
-| **05** | [Controller e pipeline do IaCStack](05-iacstack-runtime.md) | Runtime anterior validado; novo sync GitOps pendente de aceite |
-| **07** | [Crossplane Core](07-crossplane-core.md) | Instala somente o Core via GitOps |
+| Passo | Guia de montagem |
+| :--- | :--- |
+| **01** | [Preparar contas, entidades e ambiente](00-prerequisites.md) |
+| **02** | [Bootstrap do Hub EKS Auto Mode](01-platform-management-cluster.md) |
+| **03** | [Instalar Argo Workflows](03-argo-workflows.md) |
+| **04** | [API](04-iacstack-crd.md) e [runtime do IaC Stack](05-iacstack-runtime.md) |
+| **05** | [Instalar Crossplane Core](07-crossplane-core.md) |
+| **06** | [Subir a Spoke Foundation via GitOps](09-14-uat-spoke-foundation.md) e parar antes de PCI/Non-PCI |
 
-| **13–14** | [Spoke Foundation da UAT via GitOps](09-14-uat-spoke-foundation.md) | Rede, EKS Management e Bridge; usa IAM existente |
-
-**Exercícios opcionais:** [06: Simulator do IaCStack](06-iacstack-simulator.md) e [08: Crossplane de ponta a ponta](08-crossplane-gitops.md). Não fazem parte da subida padrão. As etapas seguintes estão no [roteiro](../docs/learning-roadmap.md).
+Validação funcional, incluindo primeiro sync, Simulator e LabMessage: [testes manuais no EKS](testes-eks.md). Os alvos antigos do Makefile ficam disponíveis para reprodução pontual.
 
 > **Nota histórica.** Os primeiros testes do Control Plane e do Workflow Plane foram feitos em `kind`. Quem quiser repetir o ensaio em um cluster local pode adaptar os manifests por conta própria.
 
@@ -53,7 +50,7 @@ make up-all-steps
 # Aliases: make up ou make all
 ```
 
-O `make up` (ou `make up-all-steps`) executa **01–05 e 07**. `make up-06` e `make up-08` são exercícios opcionais para repetir verificações, não dependências. O preflight de cada alvo verifica os componentes da trilha base, sem reinstalá-los. A Etapa 03 cria um NLB público temporário; remova-o no teardown. O Terraform do Hub continua exigindo aprovação interativa.
+O `make up` (ou `make up-all-steps`) executa os alvos históricos **01, 03, 04, 05 e 07**. `make up-02`, `make up-06` e `make up-08` são exercícios opcionais para repetir verificações, não dependências. O preflight de cada alvo verifica os componentes da trilha base, sem reinstalá-los. A Etapa 03 cria um NLB público temporário; remova-o no teardown. O Terraform do Hub continua exigindo aprovação interativa.
 
 As fontes Git das Applications são fixadas no SHA publicado do checkout na instalação; as versões Helm são preservadas. Auto-sync e self-heal são habilitados, prune automático não. Alterações de revisão são explícitas para não misturar código e imagens nem disparar testes enquanto outras etapas estão em andamento. O Makefile não realiza upgrades de runtime com CRs existentes, migração de state ou teardown. Para remover recursos, seguir os guias em ordem inversa.
 

@@ -52,8 +52,4 @@ O manifest mantém ignoreDifferences limitado ao campo data dos três Secrets TL
 
 ## O que observar
 
-A Application do Core está Synced e Healthy, os Deployments estão disponíveis e as APIs do Crossplane estabelecidas. O LabMessage e seus recursos de demonstração não entram na montagem padrão.
-
-## Exercício opcional
-
-O [exercício 08](08-crossplane-gitops.md) contém a demonstração da API e da reconciliação, com evidências anteriores. Para remover o Core ou a demonstração, seguir o [teardown Crossplane](../control-plane/crossplane/teardown.md) de acordo com o que foi instalado.
+Validação funcional opcional: [testes manuais no EKS](testes-eks.md#crossplane).

@@ -231,7 +231,7 @@ O código, as pipelines GitHub Actions **e os manifests Kubernetes da aplicaçã
 
 ## 9. Nascimento de uma entidade e ordem de implementação
 
-**Conectividade GitOps.** O Hub EKS adota Amazon EKS Capability for Argo CD como Argo CD central. Platform, UAT e PROD têm VPCs isoladas, NAT Gateway e acesso privado às APIs EKS. Como exceção do lab, o Management da UAT também habilita acesso público limitado ao IPv4 /32 do operador. PCI e Non-PCI permanecem só privados. Registro por ARN e Access Entries permite sincronização cross-account pela conectividade gerenciada AWS, sem Peering/TGW. O próprio Hub EKS também requer registro por ARN. Argo CD local permanece no Management EKS. Essa conectividade gerenciada se limita à sincronização de APIs pelo Argo CD central. [ADR-0008](adr/0008-managed-argocd-connectivity.md)
+**Conectividade GitOps.** O Hub EKS adota Amazon EKS Capability for Argo CD como Argo CD central. Platform, UAT e PROD têm VPCs isoladas, NAT Gateway e acesso privado às APIs EKS. Como exceção do lab, o Management da UAT também habilita acesso público IPv4 (`0.0.0.0/0`) apenas no lab descartável. PCI e Non-PCI permanecem só privados. Registro por ARN e Access Entries permite sincronização cross-account pela conectividade gerenciada AWS, sem Peering/TGW. O próprio Hub EKS também requer registro por ARN. Argo CD local permanece no Management EKS. Essa conectividade gerenciada se limita à sincronização de APIs pelo Argo CD central. [ADR-0008](adr/0008-managed-argocd-connectivity.md)
 
 **Fluxo operacional alvo.** Foundation cria ou adota contas e rede → Entity Core prepara EKS e Argo CD local → manifests de Capabilities aprovados são reconciliados por Crossplane central → workloads de Domain Applications são entregues por Argo CD local.
 

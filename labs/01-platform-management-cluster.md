@@ -253,38 +253,10 @@ kubectl --context "${hub_arn:?}" get namespace platform-system crossplane-system
 
 O ARN exibido deve corresponder a `$hub_arn`. Conferir os projetos `control-plane`, `workflow-plane`, `data-plane` e `observability-plane`. Abrir a URL da capability, entrar com IAM Identity Center e confirmar o Hub em **Settings → Clusters**. A Etapa 02 exercita o primeiro sync sem modificar essa base compartilhada.
 
-## 5. Exercitar o primeiro workload
-
-Com o Hub e o contexto conferidos, criar um Pod descartável para testar que a imagem é baixada, que o Pod é agendado e que o DNS do cluster e a saída HTTP funcionam:
-
-```bash
-kubectl --context "${hub_arn:?}" -n default run hub-network-smoke --image=busybox:1.37.0 --restart=Never --command -- \
-  sh -ec 'nslookup kubernetes.default.svc.cluster.local; wget -q -O /dev/null http://example.com'
-kubectl --context "${hub_arn:?}" -n default wait --for=jsonpath='{.status.phase}'=Succeeded pod/hub-network-smoke --timeout=8m
-kubectl --context "${hub_arn:?}" -n default logs hub-network-smoke
-kubectl --context "${hub_arn:?}" get nodes
-```
-
-Se o Pod ficar em `Pending`, consultar `kubectl --context "${hub_arn:?}" -n default describe pod hub-network-smoke` e `kubectl --context "${hub_arn:?}" get nodeclaims`. Se o teste falhar depois de agendado, conferir os logs do Pod. Ao terminar, remover apenas o Pod de teste:
-
-```bash
-kubectl --context "${hub_arn:?}" -n default delete pod hub-network-smoke --ignore-not-found
-```
-
 ## Desmontar o Hub
 
 Para desmontar apenas o ambiente construído nas Etapas 01–02, seguir o [teardown do Hub](../workflow-plane/argocd/hub/teardown.md) antes de destruir a Foundation. Se etapas posteriores já foram executadas, limpar seus recursos e finalizar suas reconciliações primeiro. Preservar o backend S3 para a próxima montagem.
 
 ## O que observar
 
-- A stack registra a infraestrutura na chave do Hub no S3 e usa locking entre execuções.
-- O operador consulta a API Kubernetes a partir do WSL. Os dois NodePools aparecem em `Ready`.
-- O workload de teste provoca a criação de um nó e termina com sucesso após as consultas de DNS e HTTP.
-- A capability Argo CD aparece `ACTIVE`, tem a política administrativa associada e fornece a URL de acesso.
-- O Hub está registrado por ARN e os quatro AppProjects e namespaces compartilhados estão disponíveis.
-
-Com o backend anterior, foram confirmados o acesso pelo WSL, os dois NodePools em `Ready` e a capability `ACTIVE` sem alertas. Em 28/11/2026, repetimos o bootstrap e o Pod de teste terminou em `Succeeded`, confirmando provisionamento do nó, download da imagem, DNS e saída HTTP. A primeira consulta ao log retornou erro TLS do kubelet. As consultas de log funcionaram durante o [smoke test de Argo Workflows](03-argo-workflows.md#evidência-no-hub-eks). [Etapa 02 — Primeiro sync no Argo CD](02-argocd-central.md)
-
-O procedimento atual prepara o bucket antes do bootstrap. A migração de um state existente para o S3 tem verificação própria.
-
-O bootstrap declarativo do Argo CD e a política administrativa precisam de novo aceite em um Hub limpo; as evidências anteriores não comprovam esta revisão.
+Validação funcional opcional: [testes manuais no EKS](testes-eks.md#hub-e-argo-cd).

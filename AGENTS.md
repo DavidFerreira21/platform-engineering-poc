@@ -54,7 +54,7 @@ Os YAMLs `domain.yaml` e `environment.yaml` são registros lógicos no Git. Vali
 
 ## Sequência inicial e autenticação
 
-1. Preparar a base do Hub EKS nas Etapas 01–03. Confirmar o primeiro workload e o primeiro sync com a EKS Capability for Argo CD antes de instalar os blocos seguintes.
+1. Preparar o Hub e instalar Argo Workflows. O primeiro workload e o ConfigMap de sync ficam no guia de testes manuais, fora da trilha de montagem.
 2. Adequar os guias locais ao Hub EKS. Instalar o CRD e a pipeline canônica do IaCStack nas Etapas 04–05. O Simulator (06) fica como exercício opcional, não como requisito da subida.
 3. Instalar o Crossplane Core na Etapa 07; a demo LabMessage (08) é opcional.
 O GitOps Bridge pertence às raízes Terraform: cada stack seleciona metadados não secretos e reutiliza o módulo `foundation/modules/gitops-bridge` para gerenciar SSM no mesmo state. Não criar step de Bridge no Workflow nem acoplar o controller. A Etapa 17 valida consumo ESO; publicação começa na Etapa 13.

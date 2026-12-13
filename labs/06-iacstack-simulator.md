@@ -84,7 +84,7 @@ Aguardar a próxima checagem de drift (45s, além do tempo de execução). Confi
 
 ## 3. Exercitar as decisões OPA pelo GitOps
 
-Usar a UI do Argo Workflows conforme a [Etapa 03](03-argo-workflows.md#4-acessar-a-interface-web). Para o teste de mudanças, criar uma branch exclusiva do laboratório a partir de main atualizado e publicar revisões, sem merge na main. O Simulator lê a configuração fictícia de UAT do monorepo; nunca sincronizar essas revisões em Applications ou stacks AWS.
+Usar a UI do Argo Workflows conforme a [Etapa 03](03-argo-workflows.md#3-acessar-a-interface-web). Para o teste de mudanças, criar uma branch exclusiva do laboratório a partir de main atualizado e publicar revisões, sem merge na main. O Simulator lê a configuração fictícia de UAT do monorepo; nunca sincronizar essas revisões em Applications ou stacks AWS.
 
 ```bash
 git switch -c lab06/simulator

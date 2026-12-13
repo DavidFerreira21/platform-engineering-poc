@@ -47,22 +47,23 @@ public_management(cidrs, private) := object.union(management, {"change": {"actio
 	"public_access_cidrs": cidrs,
 }]}}})
 
-test_public_management_single_ip_requires_approval if {
-	c := public_management(["192.0.2.10/32"], true)
+test_open_management_lab_requires_approval if {
+	c := public_management(["0.0.0.0/0"], true)
 	result.decision == "RequireApproval" with input as policy_input([c])
 }
 
-test_public_management_rejects_open_endpoint if {
+test_open_management_rejected_outside_uat if {
 	c := public_management(["0.0.0.0/0"], true)
-	result.decision == "Deny" with input as policy_input([c])
+	ctx := object.union(context_fixture, {"variables": object.union(context_fixture.variables, {"environment": "prod"})})
+	result.decision == "Deny" with input as {"document": json.marshal({"resource_changes": [c]}), "context": json.marshal(ctx)}
 }
 
-test_public_management_rejects_network_range if {
-	c := public_management(["192.0.2.0/24"], true)
+test_open_workload_rejected if {
+	c := object.union(public_management(["0.0.0.0/0"], true), {"address": "module.management.module.cluster[\"nonpci\"].aws_eks_cluster.this[0]"})
 	result.decision == "Deny" with input as policy_input([c])
 }
 
 test_public_management_keeps_private_endpoint if {
-	c := public_management(["192.0.2.10/32"], false)
+	c := public_management(["0.0.0.0/0"], false)
 	result.decision == "Deny" with input as policy_input([c])
 }

@@ -30,10 +30,18 @@ variable "api_public_access_cidrs" {
   validation {
     condition = alltrue([
       for cidr in var.api_public_access_cidrs :
-      try(cidrhost(cidr, 0) != "" && tonumber(split("/", cidr)[1]) > 0, false)
+      try(cidrhost(cidr, 0) != "" && tonumber(split("/", cidr)[1]) > 0, false) ||
+      (cidr == "0.0.0.0/0" && var.allow_open_public_api_for_lab && var.private_endpoint &&
+      var.clusters.management && !var.clusters.hub && !var.clusters.nonPci && !var.clusters.pci)
     ])
     error_message = "Informe CIDRs válidos e específicos para o endpoint público do EKS."
   }
+}
+
+variable "allow_open_public_api_for_lab" {
+  description = "Exceção explícita para um Management descartável e isolado, com endpoint privado preservado."
+  type        = bool
+  default     = false
 }
 
 variable "spoke_minimal" {

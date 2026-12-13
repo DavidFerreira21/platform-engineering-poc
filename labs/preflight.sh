@@ -136,10 +136,15 @@ before() {
   hub_release_revision >/dev/null || return 1
   [[ "$step" == 01 ]] && return 0
   identity || return 1
-  for previous in 01 02 03 04 05 07; do
-    # O Simulator (06) só requer a base até 05.
-    [[ "$step" == 06 && "$previous" == 07 ]] && break
-    [[ "$previous" == "$step" ]] && break
+  local dependencies=(01)
+  case "$step" in
+    02|03) ;;
+    04) dependencies+=(03) ;;
+    05) dependencies+=(03 04) ;;
+    06|07) dependencies+=(03 04 05) ;;
+    08) dependencies+=(03 04 05 07) ;;
+  esac
+  for previous in "${dependencies[@]}"; do
     if lab_ready "$previous"; then ok "Lab $previous instalado"; else
       fail "Lab $previous ausente, incompleto ou inacessível. Confira o diagnóstico e execute make up-$previous."
       return 1
@@ -153,7 +158,7 @@ status() {
   identity || return 1
   if ! lab_ready 01; then printf '[PENDENTE] Lab 01; demais dependem do Hub.\n'; return 0; fi
   ok 'Lab 01 instalado'
-  for step in 02 03 04 05 07; do
+  for step in 03 04 05 07; do
     if lab_ready "$step"; then ok "Lab $step instalado"; else printf '[PENDENTE] Lab %s ausente ou não pronto.\n' "$step"; fi
   done
 }
