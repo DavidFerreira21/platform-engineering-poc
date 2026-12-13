@@ -1,6 +1,6 @@
 # Preparação do Hub e das spokes
 
-As raízes `network` e `eks` usam o módulo `configuration` para compor os YAMLs de `foundation/config` (global, entidade e ambiente). Executar a partir do checkout completo da revisão fixada. O profile `platform/hub` habilita apenas o Hub. Em `entity-a/uat`, Management e Non-PCI são independentes e PCI começa desligado. O override inicial de UAT habilita Management e mantém Non-PCI desligado até a Etapa 15. Desligar a flag de um cluster já gerenciado propõe sua remoção no próximo plano.
+A raiz [`spoke-foundation`](spoke-foundation/main.tf) compõe Network, EKS Management e GitOps Bridge. O módulo Configuration lê os YAMLs por entidade e ambiente. A raiz [`eks`](eks/main.tf) provisiona apenas clusters de workload, consumindo os metadados publicados da fundação. O Hub continua na raiz `platform-hub`.
 
 ## Bootstrap manual do Hub
 
@@ -85,10 +85,9 @@ Na Etapa 12, validar a identidade temporária e o vínculo de backend do executo
 
 ## Ordem de execução nas spokes
 
-1. Usar a raiz `network` em cada spoke com os valores da Entity e do Environment. Selecionar CIDRs sem sobreposição quando houver conectividade entre VPCs. Informar `entity`, `environment`, `region` e `account_id` conforme o registro confiável, e três AZs em ordem estável. O backend usa Pod Identity na plataforma; o provider usa o profile de execução temporário da pipeline e confere o Account ID de destino.
-2. Inicializar cada raiz com seu próprio backend S3 (`bucket`, `region`, `key` por entidade/ambiente/stack e `use_lockfile=true`). Executar a raiz da rede da spoke pelo fluxo de plan, revisão e apply aprovado. Ela divide a VPC IPv4 em blocos iguais para web PCI, web Non-PCI, database PCI e database Non-PCI. Cada grupo recebe três subnets privadas, uma por AZ.
-3. Com `network.nat.enabled: true`, uma 13ª subnet, pública, na primeira AZ hospeda o NAT zonal com EIP e rota para o Internet Gateway. Apenas as duas tabelas web usam rota padrão para o NAT. Um NAT compartilhado reduz o número de gateways e concentra a saída numa AZ. NAT, IPv4 público e tráfego entre AZs podem gerar custos. As tabelas de database mantêm a rota local. As quatro classes de subnet identificam destinos para os controles de acesso e testes de isolamento da Etapa 30.
-4. A raiz EKS lê `vpc_id` e `subnets` do Parameter Store na UAT; a versão e os CIDRs privados podem ser definidos no YAML. A role administrativa vem da tag da role de execução criada no bootstrap (ou de override explícito para testes locais). O plano cria EKS Auto Mode no grupo de subnets do perfil habilitado. Preparar acesso ao endpoint privado desde o ambiente de bootstrap/onboarding. Em UAT o Hub coordena a execução pelo IaCStack, reutilizando as raízes e os valores versionados.
-5. Nas Etapas 13–14, cada raiz seleciona os metadados não secretos e chama o [módulo GitOps Bridge](../modules/gitops-bridge/README.md). A flag YAML `publishParameterStore` controla a existência dos recursos `aws_ssm_parameter` no mesmo state da stack. O provider AWS usa a Execution da UAT por meio da Client da UAT. O backend permanece na Plataforma. O plan, a política OPA, a aprovação, o apply e o verify incluem SSM, sem etapa especial no Workflow. Desligar a flag ou remover uma chave propõe delete; a política inicial bloqueia delete/replacement em apply e exige destroy explícito aprovado. O consumo via ESO será comprovado na Etapa 17.
+1. Validar o registro e a identidade AWS da UAT. O IAM que permite ao runner assumir o destino antecede a stack.
+2. Aplicar **Spoke Foundation** via IaCStack/Argo Workflows: rede, IAM do cluster, Management e metadados no SSM. Há 12 subnets privadas, três para cada grupo Management, PCI, Non-PCI e Database. A subnet pública de egress, quando exigida pelo NAT zonal, é adicional.
+3. Conferir Management ativo com API privada e o prefixo `/platform/<entity>/<environment>/spoke-foundation/`. O state da fundação é separado do state `eks`.
+4. Habilitar Non-PCI na raiz EKS de workloads quando o catálogo e o aceite estiverem prontos. PCI fica para a Etapa 30. A aplicação e os add-ons não são criados pela raiz Spoke Foundation.
 
-O contrato exporta ID da VPC, listas de subnets por classe em CSV, nome e endpoint de cada cluster habilitado. ESO no Management EKS é o consumidor previsto na Etapa 17. Identidades específicas de add-ons, instalação de ESO e regras de acesso de aplicações entram nos respectivos labs. [Fluxo do Bridge](../../docs/flows/gitops-bridge.md)
+Não apontar a nova raiz para um state de Network legado. Se houver recursos do ciclo anterior, interromper e concluir o teardown autorizado antes de reconstruir. [Guia UAT](../../labs/09-14-uat-spoke-foundation.md)

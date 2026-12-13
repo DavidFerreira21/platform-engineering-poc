@@ -10,7 +10,7 @@ A POC é montada em **oito fases e 36 etapas (00–35)**. Cada etapa instala um 
 | --- | --- | --- |
 | Hub EKS | Workload descartável concluído e primeiro sync gerenciado a partir de `main`. [Etapa 01](../labs/01-platform-management-cluster.md#o-que-observar) · [Etapa 02](../labs/02-argocd-central.md#evidência-no-hub-eks) | Consolidar o catálogo de add-ons no EKS. |
 | IaCStack e Crossplane | O Simulator terminou em `Verified` e o Crossplane reconciliou o ConfigMap de demonstração no Hub EKS. [Simulator](../labs/06-iacstack-simulator.md#evidências-de-aceite) · [Crossplane](../labs/08-crossplane-gitops.md#evidências-de-aceite) | Consolidar a instalação GitOps e repetir os cenários restantes de governança no EKS. |
-| Spokes AWS e observabilidade | As raízes reutilizáveis de Network e EKS estão versionadas. A topologia de observabilidade está definida. [Raízes Terraform](../foundation/stacks/README.md) · [ADR-0010](adr/0010-observability-topology.md) | Preparar UAT, validar identidade e backend, aplicar a rede da spoke e avançar até o aceite de observabilidade nas Etapas 26–27. |
+| Spokes AWS e observabilidade | A rede da UAT foi exercitada no ciclo anterior; a Spoke Foundation e a raiz de EKS de workloads estão versionadas. A topologia de observabilidade está definida. [Raízes Terraform](../foundation/stacks/README.md) · [ADR-0010](adr/0010-observability-topology.md) | Preparar UAT, validar identidade e backend, aplicar a Spoke Foundation e avançar até o aceite de observabilidade nas Etapas 26–27. |
 
 Os quadros das fases descrevem **evidências esperadas para aceitar cada etapa**. O estado acima registra o que foi observado nas execuções documentadas.
 
@@ -57,15 +57,15 @@ Conferir os pré-requisitos da conta de plataforma e consolidar os aceites do Hu
 
 | Etapa | Entrega | Evidência esperada |
 | :--- | :--- | :--- |
-| **09** | Foundation e módulos para as spokes | Conferir o escopo do state do executor, os destinos e os planos das raízes reutilizáveis de Network e EKS |
+| **09** | Foundation e módulos para as spokes | Conferir o escopo do state do executor, os destinos e os planos da Spoke Foundation e dos EKS de workloads |
 | **10** | Aceite operacional do Hub EKS | Consolidar as evidências de IaCStack e Crossplane, acesso ao Git e aos registries, imagens por digest e armazenamento antes do primeiro apply de spoke |
 | **11** | Registro de UAT | Validar o profile de UAT e preparar as roles Client e Execution da conta |
-| **12** | Identidade do executor e state | Conferir o RBAC de claim compartilhado e usar o primeiro Workflow de Network para comprovar a cadeia de roles até a Execution UAT |
-| **13** | Network e primeiro apply da spoke UAT | Resolver revisões imutáveis e aplicar o mesmo plan aprovado. Verificar e disponibilizar ID da VPC e sub-redes para EKS |
-| **14** | EKS Management em UAT | Consumir outputs verificados de Network e exigir dependência `Ready`. Aplicar o perfil Management, testar acesso privado e iniciar o onboarding |
-| **15** | EKS Non-PCI em UAT | Habilitar Non-PCI na mesma raiz EKS. Verificar dependências, IAM e outputs. PCI segue para a Etapa 30 |
+| **12** | Identidade do executor e state | Conferir o RBAC de claim compartilhado e usar o primeiro Workflow da Spoke Foundation para comprovar a cadeia de roles até a Execution UAT |
+| **13** | Spoke Foundation via GitOps | Em uma stack, planejar e aplicar VPC, quatro grupos de subnets, IAM do cluster, EKS Management e publicação dos outputs no Parameter Store |
+| **14** | Aceite da Spoke Foundation | Verificar Management ativo com API privada e subnets dedicadas, stack Ready e sete metadados publicados. Sem segundo apply de cluster |
+| **15** | EKS Non-PCI em UAT | Habilitar Non-PCI na raiz EKS de workloads, em state separado. Exigir Foundation Ready e consumir VPC/subnets por SSM. PCI segue para a Etapa 30 |
 | **16** | Platform GitOps multicluster e add-ons | Criar Access Entries, registrar ARNs e labels, comprovar sincronização de APIs privadas entre VPCs isoladas pela EKS Capability for Argo CD. ApplicationSets entregam add-ons por perfil. Argo CD local recebe destinos autorizados na própria VPC. A instalação dos componentes de observabilidade em UAT entra nas Etapas 26–27. [ADR-0008](adr/0008-managed-argocd-connectivity.md) |
-| **17** | GitOps Bridge | Comprovar consumo via ESO no Management EKS dos outputs allowlisted gerenciados pelas raízes Terraform nas Etapas 13–14 |
+| **17** | GitOps Bridge | Comprovar consumo via ESO no Management EKS dos outputs permitidos e publicados pela Spoke Foundation na Etapa 13 |
 | **18** | Smoke test HTTP do Non-PCI | Argo CD local sincroniza workload mínimo, verifica serviço e remove os recursos do teste |
 
 ### Etapa 11 — Registro de UAT
@@ -76,7 +76,7 @@ Seguir o [guia operacional das Etapas 09–14](../labs/09-14-uat-spoke-foundatio
 
 Conferir o RBAC compartilhado instalado na Etapa 05. O primeiro Workflow confirma a Client da Plataforma e a assunção da Client e da Execution de UAT usando STS. Reutilizar o bucket central preparado na Etapa 01 e validar chaves e locks por destino e stack. Conferir autorização, região e custo antes das operações AWS. A etapa termina com identidade e backend verificados.
 
-**Plan e apply da Etapa 13.** Usar as raízes Terraform e o contrato de execução validado no Simulator. O perfil AWS restringe fonte, destino, backend e identidade ao cadastro autorizado de UAT; o módulo Terraform GitOps Bridge integra os parâmetros SSM ao plan, apply e state das stacks de Network e EKS. O aceite operacional ainda está pendente. A revisão GitOps e os SHAs efetivos ligam o plano à configuração. O OPA encaminha um plano permitido à aprovação humana e bloqueia violações ou erro de avaliação. Os cenários de auto apply e remediação de drift na AWS entram na Etapa 29. [Raízes Terraform](../foundation/stacks/README.md) · [Contrato de execução](flows/iacstack-execution-contract.md).
+**Plan e apply da Etapa 13.** Usar a raiz Spoke Foundation e o contrato de execução validado no Simulator. O perfil AWS restringe fonte, destino, backend e identidade ao cadastro autorizado de UAT; o módulo Terraform GitOps Bridge integra os parâmetros SSM ao plan, apply e state da Spoke Foundation. O ciclo anterior exercitou rede e drift; o aceite da nova fundação integrada ainda está pendente. A revisão GitOps e os SHAs efetivos ligam o plano à configuração. O OPA encaminha um plano permitido à aprovação humana e bloqueia violações ou erro de avaliação. Os cenários de auto apply e remediação de drift na AWS entram na Etapa 29. [Raízes Terraform](../foundation/stacks/README.md) · [Contrato de execução](flows/iacstack-execution-contract.md).
 
 **Marco da fase.** O Hub EKS conduz o IaCStack de UAT. Management e Non-PCI passam pelo GitOps, e o smoke test confirma a entrega antes da aplicação de negócio. A definição de perfil e os testes de isolamento governam o avanço de PCI e PROD.
 

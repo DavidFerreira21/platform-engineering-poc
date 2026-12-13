@@ -2,7 +2,7 @@
 
 [← Arquitetura](../architecture.md) · [GitOps Flow](gitops.md) · [IaCStack Flow](iacstack.md) · [Roadmap](../learning-roadmap.md) · [Padrões em avaliação](../../README.md#padrões-em-avaliação)
 
-O Simulator termina com a verificação do ConfigMap local. Nas Etapas 13–14, as raízes AWS selecionam seus outputs e instanciam o módulo Terraform compartilhado [GitOps Bridge](../../foundation/modules/gitops-bridge/README.md), que gerencia os parâmetros SSM no mesmo state da stack. A Etapa 17 valida o consumo por External Secrets Operator (ESO) no Management EKS. O diagrama mostra a topologia-alvo.
+O Simulator termina com a verificação do ConfigMap local. Na Etapa 13, a Spoke Foundation seleciona seus outputs e instanciam o módulo Terraform compartilhado [GitOps Bridge](../../foundation/modules/gitops-bridge/README.md), que gerencia os parâmetros SSM no mesmo state da stack. A Etapa 17 valida o consumo por External Secrets Operator (ESO) no Management EKS. O diagrama mostra a topologia-alvo.
 
 ![GitOps Bridge — provisionamento, publicação de outputs e consumo no Environment](./gitops-bridge-flow.png)
 
@@ -57,20 +57,20 @@ Este é o fluxo AWS governado previsto para a POC, não uma obrigação de steps
 
 Cada stack define quais outputs não secretos serão publicados e um prefixo próprio. O módulo Network ou EKS fornece os outputs de infraestrutura; a raiz chama o módulo reutilizável `gitops_bridge` passando o mapa explícito de chaves relativas e valores. O módulo utiliza `aws_ssm_parameter` do provider AWS já configurado pela raiz; não possui credenciais próprias nem assume outra role.
 
-O plan inclui os parâmetros e a política OPA verifica tipo String, tier Standard, allowlist e escopo Entity/Environment/stack. A aprovação autoriza o mesmo plan da infraestrutura e do SSM. O apply cria/atualiza os parâmetros conforme as dependências Terraform; o verify normal exige convergência. O controller mantém o contrato genérico de execução. A stack EKS aguarda Network Ready antes de consumir parâmetros via data sources SSM.
+O plan inclui os parâmetros e a política OPA verifica tipo String, tier Standard, allowlist e escopo Entity/Environment/stack. A aprovação autoriza o mesmo plan da infraestrutura e do SSM. O apply cria/atualiza os parâmetros conforme as dependências Terraform; o verify normal exige convergência. O controller mantém o contrato genérico de execução. A stack EKS de workloads aguarda Spoke Foundation Ready antes de consumir parâmetros via data sources SSM. O Management usa diretamente a VPC e suas subnets no grafo da fundação.
 
 Exemplo **ilustrativo** de caminhos:
 
 ```text
-/platform/entity-a/uat/network/vpc-id
-/platform/entity-a/uat/eks/management/cluster-name
-/platform/entity-a/uat/eks/management/cluster-endpoint
-/platform/entity-a/uat/network/web-nonpci-subnet-ids
+/platform/entity-a/uat/spoke-foundation/vpc-id
+/platform/entity-a/uat/spoke-foundation/management/cluster-name
+/platform/entity-a/uat/spoke-foundation/management/cluster-endpoint
+/platform/entity-a/uat/spoke-foundation/web-nonpci-subnet-ids
 ```
 
 Esses exemplos representam **metadados operacionais não secretos**. Não publicar state, plan binário, kubeconfig, tokens, senhas nem outputs classificados como sensíveis. Mesmo valores não secretos precisam de acesso restrito quando revelam topologia interna.
 
-Nas Etapas 13–14, os parâmetros passam a integrar o state da raiz Network ou EKS. O flag `publishParameterStore` governa sua existência. Alterações externas aparecem no plan de drift; uma reconciliação autorizada restaura o valor. O destroy aprovado remove os parâmetros. Uma operação parcialmente aplicada pode deixar parte dos parâmetros visível antes de Ready; SSM não garante publicação atômica de múltiplas chaves. A Etapa 17 valida o consumo por ESO. [Módulo](../../foundation/modules/gitops-bridge/README.md)
+Na Etapa 13, os sete parâmetros integram o state da Spoke Foundation. A raiz EKS de workloads pode publicar os metadados dos clusters que ela gerencia no próprio prefixo. Alterações externas aparecem no plan de drift; uma reconciliação autorizada restaura o valor. O destroy aprovado remove os parâmetros. Uma operação parcialmente aplicada pode deixar parte dos parâmetros visível antes de Ready; SSM não garante publicação atômica de múltiplas chaves. A Etapa 17 valida o consumo por ESO. [Módulo](../../foundation/modules/gitops-bridge/README.md)
 
 ### 3.3 Consumo no Management EKS
 
@@ -169,7 +169,7 @@ Objetivo: demonstrar o conceito produtor → distribuição → consumidor, sem 
 
 ### Integração AWS na Etapa 17
 
-A evolução exige conta UAT autorizada, IaCStack real, role de execução do provider AWS, parâmetros criados nas Etapas 13–14, Management EKS consumidor, ESO, RBAC e verificações. O [Roadmap V2](../learning-roadmap.md) prevê o aceite do consumo ESO na **Etapa 17**, após o provisionamento e onboarding dos clusters das Etapas 14–16.
+A evolução exige conta UAT autorizada, IaCStack real, role de execução do provider AWS, parâmetros criados na Etapa 13, Management EKS consumidor, ESO, RBAC e verificações. O [Roadmap V2](../learning-roadmap.md) prevê o aceite do consumo ESO na **Etapa 17**, após o provisionamento e onboarding dos clusters das Etapas 14–16.
 
 Não antecipar contas, clusters ou custos AWS apenas para validar o desenho.
 
@@ -204,4 +204,4 @@ O fluxo proposto adapta o padrão GitOps Bridge ao contexto de **contas AWS sepa
 - [ADR-0006 — IaCStack, status, aprovação e drift](../adr/0006-terraformrun-and-application-ci.md)
 - [Roadmap](../learning-roadmap.md)
 
-**Sequência aprovada:** o [Roadmap V2](../learning-roadmap.md) coloca a publicação seletiva no SSM nas **Etapas 13–14** e o consumo ESO no Management EKS na **Etapa 17**. A simulação local é opcional; a validação real exige identidade AWS e cluster autorizados. A documentação não provisiona infraestrutura.
+**Sequência aprovada:** o [Roadmap V2](../learning-roadmap.md) coloca a publicação seletiva no SSM na **Etapa 13** e o consumo ESO no Management EKS na **Etapa 17**. A simulação local é opcional; a validação real exige identidade AWS e cluster autorizados. A documentação não provisiona infraestrutura.

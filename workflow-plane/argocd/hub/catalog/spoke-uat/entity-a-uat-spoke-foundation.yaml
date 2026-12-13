@@ -1,14 +1,14 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: entity-a-uat-network
+  name: entity-a-uat-spoke-foundation
   namespace: argocd
 spec:
   project: data-plane
   source:
     repoURL: https://github.com/DavidFerreira21/platform-engineering-poc.git
     targetRevision: main
-    path: control-plane/iacstack/examples/spoke-uat/network
+    path: control-plane/iacstack/examples/spoke-uat/spoke-foundation
     kustomize:
       commonAnnotations:
         iacstack.io/revision: ${ARGOCD_APP_REVISION}

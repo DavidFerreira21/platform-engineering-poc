@@ -2,23 +2,23 @@ locals {
   enabled = { for k, v in { hub = var.clusters.hub, management = var.clusters.management, nonpci = var.clusters.nonPci, pci = var.clusters.pci } : k => v if v }
   subnet_group = {
     hub        = contains(keys(var.subnets), "app") ? "app" : "web-nonpci"
-    management = "web-nonpci"
+    management = "management"
     nonpci     = "web-nonpci"
     pci        = "web-pci"
   }
 }
 module "cluster" {
-  for_each                                 = local.enabled
-  source                                   = "terraform-aws-modules/eks/aws"
-  version                                  = "21.1.0"
-  name                                     = "${var.name}-${each.key}"
-  kubernetes_version                       = var.kubernetes_version
-  vpc_id                                   = var.vpc_id
-  subnet_ids                               = var.subnets[local.subnet_group[each.key]]
-  endpoint_private_access                  = var.private_endpoint
-  endpoint_public_access                   = length(var.api_public_access_cidrs) > 0
-  endpoint_public_access_cidrs             = length(var.api_public_access_cidrs) > 0 ? var.api_public_access_cidrs : null
-  compute_config                           = { enabled = true, node_pools = ["system", "general-purpose"] }
+  for_each                     = local.enabled
+  source                       = "terraform-aws-modules/eks/aws"
+  version                      = "21.1.0"
+  name                         = "${var.name}-${each.key}"
+  kubernetes_version           = var.kubernetes_version
+  vpc_id                       = var.vpc_id
+  subnet_ids                   = var.subnets[local.subnet_group[each.key]]
+  endpoint_private_access      = var.private_endpoint
+  endpoint_public_access       = length(var.api_public_access_cidrs) > 0
+  endpoint_public_access_cidrs = length(var.api_public_access_cidrs) > 0 ? var.api_public_access_cidrs : null
+  compute_config               = { enabled = true, node_pools = ["system", "general-purpose"] }
   # Spokes iniciais usam criptografia padrão EKS e Pod Identity; Hub inalterado.
   encryption_config                        = var.spoke_minimal ? null : {}
   create_kms_key                           = !var.spoke_minimal

@@ -11,7 +11,7 @@ spec:
     entity: entity-a
     environment: uat
   dependsOn:
-    - name: entity-a-uat-network
+    - name: entity-a-uat-spoke-foundation
   reconciliation:
     retryPolicy:
       strategy: None

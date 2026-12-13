@@ -1,14 +1,17 @@
 locals {
-  groups         = var.config.layout == "hub" ? ["app", "database"] : ["web-nonpci", "web-pci", "database-nonpci", "database-pci"]
-  app_groups     = [for group in local.groups : group if group == "app" || startswith(group, "web-")]
+  hub_slots      = { app = 0, database = 3 }
+  spoke_slots    = { management = 0, web-nonpci = 3, web-pci = 6, database = 9 }
+  slots          = var.config.layout == "hub" ? local.hub_slots : local.spoke_slots
+  groups         = keys(local.slots)
+  app_groups     = [for group in local.groups : group if group == "app" || group == "management" || startswith(group, "web-")]
   endpoint_group = var.config.layout == "hub" ? "app" : "web-nonpci"
   zonal_nat      = var.config.nat.enabled && var.config.nat.mode == "zonal"
   regional_nat   = var.config.nat.enabled && var.config.nat.mode == "regional"
-  subnets        = merge([for group_index, group in local.groups : {
+  subnets = merge([for group, slot in local.slots : {
     for az_index, az in var.azs : "${group}-${az}" => {
       group = group
       az    = az
-      cidr  = cidrsubnet(var.config.vpc.cidr, var.config.layout == "hub" ? 3 : 4, group_index * 3 + az_index)
+      cidr  = cidrsubnet(var.config.vpc.cidr, var.config.layout == "hub" ? 3 : 4, slot + az_index)
     }
   }]...)
 }

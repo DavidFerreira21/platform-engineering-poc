@@ -5,9 +5,9 @@ profiles:
     - common
     - simulator
 
-  network:
+  spoke-foundation:
     - common
-    - network
+    - spoke_foundation
     - bridge
   eks:
     - common

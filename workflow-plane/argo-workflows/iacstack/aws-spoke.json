@@ -9,10 +9,10 @@
   },
   "iac": "terraform",
   "stacks": {
-    "entity-a-uat-network": {
-      "path": "foundation/stacks/network",
-      "stack": "network",
-      "policyProfile": "network"
+    "entity-a-uat-spoke-foundation": {
+      "path": "foundation/stacks/spoke-foundation",
+      "stack": "spoke-foundation",
+      "policyProfile": "spoke-foundation"
     },
     "entity-a-uat-eks": {
       "path": "foundation/stacks/eks",
