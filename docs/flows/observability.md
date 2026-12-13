@@ -8,6 +8,8 @@ O fluxo descreve a **topologia-alvo da POC**. O IaCStack já expõe sinais opera
 
 [Abrir diagrama em tamanho completo](observability-flow.png)
 
+[Onde ficam as VPCs, o endpoint do Hub e o NLB da spoke](../infrastructure/README.md#privatelink-para-a-leitura-de-telemetria).
+
 ## Caminhos de ingestão e consulta
 
 | Origem | Métricas | Logs e traces |

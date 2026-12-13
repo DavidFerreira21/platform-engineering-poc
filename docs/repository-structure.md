@@ -11,6 +11,7 @@ O código é organizado pelo componente que a plataforma instala e mantém. A nu
 | Tema | Caminho |
 | :--- | :--- |
 | Topologia e decisões | [Arquitetura](architecture.md) e [ADRs](adr/README.md) |
+| Infraestrutura AWS | [Contas, VPCs, EKS e conectividade](infrastructure/README.md) |
 | Fluxos e contratos | [GitOps](flows/gitops.md), [IaCStack](flows/iacstack.md), [GitOps Bridge](flows/gitops-bridge.md) e [observabilidade](flows/observability.md) |
 | Evidências e reprodução | [Estado da POC](learning-roadmap.md#estado-da-poc) e [guias das etapas](../labs/README.md) |
 
@@ -19,7 +20,7 @@ O código é organizado pelo componente que a plataforma instala e mantém. A nu
 | Caminho-alvo | Camada e gestão |
 | :--- | :--- |
 | `foundation/config/` | YAMLs de valores por stack, da camada global à Entity e ao Environment, e registros de destino `environment.yaml` |
-| `foundation/stacks/` + `foundation/modules/` | Raízes `simulator`, `network`, `eks` e `platform-hub`, com módulos Terraform reutilizáveis, incluindo `configuration` |
+| `foundation/stacks/` + `foundation/modules/` | Raízes `simulator`, `spoke-foundation`, `eks` e `platform-hub`, com módulos Terraform reutilizáveis, incluindo `configuration` |
 | `data-plane/<entity>/core-infrastructure/<env>/` | **Entity Core** · compartilhado por ambiente, EKS por Terraform |
 | `data-plane/<entity>/domains/<domain>/domain.yaml` | **Domain** · registro lógico único, não CRD |
 | `data-plane/<entity>/domains/<domain>/<env>/infrastructure/` | **Domain Infrastructure** · manifests de Capabilities sob gestão do DevOps Federado; Crossplane central é reconciliador |
@@ -38,7 +39,7 @@ O repositório mantém os valores em `foundation/config/`. As stacks com configu
 
 - `control-plane/iacstack/` reúne os valores do chart oficial, a referência ao CRD da mesma release, os exemplos e as proteções de execução da POC. O código Go fica no repositório oficial do IaC Stack Controller. O Argo CD sincroniza a API e o controller em Applications independentes. Os recursos auxiliares do Simulator ficam em `examples/simulator/runtime/`, separados das solicitações. [Integração da POC](../control-plane/iacstack/README.md).
 - `workflow-plane/argo-workflows/iacstack/` contém o WorkflowTemplate de referência, scripts e perfil do Simulator. Integrações alternativas podem cadastrar seus próprios templates sem alterar o núcleo do controller. O runner e o Policy Engine são blocos do Workflow Plane. [Execution Contract](flows/iacstack-execution-contract.md) · [Policy Engine](../workflow-plane/policy-engine/README.md).
-- `foundation/stacks/simulator/` cria o ConfigMap do ensaio local. A Etapa 01 prepara primeiro o bucket S3 dedicado a state. A raiz `platform-hub` compõe rede, EKS e Argo CD com backend S3. Nas spokes, o primeiro apply aprovado da raiz `network` está previsto na Etapa 13. [Roadmap](learning-roadmap.md).
+- `foundation/stacks/simulator/` cria o ConfigMap do ensaio local. A Etapa 01 prepara primeiro o bucket S3 dedicado a state. A raiz `platform-hub` compõe rede, EKS e Argo CD com backend S3. Na UAT, o primeiro apply aprovado usa a raiz `spoke-foundation`, que compõe rede, Management EKS e Bridge. [Roadmap](learning-roadmap.md).
 
 ### Três personas e a fronteira entre repositórios
 
