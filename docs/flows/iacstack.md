@@ -111,7 +111,7 @@ O claim registrado pela CLI marca a aquisição da autorização para iniciar o 
 
 ## 4. Gatilhos, drift e concorrência
 
-Na lista do Argo Workflows, cada tentativa começa com o nome do IaCStack, como `entity-a-uat-network-95fa9fa945dd3c0c-2`. O sufixo distingue a intenção e a sequência da tentativa. Consulte `status.execution.workflow` para obter o nome completo da execução registrada no CR.
+Na lista do Argo Workflows, cada tentativa começa com o nome do IaCStack, como `entity-a-uat-spoke-foundation-95fa9fa945dd3c0c-2`. O sufixo distingue a intenção e a sequência da tentativa. Consulte `status.execution.workflow` para obter o nome completo da execução registrada no CR.
 
 | `status.execution.trigger` | Quando o controller agenda |
 | --- | --- |

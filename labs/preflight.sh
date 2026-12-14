@@ -122,10 +122,8 @@ lab_ready() {
         hub -n argo-workflows get configmap iacstack-common iacstack-platform iacstack-artifact-repository >/dev/null ;;
     06) app iacstack-simulator-runtime && app iacstack-simulator synced &&
         hub -n platform-system get iacstack simulator-network simulator-dependent >/dev/null ;;
-    07) app crossplane-core && app crossplane-demo-api &&
-        established labmessages.lab.platform.example &&
-        hub get function.pkg.crossplane.io lab03-patch-and-transform -o json |
-        jq -e 'any(.status.conditions[]?; .type == "Healthy" and .status == "True")' >/dev/null ;;
+    07) app crossplane-core && established functions.pkg.crossplane.io &&
+        established compositeresourcedefinitions.apiextensions.crossplane.io ;;
     08) app crossplane-demo synced && hub -n platform-system get labmessage lab03-demo >/dev/null ;;
     *) return 1 ;;
   esac
@@ -138,8 +136,15 @@ before() {
   hub_release_revision >/dev/null || return 1
   [[ "$step" == 01 ]] && return 0
   identity || return 1
-  for previous in 01 02 03 04 05 06 07; do
-    [[ "$previous" == "$step" ]] && break
+  local dependencies=(01)
+  case "$step" in
+    02|03) ;;
+    04) dependencies+=(03) ;;
+    05) dependencies+=(03 04) ;;
+    06|07) dependencies+=(03 04 05) ;;
+    08) dependencies+=(03 04 05 07) ;;
+  esac
+  for previous in "${dependencies[@]}"; do
     if lab_ready "$previous"; then ok "Lab $previous instalado"; else
       fail "Lab $previous ausente, incompleto ou inacessível. Confira o diagnóstico e execute make up-$previous."
       return 1
@@ -153,7 +158,7 @@ status() {
   identity || return 1
   if ! lab_ready 01; then printf '[PENDENTE] Lab 01; demais dependem do Hub.\n'; return 0; fi
   ok 'Lab 01 instalado'
-  for step in 02 03 04 05 06 07 08; do
+  for step in 03 04 05 07; do
     if lab_ready "$step"; then ok "Lab $step instalado"; else printf '[PENDENTE] Lab %s ausente ou não pronto.\n' "$step"; fi
   done
 }

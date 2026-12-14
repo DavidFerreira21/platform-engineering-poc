@@ -1,6 +1,6 @@
 # Etapa 05 — Runtime do IaCStack
 
-[← Etapa 04](04-iacstack-crd.md) · [Etapa 06 →](06-iacstack-simulator.md)
+[← Etapa 04](04-iacstack-crd.md) · [Etapa 07 →](07-crossplane-core.md) · [Simulator opcional](06-iacstack-simulator.md)
 
 ## Objetivo
 
@@ -215,7 +215,7 @@ fi
 
 O auto-sync inicia após a pipeline ficar pronta. A Application usa o chart OCI oficial e os valores e o overlay deste repositório. O overlay só fornece a admissão e o RBAC do executor; a Etapa 04 continua sendo dona do CRD. Não habilite prune automático nem instale um segundo controller com Helm CLI sobre a mesma Application. No [modo ECR](iacstack-candidate.md), só a pipeline continua gerenciada pelo Argo CD: o operador baixa e instala o chart privado via Helm, sem colocar token ECR no Argo.
 
-## 7. Validar runtime
+## 7. Aguardar a prontidão do runtime
 
 <!-- make:up -->
 ```bash
@@ -230,18 +230,10 @@ kubectl --context "${hub_arn:?}" -n platform-system wait \
   --for="jsonpath={.spec.template.spec.containers[0].image}=$controller_image" \
   deployment/iacstack-controller --timeout=240s
 kubectl --context "${hub_arn:?}" -n platform-system rollout status deployment/iacstack-controller --timeout=240s
-kubectl --context "${hub_arn:?}" -n platform-system get deployment iacstack-controller -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'
-kubectl --context "${hub_arn:?}" -n platform-system get pods -l app=iacstack-controller
-kubectl --context "${hub_arn:?}" -n platform-system get lease iacstack-controller.iacstack.io
-kubectl --context "${hub_arn:?}" -n platform-system get serviceaccount iacstack-controller
-kubectl --context "${hub_arn:?}" -n platform-system get role,rolebinding iacstack-executor-claim
-kubectl --context "${hub_arn:?}" get validatingadmissionpolicies iacstack-execution iacstack-claim
-kubectl --context "${hub_arn:?}" get validatingadmissionpolicybindings iacstack-execution iacstack-claim
-kubectl --context "${hub_arn:?}" get iacstacks -A
-test "$(kubectl --context "${hub_arn:?}" -n platform-system get deployment iacstack-controller -o jsonpath='{.spec.template.spec.containers[0].image}')" = "$controller_image"
+
 ```
 
-Conferir duas réplicas prontas, Lease ativa, a versão oficial do controller, o digest do runner e Applications Synced/Healthy. Nenhuma solicitação deve existir em um Hub limpo. O namespace e as permissões específicas do Simulator entram na Etapa 06. Não há PVC nem StorageClass do Simulator. Conferir o ConfigMap iacstack-common e iacstack-artifact-repository sem imprimir tokens. O acesso humano permanece pelo modo client do Argo Workflows com a identidade administrativa; não criar grupo ou token administrativo adicional.
+Para inspeção detalhada ou para executar o Simulator, use os [testes manuais do IaC Stack](testes-eks.md#iac-stack).
 
 ## Atualizar um Hub com a alpha.2 instalada
 

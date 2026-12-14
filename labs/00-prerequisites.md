@@ -103,12 +103,7 @@ Buckets, ARN EKS, registry ECR, role do executor e digests são derivados ou des
 
 ### Preparar o acesso à UAT
 
-Para continuar até a Etapa 11, preparar o profile e o arquivo local de tags. O arquivo inclui o ARN da role SSO que receberá a Access Entry do EKS Management. Se a sessão compartilhada expirou, renovar com `aws sso login --profile entity-a-uat` antes de preparar as tags.
-
-```bash
-make profiles PROFILE=entity-a-uat
-make prepare-uat-role
-```
+A Spoke Foundation reutiliza as roles Client e Execution já provisionadas na conta UAT. Elas não fazem parte da subida nem do teardown do lab. Em outra conta, preparar IAM previamente (por exemplo, via CloudFormation). Se necessário, preparar apenas o profile local com `make profiles PROFILE=entity-a-uat` e renovar a sessão SSO. [Pré-requisitos da Spoke Foundation](09-14-uat-spoke-foundation.md#pré-requisitos-para-a-spoke-foundation).
 
 ## 4. Verificar e instalar
 

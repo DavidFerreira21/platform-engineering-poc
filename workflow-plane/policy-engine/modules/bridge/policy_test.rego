@@ -24,8 +24,8 @@ test_network_bridge_create_requires_approval if {
 }
 
 test_eks_bridge_update_requires_approval if {
-    name := "/platform/entity-a/uat/eks/management/cluster-endpoint"
-    c := parameter("management/cluster-endpoint", ["update"], snapshot(name), snapshot(name))
+    name := "/platform/entity-a/uat/eks/nonpci/cluster-endpoint"
+    c := parameter("nonpci/cluster-endpoint", ["update"], snapshot(name), snapshot(name))
     result.decision == "RequireApproval" with input as {"document":json.marshal({"resource_changes":[c]}),"context":json.marshal(fixture_context("eks","apply"))}
 }
 
@@ -47,4 +47,14 @@ test_delete_requires_destroy if {
     doc := json.marshal({"resource_changes":[c]})
     result.decision == "Deny" with input as {"document":doc,"context":json.marshal(fixture_context("network","apply"))}
     result.decision == "RequireApproval" with input as {"document":doc,"context":json.marshal(fixture_context("network","destroy"))}
+}
+
+test_spoke_management_endpoint_requires_approval if {
+    c := parameter("management/cluster-endpoint", ["create"], null, snapshot("/platform/entity-a/uat/spoke-foundation/management/cluster-endpoint"))
+    result.decision == "RequireApproval" with input as {"document":json.marshal({"resource_changes":[c]}),"context":json.marshal(fixture_context("spoke-foundation","apply"))}
+}
+
+test_spoke_workload_endpoint_rejected if {
+    c := parameter("pci/cluster-endpoint", ["create"], null, snapshot("/platform/entity-a/uat/spoke-foundation/pci/cluster-endpoint"))
+    result.decision == "Deny" with input as {"document":json.marshal({"resource_changes":[c]}),"context":json.marshal(fixture_context("spoke-foundation","apply"))}
 }

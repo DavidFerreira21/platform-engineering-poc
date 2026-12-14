@@ -6,7 +6,7 @@
 
 ## Contexto
 
-A POC possui três contas AWS (Platform, UAT e PROD), cada uma com sua VPC isolada e saída via NAT Gateway. Não haverá VPC Peering nem Transit Gateway entre elas. Os endpoints privados atendem ao tráfego interno dos clusters. Durante o bootstrap, o operador pode acessar o endpoint público do Hub por um CIDR restrito. O tráfego GitOps entre VPCs depende da conectividade gerenciada da capability.
+A POC possui três contas AWS (Platform, UAT e PROD), cada uma com sua VPC isolada e saída via NAT Gateway. Não haverá VPC Peering nem Transit Gateway entre elas. Os endpoints privados atendem ao tráfego interno dos clusters. Durante o bootstrap, o operador pode acessar o endpoint público do Hub por um CIDR restrito. O Management da UAT também pode receber kubectl pela API pública IPv4 (`0.0.0.0/0`) no lab descartável, com autenticação e RBAC mantidos. O tráfego GitOps entre VPCs continua dependendo da conectividade gerenciada da capability, não desse acesso público.
 
 ## Decisão
 

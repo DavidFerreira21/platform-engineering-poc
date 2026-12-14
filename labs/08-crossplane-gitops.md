@@ -1,6 +1,8 @@
-# Etapa 08 — Crossplane ponta a ponta
+# Exercício 08 — Crossplane ponta a ponta
 
 [← Etapa 07](07-crossplane-core.md) · [Guias das etapas](README.md)
+
+Este exercício é opcional. A montagem padrão não depende do LabMessage.
 
 ## Objetivo
 
@@ -24,6 +26,21 @@ hub_arn="$(aws --profile platform-hub --region "$region" --no-cli-pager eks desc
   --name platform-hub --query cluster.arn --output text)"
 kubectl --context "${hub_arn:?}" get --raw=/readyz
 revision="$(git rev-parse HEAD)"
+# Instalar os objetos da demo; a Etapa 07 instala apenas o Core.
+sed -e "s|HUB_EKS_ARN|${hub_arn:?}|g" -e "s|targetRevision: main$|targetRevision: ${revision:?}|g" \
+  workflow-plane/argocd/hub/catalog/crossplane/crossplane-demo-api.yaml | kubectl --context "${hub_arn:?}" apply -f -
+kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.revision}=$revision" \
+  application/crossplane-demo-api --timeout=10m
+kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.status}=Synced" \
+  application/crossplane-demo-api --timeout=10m
+kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.health.status}=Healthy" \
+  application/crossplane-demo-api --timeout=10m
+kubectl --context "${hub_arn:?}" wait function.pkg.crossplane.io/lab03-patch-and-transform --for=condition=Healthy --timeout=300s
+kubectl --context "${hub_arn:?}" wait crd/labmessages.lab.platform.example --for=condition=Established --timeout=180s
+kubectl --context "${hub_arn:?}" get composition lab03-message
+kubectl --context "${hub_arn:?}" get xrd labmessages.lab.platform.example
+kubectl --context "${hub_arn:?}" api-resources --api-group=lab.platform.example
+kubectl --context "${hub_arn:?}" -n argocd get application crossplane-demo-api
 sed -e "s|HUB_EKS_ARN|${hub_arn:?}|g" -e "s|targetRevision: main$|targetRevision: ${revision:?}|g" \
   workflow-plane/argocd/hub/catalog/crossplane/crossplane-demo.yaml | kubectl --context "${hub_arn:?}" apply -f -
 kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.revision}=$revision" \

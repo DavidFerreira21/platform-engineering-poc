@@ -1,7 +1,7 @@
 terraform {
   required_version = ">= 1.10"
   required_providers {
-    aws = { source = "hashicorp/aws", version = ">= 6.24, < 7.0" }
+    aws = { source = "hashicorp/aws", version = ">= 6.40, < 7.0" }
   }
   backend "s3" {}
 }
@@ -65,11 +65,16 @@ output "vpc_id" { value = module.network.vpc_id }
 output "subnets" { value = module.network.subnets }
 module "gitops_bridge" {
   source  = "../../modules/gitops-bridge"
-  enabled = local.config.publishParameterStore
-  prefix  = "/platform/${var.entity}/${var.environment}/network"
-  parameters = merge(
-    { "vpc-id" = module.network.vpc_id },
-    { for group, ids in module.network.subnets : "${group}-subnet-ids" => join(",", ids) }
-  )
+  enabled = true
+  prefix  = "/platform/${var.entity}/${var.environment}/spoke-foundation"
+  parameters = {
+    "vpc-id"                      = module.network.vpc_id
+    "management-subnet-ids"       = join(",", module.network.subnets.management)
+    "web-nonpci-subnet-ids"       = join(",", module.network.subnets["web-nonpci"])
+    "web-pci-subnet-ids"          = join(",", module.network.subnets["web-pci"])
+    "database-subnet-ids"         = join(",", module.network.subnets.database)
+    "management/cluster-name"     = module.management.clusters.management.name
+    "management/cluster-endpoint" = module.management.clusters.management.endpoint
+  }
 }
 output "bridge_parameter_names" { value = module.gitops_bridge.parameter_names }

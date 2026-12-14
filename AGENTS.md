@@ -54,12 +54,12 @@ Os YAMLs `domain.yaml` e `environment.yaml` são registros lógicos no Git. Vali
 
 ## Sequência inicial e autenticação
 
-1. Preparar a base do Hub EKS nas Etapas 01–03. Confirmar o primeiro workload e o primeiro sync com a EKS Capability for Argo CD antes de instalar os blocos seguintes.
-2. Adequar os guias locais ao Hub EKS. Instalar o CRD e a pipeline canônica do IaCStack nas Etapas 04–05. Concluir o aceite com o Simulator na Etapa 06.
-3. Completar o fluxo Crossplane com recursos Kubernetes de teste nas Etapas 07–08. Preparar a Foundation para as spokes e consolidar as evidências do Hub EKS nas Etapas 09–10.
-O GitOps Bridge pertence às raízes Terraform: cada stack seleciona metadados não secretos e reutiliza o módulo `foundation/modules/gitops-bridge` para gerenciar SSM no mesmo state. Não criar step de Bridge no Workflow nem acoplar o controller. A Etapa 17 valida consumo ESO; publicação começa nas 13–14.
+1. Preparar o Hub e instalar Argo Workflows. O primeiro workload e o ConfigMap de sync ficam no guia de testes manuais, fora da trilha de montagem.
+2. Adequar os guias locais ao Hub EKS. Instalar o CRD e a pipeline canônica do IaCStack nas Etapas 04–05. O Simulator (06) fica como exercício opcional, não como requisito da subida.
+3. Instalar o Crossplane Core na Etapa 07; a demo LabMessage (08) é opcional.
+O GitOps Bridge pertence às raízes Terraform: cada stack seleciona metadados não secretos e reutiliza o módulo `foundation/modules/gitops-bridge` para gerenciar SSM no mesmo state. Não criar step de Bridge no Workflow nem acoplar o controller. A Etapa 17 valida consumo ESO; publicação começa na Etapa 13.
 
-4. Validar o registro UAT e o acesso humano por IAM Identity Center na Etapa 11. Validar AssumeRole cross-account e segregação das chaves do backend central na Etapa 12. Aplicar Network com aprovação explícita na Etapa 13. Fazer Management e Non-PCI nas Etapas 14–15, onboarding, add-ons e Bridge nas 16–17 e smoke test na 18.
+4. Reutilizar as roles preexistentes da UAT. O primeiro Workflow confere AssumeRole cross-account e backend; não recriar IAM na subida. Aplicar a Spoke Foundation (rede e Management) com aprovação explícita na Etapa 13. Validar a fundação na Etapa 14 e provisionar Non-PCI na Etapa 15, onboarding, add-ons e Bridge nas 16–17 e smoke test na 18.
 5. Validar a identidade dedicada do Provider AWS no Hub EKS na Etapa 19. Validar `ObjectStorage` e Aurora nas Etapas 20–21. Validar PROD na Etapa 31 e introduzir o Domain na Etapa 34.
 
 ## Monorepo, fases e etapas

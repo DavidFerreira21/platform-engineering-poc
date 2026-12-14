@@ -6,6 +6,5 @@ eks:
   networking:
     apiClientCidrs: []
   clusters:
-    management: true
     nonPci: false  # habilitar na Etapa 15
     pci: false

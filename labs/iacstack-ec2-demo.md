@@ -67,7 +67,7 @@ kubectl --context "${hub_arn:?}" -n argo-workflows port-forward \
 ```
 
 Abra [https://localhost:2746](https://localhost:2746). Em outro terminal, gere
-o token temporário conforme a [Etapa 03](03-argo-workflows.md#4-acessar-a-interface-web).
+o token temporário conforme a [Etapa 03](03-argo-workflows.md#3-acessar-a-interface-web).
 Cole no login da UI com o prefixo `Bearer`. Não grave a autenticação, não inclua
 o token em comandos da demo gravada e não o use num endpoint sem verificar sua
 identidade. Se optar pelo NLB, o script `bash labs/argo-ui-preview.sh up` imprime

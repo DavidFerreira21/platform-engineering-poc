@@ -8,6 +8,7 @@ configMapGenerator:
       - common.rego=modules/common/policy.rego
       - simulator.rego=modules/simulator/policy.rego
       - network.rego=modules/network/policy.rego
+      - spoke-foundation.rego=modules/spoke-foundation/policy.rego
       - eks.rego=modules/eks/policy.rego
       - bridge.rego=modules/bridge/policy.rego
       - demo-ec2.rego=modules/demo-ec2/policy.rego

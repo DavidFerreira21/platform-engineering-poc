@@ -53,7 +53,7 @@ make up ECR=1 VERSION=v0.1.0-alpha.3
 
 Passando as flags separadamente em `make up-04`, `make up-05`, `make up-06`,
 ou `make status`, continue usando a mesma versão. A etapa 03 conserva a
-[URL HTTPS do Argo](03-argo-workflows.md#4-acessar-a-interface-web).
+[URL HTTPS do Argo](03-argo-workflows.md#3-acessar-a-interface-web).
 A etapa 04 aplica as duas CRDs vindas do chart privado. A 05 confere o digest,
 instala o chart pelo Helm e fixa a imagem do controller no digest da candidata.
 A pipeline da POC continua no Argo CD. Seu executor é derivado das duas imagens

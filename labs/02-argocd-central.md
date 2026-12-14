@@ -1,6 +1,8 @@
-# Etapa 02 — Primeiro sync GitOps no Hub EKS
+# Exercício 02 — Primeiro sync GitOps no Hub EKS
 
 [← Etapa 01](01-platform-management-cluster.md) · [Guias das etapas](README.md)
+
+A subida padrão não depende deste exercício de primeiro sync.
 
 ## Objetivo
 

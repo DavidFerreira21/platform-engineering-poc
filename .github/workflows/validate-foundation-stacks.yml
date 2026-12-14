@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        stack: [network, eks, platform-hub, iacstack-demo-ec2]
+        stack: [spoke-foundation, eks, platform-hub, iacstack-demo-ec2]
     defaults:
       run:
         working-directory: foundation/stacks/${{ matrix.stack }}
@@ -23,9 +23,9 @@ jobs:
           terraform_version: ${{ matrix.stack == 'iacstack-demo-ec2' && '1.13.5' || '1.10.5' }}
       - run: terraform init -backend=false
       - run: terraform validate
-      - if: matrix.stack == 'network' || matrix.stack == 'iacstack-demo-ec2'
+      - if: matrix.stack == 'spoke-foundation' || matrix.stack == 'iacstack-demo-ec2'
         run: terraform test
-      - if: matrix.stack == 'network'
+      - if: matrix.stack == 'spoke-foundation'
         name: Testar módulo GitOps Bridge sem AWS
         working-directory: foundation/modules/gitops-bridge
         run: |
