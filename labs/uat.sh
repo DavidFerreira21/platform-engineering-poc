@@ -7,12 +7,12 @@ uat() {
 }
 
 uat_connect() {
-  bash labs/preflight.sh --before "$1"
-  hub_connect
+  bash labs/preflight.sh --before "$1" || return 1
+  hub_connect || return 1
   hub_check_contoso_cutover || return 1
-  revision="$(git rev-parse HEAD)"
-  uat_account="$(uat sts get-caller-identity --query Account --output text)"
-  expected="$(python3 -c 'import yaml; c=yaml.safe_load(open("foundation/config/common.yaml"))["entities"]["entity-a"]["environments"]["uat"]; print(c["accountId"], c["region"])')"
+  revision="$(git rev-parse HEAD)" || return 1
+  uat_account="$(uat sts get-caller-identity --query Account --output text)" || return 1
+  expected="$(python3 -c 'import yaml; c=yaml.safe_load(open("foundation/config/common.yaml"))["entities"]["entity-a"]["environments"]["uat"]; print(c["accountId"], c["region"])')" || return 1
   [[ "$uat_account us-east-1" == "$expected" ]] || { echo 'Conta ou região UAT incorreta.' >&2; return 1; }
   management_arn="arn:aws:eks:us-east-1:$uat_account:cluster/entity-a-uat-management"
   hub -n argocd get application iacstack-pipeline -o json |

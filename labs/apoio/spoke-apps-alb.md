@@ -21,6 +21,7 @@ O operador aplica as classes de Ingress (cada uma restrita ao namespace correto)
 source labs/uat.sh
 source labs/workload-private.sh
 source labs/spoke-apps-alb.sh
+command -v openssl >/dev/null || { echo "Instale openssl antes de publicar." >&2; exit 1; }
 cidrs="$(spoke_alb_cidrs)"
 uat_connect 22
 uat_ready entity-a-uat-network
@@ -58,6 +59,8 @@ Antes de destruir os EKS ou a VPC, consulte o ELBv2 da conta UAT. A lista de bal
 ```bash
 vpc="$(uat ssm get-parameter --name /platform/entity-a/uat/network/vpc-id --query Parameter.Value --output text)"
 uat elbv2 describe-load-balancers --query "LoadBalancers[?VpcId=='${vpc:?}'].{Nome:LoadBalancerName,DNS:DNSName}"
-``` Não remova finalizers à força. O certificado não é removido automaticamente; pode ser reutilizado ou excluído à parte, depois de conferir que nenhum ALB o usa. Siga o [teardown da UAT](teardown-uat.md).
+```
+
+Não remova finalizers à força. O certificado não é removido automaticamente; pode ser reutilizado ou excluído à parte, depois de conferir que nenhum ALB o usa. Siga o [teardown da UAT](teardown-uat.md).
 
 **Referência:** [IngressClass e ALB no EKS Auto Mode](https://docs.aws.amazon.com/eks/latest/userguide/auto-configure-alb.html).

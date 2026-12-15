@@ -20,7 +20,7 @@ Escrever os documentos **na voz do próprio projeto**, em português brasileiro 
 ## Modelo vigente
 
 - **Experience Layer:** Backstage, CLI, GitOps e AI/MCP são canais paralelos. Alterações persistentes preferencialmente via PR.
-- **Control Plane:** Kubernetes API Server central e IaC Stack Controller no Hub. `ObjectStorage` e `Database` (Aurora PostgreSQL) são ofertas futuras via Terraform. Crossplane fica fora da trilha atual.
+- **Control Plane:** Kubernetes API Server central e IaC Stack Controller no Hub. `ObjectStorage` e `Database` (Aurora PostgreSQL) têm implementação Terraform na UAT nos Labs 20–21; o aceite ponta a ponta na AWS é separado. Crossplane fica fora da trilha atual.
 - **Entity / Environment / Domain:** conceitos lógicos e **registros declarativos no Git**. Entity organiza; Environment mapeia UAT/PROD à conta AWS/região; Domain é unidade de negócio, consumo, políticas e ownership de aplicações, namespaces e Capabilities. **Não criar CRD/XRD** para esses três na primeira etapa.
 - **Workflow Plane:** Argo CD central sincroniza CRs `IaCStack` na API do Hub; Argo Workflows executa Terraform para Foundation e EKS por integrações cadastradas; o Terraform Executor e o handshake são usados na implementação de referência. Argo CD não executa Terraform. **Não implementar Environment Controller próprio como dependência inicial**.
 - **GitOps AWS:** adotar EKS Capability for Argo CD como Argo CD central no Hub EKS; manter Argo CD local nos Management EKS. VPCs Platform/UAT/PROD isoladas com NAT, sem Peering/TGW. Registrar Hub e spokes por ARN, Access Entries e RBAC; não presumir conectividade de Pods. [ADR-0008](docs/adr/0008-managed-argocd-connectivity.md).
@@ -33,7 +33,7 @@ Escrever os documentos **na voz do próprio projeto**, em português brasileiro 
 
 ## Ownership e contratos
 
-**Foundation** é central (conta, landing zone, rede, IAM e Terraform Bootstrap). **Entity Core** é compartilhado, federado pode solicitar mas lifecycle de EKS é governado. **Domain Infrastructure** é federada; seus perfis e módulos Terraform via IaCStack são planejados. **Domain Applications** é responsabilidade das squads: CI/CD em repositório de aplicação de teste separado (GitHub Actions) e deploy GitOps por Argo CD local.
+**Foundation** é central (conta, landing zone, rede, IAM e Terraform Bootstrap). **Entity Core** é compartilhado, federado pode solicitar mas lifecycle de EKS é governado. **Domain Infrastructure** é federada; os perfis S3 e Aurora da UAT usam módulos Terraform via IaCStack. **Domain Applications** é responsabilidade das squads: CI/CD em repositório de aplicação de teste separado (GitHub Actions) e deploy GitOps por Argo CD local.
 
 Os YAMLs `domain.yaml` e `environment.yaml` são registros lógicos no Git. Validar o destino e a identidade autorizados antes de provisionar uma Capability e conferir o Domain para solicitações federadas. A plataforma resolve a role de execução a partir do destino autorizado. No Hub, `entity: contoso-bank` e `environment: uat` selecionam a UAT, onde os IaCStacks ficam em `contoso-bank-uat`. Preserve `entity-a` como ID técnico de state e nomes AWS. `contoso-bank-prd` é reserva sem runtime. Cada recurso externo tem um único reconciliador. Terraform via IaCStack cuida da trilha após o bootstrap inicial do Hub. Nenhum recurso deve ser gerenciado simultaneamente por dois motores. Não criar `CapabilityClaim` genérico.
 

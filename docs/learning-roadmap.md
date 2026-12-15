@@ -137,6 +137,6 @@ Reutilizar a aplicação Cartões e Faturas e a pipeline construída na Fase 5. 
 
 **Bankline (futuro):** aplicação de consulta com deploy independente. Exibe o resumo do cartão e a última fatura pela API de Cartões e Faturas, sem acesso direto ao banco da outra aplicação. Pode demonstrar o contrato entre serviços e um trace distribuído, sem ser pré-requisito do primeiro Golden Path.
 
-EKS Auto Mode e EKS Capability for Argo CD entram nas Etapas 01–02 e são exercitados nas spokes a partir da Etapa 14; validar custo e disponibilidade. Avaliar posteriormente Crossplane, portal Backstage, um contrato abstrato de aplicação e automação de criação de contas. [Decisão de escopo](adr/0011-iacstack-central-first.md).
+EKS Auto Mode e EKS Capability for Argo CD entram nas Etapas 01–02 e são exercitados nas spokes nas Etapas 15–16; validar custo e disponibilidade. Avaliar posteriormente Crossplane, portal Backstage, um contrato abstrato de aplicação e automação de criação de contas. [Decisão de escopo](adr/0011-iacstack-central-first.md).
 
 [Arquitetura](architecture.md) · [GitOps](flows/gitops.md) · [IaCStack](flows/iacstack.md) · [GitOps Bridge](flows/gitops-bridge.md) · [Guia das etapas](../labs/README.md)

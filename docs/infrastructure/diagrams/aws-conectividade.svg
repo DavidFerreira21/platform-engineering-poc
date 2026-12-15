@@ -39,7 +39,7 @@
 <text x="106" y="253" fill="#405b75" font-size="14" font-weight="450" text-anchor="start">Capability associada ao Hub</text>
 <rect x="1056" y="202" width="327" height="80" rx="13" fill="url(#purple)" stroke="#7b39c8" stroke-width="1.15" filter="url(#shadow)"/>
 <use xlink:href="#kube" x="1069" y="215" width="28" height="28"/>
-<text x="1108" y="230" fill="#102b4a" font-size="17" font-weight="700" text-anchor="start">API do EKS de destino</text>
+<text x="1108" y="230" fill="#102b4a" font-size="17" font-weight="700" text-anchor="start">API do EKS Management</text>
 <text x="1108" y="253" fill="#405b75" font-size="14" font-weight="450" text-anchor="start">ARN e Access Entry da Capability</text>
 <path d="M326 242 L1054 242" fill="none" stroke="#7b39c8" stroke-width="2.4" stroke-dasharray="6 5" marker-end="url(#arr-purple)"/>
 <rect x="498" y="218" width="387" height="39" rx="10" fill="#faf6ff" stroke="#cbb4eb" stroke-width="1.3"/>

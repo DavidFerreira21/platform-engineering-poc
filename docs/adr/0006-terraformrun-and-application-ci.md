@@ -24,7 +24,7 @@ O recurso **`IaCStack`** tem um CRD próprio versionado na Etapa 03. Na Etapa 04
 
 ### Contrato inicial
 
-A Etapa 03 publica `iacstack.io/v1alpha1` com escopo de namespace. O schema exige `spec.sourceRef.repository/path`. `sourceRef.version` tem default `latest` e `inputs` aceita um mapa opcional de strings. A Etapa 03 valida o dry-run na API do Hub e o Simulator opcional executa a solicitação do Simulator. [Schema](https://github.com/iacstack/iac-stack-controller/blob/v0.1.0-alpha.2/config/crd/iacstack.yaml) · [Exemplo](../../control-plane/iacstack/examples/simulator/stacks.yaml) · [Guia da Etapa 03](../../labs/03-iacstack-crd.md)
+A Etapa 03 publica `iacstack.io/v1alpha1` com escopo de namespace. O schema exige `spec.sourceRef.repository/path`. `sourceRef.version` tem default `latest` e `inputs` aceita um mapa opcional de strings. A Etapa 03 valida o dry-run na API do Hub e o Simulator opcional executa a solicitação do Simulator. [Schema](https://github.com/iacstack/iac-stack-controller/blob/v0.1.0/config/crd/iacstack.yaml) · [Exemplo](../../control-plane/iacstack/examples/simulator/stacks.yaml) · [Guia da Etapa 03](../../labs/03-iacstack-crd.md)
 
 ### Configuração por entidade e ambiente
 

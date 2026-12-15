@@ -74,3 +74,19 @@ hub_check_contoso_cutover() (
       else true end)' >/dev/null ||
     { echo 'Drene os Workflows UAT antigos ou confirme o estado antes de reutilizar o backend.' >&2; exit 1; }
 )
+
+# O pipeline e os dois controllers precisam estar sincronizados na mesma
+# revisão publicada antes de reutilizar um Hub com solicitações existentes.
+hub_iacstack_runtime_at_revision() (
+  set -euo pipefail
+  local revision="$1"
+  local -a apps=(iacstack-pipeline iacstack-controller iacstack-controller-contoso-uat)
+  hub -n argocd get applications "${apps[@]}" -o json |
+    jq -e --arg sha "$revision" --arg names "${apps[*]}" '
+      ([.items[].metadata.name] | sort) == ($names | split(" ") | sort) and
+      all(.items[];
+        .spec.sources[1].targetRevision == $sha and
+        .status.sync.revisions[1] == $sha and
+        .status.sync.status == "Synced" and .status.health.status == "Healthy"
+      )' >/dev/null
+)

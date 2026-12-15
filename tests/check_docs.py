@@ -10,6 +10,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 LINK = re.compile(r"\]\(([^)]+)\)")
 HEAD = re.compile(r"^#{1,6}\s+(.+?)\s*#*\s*$")
+FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 SKIP = ("https://", "http://", "mailto:")
 problems = []
 checked = 0
@@ -26,17 +27,27 @@ def slug(text):
     return re.sub(r"\s", "-", text)
 
 
+def markdown_prose(text):
+    """Retorna o texto fora de blocos e a linha de uma cerca não fechada."""
+    prose = []
+    opened = None
+    for number, line in enumerate(text.splitlines(), 1):
+        fence = FENCE.match(line)
+        if opened:
+            if fence and fence[1][0] == opened[0] and len(fence[1]) >= opened[1] and not fence[2].strip():
+                opened = None
+        elif fence and (fence[1][0] != "`" or "`" not in fence[2]):
+            opened = (fence[1][0], len(fence[1]), number)
+        else:
+            prose.append(line)
+    return prose, None if not opened else opened[2]
+
+
 @lru_cache(maxsize=None)
 def headings(path):
     anchors = set()
     duplicates = Counter()
-    in_fence = False
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if line.lstrip().startswith(chr(96) * 3) or line.lstrip().startswith("~~~"):
-            in_fence = not in_fence
-            continue
-        if in_fence:
-            continue
+    for line in markdown_prose(path.read_text(encoding="utf-8"))[0]:
         match = HEAD.match(line)
         if match:
             base = slug(match.group(1))
@@ -49,10 +60,10 @@ def headings(path):
 for doc in sorted(ROOT.rglob("*.md")):
     if any(part in {".git", ".terraform"} for part in doc.parts):
         continue
-    content = doc.read_text(encoding="utf-8")
-    if content.count(chr(96) * 3) % 2:
-        problems.append(f"{doc.relative_to(ROOT)}: cercas de código desequilibradas")
-    for raw in LINK.findall(content):
+    prose, unclosed_fence = markdown_prose(doc.read_text(encoding="utf-8"))
+    if unclosed_fence:
+        problems.append(f"{doc.relative_to(ROOT)}:{unclosed_fence}: cerca de código sem fechamento")
+    for raw in LINK.findall("\n".join(prose)):
         if raw.startswith(SKIP):
             continue
         target, sep, anchor = raw.partition("#")

@@ -72,7 +72,7 @@ Exemplo **ilustrativo** de caminhos:
 
 Esses exemplos representam **metadados operacionais não secretos**. Não publicar state, plan binário, kubeconfig, tokens, senhas nem outputs classificados como sensíveis. Mesmo valores não secretos precisam de acesso restrito quando revelam topologia interna.
 
-IAM, Network e EKS publicam em seus próprios prefixos nas Etapas 13–15. S3 e Aurora também publicam metadados em estados e prefixos separados, nos labs opcionais 20 e 21. A senha gerenciada pelo Aurora não vai para o Parameter Store. Alterações externas aparecem no plan de drift; uma reconciliação autorizada restaura o valor. O destroy aprovado remove os parâmetros. Uma operação parcialmente aplicada pode deixar parte dos parâmetros visível antes de Ready; SSM não garante publicação atômica de múltiplas chaves. A Etapa 17 valida o consumo por ESO. [Módulo](../../foundation/modules/gitops-bridge/README.md)
+IAM, Network e EKS publicam em seus próprios prefixos nas Etapas 13–15. S3 e Aurora também publicam metadados em estados e prefixos separados, nas Etapas 20 e 21 da trilha `make all`. A senha gerenciada pelo Aurora não vai para o Parameter Store. Alterações externas aparecem no plan de drift; uma reconciliação autorizada restaura o valor. O destroy aprovado remove os parâmetros. Uma operação parcialmente aplicada pode deixar parte dos parâmetros visível antes de Ready; SSM não garante publicação atômica de múltiplas chaves. A Etapa 17 valida o consumo por ESO. [Módulo](../../foundation/modules/gitops-bridge/README.md)
 
 ### 3.3 Consumo no Management EKS
 
@@ -206,4 +206,4 @@ O fluxo proposto adapta o padrão GitOps Bridge ao contexto de **contas AWS sepa
 - [ADR-0006 — IaCStack, status, aprovação e drift](../adr/0006-terraformrun-and-application-ci.md)
 - [Roadmap](../learning-roadmap.md)
 
-**Sequência aprovada:** o [Roadmap V2](../learning-roadmap.md) coloca a publicação seletiva no SSM na **Etapa 13** e o consumo ESO no Management EKS na **Etapa 17**. A simulação local é opcional; a validação real exige identidade AWS e cluster autorizados. A documentação não provisiona infraestrutura.
+**Sequência aprovada:** o [Roadmap V2](../learning-roadmap.md) inicia a publicação seletiva no SSM na **Etapa 13**, com etapas posteriores publicando seus próprios metadados e o consumo ESO no Management EKS na **Etapa 17**. A simulação local é opcional; a validação real exige identidade AWS e cluster autorizados. A documentação não provisiona infraestrutura.

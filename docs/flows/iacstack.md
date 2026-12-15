@@ -44,7 +44,7 @@ Nesta POC, separamos o gerenciamento declarativo do lifecycle da orquestração 
 
 ## 2. Contrato e resolução de revisões
 
-O CRD publica o tipo `IaCStack` com API `iacstack.io/v1alpha1`, escopo Namespaced e subrecurso `/status`. Este exemplo mostra a solicitação principal do Simulator com a fonte, os inputs e o intervalo de drift. [Schema](https://github.com/iacstack/iac-stack-controller/blob/v0.1.0-alpha.2/config/crd/iacstack.yaml) · [Manifestos completos](../../control-plane/iacstack/examples/simulator/stacks.yaml)
+O CRD publica o tipo `IaCStack` com API `iacstack.io/v1alpha1`, escopo Namespaced e subrecurso `/status`. Este exemplo mostra a solicitação principal do Simulator com a fonte, os inputs e o intervalo de drift. [Schema](https://github.com/iacstack/iac-stack-controller/blob/v0.1.0/config/crd/iacstack.yaml) · [Manifestos completos](../../control-plane/iacstack/examples/simulator/stacks.yaml)
 
 ```yaml
 apiVersion: iacstack.io/v1alpha1
@@ -127,7 +127,7 @@ Drift e retry preservam a referência imutável já resolvida. A pipeline do Sim
 
 A exclusividade de execução é uma garantia estrutural: no máximo um Workflow ativo por CR, independentemente de alias, intenção ou modo de autorização. CRs independentes podem executar em paralelo; dependências são respeitadas. O lock de state continua necessário, inclusive quando CRs distintos apontam para o mesmo backend. Um sync repetido com a mesma intenção ou um reinício do controller conserva a execução ativa. Com autorização habilitada, se chega uma nova revisão enquanto o Workflow espera aprovação, o controller encerra o Workflow anterior antes de agendar o novo. Se o apply já fez o claim, ele aguarda a conclusão da execução anterior. `suspend: true` impede novas execuções e cancela a ativa quando a autorização está habilitada e ela ainda não marcou o início do apply. Sem autorização, o controller aguarda o término de qualquer Workflow ativo, inclusive diante de nova intenção; não há claim que delimite o início da alteração. Antes de submeter, o controller persiste `launchAttempted`; se a submissão ficar ambígua ou o Workflow desaparecer, bloqueia novas tentativas com `ExecutionMissing` até investigação. Alterar a configuração de uma integração ativa também bloqueia a reconciliação até restaurar o snapshot original. [Reconciliação](https://github.com/iacstack/iac-stack-controller/blob/v0.1.0/internal/controller/reconciler.go)
 
-O retry operacional cria outro Workflow com outro plano e, quando exigido, outra aprovação. A política aceita `None`, `Fixed` e `ExponentialBackoff`. O runtime efetivamente faz zero retries quando `maxRetries` é omitido. Na pipeline de referência, `PolicyDenied`, `PolicyError` e `ApprovalRejected` terminam em `ReconcileBlocked` e encerram a tentativa sem retry automático. [Contrato de retry](https://github.com/iacstack/iac-stack-controller/blob/v0.1.0-alpha.2/config/crd/iacstack.yaml) · [Controller](https://github.com/iacstack/iac-stack-controller/blob/v0.1.0/internal/controller/reconciler.go)
+O retry operacional cria outro Workflow com outro plano e, quando exigido, outra aprovação. A política aceita `None`, `Fixed` e `ExponentialBackoff`. O runtime efetivamente faz zero retries quando `maxRetries` é omitido. Na pipeline de referência, `PolicyDenied`, `PolicyError` e `ApprovalRejected` terminam em `ReconcileBlocked` e encerram a tentativa sem retry automático. [Contrato de retry](https://github.com/iacstack/iac-stack-controller/blob/v0.1.0/config/crd/iacstack.yaml) · [Controller](https://github.com/iacstack/iac-stack-controller/blob/v0.1.0/internal/controller/reconciler.go)
 
 ## 5. Dependências e destruição
 
@@ -145,7 +145,7 @@ A aprovação do PR autoriza a alteração da intenção no Git. Na referência 
 
 ## 6. Status e diagnóstico
 
-O controller publica a condição corrente em `status.conditions`, preservando condições anteriores com status False. A condição ativa usa True, inclusive em Failed ou ReconcileBlocked. Consulte por type e status, não pela posição na lista. Leia `type` e `reason` juntos. Consulte a fase no objeto `Workflow` indicado em `status.execution.workflow`. [Schema de status](https://github.com/iacstack/iac-stack-controller/blob/v0.1.0-alpha.2/config/crd/iacstack.yaml) · [Condições do controller](https://github.com/iacstack/iac-stack-controller/blob/v0.1.0/internal/controller/reconciler.go)
+O controller publica a condição corrente em `status.conditions`, preservando condições anteriores com status False. A condição ativa usa True, inclusive em Failed ou ReconcileBlocked. Consulte por type e status, não pela posição na lista. Leia `type` e `reason` juntos. Consulte a fase no objeto `Workflow` indicado em `status.execution.workflow`. [Schema de status](https://github.com/iacstack/iac-stack-controller/blob/v0.1.0/config/crd/iacstack.yaml) · [Condições do controller](https://github.com/iacstack/iac-stack-controller/blob/v0.1.0/internal/controller/reconciler.go)
 
 | `type` | `reason` | Como interpretar |
 | --- | --- | --- |
