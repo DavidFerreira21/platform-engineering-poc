@@ -48,7 +48,7 @@ run "management_and_private_workloads" {
     argocd_role_arn = "arn:aws:iam::${yamldecode(file("../../config/common.yaml")).platform.aws.accountId}:role/platform-hub-argocd-fixture"
   }
   assert {
-    condition     = aws_eks_access_entry.faturas_gitops[0].cluster_name == "entity-a-uat-nonpci" && tolist(aws_eks_access_entry.faturas_gitops[0].kubernetes_groups) == ["platform:faturas-gitops"]
+    condition     = aws_eks_access_entry.faturas_gitops[0].cluster_name == "entity-a-uat-nonpci" && toset(aws_eks_access_entry.faturas_gitops[0].kubernetes_groups) == toset(["platform:faturas-gitops"])
     error_message = "A capability de Faturas recebe só o grupo RBAC no Non-PCI."
   }
   assert {
