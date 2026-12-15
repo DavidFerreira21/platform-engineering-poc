@@ -64,10 +64,10 @@ As flags de Foundation e Core do registro descrevem a topologia prevista; não h
 Exemplo **ilustrativo** de Domain (identidade única):
 
 ```yaml
-# data-plane/entity-a/domains/cartoes-faturas/domain.yaml
-domain: cartoes-faturas
+# data-plane/entity-a/domains/faturas/domain.yaml
+domain: faturas
 entity: entity-a
-owners: [team-cartoes]
+owners: [team-faturas]
 environments: [uat, prod]
 policies:
   profile: standard
@@ -138,7 +138,7 @@ platform-engineering-poc/
 │       │       ├── eks-pci/
 │       │       └── eks-non-pci/
 │       └── domains/
-│           └── cartoes-faturas/
+│           └── faturas/
 │               ├── domain.yaml          # identidade única
 │               ├── uat/
 │               │   └── infrastructure/  # intenções IaCStack · DevOps Federado

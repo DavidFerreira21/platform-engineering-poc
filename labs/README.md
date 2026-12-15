@@ -21,16 +21,18 @@ Na raiz do repositório, siga os [pré-requisitos](apoio/pre-requisitos.md). Os 
 | `make up-16` | [Argo CD local e ESO](16-uat-management.md) |
 | `make up-17` | [SecretStore e ExternalSecret do GitOps Bridge](17-uat-bridge.md) |
 
-`make all` executa Hub e UAT. Cada plano com mudanças exige aprovação. Validação detalhada da rede e dos clusters fica em [Apoio](apoio/rede-management-uat.md).
+`make all` confere o pull público e executa Hub, UAT, S3, Aurora e Faturas. Cada plano com mudanças exige aprovação. Validação detalhada da rede e dos clusters fica em [Apoio](apoio/rede-management-uat.md).
 
-## Infraestrutura opcional da aplicação — `make app-infra`
+## Domínio Faturas: infraestrutura e aplicação
 
 | Alvo | O que instala |
 | --- | --- |
 | `make up-20` | [Bucket privado da Cartões e Faturas](20-uat-object-storage.md) |
 | `make up-21` | [Aurora PostgreSQL da Cartões e Faturas](21-uat-database.md) |
 
-Esses labs não entram em `make all`. O Aurora cobra enquanto está ativo. O CD não faz parte dessas etapas.
+| `make up-22` ou `make faturas` | [Deploy GitOps de Faturas no EKS Non-PCI](22-uat-faturas.md) |
+
+`make app-infra` executa 20–21 sem implantar o app. As três etapas entram no `make all`. O Aurora cobra enquanto está ativo; aprove os planos apenas na conta UAT descartável.
 
 ## Como ler e reproduzir uma etapa
 

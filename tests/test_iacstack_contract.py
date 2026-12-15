@@ -115,7 +115,7 @@ class IaCStackContractTest(unittest.TestCase):
         for name in profile["stacks"]:
             app = yaml.safe_load((catalog / f"{name}.yaml").read_text(encoding="utf-8"))
             path = ROOT / app["spec"]["source"]["path"]
-            domain = ROOT / "data-plane/entity-a/domains/cartoes-faturas/uat/infrastructure"
+            domain = ROOT / "data-plane/entity-a/domains/faturas/uat/infrastructure"
             self.assertIn(path.parent, {root, domain})
             rendered = list(yaml.safe_load_all(subprocess.check_output(
                 ["kubectl", "kustomize", path], text=True)))

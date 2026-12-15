@@ -32,7 +32,7 @@ data-plane/
     │   │   └── eks/               # Management, PCI e Non-PCI
     │   └── prod/                 # planejado
     └── domains/                  # ofertas de Cartões e Faturas em UAT
-        └── cartoes-faturas/
+        └── faturas/
             ├── uat/
             │   └── infrastructure/      # object-storage e database
             └── prod/                    # planejado

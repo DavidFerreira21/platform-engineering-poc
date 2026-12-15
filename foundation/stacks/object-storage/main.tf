@@ -41,7 +41,7 @@ module "object_storage" {
 module "gitops_bridge" {
   source  = "../../modules/gitops-bridge"
   enabled = true
-  prefix  = "/platform/${var.entity}/${var.environment}/object-storage"
+  prefix  = "/platform/${var.entity}/${var.environment}/faturas-s3"
   parameters = {
     "bucket-name" = module.object_storage.bucket_name
     "region"      = var.region

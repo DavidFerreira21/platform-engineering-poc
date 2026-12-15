@@ -18,13 +18,16 @@ class LabMakeTest(unittest.TestCase):
             "python3 labs/run_steps.py 01 02 03 04",
         ])
         self.assertEqual(make("-n", "all").splitlines(), [
+            "bash labs/check-faturas-image.sh",
             "python3 labs/run_steps.py 01 02 03 04",
             "python3 labs/run_steps.py 13 14 15 16 17",
+            "python3 labs/run_steps.py 20 21",
+            "python3 labs/run_steps.py 22",
         ])
 
-    def test_domain_offers_are_explicit_and_outside_make_all(self):
+    def test_domain_offers_and_faturas_can_run_separately(self):
         self.assertEqual(make("-n", "app-infra").strip(), "python3 labs/run_steps.py 20 21")
-        self.assertNotIn("20 21", make("-n", "all"))
+        self.assertEqual(make("-n", "faturas").strip(), "python3 labs/run_steps.py 22")
 
     def test_no_crossplane_in_bootstrap_or_active_steps(self):
         self.assertNotIn("crossplane", make("show-steps").lower())

@@ -36,16 +36,28 @@ module "cluster" {
   enabled_log_types = each.key == "hub" ? [
     "api", "audit", "authenticator", "controllerManager", "scheduler"
   ] : ["audit", "api", "authenticator"]
-  security_group_additional_rules = length(var.api_client_cidrs) == 0 ? {} : {
-    management = {
-      description = "HTTPS a partir da rede de gestao"
-      protocol    = "tcp"
-      from_port   = 443
-      to_port     = 443
-      type        = "ingress"
-      cidr_blocks = var.api_client_cidrs
-    }
-  }
+  security_group_additional_rules = merge(
+    length(var.api_client_cidrs) == 0 ? {} : {
+      management = {
+        description = "HTTPS a partir da rede de gestao"
+        protocol    = "tcp"
+        from_port   = 443
+        to_port     = 443
+        type        = "ingress"
+        cidr_blocks = var.api_client_cidrs
+      }
+    },
+    each.key != "nonpci" || length(var.nonpci_management_cidrs) == 0 ? {} : {
+      faturas_management_api = {
+        description = "HTTPS somente das sub-redes Management da UAT"
+        protocol    = "tcp"
+        from_port   = 443
+        to_port     = 443
+        type        = "ingress"
+        cidr_blocks = var.nonpci_management_cidrs
+      }
+    },
+  )
   access_entries = {
     platform = {
       principal_arn = var.admin_role_arn

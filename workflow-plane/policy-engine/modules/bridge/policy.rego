@@ -19,10 +19,11 @@ keys_for := {
 	"eks": eks_keys,
 	"iam": {"eks-cluster-role-arn", "eks-node-role-arn"},
 	"object-storage": {"bucket-name", "region"},
-	"database": {"host", "port", "database", "region"},
+	"database": {"host", "port", "database", "region", "credentials-secret-arn"},
 }
 
-prefix := sprintf("/platform/%s/%s/%s/", [context.variables.entity, context.variables.environment, context.policyProfile])
+bridge_prefix := object.get({"object-storage": "faturas-s3", "database": "faturas-database"}, context.policyProfile, context.policyProfile)
+prefix := sprintf("/platform/%s/%s/%s/", [context.variables.entity, context.variables.environment, bridge_prefix])
 
 valid_context if {
 	some profile in object.keys(keys_for)

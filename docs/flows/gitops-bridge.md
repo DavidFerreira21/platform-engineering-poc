@@ -66,8 +66,8 @@ Exemplo **ilustrativo** de caminhos:
 /platform/entity-a/uat/network/web-nonpci-subnet-ids
 /platform/entity-a/uat/iam/eks-node-role-arn
 /platform/entity-a/uat/eks/management/cluster-endpoint
-/platform/entity-a/uat/object-storage/bucket-name
-/platform/entity-a/uat/database/host
+/platform/entity-a/uat/faturas-s3/bucket-name
+/platform/entity-a/uat/faturas-database/host
 ```
 
 Esses exemplos representam **metadados operacionais não secretos**. Não publicar state, plan binário, kubeconfig, tokens, senhas nem outputs classificados como sensíveis. Mesmo valores não secretos precisam de acesso restrito quando revelam topologia interna.

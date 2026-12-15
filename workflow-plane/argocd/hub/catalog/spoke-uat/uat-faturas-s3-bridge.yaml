@@ -1,14 +1,14 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: uat-cartoes-database-bridge
+  name: uat-faturas-s3-bridge
   namespace: argocd
 spec:
   project: uat-management
   source:
     repoURL: https://github.com/DavidFerreira21/platform-engineering-poc.git
     targetRevision: main
-    path: workflow-plane/argocd/management/uat/domain-bridge/cartoes-database
+    path: workflow-plane/argocd/management/uat/domain-bridge/faturas-s3
   destination:
     server: MANAGEMENT_EKS_ARN
     namespace: external-secrets

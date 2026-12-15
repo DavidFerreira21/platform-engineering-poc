@@ -21,8 +21,8 @@ run "uat_application_bucket" {
 
   assert {
     condition = tomap(output.bridge_parameter_names) == tomap({
-      "bucket-name" = "/platform/entity-a/uat/object-storage/bucket-name"
-      "region"      = "/platform/entity-a/uat/object-storage/region"
+      "bucket-name" = "/platform/entity-a/uat/faturas-s3/bucket-name"
+      "region"      = "/platform/entity-a/uat/faturas-s3/region"
     })
     error_message = "O Bridge deve publicar apenas nome do bucket e região no prefixo da stack."
   }

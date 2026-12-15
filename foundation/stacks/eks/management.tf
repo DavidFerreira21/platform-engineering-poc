@@ -62,3 +62,19 @@ resource "aws_eks_pod_identity_association" "eso" {
   service_account = "external-secrets"
   role_arn        = "arn:aws:iam::${var.account_id}:role/entity-a-uat-eso"
 }
+
+# A capability usa conectividade gerenciada para a API privada. O Lab 22
+# cria o RBAC do grupo, sem associação de política administrativa à capability.
+resource "aws_eks_access_entry" "faturas_gitops" {
+  count             = local.uat_lab && local.config.clusters.nonPci ? 1 : 0
+  cluster_name      = module.eks.clusters.nonpci.name
+  principal_arn     = var.argocd_role_arn
+  kubernetes_groups = ["platform:faturas-gitops"]
+
+  lifecycle {
+    precondition {
+      condition     = can(regex("^arn:aws:iam::${local.hub_account}:role/platform-hub-argocd-[a-zA-Z0-9-]+$", var.argocd_role_arn))
+      error_message = "A capability precisa pertencer ao Hub cadastrado."
+    }
+  }
+}

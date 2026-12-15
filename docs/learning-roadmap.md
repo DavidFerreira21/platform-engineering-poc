@@ -39,13 +39,13 @@ O [primeiro sync](../labs/apoio/primeiro-sync-argo-cd.md) e o [Simulator](../lab
 | **16** | [Onboarding, Argo CD local e ESO](../labs/16-uat-management.md) no Management. |
 | **17** | [SecretStore e ExternalSecret](../labs/17-uat-bridge.md) para consumo do Bridge. |
 
-`make all` executa as duas fases de instalação nessa ordem; cada plano com mudanças exige aprovação. A validação detalhada continua no [guia manual](../labs/apoio/rede-management-uat.md), fora do Make. A **Etapa 18**, primeiro workload Non-PCI e seu NodePool pequeno, vem depois e ainda não entra no Make. O uso de PCI depende da validação de isolamento da Etapa 30.
+`make all` executa Hub e UAT nessa ordem e segue pelos labs 20, 21 e 22. Cada plano com mudanças exige aprovação. A validação detalhada continua no [guia manual](../labs/apoio/rede-management-uat.md), fora do Make. A **Etapa 18**, primeiro workload Non-PCI e seu NodePool pequeno, vem depois e ainda não entra no Make. O uso de PCI depende da validação de isolamento da Etapa 30.
 
 No lab descartável, Hub e Management da UAT mantêm API privada e a exceção de endpoint público IPv4 `0.0.0.0/0`; IAM e RBAC continuam obrigatórios. Não reutilizar essa abertura em produção. Os EKS de workload continuam privados.
 
 ## Fase 4 — Domain Infrastructure com IaC Stack
 
-O código das primeiras ofertas já está na trilha UAT, com stacks e perfis separados no IaC Stack central. O aceite AWS continua pendente. Execute `make app-infra` só quando quiser provisionar as duas ofertas; elas custam dinheiro e não entram no `make all`.
+O código das primeiras ofertas já está na trilha UAT, com stacks e perfis separados no IaC Stack central. O aceite AWS continua pendente. `make app-infra` executa 20 e 21 separadamente da aplicação. Ambas entram no `make all` e podem gerar cobrança.
 
 | Etapa | Entrega | Evidência esperada |
 | :--- | :--- | :--- |
@@ -65,14 +65,14 @@ Construir uma aplicação **mínima e funcional** para um banco digital fictíci
 
 | Etapa | Entrega | Evidência esperada |
 | :--- | :--- | :--- |
-| **22** | Aplicação de referência: FastAPI + Jinja2 | Interface registra compras fictícias, mostra o ciclo aberto e permite fechar e consultar faturas; API e testes locais funcionando |
+| **22** | [Faturas no EKS Non-PCI](../labs/22-uat-faturas.md) | A imagem pública 02 está no GHCR. O Argo CD gerenciado sincroniza Kustomize, o ESO do Non-PCI consome metadados do Bridge e o app usa Pod Identity. Aceite AWS pendente. |
 | **23** | Integração da aplicação com Capabilities | Aurora guarda compras e fechamentos; a aplicação gera e baixa o PDF do bucket privado S3; conferir segregação por cartão, IAM mínimo e conectividade, sem credenciais fixas |
 | **24** | CI da aplicação: GitHub Actions e GHCR | CI e imagem verificados no repositório da aplicação. O GHCR publica com tags sequenciais e `latest`; o CD deverá fixar o digest. |
 | **25** | CD GitOps: promoção e deploy no EKS Non-PCI | CI propõe atualização de digest no manifesto/overlay versionado; após revisão, Argo CD local sincroniza a nova imagem; confirmar rollout e funcionamento da tela |
 
 **Responsabilidades:** Platform Team mantém workflow/template reutilizável, RBAC e guardrails; a squad é owner do código, da versão e do release da aplicação; DevOps Federado é owner das solicitações de Capabilities. A pipeline **não faz `kubectl apply` imperativo**. Conforme o recorte do lab, código e CI ficam no repo da aplicação; a intenção de CD fica nesta POC. O deploy pode usar Helm ou Kustomize com defaults mantidos pela plataforma; não criar agora um CRD `Application` próprio.
 
-**Pendência do CD:** autorizar o pull do GHCR privado e definir como injetar metadados e credenciais no Non-PCI. O Secret do ESO no Management não é compartilhado com os outros clusters.
+**Conexão do CD:** a imagem é pública e o ESO do Non-PCI materializa apenas metadados do domínio Faturas. O SDK do app usa Pod Identity para ler a credencial exata no Secrets Manager; o Secret no Management não é compartilhado com outros clusters.
 
 **Marco da fase:** uma alteração de código gera uma imagem versionada no GHCR e chega ao Non-PCI via GitOps, usando Aurora e S3 reais. O objetivo aqui é implementar e validar a entrega; **a experiência self-service das três personas será demonstrada na Fase 8**, sem criar outra pipeline.
 

@@ -85,12 +85,13 @@ module "database" {
 module "gitops_bridge" {
   source  = "../../modules/gitops-bridge"
   enabled = true
-  prefix  = "/platform/${var.entity}/${var.environment}/database"
+  prefix  = "/platform/${var.entity}/${var.environment}/faturas-database"
   parameters = {
-    host     = module.database.host
-    port     = tostring(module.database.port)
-    database = module.database.database_name
-    region   = var.region
+    host                     = module.database.host
+    port                     = tostring(module.database.port)
+    database                 = module.database.database_name
+    region                   = var.region
+    "credentials-secret-arn" = module.database.credentials_secret_arn
   }
 }
 

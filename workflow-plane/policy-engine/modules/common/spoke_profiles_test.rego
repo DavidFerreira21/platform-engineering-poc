@@ -24,7 +24,7 @@ managed(address, kind, after) := {
 parameter(profile, key) := managed(
 	sprintf("module.gitops_bridge.aws_ssm_parameter.this[%s]", [json.marshal(key)]),
 	"aws_ssm_parameter",
-	{"name": sprintf("/platform/entity-a/uat/%s/%s", [profile, key]), "type": "String", "tier": "Standard"},
+	{"name": sprintf("/platform/entity-a/uat/%s/%s", [object.get({"object-storage": "faturas-s3", "database": "faturas-database"}, profile, profile), key]), "type": "String", "tier": "Standard"},
 )
 
 policy_input(profile, changes) := {
@@ -80,6 +80,7 @@ test_network_contract_only_current_subnet_keys if {
 
 test_bridge_never_publishes_database_password if {
 	data.iacstack.decision.decision == "RequireApproval" with input as policy_input("database", [parameter("database", "host")])
+	data.iacstack.decision.decision == "RequireApproval" with input as policy_input("database", [parameter("database", "credentials-secret-arn")])
 	data.iacstack.decision.decision == "Deny" with input as policy_input("database", [parameter("database", "password")])
 }
 

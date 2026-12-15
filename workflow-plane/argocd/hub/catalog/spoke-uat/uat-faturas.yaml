@@ -1,17 +1,17 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: uat-cartoes-storage-bridge
+  name: uat-faturas
   namespace: argocd
 spec:
-  project: uat-management
+  project: faturas-uat
   source:
     repoURL: https://github.com/DavidFerreira21/platform-engineering-poc.git
     targetRevision: main
-    path: workflow-plane/argocd/management/uat/domain-bridge/cartoes-storage
+    path: data-plane/entity-a/domains/faturas/uat/application
   destination:
-    server: MANAGEMENT_EKS_ARN
-    namespace: external-secrets
+    server: NONPCI_EKS_ARN
+    namespace: faturas
   syncPolicy:
     automated:
       enabled: true

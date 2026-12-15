@@ -1,4 +1,11 @@
 mock_provider "aws" {
+  mock_data "aws_subnet" {
+    defaults = {
+      vpc_id     = "vpc-0123456789abcdef0"
+      cidr_block = "10.81.0.0/20"
+      tags       = { Tier = "management" }
+    }
+  }
   mock_data "aws_region" {
     defaults = { region = "us-east-1" }
   }
@@ -39,6 +46,10 @@ run "management_and_private_workloads" {
   command = plan
   variables {
     argocd_role_arn = "arn:aws:iam::${yamldecode(file("../../config/common.yaml")).platform.aws.accountId}:role/platform-hub-argocd-fixture"
+  }
+  assert {
+    condition     = aws_eks_access_entry.faturas_gitops[0].cluster_name == "entity-a-uat-nonpci" && tolist(aws_eks_access_entry.faturas_gitops[0].kubernetes_groups) == ["platform:faturas-gitops"]
+    error_message = "A capability de Faturas recebe só o grupo RBAC no Non-PCI."
   }
   assert {
     condition     = toset(keys(output.clusters)) == toset(["management", "nonpci", "pci"]) && length(output.bridge_parameter_names) == 6

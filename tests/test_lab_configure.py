@@ -50,7 +50,7 @@ class ConfigureTests(unittest.TestCase):
                          {root / slot / "stack.yaml" for slot in ("iam", "network", "eks")})
 
     def test_domain_stacks_are_included_in_git_configuration(self):
-        root = ROOT / "data-plane/entity-a/domains/cartoes-faturas/uat/infrastructure"
+        root = ROOT / "data-plane/entity-a/domains/faturas/uat/infrastructure"
         registered = {path for path, kind, _ in repository_references(ROOT) if kind == "repository"}
         self.assertEqual(registered.intersection(root.rglob("stack.yaml")),
                          {root / slot / "stack.yaml" for slot in ("object-storage", "database")})
@@ -70,7 +70,22 @@ class ConfigureTests(unittest.TestCase):
         self.assertEqual(set(statement["Resource"]), {
             "arn:aws:ssm:us-east-1:UAT_ACCOUNT:parameter" + key for key in keys
         })
-        self.assertEqual(len(keys), 19)
+        self.assertEqual(len(keys), 20)
+
+    def test_faturas_reads_bridge_metadata_but_no_password(self):
+        root = ROOT / "data-plane/entity-a/domains/faturas/uat/application"
+        store, external = yaml.safe_load_all((root / "bridge.yaml").read_text())
+        self.assertEqual(store["spec"]["provider"]["aws"]["service"], "ParameterStore")
+        items = external["spec"]["data"]
+        metadata = {item["secretKey"]: item["remoteRef"]["key"] for item in items}
+        self.assertEqual(set(metadata), {"DATABASE_HOST", "DATABASE_PORT", "DATABASE_NAME",
+                         "DATABASE_CREDENTIAL_SECRET_ARN", "S3_BUCKET", "AWS_REGION"})
+        self.assertTrue(all("/uat/faturas-" in path for path in metadata.values()))
+        image, = yaml.safe_load((root / "kustomization.yaml").read_text())["images"]
+        self.assertRegex(image["digest"], r"^sha256:[a-f0-9]{64}$")
+        workload = yaml.safe_load((root / "deployment.yaml").read_text())["spec"]["template"]["spec"]
+        self.assertEqual(workload["serviceAccountName"], "faturas")
+        self.assertNotIn("imagePullSecrets", workload)
 
     def test_fork_rewrites_only_git_sources(self):
         destination = "https://github.com/example/reproduction.git"

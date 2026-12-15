@@ -47,7 +47,7 @@ platform-engineering-poc/
     └── entity-a/
         ├── core-infrastructure/        # Platform Team
         └── domains/
-            └── cartoes-faturas/
+            └── faturas/
                 ├── domain.yaml        # identidade lógica/owner
                 ├── uat/infrastructure/ # Federated DevOps
                 └── prod/infrastructure/# Federated DevOps

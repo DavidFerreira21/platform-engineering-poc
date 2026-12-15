@@ -6,7 +6,7 @@ Provisionar na UAT um bucket S3 privado, onde a aplicação Cartões e Faturas g
 
 ## O que será feito
 
-O Argo CD do Hub sincroniza a [intenção ObjectStorage](../data-plane/entity-a/domains/cartoes-faturas/uat/infrastructure/object-storage/stack.yaml). O IaCStack executa o plan na UAT, o OPA verifica os limites da oferta e o apply aguarda aprovação humana. Use uma revisão publicada que contenha a intenção, seu perfil de execução e as políticas correspondentes. Conclua primeiro a [Etapa 17](17-uat-bridge.md), pois o consumo usa o mesmo SecretStore. Confira conta, região e custos antes do apply.
+O Argo CD do Hub sincroniza a [intenção ObjectStorage](../data-plane/entity-a/domains/faturas/uat/infrastructure/object-storage/stack.yaml). O IaCStack executa o plan na UAT, o OPA verifica os limites da oferta e o apply aguarda aprovação humana. Use uma revisão publicada que contenha a intenção, seu perfil de execução e as políticas correspondentes. Conclua primeiro a [Etapa 17](17-uat-bridge.md), pois o consumo usa o mesmo SecretStore. Confira conta, região e custos antes do apply.
 
 - `uat_connect` confere o contexto da UAT. Os waits iniciais confirmam a prontidão da stack de EKS e do ESO no Management.
 - `uat_application` registra a aplicação GitOps no Hub, e `uat_wait` espera a infraestrutura. Na UI do Argo Workflows, revise plano, conta, região e revisão; aprove apenas se houver o bucket previsto, seus controles e os dois parâmetros SSM.
@@ -20,8 +20,8 @@ uat_ready entity-a-uat-eks
 hub -n argocd wait application/uat-eso --for=jsonpath='{.status.health.status}'=Healthy --timeout=5m
 uat_application entity-a-uat-object-storage
 uat_wait entity-a-uat-object-storage
-uat_application uat-cartoes-storage-bridge
-uat_wait_bridge cartoes-storage
+uat_application uat-faturas-s3-bridge
+uat_wait_bridge faturas-s3
 ```
 
 ## Por que fizemos assim
@@ -30,13 +30,13 @@ O [módulo ObjectStorage](../foundation/modules/object-storage/main.tf) serve pa
 
 ## Resultado esperado
 
-A stack fica `Ready` após o apply aprovado. O bucket vazio existe na conta UAT, e o Bridge publica `bucket-name` e `region` em `/platform/entity-a/uat/object-storage/`. O ExternalSecret `cartoes-storage` no Management fica `Ready`; o CD pode consumir os metadados sem ler o state Terraform. O próximo passo da trilha de capacidades é o Aurora PostgreSQL.
+A stack fica `Ready` após o apply aprovado. O bucket vazio existe na conta UAT, e o Bridge publica `bucket-name` e `region` em `/platform/entity-a/uat/faturas-s3/`. O ExternalSecret `faturas-s3` no Management fica `Ready`; o CD pode consumir os metadados sem ler o state Terraform. O próximo passo da trilha de capacidades é o Aurora PostgreSQL.
 
 Para conferir o resultado, depois de verificar o prefixo e a conta da UAT, leia os dois parâmetros e consulte o bloqueio de acesso público do bucket. As consultas não criam objetos nem escrevem em S3:
 
 ```bash
-bucket="$(uat ssm get-parameter --name /platform/entity-a/uat/object-storage/bucket-name --query 'Parameter.Value' --output text)"
-uat ssm get-parameter --name /platform/entity-a/uat/object-storage/region --query 'Parameter.Value' --output text
+bucket="$(uat ssm get-parameter --name /platform/entity-a/uat/faturas-s3/bucket-name --query 'Parameter.Value' --output text)"
+uat ssm get-parameter --name /platform/entity-a/uat/faturas-s3/region --query 'Parameter.Value' --output text
 uat s3api get-public-access-block --bucket "$bucket"
 ```
 

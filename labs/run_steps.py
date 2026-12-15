@@ -21,6 +21,7 @@ GUIDES = {
     "17": "17-uat-bridge.md",
     "20": "20-uat-object-storage.md",
     "21": "21-uat-database.md",
+    "22": "22-uat-faturas.md",
 }
 MARK = "<!-- make:up -->"
 PATTERN = re.compile(r"^<!-- make:up -->\n```bash\n(.*?)\n```$", re.M | re.S)

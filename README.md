@@ -24,7 +24,7 @@ Depois do bootstrap, o fluxo de provisionamento é:
 
 `PR aprovado no Git → Argo CD cria/sincroniza o IaCStack no Hub → controller dispara Argo Workflow → Terraform plan → OPA → aprovação humana quando exigida → apply do plano aprovado → status no IaCStack`
 
-A intenção declara **entidade e ambiente**, não credenciais. A esteira resolve conta, região, role autorizada e state segregado por stack a partir da configuração da plataforma. A trilha usa UAT, com states separados para IAM, rede e EKS. S3 e Aurora são labs opcionais da aplicação; PROD fica para depois. O Argo CD sincroniza o objeto, mas não executa Terraform. [Fluxo na POC](docs/flows/iacstack.md) · [Contrato de execução](docs/flows/iacstack-execution-contract.md)
+A intenção declara **entidade e ambiente**, não credenciais. A esteira resolve conta, região, role autorizada e state segregado por stack a partir da configuração da plataforma. A trilha usa UAT, com states separados para IAM, rede e EKS. S3 e Aurora entram junto com o deploy do domínio Faturas no `make all`; PROD fica para depois. O Argo CD sincroniza o objeto, mas não executa Terraform. [Fluxo na POC](docs/flows/iacstack.md) · [Contrato de execução](docs/flows/iacstack-execution-contract.md)
 
 ### 2. GitOps Bridge: do output Terraform ao consumo no cluster
 
@@ -35,6 +35,10 @@ Cada raiz Terraform escolhe os **metadados não secretos** que publica. As raíz
 O **Argo CD central** do Hub instala os componentes compartilhados e sincroniza as intenções de infraestrutura. O **Argo CD local** no Management da Spoke entrega aplicações aos clusters autorizados a partir dos repositórios das squads. Cada recurso Kubernetes tem um responsável pela sincronização; o GitOps local não é um segundo executor de infraestrutura. [Fluxo GitOps](docs/flows/gitops.md)
 
 > **Escopo atual:** o provisionamento da trilha é Terraform via IaC Stack. Crossplane fica para uma evolução futura, fora do bootstrap, dos labs ativos e do fluxo demonstrado.
+
+## Execução completa
+
+[`make all`](labs/README.md) verifica a imagem pública e monta Hub, UAT, S3, Aurora e [Faturas no Non-PCI](labs/22-uat-faturas.md). O bootstrap do Hub é o mesmo da trilha inicial. Cada apply Terraform exige revisão e aprovação. O Aurora e a infraestrutura AWS têm custo.
 
 ## Onde a POC está hoje
 

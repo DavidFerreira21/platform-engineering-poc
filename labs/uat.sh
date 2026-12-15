@@ -21,6 +21,7 @@ uat_connect() {
 uat_application() {
   local name="$1"
   sed -e "s|HUB_EKS_ARN|$hub_arn|g" -e "s|MANAGEMENT_EKS_ARN|$management_arn|g" \
+      -e "s|NONPCI_EKS_ARN|${faturas_nonpci_cluster_arn:-NONPCI_EKS_ARN}|g" \
       -e "s|targetRevision: main$|targetRevision: $revision|" \
       "workflow-plane/argocd/hub/catalog/spoke-uat/$name.yaml" | hub apply -f -
   hub -n argocd wait "application/$name" --for="jsonpath={.status.sync.revision}=${2:-$revision}" --timeout=15m

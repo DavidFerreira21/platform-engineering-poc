@@ -2,7 +2,7 @@
 
 Faça a desmontagem usando o Hub em execução e a mesma revisão e chaves de state da instalação. Confira conta, região, recursos e custos. Não exclua a Application, o IaCStack, as roles ou o state para tentar apagar recursos externos.
 
-1. Se houver aplicação consumidora, suspenda o deploy e remova workloads e volumes por seu fluxo autorizado. Remova o consumo do Bridge e os add-ons da UAT que dependem dos clusters, sem desativar o executor no Hub.
+1. Se houver aplicação consumidora, suspenda o deploy e remova workloads e volumes por seu fluxo autorizado. Remova o consumo do Bridge e os add-ons da UAT que dependem dos clusters, sem desativar o executor no Hub. Se o Lab 22 foi executado, remova primeiro a associação de identidade `entity-a-uat-faturas-identity` na UAT, depois os clusters. Não destrua as roles Client, Execution e ESO de bootstrap.
 2. Para as ofertas opcionais, peça destroy explícito de `entity-a-uat-database` e `entity-a-uat-object-storage`. Confirme qual política de snapshot do Aurora se aplica. O bucket **não esvazia automaticamente**; só remova dados fictícios após autorização e conferência do conteúdo.
 3. Peça destroy da stack `entity-a-uat-eks`, aguarde, então destrua Network e, por último, IAM. Revise e aprove separadamente cada plano de destroy no Argo Workflows. Se houver erro parcial, use o mesmo state e corrija antes de continuar.
 4. Confirme ausência dos EKS, do banco, do bucket opcional e da rede que o lab criou. Confirme que os parâmetros SSM gerenciados foram removidos. Preserve Client, Execution, ESO de bootstrap e os buckets de state.

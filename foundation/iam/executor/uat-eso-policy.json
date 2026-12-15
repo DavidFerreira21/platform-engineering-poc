@@ -18,12 +18,13 @@
         "arn:aws:ssm:us-east-1:UAT_ACCOUNT:parameter/platform/entity-a/uat/eks/nonpci/cluster-endpoint",
         "arn:aws:ssm:us-east-1:UAT_ACCOUNT:parameter/platform/entity-a/uat/eks/pci/cluster-name",
         "arn:aws:ssm:us-east-1:UAT_ACCOUNT:parameter/platform/entity-a/uat/eks/pci/cluster-endpoint",
-        "arn:aws:ssm:us-east-1:UAT_ACCOUNT:parameter/platform/entity-a/uat/object-storage/bucket-name",
-        "arn:aws:ssm:us-east-1:UAT_ACCOUNT:parameter/platform/entity-a/uat/object-storage/region",
-        "arn:aws:ssm:us-east-1:UAT_ACCOUNT:parameter/platform/entity-a/uat/database/host",
-        "arn:aws:ssm:us-east-1:UAT_ACCOUNT:parameter/platform/entity-a/uat/database/port",
-        "arn:aws:ssm:us-east-1:UAT_ACCOUNT:parameter/platform/entity-a/uat/database/database",
-        "arn:aws:ssm:us-east-1:UAT_ACCOUNT:parameter/platform/entity-a/uat/database/region"
+        "arn:aws:ssm:us-east-1:UAT_ACCOUNT:parameter/platform/entity-a/uat/faturas-s3/bucket-name",
+        "arn:aws:ssm:us-east-1:UAT_ACCOUNT:parameter/platform/entity-a/uat/faturas-s3/region",
+        "arn:aws:ssm:us-east-1:UAT_ACCOUNT:parameter/platform/entity-a/uat/faturas-database/host",
+        "arn:aws:ssm:us-east-1:UAT_ACCOUNT:parameter/platform/entity-a/uat/faturas-database/port",
+        "arn:aws:ssm:us-east-1:UAT_ACCOUNT:parameter/platform/entity-a/uat/faturas-database/database",
+        "arn:aws:ssm:us-east-1:UAT_ACCOUNT:parameter/platform/entity-a/uat/faturas-database/region",
+        "arn:aws:ssm:us-east-1:UAT_ACCOUNT:parameter/platform/entity-a/uat/faturas-database/credentials-secret-arn"
       ]
     }
   ]
