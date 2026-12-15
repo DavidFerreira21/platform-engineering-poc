@@ -120,7 +120,20 @@ addon_scope(c) if {
 	c.type == "kubernetes_cluster_role_v1"
 	c.change.after.metadata[0].name == "management-addon-crds"
 	every rule in c.change.after.rule {
-		rule.resources in {["customresourcedefinitions"], ["namespaces"]}
-		every verb in rule.verbs { verb in {"get", "list", "watch", "create", "patch", "update"} }
+		management_rule(rule)
 	}
+}
+
+management_rule(rule) if {
+	rule.api_groups == ["apiextensions.k8s.io"]
+	rule.resources == ["customresourcedefinitions"]
+	every verb in rule.verbs { verb in {"get", "list", "watch", "create", "patch", "update"} }
+}
+
+management_rule(rule) if {
+	count(rule.api_groups) == 1
+	count(rule.resources) > 0
+	allowed_resources := data.managementDiscovery[rule.api_groups[0]]
+	every resource in rule.resources { resource in allowed_resources }
+	every verb in rule.verbs { verb in {"get", "list", "watch"} }
 }

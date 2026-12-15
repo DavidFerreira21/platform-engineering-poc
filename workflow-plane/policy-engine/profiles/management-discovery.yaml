@@ -1,0 +1,26 @@
+# Tipos globais observados no Management EKS Auto Mode. Sem objetos de namespace.
+managementDiscovery:
+  "": [namespaces, nodes, persistentvolumes, componentstatuses]
+  apiregistration.k8s.io: [apiservices]
+  admissionregistration.k8s.io:
+    - mutatingadmissionpolicies
+    - mutatingadmissionpolicybindings
+    - mutatingwebhookconfigurations
+    - validatingadmissionpolicies
+    - validatingadmissionpolicybindings
+    - validatingwebhookconfigurations
+  certificates.k8s.io: [certificatesigningrequests, clustertrustbundles]
+  eks.amazonaws.com: [clusterresourceoptimizationpolicies, cninodes, ingressclassparams, nodeclasses, nodediagnostics]
+  flowcontrol.apiserver.k8s.io: [flowschemas, prioritylevelconfigurations]
+  karpenter.sh: [nodeclaims, nodepools]
+  networking.k8s.aws: [clusternetworkpolicies, clusterpolicyendpoints]
+  networking.k8s.io: [ingressclasses, ipaddresses, servicecidrs]
+  node.k8s.io: [runtimeclasses]
+  rbac.authorization.k8s.io: [clusterroles, clusterrolebindings]
+  resource.k8s.io: [deviceclasses, devicetaintrules, resourceslices]
+  scheduling.k8s.io: [priorityclasses]
+  storage.k8s.io: [csidrivers, csinodes, storageclasses, volumeattachments, volumeattributesclasses]
+  storagemigration.k8s.io: [storageversionmigrations]
+  vpcresources.k8s.aws: [cninodes]
+  external-secrets.io: [clusterexternalsecrets, clusterpushsecrets, clustersecretstores]
+  generators.external-secrets.io: [clustergenerators]

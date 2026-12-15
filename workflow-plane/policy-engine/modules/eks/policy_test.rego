@@ -24,3 +24,11 @@ test_no_cluster_admin_binding if {
     binding := {"mode":"managed","type":"kubernetes_cluster_role_binding_v1","address":"kubernetes_cluster_role_binding_v1.crds","change":{"actions":["create"],"after":{"role_ref":[{"name":"cluster-admin"}],"subject":[{"name":"platform:management-addons"}]}}}
     result.decision == "Deny" with input as {"document":json.marshal({"resource_changes":[binding]}),"context":fixture_context}
 }
+
+test_management_discovery_is_read_only if {
+    management_rule({"api_groups":["apiregistration.k8s.io"], "resources":["apiservices"], "verbs":["get","list","watch"]})
+    not management_rule({"api_groups":[""], "resources":["secrets"], "verbs":["list"]})
+    not management_rule({"api_groups":[""], "resources":["nodes"], "verbs":["patch"]})
+    not management_rule({"api_groups":["*"], "resources":["*"], "verbs":["watch"]})
+    not management_rule({"api_groups":["rbac.authorization.k8s.io"], "resources":["clusterroles"], "verbs":["update"]})
+}

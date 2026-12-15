@@ -63,10 +63,14 @@ resource "kubernetes_cluster_role_v1" "crds" {
     resources  = ["customresourcedefinitions"]
     verbs      = ["get", "list", "watch", "create", "patch", "update"]
   }
-  rule {
-    api_groups = [""]
-    resources  = ["namespaces"]
-    verbs      = ["get", "list", "watch"]
+  # A capability mantém um cache dos tipos globais quando instala CRDs.
+  dynamic "rule" {
+    for_each = yamldecode(file("${path.module}/../../../workflow-plane/policy-engine/profiles/management-discovery.yaml")).managementDiscovery
+    content {
+      api_groups = [rule.key]
+      resources  = rule.value
+      verbs      = ["get", "list", "watch"]
+    }
   }
 }
 

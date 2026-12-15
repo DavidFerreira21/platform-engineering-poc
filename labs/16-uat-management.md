@@ -24,7 +24,7 @@ hub -n argocd wait application/uat-argocd application/uat-eso --for=jsonpath='{.
 
 ## Por que fizemos assim
 
-O registro usa conectividade gerenciada da capability. O Argo CD local começa restrito ao namespace argocd, sem exposição externa. O ESO fica em external-secrets, sem webhook ou conversão de versões neste lab. A instalação dos CRDs usa server-side apply.
+O registro usa conectividade gerenciada da capability. O cache fica limitado aos namespaces argocd e external-secrets. Para instalar CRDs, o Argo CD também observa os [tipos globais permitidos](../workflow-plane/policy-engine/profiles/management-discovery.yaml). Novos tipos globais podem exigir revisão dessa lista caso a descoberta retorne Forbidden. O Argo CD local começa restrito ao namespace argocd, sem exposição externa. O ESO fica em external-secrets, sem webhook ou conversão de versões neste lab. A instalação dos CRDs usa server-side apply.
 
 ## O que observar
 

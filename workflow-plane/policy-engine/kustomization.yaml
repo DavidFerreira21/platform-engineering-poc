@@ -10,6 +10,7 @@ configMapGenerator:
       - network.rego=modules/network/policy.rego
       - spoke-foundation.rego=modules/spoke-foundation/policy.rego
       - eks.rego=modules/eks/policy.rego
+      - management-discovery.yaml=profiles/management-discovery.yaml
       - bridge.rego=modules/bridge/policy.rego
       - demo-ec2.rego=modules/demo-ec2/policy.rego
       - profiles.yaml=profiles/profiles.yaml
