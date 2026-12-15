@@ -6,7 +6,7 @@ Conferir o resultado da [Foundation](../13-uat-spoke-foundation.md) antes de cri
 
 ## O que será feito
 
-Consultar o Bridge e conferir doze IDs distintos, três AZs por grupo e as subnets do Management.
+Depois da Foundation, `uat_connect` confirma o destino e `uat_ready` confirma a stack. O bloco lê o SSM, verifica se as 12 subnets são distintas e distribuídas em três AZs por grupo e compara as subnets do Management com as do Bridge. São consultas, sem criar nada.
 
 ```bash
 source labs/uat.sh
@@ -34,6 +34,10 @@ uat eks describe-cluster --name entity-a-uat-management --output json |
 ## Por que fizemos assim
 
 A raiz seguinte lê o SSM da UAT. As subnets de database ficam reservadas, sem criar banco.
+
+## Resultado esperado
+
+Os quatro grupos têm três subnets na VPC correta e o EKS Management usa o grupo esperado. Isso confirma que a base está pronta para o Lab 15.
 
 ## O que observar
 

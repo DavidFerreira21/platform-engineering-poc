@@ -2,6 +2,10 @@
 
 [← Guias das etapas](README.md) · [Arquitetura](../docs/architecture.md) · [Roteiro](../docs/learning-roadmap.md)
 
+## Objetivo
+
+Criar o Hub que vai executar os próximos labs. Este bootstrap roda fora do GitOps porque o cluster e o Argo CD ainda não existem.
+
 ## Requisitos
 
 Concluir a [preparação da estação e do ambiente](apoio/pre-requisitos.md) antes de iniciar. O preflight verifica as ferramentas e o cadastro antes de qualquer criação AWS.
@@ -10,10 +14,6 @@ Concluir a [preparação da estação e do ambiente](apoio/pre-requisitos.md) an
 - Uma instância do IAM Identity Center configurada, com a região primária e o ID do grupo autorizado a entrar no Argo CD.
 - Checkout do repositório e **Terraform 1.10 ou superior**, **AWS CLI v2**, Bash, Python 3 com PyYAML, jq e **kubectl** instalados na máquina.
 - Conectividade à API do Hub a partir do terminal.
-
-## Objetivo
-
-Provisionar a base do Hub `platform-hub` na conta de plataforma, configurar o Argo CD central e confirmar que o operador consegue acessar a API Kubernetes.
 
 ## O que será feito
 
@@ -24,7 +24,7 @@ Provisionar a base do Hub `platform-hub` na conta de plataforma, configurar o Ar
 
 ## 1. Conferir a sessão e os buckets
 
-Na raiz do repositório, use os [buckets da Etapa 00](apoio/pre-requisitos.md#4-preparar-os-buckets-uma-única-vez). Se personalizou o nome do backend, mantenha `HUB_STATE_BUCKET` exportado.
+Na raiz do repositório, o preflight confere a configuração, o SSO abre a sessão e o STS confirma a conta. As consultas S3 confirmam dono e versionamento dos [dois buckets](apoio/pre-requisitos.md#4-preparar-os-buckets-uma-única-vez). Preserve `HUB_STATE_BUCKET` se personalizou o nome.
 
 <!-- make:up -->
 ```bash
@@ -49,7 +49,7 @@ Espere duas respostas `Enabled`. Se uma consulta falhar, confira a conta, o nome
 
 ## 2. Provisionar a base do Hub
 
-O [backend](../foundation/stacks/platform-hub/backend.tf) já fixa profile, região, chave, criptografia e locking. O Hub provisiona também as roles de execução e a Pod Identity do executor.
+`init` conecta o [backend S3](../foundation/stacks/platform-hub/backend.tf) e carrega os providers fixados; `validate` confere a configuração; `plan` mostra o que será criado antes de alterar a AWS.
 
 <!-- make:up -->
 ```bash
@@ -61,7 +61,7 @@ terraform plan
 
 Revisar conta, região, custo e alterações. O plano inicial deve incluir seis subnets privadas, três subnets públicas para o ALB opcional, NAT Gateway regional, Internet Gateway, endpoint gateway S3, EKS Auto Mode, capability Argo CD e associação `AmazonEKSClusterAdminPolicy` quando a capability estiver habilitada. Conferir que `compute_config` inclui os NodePools e a role IAM dos nós. Confira o endpoint privado ativo e o CIDR público escolhido para o lab.
 
-Após aprovar a operação, executar na mesma pasta.
+`apply` recalcula e apresenta o plano para confirmação. Só confirme se ele corresponder ao revisado. O `cd` volta à raiz para os próximos comandos.
 
 <!-- make:up -->
 ```bash
@@ -75,7 +75,7 @@ Em caso de falha parcial, corrigir a causa e gerar um novo plano a partir do mes
 
 ## 3. Verificar EKS e Argo CD
 
-**Retomada após o apply.** Se o Terraform exibiu `Apply complete!`, comece aqui na raiz do monorepo com a sessão SSO ativa. Para completar o registro, siga também a seção 4. O contexto usa o ARN esperado pelas próximas etapas.
+**Retomada após o apply.** Se o Terraform exibiu `Apply complete!`, comece aqui na raiz do monorepo com a sessão SSO ativa. Para completar o registro, siga também a seção 4. `update-kubeconfig` registra o contexto local, `describe-cluster` mostra ARN e acesso de rede e `/readyz` confirma que o terminal alcança a API.
 
 <!-- make:up -->
 ```bash
@@ -92,7 +92,7 @@ kubectl --context "$hub_arn" get --raw=/readyz --request-timeout=15s || (
 )
 ```
 
-Aguarde a resposta `ok` antes de continuar. Se houver timeout, confira o diagnóstico abaixo. Com a API acessível, aguarde o Argo CD.
+Aguarde a resposta `ok` antes de continuar. Se houver timeout, confira o diagnóstico abaixo. Com a API acessível, o loop espera a capability ficar `ACTIVE`; as consultas seguintes mostram NodePools, nós e a URL do Argo CD.
 
 <!-- make:up -->
 ```bash
@@ -153,7 +153,7 @@ kubectl --context "${hub_arn:?}" apply --server-side --field-manager=platform-po
   -f workflow-plane/argocd/hub/bootstrap/argocd-cm.yaml
 ```
 
-**Conferir a configuração.**
+**Conferir a configuração.** O último bloco lê o ARN registrado, lista os projetos e confirma que o namespace existe.
 
 <!-- make:up -->
 ```bash
@@ -164,6 +164,10 @@ kubectl --context "${hub_arn:?}" get namespace platform-system
 ```
 
 O ARN exibido deve corresponder a `$hub_arn`. Conferir os projetos `control-plane`, `workflow-plane`, `data-plane` e `observability-plane`. Abrir a URL da capability, entrar com IAM Identity Center e confirmar o Hub em **Settings → Clusters**.
+
+## Resultado esperado
+
+O Hub existe, a API responde e o Argo CD central está ativo com o próprio Hub registrado como destino. Ainda não instalamos Argo Workflows nem criamos a Spoke. O [Lab 02](02-argo-workflows.md) usa esse destino para instalar o motor de workflows.
 
 ## Desmontar o Hub
 

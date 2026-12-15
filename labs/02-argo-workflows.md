@@ -12,7 +12,7 @@ Registrar a Application no projeto `workflow-plane`, sincronizar o chart Helm of
 
 ## 1. Conectar e preparar o namespace
 
-Na raiz do monorepo, usar o mesmo profile e região das etapas anteriores. O Hub deve estar registrado e o projeto `workflow-plane` disponível.
+O preflight confirma o Lab 01. Depois, descobrimos o ARN, verificamos a API e o AppProject e criamos o namespace onde o chart será instalado.
 
 <!-- make:up -->
 ```bash
@@ -30,7 +30,7 @@ Em um Hub que já recebeu uma instalação por Helm CLI, não executar este proc
 
 ## 2. Registrar e sincronizar a Application
 
-O [manifest da Application](../workflow-plane/argocd/hub/catalog/argo-workflows/argo-workflows.yaml) fixa a versão do chart, usa os values do Git e resolve o destino por ARN.
+O `sed` preenche o ARN e o SHA publicado no [manifest](../workflow-plane/argocd/hub/catalog/argo-workflows/argo-workflows.yaml). O `apply` registra a Application; o Argo CD instala o chart e os `wait` esperam a revisão, o sync e a saúde.
 
 <!-- make:up -->
 ```bash
@@ -44,7 +44,7 @@ kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.health.
   application/argo-workflows --timeout=10m
 ```
 
-O auto-sync começa ao registrar a Application. Conferir projeto, ARN, chart e revisão; prune automático permanece desligado.
+Com a Application sincronizada, confira se as APIs de Workflow foram registradas e se os Deployments ficaram disponíveis. Prune automático permanece desligado.
 
 <!-- make:up -->
 ```bash
@@ -55,6 +55,10 @@ kubectl --context "${hub_arn:?}" -n argo-workflows wait --for=condition=Availabl
 ```
 
 A Application deve ficar `Synced` e `Healthy`. Se a comparação ou sincronização falhar, conferir `kubectl --context "${hub_arn:?}" -n argocd describe application argo-workflows`, a associação da Access Policy e os detalhes da operação na UI. Não contornar o erro instalando em paralelo pelo Helm CLI.
+
+## Resultado esperado
+
+O Argo Workflows está instalado no Hub e a API já aceita Workflows e WorkflowTemplates. Nenhuma esteira do IaC Stack rodou ainda. No [Lab 03](03-iacstack-crd.md), vamos registrar a API que receberá as solicitações de infraestrutura.
 
 ## Apoio
 

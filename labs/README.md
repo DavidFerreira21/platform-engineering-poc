@@ -24,6 +24,8 @@ Na raiz do repositório, siga os [pré-requisitos](apoio/pre-requisitos.md). Os 
 
 ## Como ler e reproduzir uma etapa
 
+Cada guia começa com **Objetivo** e **O que será feito**. Antes de cada bloco, o guia explica o que o comando faz e por quê. O **Resultado esperado** diz o que deve aparecer e qual etapa vem depois.
+
 Execute os blocos marcados `<!-- make:up -->` na ordem do guia, no mesmo terminal, ou use o alvo correspondente. Eles são a fonte do Makefile. Os waits de prontidão protegem a próxima instalação; os testes exploratórios não fazem parte da subida.
 
 `make show-steps` exibe os comandos e `make check-labs` verifica a sintaxe, ambos sem provisionar. `make status` consulta o Hub existente. Use a revisão publicada, confira conta, região, custo e aprovação. O Make não destrói nem migra state.

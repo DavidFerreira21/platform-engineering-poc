@@ -8,11 +8,11 @@ Instalar o controller e a integração de execução pelo Argo CD, sem iniciar s
 
 ## O que será feito
 
-Instalar o chart oficial do IaC Stack Controller e sincronizar o WorkflowTemplate da POC com um runner derivado das imagens oficiais.
+Vamos preparar onde a esteira guarda state e relatórios, sincronizar o WorkflowTemplate e depois instalar o controller. Assim, a esteira já existe quando o controller começa a observar solicitações.
 
 ## 1. Conectar e verificar dependências
 
-Na raiz do monorepo, com o profile platform-hub autenticado:
+O bloco confirma Hub, revisão, CRDs e projetos. Se houver stacks em uso ou um Deployment legado, ele evita substituir o runtime sem revisão.
 
 <!-- make:up -->
 ```bash
@@ -48,7 +48,7 @@ O [Dockerfile da POC](../workflow-plane/terraform-executor/Dockerfile) parte dos
 
 ## 2. Configurar backend e Artifact Repository
 
-Na raiz do monorepo, conferir a associação Pod Identity criada pela Foundation e o bucket central. O nome deriva do mesmo common.yaml consumido pela Foundation. Usar o output do Terraform, não um bucket informado pelo CR.
+`terraform output` lê o bucket central criado para o IaC Stack. As consultas confirmam conta, bucket e Pod Identity. A intenção do usuário não escolhe o backend.
 
 <!-- make:up -->
 ```bash
@@ -59,7 +59,7 @@ aws --profile platform-hub --region "$region" --no-cli-pager s3api head-bucket -
 aws --profile platform-hub --region "$region" --no-cli-pager eks list-pod-identity-associations --cluster-name platform-hub --namespace argo-workflows --service-account iacstack-executor
 ```
 
-Após conferir os valores, registrar os ConfigMaps de bootstrap do repositório de artifacts e da identidade da plataforma:
+O `sed` insere bucket, conta, região e role nos ConfigMaps que informam à esteira onde gravar seus relatórios. O `apply` registra essa configuração no Hub.
 
 <!-- make:up -->
 ```bash
@@ -74,6 +74,8 @@ sed -e "s|STATE_BUCKET|${stack_bucket:?}|g" \
 A Application da pipeline também entrega o ConfigMap iacstack-common a partir de foundation/config/common.yaml, por uma segunda fonte Kustomize. Alterar o cadastro, o repositório de artifacts ou a identidade somente com execuções drenadas. Nenhuma credencial estática é criada.
 
 ## 3. Sincronizar a pipeline
+
+O bloco lê a imagem fixa do runner, registra a Application e aguarda as duas fontes Git na revisão publicada.
 
 <!-- make:up -->
 ```bash
@@ -92,7 +94,7 @@ kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.health.
   application/iacstack-pipeline --timeout=10m
 ```
 
-O auto-sync inicia no cadastro. A espera confirma Synced/Healthy; conferir a imagem por digest.
+Depois do sync, o segundo bloco confere WorkflowTemplate, ServiceAccount e ConfigMaps. Ele exige o mesmo digest nos passos do runner e mantém a imagem do OPA separada.
 
 <!-- make:up -->
 ```bash
@@ -110,6 +112,8 @@ Conferir que todos os steps do runner usam o digest resolvido; a imagem OPA mant
 
 ## 4. Sincronizar controller
 
+Só depois da pipeline pronta, registramos a Application do controller e esperamos a revisão correta ficar saudável.
+
 <!-- make:up -->
 ```bash
 sed -e "s|HUB_EKS_ARN|${hub_arn:?}|g" -e "s|targetRevision: main$|targetRevision: ${revision:?}|g" \
@@ -126,6 +130,8 @@ O auto-sync inicia após a pipeline ficar pronta. A Application usa o chart OCI 
 
 ## 5. Aguardar a prontidão do runtime
 
+O primeiro `wait` confere a imagem esperada; o `rollout status` confirma que o Deployment terminou de subir.
+
 <!-- make:up -->
 ```bash
 controller_image=ghcr.io/iacstack/iacstack-controller:v0.1.0
@@ -136,6 +142,10 @@ kubectl --context "${hub_arn:?}" -n platform-system wait \
 kubectl --context "${hub_arn:?}" -n platform-system rollout status deployment/iacstack-controller --timeout=240s
 
 ```
+
+## Resultado esperado
+
+O Hub tem controller, workflow e runner prontos, sem iniciar uma solicitação. A [Spoke Foundation](13-uat-spoke-foundation.md) é o próximo passo: uma intenção no Hub vai gerar o plano da UAT.
 
 ## Apoio
 

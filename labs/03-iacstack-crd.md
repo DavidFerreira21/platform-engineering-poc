@@ -4,15 +4,15 @@
 
 ## Objetivo
 
-Publicar a API do IaCStack no Hub pelo Argo CD e validar seu contrato declarativo sem executar Terraform.
+Registrar no Hub os tipos de objeto do IaC Stack, sem instalar o controller nem executar Terraform.
 
 ## O que será feito
 
-Registrar a Application no projeto `control-plane`, sincronizar o CRD canônico, conferir a API discovery e testar aceitação, rejeição e defaults usando dry-run no servidor.
+O Argo CD instala os CRDs oficiais de stacks e aprovações. Depois conferimos se a API Kubernetes reconhece esses tipos. Os testes de manifesto ficam em Apoio.
 
 ## 1. Conectar e registrar a Application
 
-Na raiz do monorepo, com a sessão SSO do Hub ativa e as etapas anteriores concluídas:
+O preflight e o ARN confirmam o destino; a checagem de ownership evita dois instaladores para o mesmo CRD. Em seguida o manifesto registra a Application na revisão atual e espera o sync.
 
 <!-- make:up -->
 ```bash
@@ -36,11 +36,13 @@ kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.health.
   application/iacstack-crd --timeout=10m
 ```
 
-Abrir `iacstack-crd` no Argo CD, conferir o projeto, destino por ARN, revisão Git e diff. A [Application](../workflow-plane/argocd/hub/catalog/iacstack/iacstack-crd.yaml) aponta para um overlay pequeno que usa os schemas oficiais de stack e aprovação da release `v0.1.0`. O overlay só acrescenta as proteções de remoção do Argo CD. O chart do controller na Etapa 05 pula a instalação de CRDs para manter um único dono da API. A sincronização ocorre automaticamente ao registrar a Application.
+Abrir `iacstack-crd` no Argo CD, conferir o projeto, destino por ARN, revisão Git e diff. A [Application](../workflow-plane/argocd/hub/catalog/iacstack/iacstack-crd.yaml) aponta para um overlay pequeno que usa os schemas oficiais de stack e aprovação da release `v0.1.0`. O overlay só acrescenta as proteções de remoção do Argo CD. O chart do controller na Etapa 04 pula a instalação de CRDs para manter um único dono da API. A sincronização ocorre automaticamente ao registrar a Application.
 
 Os dois CRDs têm as anotações `Prune=false,Delete=false` em `argocd.argoproj.io/sync-options`. A Application não tem finalizer de cascata. Essas proteções preservam a API quando o manifesto deixa de ser desejado ou a Application é removida pelo Argo CD. Não protegem contra uma exclusão explícita por um operador Kubernetes.
 
 ## 2. Conferir a API
+
+Os `wait` confirmam que ambos os CRDs estão estabelecidos. Se o CRD já existia, o UID precisa continuar igual. `api-resources` mostra os tipos e `explain` mostra o contrato.
 
 <!-- make:up -->
 ```bash
@@ -55,6 +57,10 @@ kubectl --context "${hub_arn:?}" explain iacstack.spec --api-version=iacstack.io
 ```
 
 A Application deve ficar `Synced` e `Healthy`. Conferir o tipo namespaced e a versão `v1alpha1`. Se a sincronização falhar, revisar `kubectl --context "${hub_arn:?}" -n argocd describe application iacstack-crd` e a operação na UI. Não aplicar o CRD em paralelo por outro reconciliador.
+
+## Resultado esperado
+
+A API do Hub reconhece `IaCStack` e `IaCStackApproval`. Isso registra o contrato, mas não executa a intenção. O [Lab 04](04-iacstack-runtime.md) instala quem vai coordenar a execução.
 
 ## Apoio
 

@@ -1,4 +1,4 @@
-# Spoke Foundation da UAT via GitOps
+# Etapa 13 — Spoke Foundation da UAT via GitOps
 
 [← Runtime do IaC Stack](04-iacstack-runtime.md) · [Roteiro](../docs/learning-roadmap.md)
 
@@ -8,7 +8,7 @@ Provisionar a Spoke Foundation via GitOps: Argo CD sincroniza o IaCStack no Hub,
 
 ## O que será feito
 
-Conferir a cadeia IAM, sincronizar a intenção de rede e Management e aguardar o plano aprovado. Com o Hub pronto na revisão publicada, executar `make uat`. Para reconstruir desde o Hub, executar `make all`.
+Vamos entregar a primeira intenção de infraestrutura ao Hub. Ela cria a rede e o EKS Management na conta UAT e publica os metadados do GitOps Bridge. Para só esta etapa, use `make up-13`; `make uat` continua pelas etapas 15–17.
 
 ## Pré-requisitos para a Spoke Foundation
 
@@ -37,7 +37,10 @@ O EKS Management da UAT tem endpoint privado e endpoint público IPv4 com `0.0.0
 
 ## Subir a Spoke Foundation
 
-Antes de iniciar, verificar se há state legado ou rede do ciclo anterior. Não sobrepor fundações. O NAT zonal usa uma subnet pública adicional às 12 privadas. O plano inclui a associação de Pod Identity do ESO e o acesso administrativo da Execution ao Management para preparar o RBAC no segundo plano.
+Antes de iniciar, confira se a rede ou o state anterior ainda têm recursos. Não sobreponha fundações.
+
+- `uat_connect` confirma as contas e a revisão; as consultas IAM e RBAC conferem as identidades e o acesso de execução.
+- `uat_application` sincroniza a intenção no Hub; `uat_wait` espera a stack ficar pronta. Enquanto ele espera, revise e aprove o plano na UI conforme a próxima seção.
 
 <!-- make:up -->
 ```bash
@@ -61,9 +64,13 @@ O Bridge publica sete parâmetros não secretos no mesmo apply: ID da VPC, quatr
 
 **Reconstrução limpa:** usar uma revisão publicada que contenha a configuração, o perfil e a política OPA correspondentes. O novo slot `entity-a-uat-spoke-foundation` usa uma chave separada. Antes do primeiro apply, confirmar que o ciclo anterior foi desmontado; se houver rede ou state legado ainda com recursos, parar. Não remover o state antigo nem aplicar as duas fundações no mesmo ambiente.
 
+## Resultado esperado
+
+A stack fica `Ready` após o apply aprovado. A UAT fica com VPC, 12 subnets privadas, EKS Management e os sete parâmetros no SSM. PCI e Non-PCI ainda não foram criados; o [Lab 15](15-uat-eks.md) reutiliza essa rede.
+
 ## Validação opcional
 
-Para conferir o cluster e o Bridge no EKS, use os [testes manuais da Spoke Foundation](apoio/testes-eks.md#spoke-foundation). A [Etapa 14](apoio/rede-management-uat.md) verifica o Bridge antes de iniciar os clusters privados.
+Para conferir o cluster e o Bridge no EKS, use os [testes manuais da Spoke Foundation](apoio/testes-eks.md#spoke-foundation). O [teste manual de rede e Management](apoio/rede-management-uat.md) verifica o Bridge antes de iniciar os clusters privados.
 
 ## Desmontagem e limitações
 

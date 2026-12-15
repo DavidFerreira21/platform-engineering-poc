@@ -1,6 +1,12 @@
 # Preparação da estação e do ambiente — antes do Lab 01
 
-O ambiente de referência é Ubuntu em WSL2. As verificações não instalam ferramentas, não criam recursos AWS e não persistem marcadores locais de conclusão. O custo e a autorização para provisionar continuam sob responsabilidade do operador.
+## Objetivo
+
+Deixar a estação pronta para executar o Lab 01 na conta certa.
+
+## O que será feito
+
+No Ubuntu em WSL2, vamos instalar as ferramentas, configurar Git e AWS SSO e identificar os dois buckets de state. Só crie buckets se ainda não existirem. O Hub EKS fica para o Lab 01.
 
 ## 1. Preparar WSL2 e ferramentas
 
@@ -66,7 +72,7 @@ O assistente detecta origin automaticamente, incluindo remotes HTTPS e SSH no fo
 
 ## 3. Configurar o ambiente
 
-Após instalar as ferramentas, executar:
+`preflight --tools` confere o que está instalado. `make configure` prepara o cadastro e as referências do lab; não provisiona o EKS.
 
 ```bash
 bash labs/preflight.sh --tools
@@ -75,7 +81,7 @@ make configure
 
 O assistente prepara o profile `platform-hub` com `aws configure sso` se necessário e usa STS para descobrir a conta de plataforma. Registra o nome e a região da sessão do Hub e solicita os IDs das contas e os permission sets de UAT e PROD. Solicita também o ARN do IAM Identity Center, o ID do grupo ADMIN do Argo CD. Se `hub.auto.tfvars` já existir, é possível preservar seus valores.
 
-O cadastro [common.yaml](../../foundation/config/common.yaml) conserva os padrões de backend S3, retenção e roles. As três contas devem ser distintas e reais; os Labs 01–06 não provisionam UAT/PROD. O Hub continua em us-east-1. Configurações de outras regiões requerem adaptação da rede, AZs e backend, fora do aceite atual.
+O cadastro [common.yaml](../../foundation/config/common.yaml) conserva os padrões de backend S3, retenção e roles. As três contas devem ser distintas e reais; os Labs 01–04 montam apenas o Hub. O Hub continua em us-east-1. Configurações de outras regiões requerem adaptação da rede, AZs e backend, fora do aceite atual.
 
 O ARN da instância, a região e o grupo usados pelo Argo CD ficam no `hub.auto.tfvars` local. A URL do portal e os tokens SSO ficam na configuração local da AWS CLI. O Hub descartável usa `0.0.0.0/0` por padrão para evitar alterações a cada troca de IP. A API fica acessível pela internet e exige autenticação e autorização. Para adotar esse padrão em instalações antigas, remova o override `api_public_access_cidrs` do arquivo local. Para acesso somente privado, use `api_public_access_cidrs = []` e prepare a rede de gestão.
 
@@ -100,7 +106,7 @@ A Spoke Foundation reutiliza as roles Client e Execution já provisionadas na co
 
 ## 4. Preparar os buckets uma única vez
 
-Na raiz do repositório, use a sessão da Plataforma em `us-east-1`. Confira a conta no [cadastro](../../foundation/config/common.yaml) e o custo de armazenamento, versões e requisições antes de autorizar a criação. Os dois buckets sobrevivem ao teardown do Hub.
+Na raiz, abra a sessão do Hub em `us-east-1`. STS confirma a conta, e a listagem do S3 mostra se os dois buckets calculados já existem. Confira a conta no [cadastro](../../foundation/config/common.yaml) e o custo de armazenamento, versões e requisições. Os dois buckets sobrevivem ao teardown do Hub.
 
 ```bash
 export AWS_PROFILE=platform-hub
@@ -176,17 +182,16 @@ aws s3api put-bucket-lifecycle-configuration --bucket "$stack_bucket" \
 aws s3api get-bucket-lifecycle-configuration --bucket "$stack_bucket" --query 'Rules[].Filter'
 ```
 
-## 5. Verificar e instalar
+## 5. Conferir a preparação
+
+Com o SSO ativo, `make preflight` verifica as ferramentas, a configuração e a conta. Se falhar, corrija a indicação antes de avançar.
 
 ```bash
-bash labs/preflight.sh --tools
-bash labs/preflight.sh --config
-bash labs/preflight.sh --identity
 make preflight
-make status
-make up-01
 ```
 
-O comando Bash de ferramentas funciona mesmo sem Make ou Python. O preflight mostra o que falta e aponta para as instruções acima. Corrigir tudo antes de provisionar. O Lab 01 verifica ferramentas e configuração antes do login, confere STS após o login e mantém o plan/apply interativo. Os Labs 02–08 verificam os recursos reais das etapas anteriores; se faltar uma dependência, a execução é interrompida, sem reinstalar ou destruir automaticamente. make status indica presença/prontidão, não certifica que os testes foram executados. Após limpeza de uma demo, sua etapa pode aparecer pendente; reinstalar somente se desejar retomar a montagem cumulativa.
+## Resultado esperado
+
+Você tem um checkout limpo na revisão publicada, ferramentas instaladas, sessão AWS válida e os buckets que guardarão o state. Nenhum EKS foi criado. Siga para o [bootstrap do Hub](../01-platform-management-cluster.md), onde você revisará o primeiro plano Terraform.
 
 [Guias](../README.md) · [Lab 01](../01-platform-management-cluster.md)

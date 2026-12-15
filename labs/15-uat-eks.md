@@ -6,7 +6,11 @@ Provisionar os dois clusters privados sem aplicações, Argo CD ou ESO nos workl
 
 ## O que será feito
 
-Usar o IaCStack dependente da Foundation. Revisar o segundo plano e aprovar no Argo Workflows.
+A Foundation já preparou a rede; agora uma segunda intenção cria os EKS de workload usando as subnets publicadas no SSM.
+
+- `uat_connect` aponta para a UAT e `uat_ready` garante que a Foundation está pronta.
+- `uat_application` entrega a intenção ao Hub. Enquanto `uat_wait` aguarda, revise e aprove o segundo plano no Argo Workflows.
+- Depois do apply, o loop compara as subnets de cada EKS com as do SSM e confere que as duas APIs são privadas.
 
 <!-- make:up -->
 ```bash
@@ -27,6 +31,10 @@ done
 ## Por que fizemos assim
 
 O segundo state consome a rede do primeiro e prepara o RBAC do Management já ativo. O provider Kubernetes usa o endpoint público do Management do lab e o profile temporário da Execution. Essa role tem acesso administrativo ao Management durante o ciclo da Foundation. O Argo CD central recebe acesso aos dois namespaces de add-ons e à gestão de CRDs, sem acesso aos EKS de workload.
+
+## Resultado esperado
+
+PCI e Non-PCI ficam `ACTIVE`, com acesso privado nas subnets esperadas. Não instalamos aplicações nesses clusters. O [Lab 16](16-uat-management.md) prepara os add-ons no Management.
 
 ## O que observar
 
