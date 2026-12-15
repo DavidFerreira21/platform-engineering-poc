@@ -53,8 +53,8 @@ aws_hub acm list-tags-for-certificate --certificate-arn "$cert_arn" |
   jq -e 'any(.Tags[]; .Key=="Name" and .Value=="argo-workflows-ui-lab")'
 aws_hub acm describe-certificate --certificate-arn "$cert_arn" |
   jq -e '.Certificate | .Type=="IMPORTED" and .Status=="ISSUED"'
-aws_hub acm get-certificate --certificate-arn "$cert_arn" --query Certificate --output text |
-  openssl x509 -checkend 86400 -noout -fingerprint -sha256
+cert="$(aws_hub acm get-certificate --certificate-arn "$cert_arn" --query Certificate --output text)"
+openssl x509 -checkend 86400 -noout -fingerprint -sha256 <<< "$cert"
 ```
 
 ## 3. Sincronizar e obter o endereço
@@ -68,12 +68,18 @@ hub -n argocd wait --for="jsonpath={.status.sync.revision}=$revision" applicatio
 hub -n argocd wait --for=jsonpath='{.status.sync.status}'=Synced application/argo-workflows-ui --timeout=3m
 hub -n argocd wait --for=jsonpath='{.status.health.status}'=Healthy application/argo-workflows-ui --timeout=8m
 host="$(hub -n argo-workflows get ingress argo-workflows-ui -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')"
+# O certificado é autoassinado. Confira a chave pública do ACM antes de anunciar a URL.
+pin="$(openssl x509 -pubkey -noout <<< "$cert" | openssl pkey -pubin -outform DER |
+  openssl dgst -sha256 -binary | openssl base64 -A)"
+curl --insecure --pinnedpubkey "sha256//$pin" --fail --silent --show-error \
+  --max-time 10 --retry 36 --retry-all-errors --retry-delay 5 --retry-max-time 240 \
+  --output /dev/null "https://${host:?}/"
 printf 'Argo Workflows: https://%s\n' "${host:?}"
 ```
 
 ## O que observar
 
-Aguarde a propagação do DNS e a saúde dos destinos. O navegador vai alertar sobre a assinatura e o nome do certificado. Antes de usar o [token temporário](03-argo-workflows.md#3-acessar-a-interface-web), compare a impressão SHA-256 do certificado no navegador com a exibida pelo ACM no passo 2. Se divergir ou não puder verificar, use o port-forward.
+O DNS pode aparecer antes de o destino estar saudável. O comando aguarda a resposta HTTPS e verifica a chave pública do ACM sem enviar credenciais. O navegador vai alertar sobre a assinatura e o nome do certificado. Antes de usar o [token temporário](03-argo-workflows.md#3-acessar-a-interface-web), compare a impressão SHA-256 do certificado no navegador com a exibida pelo ACM no passo 2. Se divergir ou não puder verificar, use o port-forward.
 
 Se não houver hostname, confira a Application e os eventos. Para `OperationNotPermitted`, guarde o Request ID e consulte o suporte AWS. A criação manual de um ALB não comprova que a chamada do EKS será aceita.
 
