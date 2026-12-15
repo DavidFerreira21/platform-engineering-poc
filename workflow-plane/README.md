@@ -1,6 +1,6 @@
 # ⚙️ Workflow Plane
 
-O Workflow Plane mantém processos, GitOps central, aprovação e execução. O Argo Workflows é instalado no Hub após o Argo CD central. Na Etapa 02, validar o acesso à interface e a leitura das execuções no Hub EKS. [Guia da Etapa 03](../labs/02-argo-workflows.md)
+O Workflow Plane mantém processos, GitOps central, aprovação e execução. O Argo Workflows é instalado no Hub após o Argo CD central. Na Etapa 02, validar o acesso à interface e a leitura das execuções no Hub EKS. [Guia da Etapa 02](../labs/02-argo-workflows.md)
 
 | Componente | Papel |
 | :--- | :--- |
@@ -14,7 +14,7 @@ O Hub EKS usa a EKS Capability for Argo CD como Argo CD central. O registro por 
 
 ## Aplicações e execuções declarativas
 
-- **IaCStack.** O controller Go fica no Control Plane e coordena o fluxo pelo adapter Argo. O CR seleciona um alias cadastrado ou o default. Cada integração define namespace, template, ServiceAccount e handshake de autorização (habilitado por padrão). Outros templates compatíveis podem escolher suas ferramentas e gates. O controller não interpreta seus steps nem permite duas tentativas ativas por CR. A pipeline de referência resolve Git, contexto, backend, variáveis e política. WorkflowTemplate, runner, scripts e Policy Engine implementam o [Execution Contract](../docs/flows/iacstack-execution-contract.md). A Etapa 06 comprova as decisões OPA, o claim e o drift localmente. A Etapa 13 prevê o primeiro apply da Network UAT, com aprovação vinculada ao plano. As Etapas 28–29 exercitam drift e políticas na AWS.
+- **IaCStack.** O controller Go fica no Control Plane e coordena o fluxo pelo adapter Argo. O CR seleciona um alias cadastrado ou o default. Cada integração define namespace, template, ServiceAccount e handshake de autorização (habilitado por padrão). Outros templates compatíveis podem escolher suas ferramentas e gates. O controller não interpreta seus steps nem permite duas tentativas ativas por CR. A pipeline de referência resolve Git, contexto, backend, variáveis e política. WorkflowTemplate, runner, scripts e Policy Engine implementam o [Execution Contract](../docs/flows/iacstack-execution-contract.md). O [exercício opcional do Simulator](../labs/apoio/iacstack-simulator.md) comprova as decisões OPA, o claim e o drift localmente. A Etapa 13 prevê o primeiro apply da Spoke Foundation UAT, com aprovação vinculada ao plano. As Etapas 28–29 exercitam drift e políticas na AWS.
 - **Domain Applications:** GitHub Actions fará o **CI/CD em um repositório de aplicação de teste separado**, a integrar durante o lab correspondente. Build/test/scan/publicação → atualização GitOps revisada → Argo CD **local** no Management EKS faz deploy nos clusters autorizados. Não adicionar código ou workflow CI da aplicação neste monorepo.
 
 [ADR-0006](../docs/adr/0006-terraformrun-and-application-ci.md)

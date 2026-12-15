@@ -6,6 +6,10 @@ A suíte atual cobre contratos Kubernetes, schemas, controller IaCStack, runner,
 - **Integração AWS:** habilitada apenas quando houver configuração e autorização específicas.
 - **Qualidade:** validar links Markdown, manifests e caminhos do repositório ao evoluir os labs.
 
+## Checagem estática dos guias
+
+`make check-labs` valida os blocos que o Make executa. `make show-steps` mostra esses comandos sem executá-los. `python3 tests/check_docs.py` confere links e âncoras. Os exercícios manuais ficam em [labs/apoio](../labs/apoio/README.md).
+
 ## Regressão do IaC Stack Controller
 
 Os testes Go e envtest do controller ficam no [repositório oficial](https://github.com/iacstack/iac-stack-controller). Nesta POC, os testes validam o schema oficial, o chart OCI, os aliases, a resolução da fonte e o WorkflowTemplate. A suíte Kind instala a mesma release do catálogo e não acessa AWS.
@@ -17,7 +21,7 @@ docker buildx build --load -t iacstack-runner:local workflow-plane/terraform-exe
 python3 tests/test_iacstack_resolution.py
 ```
 
-A [Etapa 06](../labs/apoio/iacstack-simulator.md) verifica o efeito do Workflow, do OPA, do claim e da ferramenta de IaC no Hub.
+O [exercício opcional do Simulator](../labs/apoio/iacstack-simulator.md) verifica o efeito do Workflow, do OPA, do claim e da ferramenta de IaC no Hub.
 
 ---
 

@@ -20,15 +20,17 @@ O **AWS Runtime** engloba Core Infrastructure (recursos compartilhados) e Domain
 
 **Aplicação de demonstração.** O smoke test HTTP do Non-PCI entra na Etapa 18. Nas Etapas 22 a 25, a squad implementa **Cartões e Faturas**, do banco digital fictício, com FastAPI e Jinja2. Compras simuladas e faturas fechadas ficam no Aurora PostgreSQL; os PDFs ficam em um bucket privado S3. O Golden Path reutiliza essa aplicação nas Etapas 34 e 35 com a solicitação federada de Capabilities, CI em GitHub Actions, Argo CD local e telemetria. [ADR-0007](../docs/adr/0007-personas-and-developer-experience.md)
 
-## Organização proposta
+## Organização atual e extensão planejada
 
 ```text
 data-plane/
 └── entity-a/
     ├── core-infrastructure/
-    │   ├── uat/                 # 3 EKS e infraestrutura comum
-    │   └── prod/
-    └── domains/
+    │   ├── uat/                 # ativo na trilha
+    │   │   ├── spoke-foundation/ # rede, EKS Management e Bridge
+    │   │   └── eks/              # EKS PCI e Non-PCI
+    │   └── prod/                 # planejado
+    └── domains/                  # planejado
         └── cartoes-faturas/
             ├── domain.yaml      # owners e políticas comuns
             ├── uat/
@@ -39,7 +41,7 @@ data-plane/
 
 O repositório da aplicação, **separado deste monorepo**, concentrará `src/`, `tests/`, `Dockerfile`, `.github/workflows/` e `k8s/` (base/overlays UAT e PROD), sob gestão do Application Team.
 
-Por enquanto, os diretórios históricos [UAT](uat/README.md) e [PROD](prod/README.md) são **marcadores documentais**, sem recursos implantados. Migraremos para a organização por entidade durante os labs, evitando duplicação de configurações.
+As [intenções ativas da UAT](entity-a/core-infrastructure/uat/README.md) já ficam sob a Entity. As pastas antigas [UAT](uat/README.md) e [PROD](prod/README.md) são marcadores documentais, sem manifests ativos. O cadastro de destinos e os valores Terraform ficam em [Foundation](../foundation/README.md).
 
 Três clusters EKS por Environment na arquitetura-alvo: Management EKS com Argo CD local, EKS PCI e EKS Non-PCI; Auto Mode é preferência sob validação de custo/segurança.
 

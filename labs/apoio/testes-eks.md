@@ -65,7 +65,7 @@ kubectl --context "${hub_arn:?}" -n platform-system get role,rolebinding iacstac
 
 ### API: exemplos e defaults
 
-Os [exemplos do Simulator](../../control-plane/iacstack/examples/simulator/stacks.yaml) permanecem canônicos para a Etapa 06. Os [fixtures de validação](../../control-plane/iacstack/examples/validation/valid.yaml) são exclusivos para dry-run; nunca sincronizar esse diretório pelo Argo CD.
+Os [exemplos do Simulator](../../control-plane/iacstack/examples/simulator/stacks.yaml) são usados no exercício opcional do Simulator. Os [fixtures de validação](../../control-plane/iacstack/examples/validation/valid.yaml) são exclusivos para dry-run; nunca sincronizar esse diretório pelo Argo CD.
 
 ```bash
 kubectl --context "${hub_arn:?}" apply --dry-run=server -k control-plane/iacstack/examples/simulator

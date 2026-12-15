@@ -1,6 +1,6 @@
 # Demo IaC Stack: EC2, OPA e drift na conta do Hub
 
-Este é um caminho alternativo após o runtime da Etapa 05. Não execute a Etapa 06
+Este é um caminho alternativo após o runtime da Etapa 04. Não execute o exercício do Simulator
 (Simulator) para esta demo: ela usa ConfigMaps e outra política. Use **um Hub
 descartável na conta de plataforma**, não uma conta de produção nem uma spoke.
 A criação inicia uma EC2 real (com volume), e Hub, S3 e eventual ALB têm
@@ -41,7 +41,7 @@ make up-03
 make up-04
 ```
 
-A Etapa 04 instala a API (CRD); a Etapa 05 instala o controller e o runtime
+A Etapa 03 instala a API (CRD); a Etapa 04 instala o controller e o runtime
 com Pod Identity, backend S3 e artifacts. A demo usa a mesma conta do Hub.
 A automação assume **TerraformExecution-platform-hub** nessa mesma conta;
 você não precisa trocar de role manualmente nem usar um profile de spoke.

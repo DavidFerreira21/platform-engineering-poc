@@ -7,6 +7,8 @@ on:
     branches: [main, refactor/use-iacstack-release]
     paths:
       - "control-plane/iacstack/**"
+      - "data-plane/**"
+      - "workflow-plane/argocd/hub/catalog/spoke-uat/**"
       - "workflow-plane/terraform-executor/**"
       - "foundation/modules/configuration/**"
       - "foundation/config/common.yaml"
@@ -18,6 +20,8 @@ on:
   pull_request:
     paths:
       - "control-plane/iacstack/**"
+      - "data-plane/**"
+      - "workflow-plane/argocd/hub/catalog/spoke-uat/**"
       - "workflow-plane/terraform-executor/**"
       - "foundation/modules/configuration/**"
       - "foundation/config/common.yaml"

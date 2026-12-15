@@ -8,7 +8,7 @@ spec:
   source:
     repoURL: https://github.com/DavidFerreira21/platform-engineering-poc.git
     targetRevision: main
-    path: control-plane/iacstack/examples/spoke-uat/spoke-foundation
+    path: data-plane/entity-a/core-infrastructure/uat/spoke-foundation
     kustomize:
       commonAnnotations:
         iacstack.io/revision: ${ARGOCD_APP_REVISION}

@@ -11,7 +11,7 @@ A Foundation é de **ownership da plataforma central**. O monorepo reutiliza sta
 
 Os registros `environment.yaml` descrevem o destino e a topologia pretendida; as flags `core.eks*` não são as flags de provisionamento da raiz EKS. A Spoke Foundation sempre cria Management; a raiz EKS de workloads habilita clusters por `eks.clusters.nonPci` e `eks.clusters.pci`. Na UAT, Non-PCI entra na Etapa 15 e PCI na Etapa 30, sob autorização. A mudança de uma flag de `true` para `false` em cluster já gerenciado pode propor destroy. A implementação das raízes e utilitários não implica provisionamento AWS concluído.
 
-O exercício opcional 06 usa a raiz Simulator em Kubernetes. A [Etapa 01](../labs/01-platform-management-cluster.md) provisiona o Hub EKS. O primeiro Workflow da Spoke Foundation confere identidade e backend antes do plan.
+O exercício opcional do Simulator usa a raiz Simulator em Kubernetes. A [Etapa 01](../labs/01-platform-management-cluster.md) provisiona o Hub EKS. O primeiro Workflow da Spoke Foundation confere identidade e backend antes do plan.
 
 ## Configuration
 

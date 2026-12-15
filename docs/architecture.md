@@ -130,22 +130,19 @@ platform-engineering-poc/
 │   └── entity-a/
 │       ├── core-infrastructure/         # compartilhado por ambiente
 │       │   ├── uat/
-│       │   │   ├── management-eks/
-│       │   │   ├── eks-pci/
-│       │   │   └── eks-non-pci/
+│       │   │   ├── spoke-foundation/   # rede, EKS Management e Bridge
+│       │   │   └── eks/                # EKS PCI e Non-PCI
 │       │   └── prod/
 │       │       ├── management-eks/
 │       │       ├── eks-pci/
 │       │       └── eks-non-pci/
 │       └── domains/
-│           ├── cartoes-faturas/
-│           │   ├── domain.yaml          # identidade única
-│           │   ├── uat/
-│           │   │   └── infrastructure/  # XRs · DevOps Federado
-│           │   └── prod/
-│           │       └── infrastructure/  # XRs · DevOps Federado
-│           ├── estoque/
-│           └── planejamento-rotas/
+│           └── cartoes-faturas/
+│               ├── domain.yaml          # identidade única
+│               ├── uat/
+│               │   └── infrastructure/  # intenções IaCStack · DevOps Federado
+│               └── prod/
+│                   └── infrastructure/  # intenções IaCStack · DevOps Federado
 ├── docs/
 ├── labs/                               # guias das etapas
 └── tests/
@@ -153,7 +150,7 @@ platform-engineering-poc/
 
 **Repositório da aplicação de teste.** Previsto para a Fase 5 (Etapas 22–25), pertence às **Squads de Produto (Application Team)** e inclui `src/`, `tests/`, `Dockerfile`, `.github/workflows/` e `k8s/{base,overlays/uat,overlays/prod}`. O **Argo CD local** sincroniza esses manifests diretamente desse repositório.
 
-**Esta é a árvore-alvo.** A Etapa 01 provisiona o Hub EKS na conta de plataforma. O roteiro usa o registro de UAT na Etapa 11 para preparar a primeira execução na AWS e o de PROD na Etapa 31 para testar isolamento. Novos diretórios de Domain e Foundation acompanham as respectivas entregas. A [estrutura](repository-structure.md) especifica essa transição.
+**Esta é a árvore-alvo.** A Etapa 01 provisiona o Hub EKS na conta de plataforma. A Etapa 13 usa o registro UAT para a primeira execução na AWS; a Etapa 31 prevê PROD para testar isolamento. Novos diretórios de Domain e Foundation acompanham as respectivas entregas. A [estrutura](repository-structure.md) especifica essa transição.
 
 O monorepo demonstra autonomia via PR, revisão de paths e eventualmente CODEOWNERS. **CODEOWNERS sem regras de proteção não basta;** também são necessários RBAC Kubernetes, admission, IAM por conta e AppProjects Argo CD. Terraform state fica fora do Git.
 
