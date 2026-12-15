@@ -1,6 +1,6 @@
 # Fluxo de observabilidade
 
-[← Arquitetura](../architecture.md) · [ADR-0010](../adr/0010-observability-topology.md) · [Observability Plane](../../observability-plane/README.md) · [Padrões em avaliação](../../README.md#padrões-em-avaliação)
+[← Arquitetura](../architecture.md) · [ADR-0010](../adr/0010-observability-topology.md) · [Observability Plane](../../observability-plane/README.md) · [Padrões em avaliação](../../README.md#três-fluxos-centrais-da-poc)
 
 O fluxo descreve a **topologia-alvo da POC**. O IaCStack já expõe sinais operacionais no ensaio inicial do Simulator. A coleta, os backends e a consulta central entram nas Etapas 26–27, começando por Management e Non-PCI em UAT. O diagrama mostra uma conta de Environment por vez. UAT e PROD seguem o mesmo modelo com recursos e permissões próprios.
 
@@ -36,7 +36,7 @@ No Management EKS, por exemplo, o Argo CD local expõe métricas Prometheus de s
 
 O Managed Grafana usa uma conexão à VPC da Plataforma para alcançar, via PrivateLink, as APIs privadas de leitura de cada ambiente. O desenho prevê interface endpoint na VPC do Hub e endpoint service com NLB e proxy autenticado na VPC do ambiente. O proxy autentica o Grafana e autoriza apenas rotas de consulta de Loki e Tempo por HTTPS. O Grafana inicia a consulta e recebe a resposta pelo mesmo caminho. O serviço não expõe ingestão, acesso ao S3 nem a API Kubernetes. Restringir o serviço à conta da Plataforma e o acesso ao endpoint à origem do workspace. Começar na Etapa 26 com um log conhecido e confirmar a leitura autorizada, a negação sem credencial e o bloqueio da rota de ingestão. O Grafana consulta o AMP pela API AWS, com IAM cross-account. Validar DNS, TLS, permissões, conectividade aos endpoints AWS e acesso por datasource na Etapa 26. [Conectividade VPC do Grafana](https://docs.aws.amazon.com/grafana/latest/userguide/AMG-configure-vpc.html) · [Serviços via PrivateLink](https://docs.aws.amazon.com/vpc/latest/privatelink/privatelink-share-your-services.html)
 
-Atribuir Entity, Environment, cluster e serviço aos sinais de forma consistente. Para diagnóstico, correlacionar estado e Events da API Kubernetes com a revisão Git, a aplicação Argo CD, a execução do Workflow e as condições do Crossplane. Aplicar políticas de conteúdo e acesso antes da ingestão e testar consulta com identidades de escopos distintos. Excluir credenciais, dados sensíveis, conteúdo de planos e state da telemetria. Preferir dimensões de cardinalidade controlada para métricas.
+Atribuir Entity, Environment, cluster e serviço aos sinais de forma consistente. Para diagnóstico, correlacionar estado e Events da API Kubernetes com a revisão Git, a aplicação Argo CD, a execução do Workflow e as status do IaCStack. Aplicar políticas de conteúdo e acesso antes da ingestão e testar consulta com identidades de escopos distintos. Excluir credenciais, dados sensíveis, conteúdo de planos e state da telemetria. Preferir dimensões de cardinalidade controlada para métricas.
 
 ## Critérios de aceite
 

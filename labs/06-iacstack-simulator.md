@@ -1,6 +1,6 @@
 # Exercício 06 — IaCStack Simulator
 
-[← Etapa 05](05-iacstack-runtime.md) · [Etapa 07 →](07-crossplane-core.md)
+[← Etapa 05](05-iacstack-runtime.md) · [Spoke Foundation →](09-14-uat-spoke-foundation.md)
 
 Este exercício é opcional. A montagem padrão da POC não depende dele.
 
@@ -230,4 +230,4 @@ Em 26/11/2026, recriamos o cluster do ensaio inicial e seguimos o procedimento d
 | Dependência e teardown | A dependente chegou a `Ready` com ConfigMap e state próprios. O destroy da Network foi bloqueado até a dependente ser destruída. O destroy explícito aprovado removeu o ConfigMap e manteve o CR. |
 | Exclusão | A exclusão padrão preservou ConfigMap e PVC. O sync seguinte retomou o state com `NoChanges`. A exclusão opt-in removeu ConfigMap e CR após aprovação e verificação. O Hub permaneceu disponível após a limpeza. |
 
-[← Etapa 05](05-iacstack-runtime.md) · [Roteiro](../docs/learning-roadmap.md) · [Etapa 07 →](07-crossplane-core.md)
+[← Etapa 05](05-iacstack-runtime.md) · [Roteiro](../docs/learning-roadmap.md) · [Spoke Foundation →](09-14-uat-spoke-foundation.md)

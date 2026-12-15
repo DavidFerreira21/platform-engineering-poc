@@ -1,6 +1,6 @@
 # Etapa 05 — Runtime do IaCStack
 
-[← Etapa 04](04-iacstack-crd.md) · [Etapa 07 →](07-crossplane-core.md) · [Simulator opcional](06-iacstack-simulator.md)
+[← Etapa 04](04-iacstack-crd.md) · [Spoke Foundation →](09-14-uat-spoke-foundation.md) · [Simulator opcional](06-iacstack-simulator.md)
 
 ## Objetivo
 

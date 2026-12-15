@@ -10,7 +10,7 @@ Separar essas responsabilidades permite mudar o processo interno sem reimplement
 
 ## Aplicação na POC
 
-Crossplane reconcilia XRs e recursos compostos. O IaC Stack Controller acompanha cada CR, dependências, suspensão, retry e verificações periódicas; o Argo Workflows executa a pipeline selecionada. Na referência, os passos resolvem fonte, produzem plano, avaliam OPA, aguardam aprovação quando exigida e aplicam/verificam.
+Na trilha atual, o IaC Stack Controller acompanha cada CR, dependências, suspensão, retry e verificações periódicas; o Argo Workflows executa a pipeline selecionada. Na referência, os passos resolvem fonte, produzem plano, avaliam OPA, aguardam aprovação quando exigida e aplicam/verificam.
 
 O controller não interpreta os steps do Argo para inferir sucesso ou início de apply. Ele usa sinais tipados do contrato. Um Workflow nativamente Succeeded pode representar bloqueio funcional, por exemplo quando a política nega a mudança.
 

@@ -2,15 +2,15 @@
 
 [← Início](../README.md) · [Arquitetura](architecture.md) · [Guias das etapas](../labs/README.md) · [GitOps](flows/gitops.md) · [IaCStack](flows/iacstack.md) · [Observabilidade](flows/observability.md)
 
-A POC é montada em **oito fases**. Cada etapa instala um bloco ou valida um comportamento sobre os blocos já instalados. Os diretórios de implementação seguem os componentes. A numeração existente foi preservada para manter links e referências. Primeiro sync, Simulator e LabMessage são exercícios opcionais; os pré-requisitos da UAT estão no guia da Spoke Foundation. As etapas futuras descrevem entregas e evidências esperadas. [Convenção dos guias](../labs/README.md#como-ler-e-reproduzir-uma-etapa)
+A POC é montada em **oito fases**. Cada etapa instala um bloco ou valida um comportamento sobre os blocos já instalados. Os diretórios de implementação seguem os componentes. A numeração existente foi preservada para manter links e referências. Primeiro sync e Simulator são exercícios opcionais; Crossplane foi adiado e suas evidências são históricas; os pré-requisitos da UAT estão no guia da Spoke Foundation. As etapas futuras descrevem entregas e evidências esperadas. [Convenção dos guias](../labs/README.md#como-ler-e-reproduzir-uma-etapa)
 
 ## Estado da POC
 
 | Marco | Evidência registrada | Próximo aceite |
 | --- | --- | --- |
 | Hub EKS | Workload descartável concluído e primeiro sync gerenciado a partir de `main`. [Etapa 01](../labs/01-platform-management-cluster.md#o-que-observar) · [Etapa 02](../labs/02-argocd-central.md#evidência-no-hub-eks) | Consolidar o catálogo de add-ons no EKS. |
-| IaCStack e Crossplane | O Simulator terminou em `Verified` e o Crossplane reconciliou o ConfigMap de demonstração no Hub EKS. [Simulator](../labs/06-iacstack-simulator.md#evidências-de-aceite) · [Crossplane](../labs/08-crossplane-gitops.md#evidências-de-aceite) | Conferir a prontidão na instalação do Hub; usar as demos apenas se for preciso reproduzir evidências. |
-| Spokes AWS e observabilidade | A rede da UAT foi exercitada no ciclo anterior; a Spoke Foundation está versionada; os dois EKS de workload aguardam aceite. A topologia de observabilidade está definida. [Raízes Terraform](../foundation/stacks/README.md) · [ADR-0010](adr/0010-observability-topology.md) | Preparar UAT, validar identidade e backend, aplicar a Spoke Foundation e avançar até o aceite de observabilidade nas Etapas 26–27. |
+| IaC Stack | O Simulator terminou em `Verified` no Hub EKS. [Evidência](../labs/06-iacstack-simulator.md#evidências-de-aceite) | Conferir a prontidão da versão atual; o Simulator é opcional. |
+| Spokes AWS e observabilidade | Na rodada de 14–15/12, a AWS listou Management, PCI e Non-PCI na UAT antes do teardown; os três foram removidos. Isso confirma que os EKS existiram, não o aceite ponta a ponta de onboarding, ESO ou observabilidade. [Raízes Terraform](../foundation/stacks/README.md) · [ADR-0010](adr/0010-observability-topology.md) | Na próxima reconstrução, registrar o aceite do Argo CD local e do consumo do Bridge antes de avançar para observabilidade. |
 
 Os quadros das fases descrevem **evidências esperadas para aceitar cada etapa**. O estado acima registra o que foi observado nas execuções documentadas.
 
@@ -24,8 +24,7 @@ A ordem abaixo é a ordem do roteiro. Os nomes dos arquivos e os alvos do Makefi
 | **02** | [Bootstrap do Hub](../labs/01-platform-management-cluster.md): backend S3, rede, EKS e Argo CD gerenciado. Registrar o Hub por ARN. |
 | **03** | [Instalar o Argo Workflows](../labs/03-argo-workflows.md) pelo Argo CD. Não é preciso fazer um sync de demonstração antes. |
 | **04** | Instalar [API do IaC Stack](../labs/04-iacstack-crd.md), [controller e runtime](../labs/05-iacstack-runtime.md). Não iniciar o Simulator na subida padrão. |
-| **05** | [Instalar o Crossplane Core](../labs/07-crossplane-core.md). Não instalar LabMessage na subida padrão. |
-| **06** | [Subir a Spoke Foundation](../labs/09-14-uat-spoke-foundation.md) com a pipeline GitOps: VPC, quatro grupos de subnets, IAM do cluster, EKS Management e GitOps Bridge. Validar antes de criar PCI e Non-PCI. |
+| **05** | [Subir a Spoke Foundation](../labs/09-14-uat-spoke-foundation.md) com a pipeline GitOps: VPC, quatro grupos de subnets, IAM do cluster, EKS Management e GitOps Bridge. Validar antes de criar PCI e Non-PCI. |
 
 Neste lab descartável, o Hub e o Management da UAT mantêm a API privada e habilitam o endpoint público IPv4 com `0.0.0.0/0`. É uma exceção de laboratório para simplificar a subida e a desmontagem, não um padrão de produção. A autorização IAM e Kubernetes continua obrigatória.
 
@@ -42,17 +41,17 @@ O `make uat` percorre as Etapas 13–17. O `make all` prepara também o Hub. Cad
 
 O uso do EKS PCI fica condicionado ao exercício de isolamento da Etapa 30. A consulta privada da observabilidade permanece prevista nas Etapas 26–27.
 
-## Fase 4 — Domain Infrastructure com Crossplane
+## Fase 4 — Domain Infrastructure com IaC Stack (planejada)
 
-Entregar as primeiras Capabilities AWS a partir de contratos Kubernetes declarativos. Os Providers reconciliam recursos no Environment autorizado, sem Terraform Workflow para cada Capability.
+As primeiras ofertas AWS para aplicações usarão módulos Terraform e o IaC Stack central. A execução local por Spoke pode ser reavaliada depois, mas não é parte desta fase. Não há perfil ativo para essas ofertas no fluxo atual.
 
 | Etapa | Entrega | Evidência esperada |
 | :--- | :--- | :--- |
-| **19** | Provider AWS e identidade Crossplane no Hub | Provider assume role temporária em UAT; conferir acesso correto, renovação e rejeição de destino não autorizado |
-| **20** | `ObjectStorage` via Crossplane | XRD/Composition solicitam um bucket S3 na conta UAT; verificar condições, permissões e política de remoção |
-| **21** | `Database` via Crossplane | XRD/Composition criam Aurora PostgreSQL em sub-redes autorizadas; conferir prontidão, acesso, custo e teardown planejado |
+| **19** | Perfis de execução para Domain Infrastructure | Validar entidade/ambiente, role, state próprio e policy OPA; recusar destino e stack não autorizados |
+| **20** | `ObjectStorage` via IaC Stack | Um PR cria a intenção de um bucket S3 em UAT; conferir plano, aprovação, status e política de remoção |
+| **21** | `Database` via IaC Stack | Aurora PostgreSQL em sub-redes autorizadas; conferir prontidão, acesso, custo e teardown |
 
-**Marco da fase:** `ObjectStorage` e `Database` são capacidades reais e disponíveis para a aplicação da Fase 5. O **Domain Infrastructure** é gerenciado pelo DevOps Federado no Golden Path; a primeira implantação técnica das Capabilities é conduzida pelo Platform Team.
+**Marco da fase:** `ObjectStorage` e `Database` disponíveis para o teste da aplicação da Fase 5, sem compartilharem state com Foundation e EKS. O DevOps Federado gerencia as intenções do Domain; a oferta inicial e os guardrails são mantidos pelo Platform Team.
 
 ## Fase 5 — Primeira aplicação e esteira CI/CD
 
@@ -111,7 +110,7 @@ Reutilizar a mesma aplicação de Rastreamento de Encomendas e a pipeline constr
 
 | Etapa | Entrega | Evidência esperada |
 | :--- | :--- | :--- |
-| **34** | Primeiro Domain e solicitações de Capabilities via GitOps | Registrar `Domain`, ownership e Environments permitidos; DevOps Federado solicita `ObjectStorage` e `Database` por PR e acompanha condições no Crossplane central |
+| **34** | Primeiro Domain e solicitações de Capabilities via GitOps | Registrar `Domain`, ownership e Environments permitidos; DevOps Federado solicita `ObjectStorage` e `Database` por PR e acompanha o status dos objetos IaCStack no Hub |
 | **35** | Entrega integrada da aplicação pelo Golden Path | Squad altera FastAPI, CI testa e publica imagem no ECR, PR atualiza GitOps, Argo CD local promove e aplica no Non-PCI; frontend registra e consulta recebimentos no Aurora, com evidência S3 e telemetria |
 
 **Marco da fase:** fluxo completo demonstrado com responsabilidades separadas, contratos versionados, governança, infraestrutura de domínio, CI/CD, GitOps e observabilidade.
@@ -119,8 +118,8 @@ Reutilizar a mesma aplicação de Rastreamento de Encomendas e a pipeline constr
 ## Regras transversais da POC
 
 - **Construção incremental:** cada etapa deve **criar/integrar**, executar uma verificação objetiva e preservar as capacidades necessárias às etapas posteriores. O guia não é um curso exaustivo de cada ferramenta.
-- **Contratos e ownership:** `Entity`, `Environment` e `Domain` são registros lógicos em Git; Capabilities são XRDs/Compositions do Crossplane; `IaCStack` é um CRD com controller próprio para Foundation/Entity Core. [ADRs](adr/README.md).
-- **Um reconciliador por recurso:** Argo CD central mantém add-ons da plataforma e entrega CRs de infraestrutura; Crossplane reconcilia Capabilities; IaCStack governa Terraform; Argo CD local entrega Domain Applications.
+- **Contratos e ownership:** `Entity`, `Environment` e `Domain` são registros lógicos em Git; `IaCStack` é o contrato ativo de provisionamento Terraform para Foundation/Entity Core e será reutilizado nas ofertas futuras de Domain. [ADRs](adr/README.md).
+- **Um reconciliador por recurso:** Argo CD central mantém add-ons da plataforma e entrega CRs de infraestrutura; IaC Stack coordena a execução governada de Terraform; Argo CD local entrega Domain Applications.
 - **CI separado de CD:** GitHub Actions testa, constrói, verifica e publica a imagem; Git registra o digest desejado; Argo CD local efetua o deploy. O workflow da aplicação pertence ao repositório da squad, não a este monorepo.
 - **Segurança na etapa de origem:** IAM/STS, RBAC, validação de destino, state/plan protegido, custos e política de deleção são requisitos das operações correspondentes — não ficam pendentes até a Fase 6.
 - **Arquitetura lógica versus implementação:** o Hub EKS e as integrações cross-account exigem testes de identidade e conectividade. UAT, PROD, PCI e Non-PCI são escopos distintos; não afirmar validação real de recursos não criados.
@@ -128,6 +127,6 @@ Reutilizar a mesma aplicação de Rastreamento de Encomendas e a pipeline constr
 
 ## Evoluções opcionais
 
-EKS Auto Mode e EKS Capability for Argo CD entram nas Etapas 01–02 e são exercitados nas spokes a partir da Etapa 14; validar custo e disponibilidade. Avaliar posteriormente portal Backstage, um contrato abstrato de aplicação e automação de criação de contas.
+EKS Auto Mode e EKS Capability for Argo CD entram nas Etapas 01–02 e são exercitados nas spokes a partir da Etapa 14; validar custo e disponibilidade. Avaliar posteriormente Crossplane, portal Backstage, um contrato abstrato de aplicação e automação de criação de contas. [Decisão de escopo](adr/0011-iacstack-central-first.md).
 
 [Arquitetura](architecture.md) · [GitOps](flows/gitops.md) · [IaCStack](flows/iacstack.md) · [GitOps Bridge](flows/gitops-bridge.md) · [Guia das etapas](../labs/README.md)

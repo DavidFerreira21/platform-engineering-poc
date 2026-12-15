@@ -1,11 +1,11 @@
 # ☁️ UAT · AWS Runtime
 
-Inventário **conceitual** de recursos AWS no Environment. **Foundation** (por exemplo VPC/rede) é central; **Core** contém recursos comuns; **Domain Infrastructure** possui Capabilities como S3/RDS. Terraform e Crossplane possuem recursos distintos, sem disputa.
+Inventário **conceitual** de recursos AWS no Environment. **Foundation** (por exemplo VPC/rede) é central; **Core** contém recursos comuns; **Domain Infrastructure** possui Capabilities como S3/RDS. Depois do bootstrap inicial do Hub, infraestrutura é solicitada por GitOps e executada por Terraform via IaC Stack central. Os perfis de Domain Infrastructure ainda são planejados.
 
 | Atributo | Definição |
 | :--- | :--- |
 | Ambiente | **UAT** — conta AWS independente |
-| Situação | **Planejado; não provisionado** |
+| Situação | **Fundação e clusters exercitados no lab; S3/RDS de Domain ainda planejados** |
 | Tecnologia | Serviços AWS gerenciados |
 | Validação pendente | Políticas, ownership, custos, exclusão e drift |
 

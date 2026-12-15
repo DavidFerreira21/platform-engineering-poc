@@ -1,6 +1,6 @@
 # GitOps Bridge Flow — Platform Engineering POC
 
-[← Arquitetura](../architecture.md) · [GitOps Flow](gitops.md) · [IaCStack Flow](iacstack.md) · [Roadmap](../learning-roadmap.md) · [Padrões em avaliação](../../README.md#padrões-em-avaliação)
+[← Arquitetura](../architecture.md) · [GitOps Flow](gitops.md) · [IaCStack Flow](iacstack.md) · [Roadmap](../learning-roadmap.md) · [Padrões em avaliação](../../README.md#três-fluxos-centrais-da-poc)
 
 O Simulator termina com a verificação do ConfigMap local. Na Etapa 13, a Spoke Foundation seleciona seus outputs e instanciam o módulo Terraform compartilhado [GitOps Bridge](../../foundation/modules/gitops-bridge/README.md), que gerencia os parâmetros SSM no mesmo state da stack. A Etapa 17 valida o consumo por External Secrets Operator (ESO) no Management EKS. O diagrama mostra a topologia-alvo.
 

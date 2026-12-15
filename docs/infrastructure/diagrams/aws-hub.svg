@@ -72,7 +72,7 @@
 <use xlink:href="#kube" x="69" y="488" width="28" height="28"/>
 <text x="108" y="503" fill="#102b4a" font-size="17" font-weight="700" text-anchor="start">EKS Hub · Auto Mode</text>
 <text x="108" y="526" fill="#405b75" font-size="14" font-weight="450" text-anchor="start">Nós nas sub-redes privadas de aplicação.</text>
-<text x="108" y="546" fill="#405b75" font-size="14" font-weight="450" text-anchor="start">Argo Workflows, IaC Stack e Crossplane.</text>
+<text x="108" y="546" fill="#405b75" font-size="14" font-weight="450" text-anchor="start">Argo Workflows e IaC Stack.</text>
 <text x="108" y="566" fill="#405b75" font-size="14" font-weight="450" text-anchor="start">API privada; acesso público configurável.</text>
 <rect x="472" y="475" width="399" height="174" rx="13" fill="url(#teal)" stroke="#00858e" stroke-width="1.15" filter="url(#shadow)"/>
 <use xlink:href="#net" x="485" y="488" width="28" height="28"/>

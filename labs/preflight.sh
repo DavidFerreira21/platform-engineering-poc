@@ -86,7 +86,7 @@ lab_ready() {
       [[ "$(aws_hub eks describe-capability --cluster-name platform-hub --capability-name argocd --query capability.status --output text)" == ACTIVE ]] &&
       hub -n argocd get appprojects control-plane workflow-plane data-plane observability-plane >/dev/null &&
       hub -n argocd get secret platform-hub -o json | jq -e --arg arn "$hub_arn" '(.data.server | @base64d) == $arn' >/dev/null &&
-      hub get namespace platform-system crossplane-system >/dev/null ;;
+      hub get namespace platform-system >/dev/null ;;
     02) app lab02-gitops-demo && hub -n platform-system get configmap lab02-gitops-demo >/dev/null ;;
     03) app argo-workflows && established workflows.argoproj.io && established workflowtemplates.argoproj.io &&
         hub -n argo-workflows get serviceaccount argo-workflow >/dev/null ;;
@@ -103,15 +103,12 @@ lab_ready() {
         hub -n argo-workflows get configmap iacstack-common iacstack-platform iacstack-artifact-repository >/dev/null ;;
     06) app iacstack-simulator-runtime && app iacstack-simulator synced &&
         hub -n platform-system get iacstack simulator-network simulator-dependent >/dev/null ;;
-    07) app crossplane-core && established functions.pkg.crossplane.io &&
-        established compositeresourcedefinitions.apiextensions.crossplane.io ;;
-    08) app crossplane-demo synced && hub -n platform-system get labmessage lab03-demo >/dev/null ;;
     *) return 1 ;;
   esac
 }
 before() {
   local step="$1" previous
-  [[ "$step" =~ ^(0[1-8]|1[3-7])$ ]] || { fail 'Etapa inválida'; return 1; }
+  [[ "$step" =~ ^(0[1-6]|1[3-7])$ ]] || { fail 'Etapa inválida'; return 1; }
   tools || return 1
   config || return 1
   hub_release_revision >/dev/null || return 1
@@ -122,8 +119,7 @@ before() {
     02|03) ;;
     04) dependencies+=(03) ;;
     05) dependencies+=(03 04) ;;
-    06|07) dependencies+=(03 04 05) ;;
-    08|1[3-7]) dependencies+=(03 04 05 07) ;;
+    06|1[3-7]) dependencies+=(03 04 05) ;;
   esac
   for previous in "${dependencies[@]}"; do
     if lab_ready "$previous"; then ok "Lab $previous instalado"; else
@@ -139,7 +135,7 @@ status() {
   identity || return 1
   if ! lab_ready 01; then printf '[PENDENTE] Lab 01; demais dependem do Hub.\n'; return 0; fi
   ok 'Lab 01 instalado'
-  for step in 03 04 05 07; do
+  for step in 03 04 05; do
     if lab_ready "$step"; then ok "Lab $step instalado"; else printf '[PENDENTE] Lab %s ausente ou não pronto.\n' "$step"; fi
   done
   hub -n argocd get applications -o custom-columns=APP:.metadata.name,SYNC:.status.sync.status,SAUDE:.status.health.status
@@ -154,5 +150,5 @@ case "${1:---tools}" in
   --identity) identity ;;
   --before) before "${2:?Informe a etapa}" ;;
   --status) status ;;
-  *) fail 'Uso: bash labs/preflight.sh --tools | --config | --identity | --before 01..08 ou 13..17 | --status' ;;
+  *) fail 'Uso: bash labs/preflight.sh --tools | --config | --identity | --before 01..06 ou 13..17 | --status' ;;
 esac

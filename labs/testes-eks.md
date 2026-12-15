@@ -92,7 +92,7 @@ Esperado: rejeição do segmento `..` pela regra CEL.
 
 ## Crossplane
 
-Para testar reconciliação, drift ou prune on demand, use o [exercício LabMessage](08-crossplane-gitops.md). O exercício instala a própria API de demonstração sobre o Core já disponível.
+O [exercício LabMessage](08-crossplane-gitops.md) registra a evidência histórica de reconciliação, drift e prune. Não faz parte do aceite da trilha ativa.
 
 ## Spoke Foundation
 

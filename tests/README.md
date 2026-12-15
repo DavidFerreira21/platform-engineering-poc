@@ -1,6 +1,6 @@
 # ✅ Testes
 
-A suíte atual cobre contratos Kubernetes, schemas, controller IaCStack, runner, políticas, configuração Terraform e documentação. Os aceites reais de Crossplane e integrações AWS seguem os respectivos labs.
+A suíte atual cobre contratos Kubernetes, schemas, controller IaCStack, runner, políticas, configuração Terraform e documentação. Os aceites reais das integrações AWS seguem os respectivos labs; Crossplane é evidência histórica.
 
 - **Padrão:** testes locais, mocks e verificações estáticas sem recursos AWS reais.
 - **Integração AWS:** habilitada apenas quando houver configuração e autorização específicas.

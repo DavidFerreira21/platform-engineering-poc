@@ -1,6 +1,6 @@
 # Spoke Foundation da UAT via GitOps
 
-[← Etapa 07](07-crossplane-core.md) · [Roteiro](../docs/learning-roadmap.md)
+[← Runtime do IaC Stack](05-iacstack-runtime.md) · [Roteiro](../docs/learning-roadmap.md)
 
 ## Objetivo
 
@@ -69,4 +69,4 @@ Para conferir o cluster e o Bridge no EKS, use os [testes manuais da Spoke Found
 
 Desmontar primeiro os workloads dependentes, depois a Spoke Foundation, por intenções explícitas de destroy via GitOps e com planos aprovados. O destroy da fundação abrange Management, rede e parâmetros do Bridge. Não excluir Application, CR, role, state ou binding no lugar de destruir os recursos. Conservar a identidade de execução até concluir. O consumo do Bridge via ESO continua na Etapa 17.
 
-**Evidência:** no ciclo anterior, a rede UAT subiu e passou por testes de drift segundo o operador; a topologia anterior foi desmontada. O apply da nova raiz integrada e seus aceites de AWS ainda não foram executados. `make up` instala a base do Hub (01, 03, 04, 05 e 07).
+**Evidência:** a rede UAT foi exercitada e o operador relatou testes de drift. Na rodada de 14–15/12, o inventário AWS confirmou Management, PCI e Non-PCI antes do teardown e a ausência dos três depois. Esse inventário não substitui a evidência da execução aprovada nem do consumo pelo ESO. `make up` instala a base do Hub (01, 03, 04 e 05).

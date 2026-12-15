@@ -146,7 +146,7 @@ test "$duplicates" = 0
 sed "s|HUB_EKS_ARN|${hub_arn:?}|g" workflow-plane/argocd/hub/bootstrap/cluster.yaml | kubectl --context "${hub_arn:?}" apply -f -
 ```
 
-**Criar os projetos e namespaces.** Os manifests de [namespaces](../workflow-plane/argocd/hub/bootstrap/namespaces.yaml) e [projetos](../workflow-plane/argocd/hub/bootstrap/projects.yaml) declaram os quatro AppProjects organizacionais restritos ao destino do Hub, além dos namespaces `platform-system` e `crossplane-system`. O destino usa o ARN do Hub verificado.
+**Criar os projetos e namespaces.** Os manifests de [namespaces](../workflow-plane/argocd/hub/bootstrap/namespaces.yaml) e [projetos](../workflow-plane/argocd/hub/bootstrap/projects.yaml) declaram os quatro AppProjects organizacionais restritos ao destino do Hub, além do namespace `platform-system`. O destino usa o ARN do Hub verificado.
 
 <!-- make:up -->
 ```bash
@@ -169,7 +169,7 @@ kubectl --context "${hub_arn:?}" apply --server-side --field-manager=platform-po
 kubectl --context "${hub_arn:?}" -n argocd get secret platform-hub -o jsonpath='{.data.server}' | base64 --decode
 printf '\n'
 kubectl --context "${hub_arn:?}" -n argocd get appprojects
-kubectl --context "${hub_arn:?}" get namespace platform-system crossplane-system
+kubectl --context "${hub_arn:?}" get namespace platform-system
 ```
 
 O ARN exibido deve corresponder a `$hub_arn`. Conferir os projetos `control-plane`, `workflow-plane`, `data-plane` e `observability-plane`. Abrir a URL da capability, entrar com IAM Identity Center e confirmar o Hub em **Settings → Clusters**. A Etapa 02 exercita o primeiro sync sem modificar essa base compartilhada.

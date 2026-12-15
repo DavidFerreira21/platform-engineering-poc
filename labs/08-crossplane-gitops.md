@@ -1,5 +1,7 @@
 # Exercício 08 — Crossplane ponta a ponta
 
+> **Ensaio histórico, fora da trilha atual.** Não execute este guia na montagem atual. Para reproduzir os comandos originais, consulte a [revisão histórica](https://github.com/DavidFerreira21/platform-engineering-poc/blob/27377a0/labs/08-crossplane-gitops.md).
+
 [← Etapa 07](07-crossplane-core.md) · [Guias das etapas](README.md)
 
 Este exercício é opcional. A montagem padrão não depende do LabMessage.
@@ -18,7 +20,6 @@ A Application acompanha exclusivamente [demo/instances](../control-plane/crosspl
 
 ## 1. Registrar e sincronizar
 
-<!-- make:up -->
 ```bash
 bash labs/preflight.sh --before 08
 region="${HUB_REGION:-us-east-1}"

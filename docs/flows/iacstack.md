@@ -1,6 +1,6 @@
 # Fluxo do IaCStack
 
-[Arquitetura](../architecture.md) · [GitOps](gitops.md) · [ADR-0006](../adr/0006-terraformrun-and-application-ci.md) · [Roadmap](../learning-roadmap.md) · [Padrões em avaliação](../../README.md#padrões-em-avaliação)
+[Arquitetura](../architecture.md) · [GitOps](gitops.md) · [ADR-0006](../adr/0006-terraformrun-and-application-ci.md) · [Roadmap](../learning-roadmap.md) · [Padrões em avaliação](../../README.md#três-fluxos-centrais-da-poc)
 
 O `IaCStack` declara a infraestrutura desejada de Foundation e Entity Core. O IaC Stack Controller coordena seu ciclo de vida. O Simulator usa o provider Kubernetes para gerenciar um ConfigMap com a configuração efetiva de Network. Os ensaios iniciais usaram a API anterior. O aceite de `iacstack.io/v1alpha1` entra na próxima montagem do Hub. [Guia do Simulator](../../labs/06-iacstack-simulator.md)
 

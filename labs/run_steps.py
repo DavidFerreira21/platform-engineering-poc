@@ -16,8 +16,6 @@ GUIDES = {
     "04": "04-iacstack-crd.md",
     "05": "05-iacstack-runtime.md",
     "06": "06-iacstack-simulator.md",
-    "07": "07-crossplane-core.md",
-    "08": "08-crossplane-gitops.md",
     "13": "09-14-uat-spoke-foundation.md",
     "14": "14-uat-network.md",
     "15": "15-uat-eks.md",

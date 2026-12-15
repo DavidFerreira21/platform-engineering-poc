@@ -23,9 +23,9 @@ O código é organizado pelo componente que a plataforma instala e mantém. A nu
 | `foundation/stacks/` + `foundation/modules/` | Raízes `simulator`, `spoke-foundation`, `eks` e `platform-hub`, com módulos Terraform reutilizáveis, incluindo `configuration` |
 | `data-plane/<entity>/core-infrastructure/<env>/` | **Entity Core** · compartilhado por ambiente, EKS por Terraform |
 | `data-plane/<entity>/domains/<domain>/domain.yaml` | **Domain** · registro lógico único, não CRD |
-| `data-plane/<entity>/domains/<domain>/<env>/infrastructure/` | **Domain Infrastructure** · manifests de Capabilities sob gestão do DevOps Federado; Crossplane central é reconciliador |
+| `data-plane/<entity>/domains/<domain>/<env>/infrastructure/` | **Domain Infrastructure** · intenções futuras de `IaCStack` sob gestão do DevOps Federado, em perfis autorizados |
 | **Repositório próprio da aplicação (etapa futura)**: `src/`, `tests/`, `.github/workflows/`, `k8s/` | **Domain Applications** · Application Team (código, manifests K8s, CI/CD) + Argo CD local |
-| `control-plane/` | Crossplane, IaC Stack Controller e contratos da API da plataforma |
+| `control-plane/` | IaC Stack Controller e contratos ativos da API da plataforma |
 | `workflow-plane/` | Argo CD central, catálogo do Hub, Argo Workflows, runner e Policy Engine |
 | [`observability-plane/`](../observability-plane/README.md) | Documentação do Observability Plane sob gestão do Platform Team. A topologia prevê consulta central e coleta e armazenamento por Environment |
 
@@ -47,7 +47,7 @@ O repositório mantém os valores em `foundation/config/`. As stacks com configu
 
 ### Implementação atual e aceites pendentes
 
-- `control-plane/crossplane/helm/` contém os values do Core; `demo/api/`, `demo/instances/` e `demo/validation/` separam API, consumo e testes negativos. O catálogo do Hub sincroniza Core, API e XR em três Applications independentes.
+- Os exemplos de Crossplane são experimentos históricos, fora da trilha ativa. [Decisão sobre o escopo atual](adr/0011-iacstack-central-first.md).
 
 - `workflow-plane/argocd/hub/` separa `bootstrap/` (registro por ARN, namespaces e AppProjects) de `catalog/` (Applications por componente). `workflow-plane/argocd/demo/` contém a Application e os manifests do exercício em diretórios separados. [Catálogo do Hub](../workflow-plane/argocd/hub/README.md)
 - `foundation/stacks/platform-hub/` provisiona o Hub EKS e a capability opcional do Argo CD via Terraform. [Etapa 01](../labs/01-platform-management-cluster.md)
@@ -58,6 +58,6 @@ O repositório mantém os valores em `foundation/config/`. As stacks com configu
 
 Os marcadores originais `data-plane/uat/` e `data-plane/prod/` são **READMEs legados, sem infraestrutura implantada**. A estrutura final será `data-plane/entity-a/core-infrastructure/{uat,prod}/`, além de `data-plane/entity-a/domains/`. Criar diretórios/manifests de infraestrutura apenas nas etapas correspondentes, sem duplicar recursos ou mover infraestrutura ativa. Não criar repositórios Git separados para Entity ou Domain.
 
-O desenho técnico da plataforma é mantido em `control-plane/` e `workflow-plane/`; o fato de um manifesto de Capability morar no Data Plane **não** move o Crossplane para lá.
+O desenho técnico da plataforma é mantido em `control-plane/` e `workflow-plane/`; uma intenção de infraestrutura do Data Plane pode ser reconciliada pelo IaC Stack central no Hub.
 
 [Arquitetura](architecture.md) · [Decisões vigentes](adr/README.md)
