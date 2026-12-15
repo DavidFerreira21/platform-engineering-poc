@@ -49,3 +49,21 @@ variable "spoke_minimal" {
   type        = bool
   default     = false
 }
+
+variable "cluster_iam_role_arn" {
+  description = "Role externa da Spoke. O Hub continua criando sua própria role."
+  type        = string
+  default     = null
+}
+
+variable "node_iam_role_arn" {
+  description = "Role externa dos nós EKS Auto Mode. O Hub continua criando sua própria role."
+  type        = string
+  default     = null
+}
+
+variable "node_pools" {
+  description = "NodePools integrados do EKS Auto Mode. O pool system mantém a NodeClass default disponível."
+  type        = list(string)
+  default     = ["system", "general-purpose"]
+}

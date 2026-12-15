@@ -4,7 +4,7 @@
 
 Esta é a referência física da POC: **contas AWS, VPCs, sub-redes, clusters, roteamento e conectividade**. Os planos lógicos descrevem as responsabilidades; aqui mostramos onde os recursos ficam e por onde o tráfego passa.
 
-A conta **Plataforma** tem o Hub. **UAT** e **PROD** são contas distintas, cada uma com sua própria VPC; UAT é a primeira spoke. Os SVGs omitem IPs, CIDRs e identificadores de conta. **Código não é implantação:** a rede UAT anterior foi exercitada e desmontada. O recorte atual termina na Spoke Foundation, sem aceite AWS registrado para a nova raiz. Clusters de workload, Capabilities e o caminho de observabilidade estão no desenho-alvo. [Estado da POC](../learning-roadmap.md#estado-da-poc)
+A conta **Plataforma** tem o Hub. **UAT** e **PROD** são contas distintas, cada uma com sua própria VPC; UAT é a primeira spoke. Os SVGs omitem IPs, CIDRs e identificadores de conta. **Código não é implantação:** a rede UAT anterior foi exercitada e desmontada. O código atual divide IAM, Network e EKS e tem labs opcionais para S3 e Aurora; o novo recorte ainda não tem aceite AWS. A observabilidade integrada continua no desenho-alvo. [Estado da POC](../learning-roadmap.md#estado-da-poc)
 
 ## Conta Plataforma: Hub
 
@@ -26,22 +26,22 @@ S3 e IAM são recursos da conta, não recursos alocados nas sub-redes. O bucket 
 
 ![VPC UAT com doze sub-redes privadas distribuídas em três AZs, EKS Management e dois clusters de workload previstos](diagrams/aws-spoke.svg)
 
-A **Spoke Foundation** prepara uma VPC com quatro grupos de três sub-redes privadas, uma por AZ, e cria **somente o EKS Management**.
+A stack **Network** prepara uma VPC com quatro grupos de três sub-redes privadas, uma por AZ. **IAM** cria as roles de runtime e **EKS** cria os três clusters a partir dessa rede e dessas roles. As três stacks têm states separados.
 
 | Grupo privado | Destino | Recorte atual |
 | :--- | :--- | :--- |
-| Management | EKS Auto Mode de gestão | Cluster criado pela Foundation. Argo CD local, ESO e observabilidade entram depois. |
-| Non-PCI | EKS de workloads Non-PCI | Só a rede entra agora; o cluster terá stack própria de workloads. |
-| PCI | EKS de workloads PCI | Só a rede entra agora; o cluster e a prova de isolamento são posteriores. |
-| Database | Banco gerenciado, como Aurora PostgreSQL | Só a rede entra agora. O banco é uma entrega futura, prevista via módulo Terraform e IaC Stack. |
+| Management | EKS Auto Mode de gestão | Cluster criado pela stack EKS. Argo CD local e ESO entram depois; observabilidade é uma fase futura. |
+| Non-PCI | EKS de workloads Non-PCI | Cluster privado criado pela stack EKS. Aplicações e CD ficam para etapas posteriores. |
+| PCI | EKS de workloads PCI | Cluster privado criado pela stack EKS; uso e prova de isolamento ficam para depois. |
+| Database | Banco gerenciado, como Aurora PostgreSQL | Sub-redes sem rota padrão; a etapa opcional 21 cria Aurora com um writer. |
 
 No perfil atual, o NAT Gateway **zonal** usa uma sub-rede pública adicional de egress na primeira AZ. Ela **não** entra na conta das doze privadas. Management, Non-PCI e PCI têm saída via NAT e rota ao endpoint Gateway do S3. Database mantém rotas locais, sem rota padrão de saída. A separação em sub-redes organiza o placement, mas não comprova isolamento PCI: rotas, security groups e autorizações devem ser testados.
 
-O Management mantém a API privada e habilita **API pública IPv4 acessível de qualquer origem no lab descartável de UAT**. IAM, Access Entry e RBAC continuam exigidos. Esse acesso público é do operador; não é uma dependência do Argo CD gerenciado e não se estende ao Hub, a PROD ou aos clusters de workload.
+O Management mantém a API privada e habilita **API pública IPv4 acessível de qualquer origem no lab descartável de UAT**. IAM, Access Entry e RBAC continuam exigidos. Esse acesso público é do operador; não é uma dependência do Argo CD gerenciado e não se estende a PROD nem aos clusters de workload. A regra do Hub é independente e não mudou.
 
-A Foundation publica no Parameter Store da UAT o ID da VPC, quatro listas de sub-redes, nome e endpoint do Management. Não publica state, credenciais ou kubeconfig. O Management consome a rede diretamente no grafo Terraform; as stacks seguintes podem ler os metadados por SSM. As roles que autorizam o executor na UAT já existem e ficam fora da montagem e desmontagem deste ciclo.
+O Parameter Store guarda IDs e listas de sub-redes em `network/`, ARNs das roles de runtime em `iam/` e nomes e endpoints em `eks/`. S3 e Aurora publicam metadados nos próprios prefixos. Não publicar credenciais, state ou kubeconfig. As roles que autorizam o executor na UAT já existem e ficam fora do ciclo.
 
-**Código:** [Spoke Foundation](../../foundation/stacks/spoke-foundation/main.tf) · [EKS Management](../../foundation/stacks/spoke-foundation/spoke-foundation.tf) · [Sub-redes e rotas](../../foundation/modules/network/main.tf) · [Raiz EKS de workloads](../../foundation/stacks/eks/main.tf)
+**Código:** [IAM](../../foundation/stacks/iam/main.tf) · [Network](../../foundation/stacks/network/main.tf) · [Sub-redes e rotas](../../foundation/modules/network/main.tf) · [Raiz EKS da spoke](../../foundation/stacks/eks/main.tf)
 
 ## Caminhos de rede e de acesso
 

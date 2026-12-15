@@ -14,10 +14,13 @@ GUIDES = {
     "03": "03-iacstack-crd.md",
     "04": "04-iacstack-runtime.md",
     "argo-ui": "apoio/argo-workflows-alb.md",
-    "13": "13-uat-spoke-foundation.md",
+    "13": "13-uat-iam.md",
+    "14": "14-uat-network.md",
     "15": "15-uat-eks.md",
     "16": "16-uat-management.md",
     "17": "17-uat-bridge.md",
+    "20": "20-uat-object-storage.md",
+    "21": "21-uat-database.md",
 }
 MARK = "<!-- make:up -->"
 PATTERN = re.compile(r"^<!-- make:up -->\n```bash\n(.*?)\n```$", re.M | re.S)

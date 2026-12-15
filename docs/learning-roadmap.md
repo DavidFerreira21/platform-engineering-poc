@@ -2,7 +2,7 @@
 
 [← Início](../README.md) · [Arquitetura](architecture.md) · [Guias das etapas](../labs/README.md) · [GitOps](flows/gitops.md) · [IaCStack](flows/iacstack.md) · [Observabilidade](flows/observability.md)
 
-A POC é montada em **oito fases**. Cada etapa instala um bloco ou valida um comportamento sobre os blocos já instalados. Os diretórios de implementação seguem os componentes. Os identificadores atuais do Hub e da UAT acompanham os alvos do Make; testes e explicações vivem em Apoio. Primeiro sync e Simulator são exercícios opcionais; Crossplane foi adiado e suas evidências são históricas; os pré-requisitos da UAT estão no guia da Spoke Foundation. As etapas futuras descrevem entregas e evidências esperadas. [Convenção dos guias](../labs/README.md#como-ler-e-reproduzir-uma-etapa)
+A POC é montada em **oito fases**. A trilha numerada monta a infraestrutura; verificações exploratórias ficam no material de apoio. Os diretórios de implementação seguem os componentes. Os identificadores atuais do Hub e da UAT acompanham os alvos do Make; testes e explicações vivem em Apoio. Primeiro sync e Simulator são exercícios opcionais; Crossplane foi adiado e suas evidências são históricas; os pré-requisitos da UAT estão no guia de IAM. As etapas futuras descrevem entregas e evidências esperadas. [Convenção dos guias](../labs/README.md#como-ler-e-reproduzir-uma-etapa)
 
 ## Estado da POC
 
@@ -10,7 +10,7 @@ A POC é montada em **oito fases**. Cada etapa instala um bloco ou valida um com
 | --- | --- | --- |
 | Hub EKS | Workload descartável concluído e primeiro sync gerenciado a partir de `main`. [Etapa 01](../labs/01-platform-management-cluster.md#o-que-observar) · [Teste manual do Argo CD](../labs/apoio/primeiro-sync-argo-cd.md#evidência-no-hub-eks) | Consolidar o catálogo de add-ons no EKS. |
 | IaC Stack | O Simulator terminou em `Verified` no Hub EKS. [Evidência](../labs/apoio/iacstack-simulator.md#evidências-de-aceite) | Conferir a prontidão da versão atual; o Simulator é opcional. |
-| Spokes AWS e observabilidade | Na rodada de 14–15/12, a AWS listou Management, PCI e Non-PCI na UAT antes do teardown; os três foram removidos. Isso confirma que os EKS existiram, não o aceite ponta a ponta de onboarding, ESO ou observabilidade. [Raízes Terraform](../foundation/stacks/README.md) · [ADR-0010](adr/0010-observability-topology.md) | Na próxima reconstrução, registrar o aceite do Argo CD local e do consumo do Bridge antes de avançar para observabilidade. |
+| Spokes AWS e observabilidade | Na rodada de 14–15/12, a AWS listou Management, PCI e Non-PCI na UAT antes do teardown; os três foram removidos. Isso confirma que os EKS existiram, não o aceite ponta a ponta de onboarding, ESO ou observabilidade. [Raízes Terraform](../foundation/stacks/README.md) · [ADR-0010](adr/0010-observability-topology.md) | Na próxima reconstrução, registrar o aceite do Argo CD local e do consumo do Bridge e validar o novo split de states na AWS. O aceite anterior não vale para a nova composição. |
 
 Os quadros das fases descrevem **evidências esperadas para aceitar cada etapa**. O estado acima registra o que foi observado nas execuções documentadas.
 
@@ -33,24 +33,25 @@ O [primeiro sync](../labs/apoio/primeiro-sync-argo-cd.md) e o [Simulator](../lab
 
 | Etapa | Instalação |
 | --- | --- |
-| **13** | [Spoke Foundation](../labs/13-uat-spoke-foundation.md): VPC, subnets, EKS Management e publicação do GitOps Bridge. |
-| **15** | [EKS Non-PCI e PCI](../labs/15-uat-eks.md) privados, em state separado e consumindo as subnets da Foundation. |
+| **13** | [IAM de runtime](../labs/13-uat-iam.md): roles EKS e da aplicação; Client, Execution e ESO de bootstrap ficam fora da stack. |
+| **14** | [Rede](../labs/14-uat-network.md): VPC e 12 subnets privadas; publicação no Bridge. |
+| **15** | [EKS Management, Non-PCI e PCI](../labs/15-uat-eks.md): state próprio; consome roles e sub-redes pelo SSM. |
 | **16** | [Onboarding, Argo CD local e ESO](../labs/16-uat-management.md) no Management. |
 | **17** | [SecretStore e ExternalSecret](../labs/17-uat-bridge.md) para consumo do Bridge. |
 
-`make all` executa as duas fases de instalação nessa ordem; cada plano com mudanças exige aprovação. Mantivemos os IDs da UAT. A antiga Etapa 14 é o [teste manual da rede e do Management](../labs/apoio/rede-management-uat.md), referenciado pela execução. A **Etapa 18**, primeiro workload Non-PCI, vem depois e ainda não entra no Make. O uso de PCI depende da validação de isolamento da Etapa 30.
+`make all` executa as duas fases de instalação nessa ordem; cada plano com mudanças exige aprovação. A validação detalhada continua no [guia manual](../labs/apoio/rede-management-uat.md), fora do Make. A **Etapa 18**, primeiro workload Non-PCI e seu NodePool pequeno, vem depois e ainda não entra no Make. O uso de PCI depende da validação de isolamento da Etapa 30.
 
 No lab descartável, Hub e Management da UAT mantêm API privada e a exceção de endpoint público IPv4 `0.0.0.0/0`; IAM e RBAC continuam obrigatórios. Não reutilizar essa abertura em produção. Os EKS de workload continuam privados.
 
-## Fase 4 — Domain Infrastructure com IaC Stack (planejada)
+## Fase 4 — Domain Infrastructure com IaC Stack
 
-As primeiras ofertas AWS para aplicações usarão módulos Terraform e o IaC Stack central. A execução local por Spoke pode ser reavaliada depois, mas não é parte desta fase. Não há perfil ativo para essas ofertas no fluxo atual.
+O código das primeiras ofertas já está na trilha UAT, com stacks e perfis separados no IaC Stack central. O aceite AWS continua pendente. Execute `make app-infra` só quando quiser provisionar as duas ofertas; elas custam dinheiro e não entram no `make all`.
 
 | Etapa | Entrega | Evidência esperada |
 | :--- | :--- | :--- |
 | **19** | Perfis de execução para Domain Infrastructure | Validar entidade/ambiente, role, state próprio e policy OPA; recusar destino e stack não autorizados |
-| **20** | `ObjectStorage` via IaC Stack | Um PR cria a intenção de um bucket S3 em UAT; conferir plano, aprovação, status e política de remoção |
-| **21** | `Database` via IaC Stack | Aurora PostgreSQL em sub-redes autorizadas; conferir prontidão, acesso, custo e teardown |
+| **20** | [`ObjectStorage` via IaC Stack](../labs/20-uat-object-storage.md) | Um PR cria a intenção de um bucket S3 em UAT; conferir plano, aprovação, status e política de remoção |
+| **21** | [`Database` via IaC Stack](../labs/21-uat-database.md) | Aurora PostgreSQL em sub-redes autorizadas; conferir prontidão, acesso, custo e teardown |
 
 **Marco da fase:** `ObjectStorage` e `Database` disponíveis para o teste da aplicação da Fase 5, sem compartilharem state com Foundation e EKS. O DevOps Federado gerencia as intenções do Domain; a oferta inicial e os guardrails são mantidos pelo Platform Team.
 
@@ -66,14 +67,14 @@ Construir uma aplicação **mínima e funcional** para um banco digital fictíci
 | :--- | :--- | :--- |
 | **22** | Aplicação de referência: FastAPI + Jinja2 | Interface registra compras fictícias, mostra o ciclo aberto e permite fechar e consultar faturas; API e testes locais funcionando |
 | **23** | Integração da aplicação com Capabilities | Aurora guarda compras e fechamentos; a aplicação gera e baixa o PDF do bucket privado S3; conferir segregação por cartão, IAM mínimo e conectividade, sem credenciais fixas |
-| **24** | CI da aplicação: GitHub Actions e Amazon ECR | Pipeline executa testes, build do contêiner, scan de segurança e push ao ECR com OIDC/credenciais temporárias; imagem identificada por digest |
+| **24** | CI da aplicação: GitHub Actions e GHCR | CI e imagem verificados no repositório da aplicação. O GHCR publica com tags sequenciais e `latest`; o CD deverá fixar o digest. |
 | **25** | CD GitOps: promoção e deploy no EKS Non-PCI | CI propõe atualização de digest no manifesto/overlay versionado; após revisão, Argo CD local sincroniza a nova imagem; confirmar rollout e funcionamento da tela |
 
-**Responsabilidades:** Platform Team oferece ECR, workflow/template reutilizável, RBAC e guardrails; a squad é owner do código, da versão e do release da aplicação; DevOps Federado é owner das solicitações de Capabilities. A pipeline **não faz `kubectl apply` imperativo**. Manifests e código permanecem inicialmente no mesmo repositório da aplicação, para reduzir complexidade. O deploy pode usar Helm ou Kustomize com defaults mantidos pela plataforma; não criar agora um CRD `Application` próprio.
+**Responsabilidades:** Platform Team mantém workflow/template reutilizável, RBAC e guardrails; a squad é owner do código, da versão e do release da aplicação; DevOps Federado é owner das solicitações de Capabilities. A pipeline **não faz `kubectl apply` imperativo**. Conforme o recorte do lab, código e CI ficam no repo da aplicação; a intenção de CD fica nesta POC. O deploy pode usar Helm ou Kustomize com defaults mantidos pela plataforma; não criar agora um CRD `Application` próprio.
 
-**Decisão técnica ainda aberta para a Etapa 24:** escolher se o repositório ECR ficará na conta de plataforma ou na conta do Environment. O critério é permitir publicação autorizada por OIDC e pull da mesma imagem pelo EKS Non-PCI; se for cross-account, validar IAM e repository policy antes do deploy. Não decidir isso implicitamente pelo desenho do fluxo.
+**Pendência do CD:** autorizar o pull do GHCR privado e definir como injetar metadados e credenciais no Non-PCI. O Secret do ESO no Management não é compartilhado com os outros clusters.
 
-**Marco da fase:** uma alteração de código gera uma imagem versionada no ECR e chega ao Non-PCI via GitOps, usando Aurora e S3 reais. O objetivo aqui é implementar e validar a entrega; **a experiência self-service das três personas será demonstrada na Fase 8**, sem criar outra pipeline.
+**Marco da fase:** uma alteração de código gera uma imagem versionada no GHCR e chega ao Non-PCI via GitOps, usando Aurora e S3 reais. O objetivo aqui é implementar e validar a entrega; **a experiência self-service das três personas será demonstrada na Fase 8**, sem criar outra pipeline.
 
 ## Fase 6 — Observabilidade, operação e governança
 
@@ -114,7 +115,7 @@ Reutilizar a aplicação Cartões e Faturas e a pipeline construída na Fase 5. 
 | Etapa | Entrega | Evidência esperada |
 | :--- | :--- | :--- |
 | **34** | Primeiro Domain e solicitações de Capabilities via GitOps | Registrar `Domain`, ownership e Environments permitidos; DevOps Federado solicita `ObjectStorage` e `Database` por PR e acompanha o status dos objetos IaCStack no Hub |
-| **35** | Entrega integrada da aplicação pelo Golden Path | Squad altera FastAPI, CI testa e publica imagem no ECR, PR atualiza GitOps, Argo CD local promove e aplica no Non-PCI; a interface registra compras e exibe a fatura fechada do Aurora, permite baixar o PDF do S3 e emite telemetria |
+| **35** | Entrega integrada da aplicação pelo Golden Path | Squad altera FastAPI, CI testa e publica imagem no GHCR, PR atualiza GitOps, Argo CD local promove e aplica no Non-PCI; a interface registra compras e exibe a fatura fechada do Aurora, permite baixar o PDF do S3 e emite telemetria |
 
 **Marco da fase:** fluxo completo demonstrado com responsabilidades separadas, contratos versionados, governança, infraestrutura de domínio, CI/CD, GitOps e observabilidade.
 

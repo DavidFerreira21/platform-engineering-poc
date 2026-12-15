@@ -1,4 +1,5 @@
-# O Management já existe quando o IaCStack dependente começa.
+# Mesmo perfil Management da fundação anterior; apenas mudou de estado Terraform.
+# A API AWS cria Access Entries; os objetos RBAC vêm no Lab 16.
 variable "argocd_role_arn" { type = string }
 
 locals {
@@ -6,22 +7,30 @@ locals {
   addons      = "platform:management-addons"
 }
 
-data "aws_eks_cluster" "management" {
-  name = "${local.name}-management"
+locals {
+  uat_lab = var.entity == "entity-a" && var.environment == "uat"
 }
 
-provider "kubernetes" {
-  host                   = data.aws_eks_cluster.management.endpoint
-  cluster_ca_certificate = base64decode(data.aws_eks_cluster.management.certificate_authority[0].data)
-  exec {
-    api_version = "client.authentication.k8s.io/v1beta1"
-    command     = "aws"
-    args        = ["eks", "get-token", "--cluster-name", data.aws_eks_cluster.management.name, "--region", var.region, "--profile", var.execution_profile]
-  }
+module "management" {
+  source                        = "../../modules/eks"
+  name                          = local.name
+  clusters                      = { management = true, nonPci = false, pci = false }
+  vpc_id                        = local.network_vpc_id
+  subnets                       = local.network_subnets
+  private_endpoint              = local.config.networking.privateEndpoint
+  api_client_cidrs              = try(local.config.networking.apiClientCidrs, [])
+  admin_role_arn                = local.admin_role_arn
+  spoke_minimal                 = true
+  api_public_access_cidrs       = local.uat_lab ? ["0.0.0.0/0"] : []
+  allow_open_public_api_for_lab = local.uat_lab
+  kubernetes_version            = local.version
+  cluster_iam_role_arn          = local.cluster_role_arn
+  node_iam_role_arn             = local.node_role_arn
+  node_pools                    = local.node_pools
 }
 
 resource "aws_eks_access_entry" "addons" {
-  cluster_name      = data.aws_eks_cluster.management.name
+  cluster_name      = module.management.clusters.management.name
   principal_arn     = var.argocd_role_arn
   kubernetes_groups = [local.addons]
   lifecycle {
@@ -32,54 +41,24 @@ resource "aws_eks_access_entry" "addons" {
   }
 }
 
-# Apenas os dois namespaces de add-ons. Nenhum acesso aos EKS de workload.
-resource "kubernetes_namespace_v1" "addon" {
-  for_each = toset(["argocd", "external-secrets"])
-  metadata { name = each.key }
+resource "aws_eks_access_entry" "bootstrap" {
+  count         = local.uat_lab && var.execution_role_arn != null ? 1 : 0
+  cluster_name  = module.management.clusters.management.name
+  principal_arn = var.execution_role_arn
 }
 
-resource "kubernetes_role_binding_v1" "addon" {
-  for_each = kubernetes_namespace_v1.addon
-  metadata {
-    name      = "management-addons"
-    namespace = each.value.metadata[0].name
-  }
-  role_ref {
-    api_group = "rbac.authorization.k8s.io"
-    kind      = "ClusterRole"
-    name      = "cluster-admin"
-  }
-  subject {
-    kind      = "Group"
-    name      = local.addons
-    api_group = "rbac.authorization.k8s.io"
-  }
+resource "aws_eks_access_policy_association" "bootstrap" {
+  count         = length(aws_eks_access_entry.bootstrap)
+  cluster_name  = aws_eks_access_entry.bootstrap[0].cluster_name
+  principal_arn = aws_eks_access_entry.bootstrap[0].principal_arn
+  policy_arn    = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy"
+  access_scope { type = "cluster" }
 }
 
-resource "kubernetes_cluster_role_v1" "crds" {
-  metadata { name = "management-addon-crds" }
-  rule {
-    api_groups = ["apiextensions.k8s.io"]
-    resources  = ["customresourcedefinitions"]
-    verbs      = ["get", "list", "watch", "create", "patch", "update"]
-  }
-  rule {
-    api_groups = [""]
-    resources  = ["namespaces"]
-    verbs      = ["get", "list", "watch"]
-  }
-}
-
-resource "kubernetes_cluster_role_binding_v1" "crds" {
-  metadata { name = "management-addon-crds" }
-  role_ref {
-    api_group = "rbac.authorization.k8s.io"
-    kind      = "ClusterRole"
-    name      = kubernetes_cluster_role_v1.crds.metadata[0].name
-  }
-  subject {
-    kind      = "Group"
-    name      = local.addons
-    api_group = "rbac.authorization.k8s.io"
-  }
+resource "aws_eks_pod_identity_association" "eso" {
+  count           = local.uat_lab ? 1 : 0
+  cluster_name    = module.management.clusters.management.name
+  namespace       = "external-secrets"
+  service_account = "external-secrets"
+  role_arn        = "arn:aws:iam::${var.account_id}:role/entity-a-uat-eso"
 }

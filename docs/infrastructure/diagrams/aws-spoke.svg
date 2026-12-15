@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1440" height="840" viewBox="0 0 1440 840" font-family="Ubuntu, DejaVu Sans, sans-serif" role="img" aria-labelledby="title description">
-<title id="title">Conta AWS da spoke · UAT</title><desc id="description">Quatro grupos privados, com uma sub-rede por zona em cada grupo. A Spoke Foundation cria a rede e o Management, enquanto Non-PCI, PCI, banco e componentes de observabilidade ficam para depois.</desc>
+<title id="title">Conta AWS da spoke · UAT</title><desc id="description">Quatro grupos privados, com uma sub-rede por zona em cada grupo. Network cria a rede e EKS cria os três clusters; banco e componentes de observabilidade ficam para depois.</desc>
 <defs><filter id="shadow" x="-12%" y="-15%" width="124%" height="135%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#3a6292" flood-opacity=".12"/></filter>
 <symbol id="cloud" viewBox="0 0 64 64"><path d="M15 45C5 45 4 30 13 25Q18 21 25 24Q28 7 44 10Q57 12 59 26Q66 29 62 39Q59 46 51 46H15Z" fill="none" stroke="#087bfa" stroke-width="4" stroke-linejoin="round"/></symbol>
 <symbol id="cloudgreen" viewBox="0 0 64 64"><path d="M15 45C5 45 4 30 13 25Q18 21 25 24Q28 7 44 10Q57 12 59 26Q66 29 62 39Q59 46 51 46H15Z" fill="none" stroke="#12b10a" stroke-width="4" stroke-linejoin="round"/></symbol>
@@ -28,7 +28,7 @@
 <text x="62" y="47" fill="#155cb2" font-size="13" font-weight="750" text-anchor="middle">02</text>
 <text x="104" y="47" fill="#285785" font-size="13" font-weight="750" text-anchor="start">PLATFORM ENGINEERING POC  /  INFRAESTRUTURA AWS</text>
 <text x="36" y="91" fill="#102b4a" font-size="33" font-weight="750" text-anchor="start">Conta AWS da spoke · UAT</text>
-<text x="37" y="119" fill="#47627d" font-size="17" font-weight="400" text-anchor="start">Uma VPC por ambiente. Rede preparada para três EKS; só o Management entra na primeira subida.</text>
+<text x="37" y="119" fill="#47627d" font-size="17" font-weight="400" text-anchor="start">Uma VPC por ambiente. IAM, Network e EKS têm states separados na UAT.</text>
 <rect x="36" y="151" width="867" height="596" rx="19" fill="url(#green)" stroke="#139442" stroke-width="1.4"/>
 <text x="53" y="181" fill="#102b4a" font-size="21" font-weight="700" text-anchor="start">VPC da spoke UAT</text>
 <text x="54" y="203" fill="#405b75" font-size="14" font-weight="450" text-anchor="start">Doze sub-redes privadas; uma por grupo em cada AZ</text>

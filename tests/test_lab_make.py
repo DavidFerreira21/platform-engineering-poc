@@ -19,14 +19,18 @@ class LabMakeTest(unittest.TestCase):
         ])
         self.assertEqual(make("-n", "all").splitlines(), [
             "python3 labs/run_steps.py 01 02 03 04",
-            "python3 labs/run_steps.py 13 15 16 17",
+            "python3 labs/run_steps.py 13 14 15 16 17",
         ])
+
+    def test_domain_offers_are_explicit_and_outside_make_all(self):
+        self.assertEqual(make("-n", "app-infra").strip(), "python3 labs/run_steps.py 20 21")
+        self.assertNotIn("20 21", make("-n", "all"))
 
     def test_no_crossplane_in_bootstrap_or_active_steps(self):
         self.assertNotIn("crossplane", make("show-steps").lower())
         self.assertNotIn("crossplane", (ROOT /
             "workflow-plane/argocd/hub/bootstrap/namespaces.yaml").read_text().lower())
-        for target in ("up-05", "up-06", "up-07", "up-08", "up-14", "up-acceptance"):
+        for target in ("up-05", "up-06", "up-07", "up-08", "up-acceptance"):
             result = subprocess.run(["make", "-n", target], cwd=ROOT,
                                     capture_output=True, text=True)
             self.assertNotEqual(result.returncode, 0)

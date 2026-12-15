@@ -23,6 +23,72 @@ spec:
     name: uat-vpc
     creationPolicy: Owner
   data:
-    - secretKey: vpc-id
-      remoteRef:
-        key: /platform/entity-a/uat/spoke-foundation/vpc-id
+  - secretKey: vpc-id
+    remoteRef:
+      key: /platform/entity-a/uat/network/vpc-id
+  - secretKey: management-subnet-ids
+    remoteRef:
+      key: /platform/entity-a/uat/network/management-subnet-ids
+  - secretKey: web-pci-subnet-ids
+    remoteRef:
+      key: /platform/entity-a/uat/network/web-pci-subnet-ids
+  - secretKey: web-nonpci-subnet-ids
+    remoteRef:
+      key: /platform/entity-a/uat/network/web-nonpci-subnet-ids
+  - secretKey: database-subnet-ids
+    remoteRef:
+      key: /platform/entity-a/uat/network/database-subnet-ids
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: uat-iam
+  namespace: external-secrets
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    name: uat-ssm
+    kind: SecretStore
+  target:
+    name: uat-iam
+    creationPolicy: Owner
+  data:
+  - secretKey: eks-cluster-role-arn
+    remoteRef:
+      key: /platform/entity-a/uat/iam/eks-cluster-role-arn
+  - secretKey: eks-node-role-arn
+    remoteRef:
+      key: /platform/entity-a/uat/iam/eks-node-role-arn
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: uat-eks
+  namespace: external-secrets
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    name: uat-ssm
+    kind: SecretStore
+  target:
+    name: uat-eks
+    creationPolicy: Owner
+  data:
+  - secretKey: management-cluster-name
+    remoteRef:
+      key: /platform/entity-a/uat/eks/management/cluster-name
+  - secretKey: management-cluster-endpoint
+    remoteRef:
+      key: /platform/entity-a/uat/eks/management/cluster-endpoint
+  - secretKey: pci-cluster-name
+    remoteRef:
+      key: /platform/entity-a/uat/eks/pci/cluster-name
+  - secretKey: pci-cluster-endpoint
+    remoteRef:
+      key: /platform/entity-a/uat/eks/pci/cluster-endpoint
+  - secretKey: nonpci-cluster-name
+    remoteRef:
+      key: /platform/entity-a/uat/eks/nonpci/cluster-name
+  - secretKey: nonpci-cluster-endpoint
+    remoteRef:
+      key: /platform/entity-a/uat/eks/nonpci/cluster-endpoint

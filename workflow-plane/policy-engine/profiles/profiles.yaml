@@ -5,6 +5,24 @@ profiles:
     - common
     - simulator
 
+  iam:
+    - common
+    - iam
+    - bridge
+  network:
+    - common
+    - network
+    - bridge
+  object-storage:
+    - common
+    - object_storage
+    - bridge
+  database:
+    - common
+    - database
+    - bridge
+
+  # Preservado somente para leitura de evidências legadas; sem slot ativo.
   spoke-foundation:
     - common
     - spoke_foundation

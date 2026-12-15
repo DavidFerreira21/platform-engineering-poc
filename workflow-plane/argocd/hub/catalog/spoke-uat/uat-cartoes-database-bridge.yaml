@@ -1,0 +1,22 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: uat-cartoes-database-bridge
+  namespace: argocd
+spec:
+  project: uat-management
+  source:
+    repoURL: https://github.com/DavidFerreira21/platform-engineering-poc.git
+    targetRevision: main
+    path: workflow-plane/argocd/management/uat/domain-bridge/cartoes-database
+  destination:
+    server: MANAGEMENT_EKS_ARN
+    namespace: external-secrets
+  syncPolicy:
+    automated:
+      enabled: true
+      selfHeal: true
+      prune: false
+    syncOptions: [ServerSideApply=true]
+    retry:
+      limit: 5

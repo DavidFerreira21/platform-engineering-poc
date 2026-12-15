@@ -40,3 +40,21 @@ uat_wait() {
   hub -n platform-system wait "iacstack/$1" --for=condition=Ready --timeout=90m
   uat_ready "$1"
 }
+
+# Usa o contexto Management apenas neste subprocesso; não muda o kubeconfig padrão.
+uat_management() (
+  set -euo pipefail
+  local temporary
+  temporary="$(mktemp -d)"
+  trap 'rm -f "$temporary/config" "$temporary/config.tmp" && rmdir "$temporary"' EXIT
+  uat eks update-kubeconfig --name entity-a-uat-management --dry-run \
+    --kubeconfig "$temporary/config" > "$temporary/config.tmp"
+  mv "$temporary/config.tmp" "$temporary/config"
+  kubectl --kubeconfig "$temporary/config" --context "$management_arn" "$@"
+)
+
+uat_wait_bridge() {
+  local wait_for=(secretstore/uat-ssm) item
+  for item in "$@"; do wait_for+=("externalsecret/$item"); done
+  uat_management -n external-secrets wait "${wait_for[@]}" --for=condition=Ready --timeout=5m
+}

@@ -1,6 +1,6 @@
 # Etapa 04 — Runtime do IaCStack
 
-[← API do IaC Stack](03-iacstack-crd.md) · [Spoke Foundation →](13-uat-spoke-foundation.md) · [Simulator opcional](apoio/iacstack-simulator.md)
+[← API do IaC Stack](03-iacstack-crd.md) · [IAM da Spoke →](13-uat-iam.md) · [Simulator opcional](apoio/iacstack-simulator.md)
 
 ## Objetivo
 
@@ -145,7 +145,7 @@ kubectl --context "${hub_arn:?}" -n platform-system rollout status deployment/ia
 
 ## Resultado esperado
 
-O Hub tem controller, workflow e runner prontos, sem iniciar uma solicitação. A [Spoke Foundation](13-uat-spoke-foundation.md) é o próximo passo: uma intenção no Hub vai gerar o plano da UAT.
+O Hub tem controller, workflow e runner prontos, sem iniciar uma solicitação. A [fundação da Spoke](13-uat-iam.md) começa pelo IAM: o Hub vai gerar o primeiro plano da UAT.
 
 ## Apoio
 

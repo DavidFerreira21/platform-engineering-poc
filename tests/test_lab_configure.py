@@ -47,7 +47,30 @@ class ConfigureTests(unittest.TestCase):
         root = ROOT / "data-plane/entity-a/core-infrastructure/uat"
         registered = {path for path, kind, _ in repository_references(ROOT) if kind == "repository"}
         self.assertEqual(registered.intersection(root.rglob("stack.yaml")),
-                         {root / "spoke-foundation/stack.yaml", root / "eks/stack.yaml"})
+                         {root / slot / "stack.yaml" for slot in ("iam", "network", "eks")})
+
+    def test_domain_stacks_are_included_in_git_configuration(self):
+        root = ROOT / "data-plane/entity-a/domains/cartoes-faturas/uat/infrastructure"
+        registered = {path for path, kind, _ in repository_references(ROOT) if kind == "repository"}
+        self.assertEqual(registered.intersection(root.rglob("stack.yaml")),
+                         {root / slot / "stack.yaml" for slot in ("object-storage", "database")})
+
+    def test_eso_can_read_only_the_declared_bridge_parameters(self):
+        paths = ROOT / "workflow-plane/argocd/management/uat"
+        manifests = list(paths.rglob("*.yaml"))
+        keys = set()
+        for path in manifests:
+            for spec in yaml.safe_load_all(path.read_text()):
+                if spec and spec.get("kind") == "ExternalSecret":
+                    self.assertEqual(spec["spec"]["secretStoreRef"]["name"], "uat-ssm")
+                    keys.update(item["remoteRef"]["key"] for item in spec["spec"]["data"])
+        iam = json.loads((ROOT / "foundation/iam/executor/uat-eso-policy.json").read_text())
+        statement, = iam["Statement"]
+        self.assertEqual(statement["Action"], "ssm:GetParameter")
+        self.assertEqual(set(statement["Resource"]), {
+            "arn:aws:ssm:us-east-1:UAT_ACCOUNT:parameter" + key for key in keys
+        })
+        self.assertEqual(len(keys), 19)
 
     def test_fork_rewrites_only_git_sources(self):
         destination = "https://github.com/example/reproduction.git"

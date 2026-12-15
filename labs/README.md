@@ -15,12 +15,22 @@ Na raiz do repositório, siga os [pré-requisitos](apoio/pre-requisitos.md). Os 
 
 | Alvo | O que instala |
 | --- | --- |
-| `make up-13` | [Spoke Foundation](13-uat-spoke-foundation.md) |
-| `make up-15` | [EKS PCI e Non-PCI](15-uat-eks.md) |
+| `make up-13` | [IAM de runtime da Spoke](13-uat-iam.md) |
+| `make up-14` | [Rede da Spoke](14-uat-network.md) |
+| `make up-15` | [EKS Management, PCI e Non-PCI](15-uat-eks.md) |
 | `make up-16` | [Argo CD local e ESO](16-uat-management.md) |
 | `make up-17` | [SecretStore e ExternalSecret do GitOps Bridge](17-uat-bridge.md) |
 
-`make all` executa Hub e UAT. Cada plano com mudanças exige aprovação. O antigo passo 14 era só validação: agora é um [procedimento manual](apoio/rede-management-uat.md), sem alvo de instalação.
+`make all` executa Hub e UAT. Cada plano com mudanças exige aprovação. Validação detalhada da rede e dos clusters fica em [Apoio](apoio/rede-management-uat.md).
+
+## Infraestrutura opcional da aplicação — `make app-infra`
+
+| Alvo | O que instala |
+| --- | --- |
+| `make up-20` | [Bucket privado da Cartões e Faturas](20-uat-object-storage.md) |
+| `make up-21` | [Aurora PostgreSQL da Cartões e Faturas](21-uat-database.md) |
+
+Esses labs não entram em `make all`. O Aurora cobra enquanto está ativo. O CD não faz parte dessas etapas.
 
 ## Como ler e reproduzir uma etapa
 

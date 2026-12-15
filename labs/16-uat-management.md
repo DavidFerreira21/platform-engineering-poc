@@ -9,7 +9,7 @@ Registrar apenas o Management da UAT no Argo CD central e instalar os dois chart
 Vamos configurar o Management como destino do Argo CD central e instalar nele o Argo CD local e o ESO, sem instalar nada diretamente nos clusters de workload.
 
 - `uat_connect` valida o destino e `uat_ready` confirma a stack anterior.
-- Os dois `apply` atualizam os projetos do Hub e registram o ARN e o repositório do Management.
+- O operador aplica o RBAC inicial e o NodePool pequeno no Management. É o bootstrap da autorização; Argo CD e ESO são entregues por GitOps. Os outros dois `apply` atualizam os projetos do Hub e registram o ARN e o repositório do Management.
 - `uat_application` sincroniza os charts fixados; `wait` só libera a etapa quando ambos estão saudáveis.
 
 <!-- make:up -->
@@ -17,6 +17,8 @@ Vamos configurar o Management como destino do Argo CD central e instalar nele o 
 source labs/uat.sh
 uat_connect 16
 uat_ready entity-a-uat-eks
+uat_management apply -f foundation/stacks/eks/manifests/management-addons-rbac.yaml
+uat_management apply -f foundation/stacks/eks/manifests/small-nodepool.yaml
 repository="$(PYTHONPATH=labs python3 -Bc 'from check_config import origin_url; print(origin_url())')"
 sed "s|HUB_EKS_ARN|$hub_arn|g" workflow-plane/argocd/hub/bootstrap/projects.yaml | hub apply -f -
 sed -e "s|MANAGEMENT_EKS_ARN|$management_arn|g" -e "s|GIT_REPOSITORY|$repository|g" \

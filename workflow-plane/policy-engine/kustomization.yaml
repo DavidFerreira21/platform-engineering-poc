@@ -7,6 +7,9 @@ configMapGenerator:
       - decision.rego=engine/decision.rego
       - common.rego=modules/common/policy.rego
       - simulator.rego=modules/simulator/policy.rego
+      - iam.rego=modules/iam/policy.rego
+      - object-storage.rego=modules/object-storage/policy.rego
+      - database.rego=modules/database/policy.rego
       - network.rego=modules/network/policy.rego
       - spoke-foundation.rego=modules/spoke-foundation/policy.rego
       - eks.rego=modules/eks/policy.rego

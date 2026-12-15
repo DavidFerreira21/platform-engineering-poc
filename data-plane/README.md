@@ -8,7 +8,7 @@ O Data Plane é composto de **Entities**, com Environments UAT/PROD e duas área
 
 Em cada conta UAT/PROD, a topologia prevê **Management EKS**, **EKS PCI** e **EKS Non-PCI**. O Management EKS hospeda o **Argo CD local**, Operators a escolher e os backends de logs e traces do ambiente. Cada cluster coleta sua própria telemetria e envia métricas direto ao **AMP da conta**. Logs e traces seguem ao Gateway do Management EKS e são armazenados por Loki/Tempo no S3 da conta. O perfil de telemetria de PCI depende da validação de isolamento. [Fluxo de observabilidade](../docs/flows/observability.md)
 
-O **AWS Runtime** engloba Core Infrastructure (recursos compartilhados) e Domain Infrastructure (recursos de cada domínio). **Terraform**, orquestrado pelo **IaC Stack central** após o bootstrap do Hub, cria Foundation e Entity Core, como rede, dependências e EKS. As primeiras ofertas de Domain Infrastructure (S3 e Aurora) estão planejadas para esse mesmo fluxo, com permissões e state segregados. Cada recurso externo tem um único responsável pelo seu lifecycle.
+O **AWS Runtime** engloba Core Infrastructure (recursos compartilhados) e Domain Infrastructure (recursos de cada domínio). **Terraform**, orquestrado pelo **IaC Stack central** após o bootstrap do Hub, cria Foundation e Entity Core, como rede, dependências e EKS. As primeiras ofertas de Domain Infrastructure (S3 e Aurora) têm labs opcionais nesse mesmo fluxo, com permissões e state segregados. Cada recurso externo tem um único responsável pelo seu lifecycle.
 
 **Domain Applications:** código, GitHub Actions **e manifests Kubernetes da aplicação** ficarão **juntos no repositório próprio da squad, previsto para uma etapa posterior**; Argo CD local aplica esses manifests em EKS PCI/Não PCI autorizado. O **Application Team** é owner desse repositório.
 
@@ -18,7 +18,7 @@ O **AWS Runtime** engloba Core Infrastructure (recursos compartilhados) e Domain
 - **Federated DevOps Team:** ponte entre plataforma e squad; responsável por propor e gerenciar Capabilities de **Domain Infrastructure** (Database, ObjectStorage, Messaging e upgrades) via manifests no monorepo.
 - **Application Team:** código e ciclo de **Domain Applications** num repositório próprio; consome Golden Paths/Starter Kits sem precisar conhecer os motores internos.
 
-**Aplicação de demonstração.** O smoke test HTTP do Non-PCI entra na Etapa 18. Nas Etapas 22 a 25, a squad implementa **Cartões e Faturas**, do banco digital fictício, com FastAPI e Jinja2. Compras simuladas e faturas fechadas ficam no Aurora PostgreSQL; os PDFs ficam em um bucket privado S3. O Golden Path reutiliza essa aplicação nas Etapas 34 e 35 com a solicitação federada de Capabilities, CI em GitHub Actions, Argo CD local e telemetria. [ADR-0007](../docs/adr/0007-personas-and-developer-experience.md)
+**Aplicação de demonstração.** O smoke test HTTP do Non-PCI entra na Etapa 18. Nas Etapas 22 a 25, a squad prepara o CD de **Cartões e Faturas**, do banco digital fictício. O app e seu CI com GHCR já existem no repositório separado. Compras simuladas e faturas fechadas ficam no Aurora PostgreSQL; os PDFs ficam em um bucket privado S3. O Golden Path reutiliza essa aplicação nas Etapas 34 e 35 com a solicitação federada de Capabilities, CI em GitHub Actions, Argo CD local e telemetria. [ADR-0007](../docs/adr/0007-personas-and-developer-experience.md)
 
 ## Organização atual e extensão planejada
 
@@ -27,16 +27,15 @@ data-plane/
 └── entity-a/
     ├── core-infrastructure/
     │   ├── uat/                 # ativo na trilha
-    │   │   ├── spoke-foundation/ # rede, EKS Management e Bridge
-    │   │   └── eks/              # EKS PCI e Non-PCI
+    │   │   ├── iam/               # roles de runtime
+    │   │   ├── network/           # VPC e sub-redes
+    │   │   └── eks/               # Management, PCI e Non-PCI
     │   └── prod/                 # planejado
-    └── domains/                  # planejado
+    └── domains/                  # ofertas de Cartões e Faturas em UAT
         └── cartoes-faturas/
-            ├── domain.yaml      # owners e políticas comuns
             ├── uat/
-            │   └── infrastructure/      # DevOps Federado
-            └── prod/
-                └── infrastructure/      # DevOps Federado
+            │   └── infrastructure/      # object-storage e database
+            └── prod/                    # planejado
 ```
 
 O repositório da aplicação, **separado deste monorepo**, concentrará `src/`, `tests/`, `Dockerfile`, `.github/workflows/` e `k8s/` (base/overlays UAT e PROD), sob gestão do Application Team.

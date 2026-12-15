@@ -115,7 +115,8 @@ class IaCStackContractTest(unittest.TestCase):
         for name in profile["stacks"]:
             app = yaml.safe_load((catalog / f"{name}.yaml").read_text(encoding="utf-8"))
             path = ROOT / app["spec"]["source"]["path"]
-            self.assertEqual(path.parent, root)
+            domain = ROOT / "data-plane/entity-a/domains/cartoes-faturas/uat/infrastructure"
+            self.assertIn(path.parent, {root, domain})
             rendered = list(yaml.safe_load_all(subprocess.check_output(
                 ["kubectl", "kustomize", path], text=True)))
             manifest, = rendered
@@ -124,7 +125,7 @@ class IaCStackContractTest(unittest.TestCase):
             manifests.append(manifest)
         self.assertEqual({item["metadata"]["name"] for item in manifests}, set(profile["stacks"]))
         self.assertEqual(profile["context"], {"entity": "entity-a", "environment": "uat"})
-        self.assertEqual({item["stack"] for item in profile["stacks"].values()}, {"spoke-foundation", "eks"})
+        self.assertEqual({item["stack"] for item in profile["stacks"].values()}, {"iam", "network", "eks", "object-storage", "database"})
         for manifest in manifests:
             name = manifest["metadata"]["name"]
             with self.subTest(stack=name):
@@ -134,8 +135,11 @@ class IaCStackContractTest(unittest.TestCase):
                 self.assertEqual(manifest["spec"]["sourceRef"]["repository"], profile["repository"])
                 self.assertEqual(manifest["spec"]["inputs"], profile["context"])
                 self.assertEqual(manifest["spec"]["reconciliation"]["retryPolicy"]["strategy"], "None")
+                slot = profile["stacks"][name]["stack"]
+                self.assertEqual(profile["stacks"][name]["policyProfile"], slot)
+                deps = {"eks": ["iam", "network"], "object-storage": ["iam"], "database": ["network"]}
                 self.assertEqual(manifest["spec"].get("dependsOn", []),
-                                 [{"name": "entity-a-uat-spoke-foundation"}] if name.endswith("-eks") else [])
+                                 [{"name": f"entity-a-uat-{dep}"} for dep in deps.get(slot, [])])
 
     def test_central_backend_and_role_resolution(self):
         spec = importlib.util.spec_from_file_location("resolve_target", PIPELINE / "resolve-target.py")
@@ -147,7 +151,7 @@ class IaCStackContractTest(unittest.TestCase):
                     "bucket": "terraformstack-tfstate-111122223333-us-east-1"}
         network = module.resolve(common, platform, "simulator", "simulator", "simulator-network")
         dependent = module.resolve(common, platform, "simulator", "simulator", "simulator-dependent")
-        uat = module.resolve(common, platform, "entity-a", "uat", "spoke-foundation")
+        uat = module.resolve(common, platform, "entity-a", "uat", "network")
         prod = module.resolve(common, platform, "entity-a", "prod", "eks")
         local = module.resolve(common, platform, "platform", "hub", "iacstack-demo-ec2")
         self.assertEqual(len({x["backend"]["key"] for x in (network, dependent, uat, prod)}), 4)
@@ -155,28 +159,31 @@ class IaCStackContractTest(unittest.TestCase):
             self.assertEqual(target["backend"]["bucket"], platform["bucket"])
             self.assertTrue(target["backend"]["use_lockfile"])
             self.assertTrue(target["backend"]["encrypt"])
-        self.assertEqual(uat["backend"]["key"], "backend/entity-a/uat/spoke-foundation/terraform.tfstate")
+        self.assertEqual(uat["backend"]["key"], "backend/entity-a/uat/network/terraform.tfstate")
         workload = module.resolve(common, platform, "entity-a", "uat", "eks")
         self.assertNotEqual(workload["backend"]["key"], uat["backend"]["key"])
+        backend_roots = {module.resolve(common, platform, "entity-a", "uat", slot)["backend"]["key"]
+                         for slot in ("iam", "network", "eks", "object-storage", "database")}
+        self.assertEqual(len(backend_roots), 5)
         with self.assertRaises(ValueError):
-            module.resolve(common, platform, "entity-a", "uat", "network")
+            module.resolve(common, platform, "entity-a", "uat", "spoke-foundation")
         self.assertTrue(uat["target"]["roleArn"].endswith(":role/TerraformExecution-entity-a-uat"))
         self.assertTrue(prod["target"]["roleArn"].endswith(":role/TerraformExecution-entity-a-prod"))
         self.assertEqual(local["target"]["roleArn"], "arn:aws:iam::111122223333:role/TerraformExecution-platform-hub")
         self.assertEqual(local["backend"]["key"], "backend/platform/hub/iacstack-demo-ec2/terraform.tfstate")
         self.assertNotEqual(uat["target"]["accountId"], prod["target"]["accountId"])
         common["entities"]["entity-b"] = {"environments": {"uat": {"accountId": "444455556666", "region": "us-east-1"}}}
-        other = module.resolve(common, platform, "entity-b", "uat", "spoke-foundation")
+        other = module.resolve(common, platform, "entity-b", "uat", "network")
         self.assertEqual(other["target"]["roleArn"], "arn:aws:iam::444455556666:role/TerraformExecution-entity-b-uat")
         self.assertNotEqual(other["backend"]["key"], uat["backend"]["key"])
         with self.assertRaises(ValueError):
-            module.resolve(common, dict(platform, accountId="777788889999"), "entity-a", "uat", "spoke-foundation")
+            module.resolve(common, dict(platform, accountId="777788889999"), "entity-a", "uat", "network")
         with self.assertRaises(KeyError):
-            module.resolve(common, platform, "entity-a", "unknown", "spoke-foundation")
+            module.resolve(common, platform, "entity-a", "unknown", "network")
         with self.assertRaises(ValueError):
             module.resolve(common, platform, "entity-a", "uat", "../network")
         with self.assertRaises(ValueError):
-            module.resolve(common, dict(platform, bucket="untrusted-bucket"), "entity-a", "uat", "spoke-foundation")
+            module.resolve(common, dict(platform, bucket="untrusted-bucket"), "entity-a", "uat", "network")
 
     def test_plan_review_html_uses_official_cli(self):
         pipeline = (PIPELINE / "pipeline.sh").read_text()

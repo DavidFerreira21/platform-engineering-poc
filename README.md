@@ -24,11 +24,11 @@ Depois do bootstrap, o fluxo de provisionamento é:
 
 `PR aprovado no Git → Argo CD cria/sincroniza o IaCStack no Hub → controller dispara Argo Workflow → Terraform plan → OPA → aprovação humana quando exigida → apply do plano aprovado → status no IaCStack`
 
-A intenção declara **entidade e ambiente**, não credenciais. A esteira resolve conta, região, role autorizada e state segregado por stack a partir da configuração da plataforma. Hoje a trilha de infraestrutura das spokes usa UAT; PROD e novos perfis, como S3 e Aurora para aplicações, ficam para etapas posteriores. O Argo CD sincroniza o objeto, mas não executa Terraform. [Fluxo na POC](docs/flows/iacstack.md) · [Contrato de execução](docs/flows/iacstack-execution-contract.md)
+A intenção declara **entidade e ambiente**, não credenciais. A esteira resolve conta, região, role autorizada e state segregado por stack a partir da configuração da plataforma. A trilha usa UAT, com states separados para IAM, rede e EKS. S3 e Aurora são labs opcionais da aplicação; PROD fica para depois. O Argo CD sincroniza o objeto, mas não executa Terraform. [Fluxo na POC](docs/flows/iacstack.md) · [Contrato de execução](docs/flows/iacstack-execution-contract.md)
 
 ### 2. GitOps Bridge: do output Terraform ao consumo no cluster
 
-Cada raiz Terraform escolhe os **metadados não secretos** que publica. Na Spoke Foundation, ela envia IDs de VPC e sub-redes, nome e endpoint do EKS Management ao **SSM Parameter Store**, no mesmo apply. O **External Secrets Operator (ESO)** é o consumidor previsto para materializar os valores no cluster; o Argo CD sincroniza os manifests que os referenciam, **sem ler o state Terraform**. [GitOps Bridge](docs/flows/gitops-bridge.md)
+Cada raiz Terraform escolhe os **metadados não secretos** que publica. As raízes publicam no **SSM Parameter Store**, no próprio apply: ARNs de runtime em IAM, IDs de VPC e sub-redes em Network, metadados dos clusters em EKS e metadados separados para S3/Aurora. O **External Secrets Operator (ESO)** é o consumidor previsto para materializar os valores no cluster; o Argo CD sincroniza os manifests que os referenciam, **sem ler o state Terraform**. [GitOps Bridge](docs/flows/gitops-bridge.md)
 
 ### 3. GitOps da plataforma e das aplicações
 
@@ -39,7 +39,7 @@ O **Argo CD central** do Hub instala os componentes compartilhados e sincroniza 
 ## Onde a POC está hoje
 
 - **Hub EKS:** primeiro sync gerenciado a partir de `main` e Simulator concluído em `Verified` no EKS. [Bootstrap](labs/01-platform-management-cluster.md) · [Evidências do Simulator](labs/apoio/iacstack-simulator.md#evidências-de-aceite)
-- **UAT:** o roteiro parte da Spoke Foundation e segue para EKS de workloads, onboarding e consumo do Bridge. [Estado e próximos aceites](docs/learning-roadmap.md#estado-da-poc)
+- **UAT:** o roteiro separa IAM, Network e EKS, depois faz onboarding e consumo do Bridge. [Estado e próximos aceites](docs/learning-roadmap.md#estado-da-poc)
 - **Observabilidade:** topologia definida, com coleta por ambiente e consulta central. [Fluxo e critérios de aceite](docs/flows/observability.md)
 
 ## Acompanhar ou reproduzir

@@ -1,6 +1,8 @@
 # Clusters privados sem workloads. O apply exige aprovação no Argo Workflows.
 eks:
   publishParameterStore: true
+  # Mantém a NodeClass default; workloads usam o NodePool pequeno do lab.
+  nodePools: [system]
   # null resolve uma versão em suporte padrão; fixe antes do primeiro apply se desejado.
   kubernetesVersion: null
   networking:

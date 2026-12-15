@@ -10,8 +10,9 @@ spec:
   inputs:
     entity: entity-a
     environment: uat
-  dependsOn:
-    - name: entity-a-uat-spoke-foundation
   reconciliation:
     retryPolicy:
       strategy: None
+  dependsOn:
+  - name: entity-a-uat-iam
+  - name: entity-a-uat-network
