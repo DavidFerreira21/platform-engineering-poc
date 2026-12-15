@@ -28,9 +28,7 @@ kubectl --context "${hub_arn:?}" -n argocd get appprojects control-plane workflo
 hub_check_contoso_cutover
 # Não substituir o runtime com solicitações existentes; drenagem/migração é manual.
 if [[ "$(kubectl --context "$hub_arn" get iacstacks -A -o json | jq '.items | length')" != 0 ]]; then
-  kubectl --context "$hub_arn" -n argocd get applications iacstack-pipeline iacstack-controller -o json |
-    jq -e --arg sha "$revision" '(.items | length == 3) and all(.items[];
-      .status.sync.revisions[1] == $sha and .status.sync.status == "Synced" and .status.health.status == "Healthy")' ||
+  hub_iacstack_runtime_at_revision "$revision" ||
     { echo 'Há IaCStacks existentes. Drene as execuções antes de atualizar o runtime.' >&2; exit 1; }
   echo 'Runtime saudável nesta revisão. Preservando as execuções existentes.'
   exit 0

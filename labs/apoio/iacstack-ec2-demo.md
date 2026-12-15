@@ -32,7 +32,7 @@ make up-02
 ```
 
 Os dois SHAs devem coincidir. Revise o plan da Etapa 01 antes de aplicar.
-Use a [Etapa 03](../02-argo-workflows.md) em modo local sem criar ALB público.
+Use a [Etapa 02](../02-argo-workflows.md) em modo local sem criar ALB público.
 Não execute `make up`: sobe todas as etapas.
 
 ```bash

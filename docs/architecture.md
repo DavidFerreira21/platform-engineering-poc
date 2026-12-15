@@ -110,7 +110,7 @@ Existem **três personas**, não quatro equipes para as quatro camadas de owners
 | **Domain Infrastructure** | DevOps Federado (solicita/gerencia intenção no Git) | DevOps Federado sob guardrails da plataforma; IaC Stack central coordena | Database e ObjectStorage via perfis Terraform da trilha UAT; Messaging em planejamento |
 | **Domain Applications** | Application Team | Squad mantém código e manifests no repo da aplicação; GitHub Actions CI/CD + Argo CD local | Código, testes, build/scan/publicação, manifests de aplicação, Deployments/Services/HPA e runtime autorizado |
 
-Um recurso externo tem **um único owner de reconciliação**. Terraform administra Foundation/EKS e é o motor planejado para Domain Infrastructure nesta fase, com execução via IaC Stack. Core futuro pode conter Capability compartilhada, desde que tenha owner explícito e não seja excluída pela remoção de um Domain consumidor.
+Um recurso externo tem **um único owner de reconciliação**. Terraform administra Foundation/EKS e também entrega S3 e Aurora de Domain Infrastructure na UAT nesta fase, com execução via IaC Stack. Core futuro pode conter Capability compartilhada, desde que tenha owner explícito e não seja excluída pela remoção de um Domain consumidor.
 
 ## 5. Organização do monorepo
 
@@ -149,7 +149,7 @@ platform-engineering-poc/
 └── tests/
 ```
 
-**Repositório da aplicação de teste.** Previsto para a Fase 5 (Etapas 22–25), pertence às **Squads de Produto (Application Team)** e inclui `src/`, `tests/`, `Dockerfile`, `.github/workflows/` e `k8s/{base,overlays/uat,overlays/prod}`. O **Argo CD local** sincroniza esses manifests diretamente desse repositório.
+**Repositório da aplicação de teste.** [Cartões e Faturas](https://github.com/DavidFerreira21/platform-engineering-poc-app) já mantém `app/`, `tests/`, `container/` e `.github/workflows/`. O **Argo CD local** da UAT sincroniza os overlays de referência deste monorepo no Lab 22. No modelo-alvo, a squad também é dona dos manifests de entrega.
 
 **Esta é a árvore-alvo.** A Etapa 01 provisiona o Hub EKS na conta de plataforma. As Etapas 13–15 usam o registro UAT para IAM, Network e EKS; a Etapa 31 prevê PROD para testar isolamento. Novos diretórios de Domain e Foundation acompanham as respectivas entregas. A [estrutura](repository-structure.md) especifica essa transição.
 
@@ -158,9 +158,9 @@ O monorepo demonstra autonomia via PR, revisão de paths e eventualmente CODEOWN
 
 ## 6. Registro e entrega de um Domain
 
-Na Etapa 34, a equipe registra o Domain em `data-plane/<entity>/domains/<domain>/domain.yaml` com identidade, ownership e Environments autorizados. Cada entrega passa por revisão no Git.
+A Etapa 34 generaliza a jornada do registro de Domain em `data-plane/<entity>/domains/<domain>/domain.yaml` com identidade, ownership e Environments autorizados. Cada entrega passa por revisão no Git.
 
-- **Infraestrutura do Domain.** O DevOps Federado declara as Capabilities necessárias em `data-plane/<entity>/domains/<domain>/<env>/infrastructure/`. O Argo CD central sincronizará os objetos `IaCStack` no Hub; o workflow executará Terraform no destino aprovado. Esses perfis ainda não estão habilitados.
+- **Infraestrutura do Domain.** O DevOps Federado declara as Capabilities necessárias em `data-plane/<entity>/domains/<domain>/<env>/infrastructure/`. O Argo CD central sincroniza os objetos `IaCStack` no Hub; o workflow executa Terraform no destino aprovado. S3 e Aurora têm perfis habilitados para a trilha UAT; PROD e outras ofertas seguem no roteiro.
 - **Configuração e aplicação.** O Argo CD local entrega namespaces, políticas e workloads nos destinos autorizados. Na Etapa 35, a squad demonstra a entrega com código, CI e manifests Kubernetes no repositório da aplicação.
 - **Prontidão.** Verificar, por Environment, as condições `Ready` das Capabilities solicitadas e o estado de sincronização e saúde dos recursos Kubernetes. O registro de Domain documenta identidade e ownership.
 - **Remoção.** Descomissionar recursos por operação aprovada, após avaliar dependências e retenção.

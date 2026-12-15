@@ -57,3 +57,29 @@ hub_check_contoso_cutover
         for inventory in ("stacks", "applications", "workflows"):
             with self.subTest(inventory=inventory):
                 self.assertNotEqual(self.check(missing=inventory).returncode, 0)
+
+
+class ContosoRuntimeReuseTest(unittest.TestCase):
+    apps = ("iacstack-pipeline", "iacstack-controller", "iacstack-controller-contoso-uat")
+
+    def test_requires_all_three_applications_on_the_current_revision(self):
+        sha = "a" * 40
+        good = [{"metadata": {"name": name}, "spec": {"sources": [{}, {"targetRevision": sha}]},
+                 "status": {"sync": {"revisions": ["first", sha], "status": "Synced"},
+                            "health": {"status": "Healthy"}}} for name in self.apps]
+        scripts = r"""
+source labs/hub.sh
+hub() {
+  test "$*" = "-n argocd get applications iacstack-pipeline iacstack-controller iacstack-controller-contoso-uat -o json" ||
+    return 1
+  printf '%s' "$FIXTURE"
+}
+hub_iacstack_runtime_at_revision "$REVISION"
+"""
+        def run(items):
+            return subprocess.run(["bash", "-c", scripts], cwd=ROOT, capture_output=True,
+                                  env={**os.environ, "FIXTURE": json.dumps({"items": items}), "REVISION": sha})
+        self.assertEqual(run(good).returncode, 0)
+        self.assertNotEqual(run(good[:-1]).returncode, 0)
+        good[-1]["status"]["sync"]["revisions"][1] = "other"
+        self.assertNotEqual(run(good).returncode, 0)

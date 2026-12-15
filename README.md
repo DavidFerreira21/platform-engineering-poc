@@ -28,7 +28,7 @@ A intenção declara **entidade e ambiente**, não credenciais. Na Spoke UAT, us
 
 ### 2. GitOps Bridge: do output Terraform ao consumo no cluster
 
-Cada raiz Terraform escolhe os **metadados não secretos** que publica. As raízes publicam no **SSM Parameter Store**, no próprio apply: ARNs de runtime em IAM, IDs de VPC e sub-redes em Network, metadados dos clusters em EKS e metadados separados para S3/Aurora. O **External Secrets Operator (ESO)** é o consumidor previsto para materializar os valores no cluster; o Argo CD sincroniza os manifests que os referenciam, **sem ler o state Terraform**. [GitOps Bridge](docs/flows/gitops-bridge.md)
+Cada raiz Terraform escolhe os **metadados não secretos** que publica. As raízes publicam no **SSM Parameter Store**, no próprio apply: ARNs de runtime em IAM, IDs de VPC e sub-redes em Network, metadados dos clusters em EKS e metadados separados para S3/Aurora. O **External Secrets Operator (ESO)** materializa os valores no cluster; o Argo CD sincroniza os manifests que os referenciam, **sem ler o state Terraform**. [GitOps Bridge](docs/flows/gitops-bridge.md)
 
 ### 3. GitOps da plataforma e das aplicações
 

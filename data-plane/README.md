@@ -8,9 +8,9 @@ O Data Plane é composto de **Entities**, com Environments UAT/PROD e duas área
 
 Em cada conta UAT/PROD, a topologia prevê **Management EKS**, **EKS PCI** e **EKS Non-PCI**. O Management EKS hospeda o **Argo CD local**, Operators a escolher e os backends de logs e traces do ambiente. Cada cluster coleta sua própria telemetria e envia métricas direto ao **AMP da conta**. Logs e traces seguem ao Gateway do Management EKS e são armazenados por Loki/Tempo no S3 da conta. O perfil de telemetria de PCI depende da validação de isolamento. [Fluxo de observabilidade](../docs/flows/observability.md)
 
-O **AWS Runtime** engloba Core Infrastructure (recursos compartilhados) e Domain Infrastructure (recursos de cada domínio). **Terraform**, orquestrado pelo **IaC Stack central** após o bootstrap do Hub, cria Foundation e Entity Core, como rede, dependências e EKS. As primeiras ofertas de Domain Infrastructure (S3 e Aurora) têm labs opcionais nesse mesmo fluxo, com permissões e state segregados. Cada recurso externo tem um único responsável pelo seu lifecycle.
+O **AWS Runtime** engloba Core Infrastructure (recursos compartilhados) e Domain Infrastructure (recursos de cada domínio). **Terraform**, orquestrado pelo **IaC Stack central** após o bootstrap do Hub, cria Foundation e Entity Core, como rede, dependências e EKS. As primeiras ofertas de Domain Infrastructure (S3 e Aurora) entram no `make all` nesse mesmo fluxo, com permissões e state segregados. Cada recurso externo tem um único responsável pelo seu lifecycle.
 
-**Domain Applications:** código, GitHub Actions **e manifests Kubernetes da aplicação** ficarão **juntos no repositório próprio da squad, previsto para uma etapa posterior**; Argo CD local aplica esses manifests em EKS PCI/Não PCI autorizado. O **Application Team** é owner desse repositório.
+**Domain Applications:** o código e o GitHub Actions de Faturas ficam no repo da aplicação. Na POC o Argo CD local lê os overlays de referência deste monorepo e entrega Faturas no PCI e Ping no Non-PCI. No modelo-alvo, o **Application Team** é também owner dos manifests de entrega.
 
 ## Personas e consumo da infraestrutura
 
