@@ -109,9 +109,19 @@ class IaCStackContractTest(unittest.TestCase):
 
     def test_spoke_manifests_match_pipeline_profile(self):
         profile = json.loads((PIPELINE / "aws-spoke.json").read_text(encoding="utf-8"))
-        root = IACSTACK / "examples/spoke-uat"
-        manifests = [yaml.safe_load(path.read_text(encoding="utf-8"))
-                     for path in sorted(root.rglob("stack.yaml"))]
+        root = ROOT / "data-plane/entity-a/core-infrastructure/uat"
+        manifests = []
+        catalog = CATALOG.parent / "spoke-uat"
+        for name in profile["stacks"]:
+            app = yaml.safe_load((catalog / f"{name}.yaml").read_text(encoding="utf-8"))
+            path = ROOT / app["spec"]["source"]["path"]
+            self.assertEqual(path.parent, root)
+            rendered = list(yaml.safe_load_all(subprocess.check_output(
+                ["kubectl", "kustomize", path], text=True)))
+            manifest, = rendered
+            self.assertEqual(manifest["kind"], "IaCStack")
+            self.assertEqual(manifest["metadata"]["name"], name)
+            manifests.append(manifest)
         self.assertEqual({item["metadata"]["name"] for item in manifests}, set(profile["stacks"]))
         self.assertEqual(profile["context"], {"entity": "entity-a", "environment": "uat"})
         self.assertEqual({item["stack"] for item in profile["stacks"].values()}, {"spoke-foundation", "eks"})

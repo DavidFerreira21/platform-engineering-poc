@@ -2,7 +2,7 @@
 
 > **Ensaio histórico, fora da trilha atual.** Não execute este guia na montagem atual. Para reproduzir os comandos originais, consulte a [revisão histórica](https://github.com/DavidFerreira21/platform-engineering-poc/blob/27377a0/labs/07-crossplane-core.md).
 
-[← Etapa 05](../04-iacstack-runtime.md) · [Spoke Foundation →](../13-uat-spoke-foundation.md)
+[← Runtime do IaC Stack](../04-iacstack-runtime.md) · [Spoke Foundation →](../13-uat-spoke-foundation.md)
 
 ## Objetivo
 

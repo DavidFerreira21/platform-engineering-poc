@@ -2,6 +2,8 @@
 
 Nesta POC, construímos uma plataforma interna para testar padrões de **Engenharia de Plataforma** e consolidar aprendizados sobre APIs de infraestrutura, GitOps, governança e experiência do desenvolvedor. O repositório registra as decisões, os resultados dos experimentos e os guias para reproduzir a construção por etapas.
 
+[Laboratórios](labs/README.md) · [Mapa das pastas](docs/repository-structure.md) · [Roadmap](docs/learning-roadmap.md) · [Testes](tests/README.md)
+
 ## Arquitetura
 
 [Infraestrutura AWS: contas, VPCs, sub-redes e conectividade](docs/infrastructure/README.md) · [Arquitetura lógica e responsabilidades](docs/architecture.md)

@@ -7,14 +7,14 @@
 A POC usa a **Kubernetes API como contrato técnico** e quatro camadas de ownership: **Foundation → Entity Core Infrastructure → Domain Infrastructure → Domain Applications**.
 
 - **Foundation / Entity Core:** Terraform/OpenTofu para rede, IAM, dependências, e os três EKS por Environment (Management, PCI e Non-PCI).
-- **Domain Infrastructure:** Crossplane v2 central com XRDs/Compositions/Providers específicos para recursos AWS como ObjectStorage e Database.
+- **Domain Infrastructure:** primeira fase planejada via IaC Stack central para ObjectStorage e Database, conforme o [ADR-0011](0011-iacstack-central-first.md). Crossplane v2 foi considerado no desenho original e permanece como evolução.
 - **Domain Applications:** Application Team mantém **código, GitHub Actions e manifests Kubernetes no mesmo repositório de aplicação de teste separado**, a integrar na Fase 5 (Etapas 22–25) do roteiro; Argo CD **local no Management EKS** lê esses manifests GitOps e entrega em EKS PCI/Non-PCI autorizados. O DevOps Federado mantém somente os manifests de Domain Infrastructure.
 
 **Intenção desta decisão:** oferecer, para módulos Terraform, **experiência declarativa semelhante à do Crossplane**: manifestos de intenção versionados no Git, provisionamento inicial condicionado a políticas, detecção recorrente de drift, e remediação automática ou com aprovação conforme riscos. Não se trata apenas de disparar uma execução única de Terraform.
 
 ## Decisão 1 — IaCStack representa a infraestrutura desejada
 
-O recurso **`IaCStack`** tem um CRD próprio versionado na Etapa 04. Na Etapa 05, o **IaC Stack Controller** passa a observar esse recurso no Control Plane do Hub.
+O recurso **`IaCStack`** tem um CRD próprio versionado na Etapa 03. Na Etapa 04, o **IaC Stack Controller** passa a observar esse recurso no Control Plane do Hub.
 
 - O `spec` declara a origem por `sourceRef` e encaminha o mapa opcional `inputs`. `workflowRef.name` seleciona um alias cadastrado ou, quando omitido, o default da instalação. O perfil do Simulator resolve o destino local, o backend S3 e a chave de state. A integração AWS resolve a role e o backend pelo cadastro comum autorizado.
 - O recurso mantém o ciclo de vida da **infraestrutura desejada**; não representa apenas um `terraform apply`.
@@ -24,7 +24,7 @@ O recurso **`IaCStack`** tem um CRD próprio versionado na Etapa 04. Na Etapa 05
 
 ### Contrato inicial
 
-A Etapa 04 publica `iacstack.io/v1alpha1` com escopo de namespace. O schema exige `spec.sourceRef.repository/path`. `sourceRef.version` tem default `latest` e `inputs` aceita um mapa opcional de strings. A Etapa 04 valida o dry-run na API do Hub e a Etapa 06 executa a solicitação do Simulator. [Schema](https://github.com/iacstack/iac-stack-controller/blob/v0.1.0-alpha.2/config/crd/iacstack.yaml) · [Exemplo](../../control-plane/iacstack/examples/simulator/stacks.yaml) · [Guia da Etapa 04](../../labs/03-iacstack-crd.md)
+A Etapa 03 publica `iacstack.io/v1alpha1` com escopo de namespace. O schema exige `spec.sourceRef.repository/path`. `sourceRef.version` tem default `latest` e `inputs` aceita um mapa opcional de strings. A Etapa 03 valida o dry-run na API do Hub e o Simulator opcional executa a solicitação do Simulator. [Schema](https://github.com/iacstack/iac-stack-controller/blob/v0.1.0-alpha.2/config/crd/iacstack.yaml) · [Exemplo](../../control-plane/iacstack/examples/simulator/stacks.yaml) · [Guia da Etapa 03](../../labs/03-iacstack-crd.md)
 
 ### Configuração por entidade e ambiente
 
@@ -87,19 +87,19 @@ Backstage / CLI / pessoa → PR + validações + aprovação Git
 
 A POC usa o `IaC Stack Controller` e Argo Workflows como orquestrador. O Argo cria Pods efêmeros a partir do WorkflowTemplate. Os passos Terraform usam o runner genérico e scripts versionados. OPA usa sua imagem oficial e monta a versão imutável do Rego. A configuração do runtime cadastra aliases de WorkflowTemplate com ServiceAccount e contrato próprios. A referência do Simulator usa autorização habilitada; integrações alternativas podem desabilitar o handshake, sem que isso altere suas políticas ou gates. [ADR-0009](0009-iacstack-runtime.md) A pipeline verifica o perfil e fixa a revisão Git e o vínculo de destino. [Execution Contract](../flows/iacstack-execution-contract.md)
 
-A Etapa 06 aplica o Simulator com o provider Kubernetes. Na Etapa 10, os mesmos blocos serão instalados no Hub EKS. A Etapa 12 valida a sessão de origem obtida por identidade de Pod e a assunção da role autorizada em UAT.
+O Simulator opcional aplica recursos com o provider Kubernetes. A instalação base do Hub está nas Etapas 01–04. A Etapa 13 confere a sessão obtida por identidade de Pod e a role autorizada em UAT antes do plan.
 
 Identidades **distintas e complementares**:
 
 - **Kubernetes:** o controller tem RBAC apenas para suas operações de controle; os Pods do Workflow usam uma `serviceAccountName` de executor reservada e protegida contra uso por Workflows arbitrários.
-- **AWS de origem:** a identidade de Pod no Hub EKS fornece a sessão inicial temporária. A integração AWS é validada na Etapa 12.
+- **AWS de origem:** a identidade de Pod no Hub EKS fornece a sessão inicial temporária. O primeiro Workflow da Spoke Foundation confere a identidade antes do plan.
 - **AWS de destino:** a integração interpreta o contexto como chave lógica do registro confiável. O executor deve obter uma sessão STS na role permitida da conta e região do Environment, conferindo `GetCallerIdentity`, backend e trust policy.
 
 No Simulator, os Pods compartilham o binário do plano por artifacts S3 nativos do Argo Workflows; os workspaces são efêmeros. O backend libera o lock durante a pausa de aprovação. RBAC e admissão restringem a criação dos Workflows e o claim; o operador administrativo usa o acesso existente ao gate. Na AWS, os Pods de plan e apply usam sessões temporárias e armazenamento privado. O fluxo deve validar a identidade e o destino da sessão de apply antes de consumir o plano aprovado. [Autorização final do apply](../flows/iacstack.md#autorização-final-do-apply)
 
 ### Dependências e checagem periódica configurável
 
-**Contrato implementado no schema**, inspirado em práticas de operadores Terraform/OpenTofu: `spec.dependsOn` representa stacks dependentes e `spec.reconciliation.driftCheckInterval` expressa a frequência desejada de verificação. Os campos são aceitos pela API desde a Etapa 04 e exercitados no Simulator na Etapa 06.
+**Contrato implementado no schema**, inspirado em práticas de operadores Terraform/OpenTofu: `spec.dependsOn` representa stacks dependentes e `spec.reconciliation.driftCheckInterval` expressa a frequência desejada de verificação. Os campos são aceitos pela API desde a Etapa 03 e exercitados no Simulator opcional.
 
 ```yaml
 spec:
@@ -113,7 +113,7 @@ spec:
 - `driftCheckInterval` agenda um plan após o intervalo desde a última execução `Ready`. O status expõe `lastCheckTime` e `lastDriftTime`. A política do Simulator pode autorizar a correção. A Etapa 28 prevê jitter, exposição da próxima checagem e detecção sem remediação na AWS. A Etapa 29 valida a correção governada na AWS.
 - O controller agenda por `GitOps`, `DriftCheck` e `Retry`. O retry atual depende de falha operacional e da política de retry declarada. O acionamento manual dedicado por annotation permanece planejado.
 
-**Fases da implementação:** Etapas 05–06 instalam e validam a criação idempotente de Workflows no Simulator; Etapa 12 valida a identidade AWS; Etapa 13 aplica a Spoke Foundation com aprovação; Etapa 14 valida a fundação e, na 15, Non-PCI usa `dependsOn` na Spoke Foundation; Etapa 28 ativa intervalo de drift.
+**Fases da implementação:** a Etapa 04 instala o runtime; o Simulator opcional exercita a criação idempotente de Workflows; a Etapa 13 confere a identidade AWS e aplica a Spoke Foundation com aprovação; na Etapa 15, os EKS de workloads usam `dependsOn` na Spoke Foundation; Etapa 28 ativa intervalo de drift.
 
 [Gatilhos, drift e concorrência](../flows/iacstack.md#4-gatilhos-drift-e-concorrência) · [Evolução na AWS](../flows/iacstack.md#8-evolução-na-aws)
 
@@ -121,7 +121,7 @@ spec:
 
 `IaCStack` descreve uma stack completa. A pipeline aprovada resolve a fonte declarada e publica uma referência imutável e o vínculo do destino. A pipeline do Simulator valida repositório, caminho e contexto antes de acessar Git ou state e usa o mesmo commit para código e configuração.
 
-**Dois controles de destruição já presentes no CRD, com execução local na Etapa 06 e validação na AWS na Etapa 29; ambos sujeitos ao Policy Engine e à aprovação humana:**
+**Dois controles de destruição já presentes no CRD, com execução no Simulator opcional e validação na AWS na Etapa 29; ambos sujeitos ao Policy Engine e à aprovação humana:**
 
 - `spec.lifecycle.destroy: true`: solicita um `plan -destroy` e um `apply` **do mesmo plano aprovado**, mantendo o CR para acompanhar o resultado. Não reaproveitar aprovação de apply anterior.
 - `spec.lifecycle.deletionPolicy: Destroy`: habilita a **intenção** de teardown no momento da exclusão do CR. O default é `Retain`; excluir YAML/CR não constitui aprovação. O controller usa finalizer, snapshot imutável de source/config/destino/state e Workflow com aprovação de identidade verificável. Quando não autorizado, bloqueia sem destruir. Uma solução separada e auditada para `orphan/retain` deverá ser estudada para falhas e CRs presos em deletion.
@@ -134,13 +134,13 @@ Outros campos já validados pelo schema: `spec.suspend`, `spec.reconciliation.re
 
 ## Decisão 3 — três etapas incrementais da POC
 
-O Simulator usa recursos Kubernetes de teste para validar o ciclo completo com Terraform, OPA, aprovação, destroy, drift periódico e status. O aceite da Etapa 06 no Hub EKS segue no roteiro. As Etapas 13, 28 e 29 retomam esses mecanismos no contexto AWS.
+O Simulator usa recursos Kubernetes de teste para validar o ciclo completo com Terraform, OPA, aprovação, destroy, drift periódico e status. O aceite no Hub EKS consta no guia de apoio do Simulator. As Etapas 13, 28 e 29 retomam esses mecanismos no contexto AWS.
 
 ### Etapa 13 — Deploy declarativo ponta a ponta com aprovação
 
 - Aplicar `IaCStack` pelo GitOps central (ou diretamente na API para teste local), e ver o controller iniciar Workflow/plan.
 - **Toda execução de apply na AWS exige aprovação humana explícita do plano** até a evolução prevista na Etapa 29. Auto apply só será avaliado com política versionada.
-- Validar schema, autorização, idempotência por generation/revisão, erros/retry, status e evidências. A Etapa 06 exercita a pipeline com o Simulator. A Etapa 13 aplica a rede UAT com state segregado, lock, plano imutável e aprovação vinculada a hash, revisão Git e destino. O mesmo fluxo de aprovação atende às stacks de EKS.
+- Validar schema, autorização, idempotência por generation/revisão, erros/retry, status e evidências. O Simulator opcional exercita a pipeline. A Etapa 13 aplica a Spoke Foundation com state segregado, lock, plano imutável e aprovação vinculada a hash, revisão Git e destino. O mesmo fluxo de aprovação atende às stacks de EKS.
 
 O passo de política do Workflow executa OPA com regras Rego versionadas sobre `terraform show -json` do plano salvo. No aceite, um plano permitido chega à pausa de aprovação humana e um plano do Simulator com CIDR `0.0.0.0/0` termina bloqueado antes do apply; regras AWS ainda serão implementadas. Exercitar o caso bloqueado somente até a decisão. Erro de avaliação ou decisão ausente também bloqueia. Registrar motivo, revisão da política e hash do plano, mantendo o JSON em armazenamento restrito. Após aprovação, o executor aplica o mesmo plano binário.
 
@@ -193,12 +193,10 @@ O código, a pipeline CI/CD **e os manifests Kubernetes da aplicação de exempl
 
 ## Faseamento e pendências
 
-- **Etapa 04.** A Application `iacstack-crd` entrega o CRD pelo catálogo do Hub. A API Kubernetes valida exemplos com dados fictícios.
-- **Etapas 05–06.** As Applications do controller e da pipeline publicam os blocos. A Application do Simulator sincroniza as solicitações de teste. [Guia da Etapa 05](../../labs/04-iacstack-runtime.md) · [Simulator](../../labs/apoio/iacstack-simulator.md)
-- **Etapas 07–10.** Aceite Crossplane local, Foundation da conta de plataforma, bootstrap externo do Hub EKS e reinstalação dos mesmos blocos.
-- **Etapas 11–12.** Registro UAT, identidade temporária do executor a partir do Hub EKS e inicialização autorizada do backend.
-- **Etapa 13.** Rede UAT aplicada com a revisão dos YAMLs selecionada na stack, state segregado, lock e aprovação humana do plano imutável.
-- **Etapas 14–15.** Validar dependência explícita das stacks de EKS em relação à rede UAT.
+- **Etapa 03.** A Application `iacstack-crd` entrega o CRD pelo catálogo do Hub. A API Kubernetes valida exemplos com dados fictícios.
+- **Etapa 04.** As Applications do controller e da pipeline publicam os blocos. A Application do Simulator sincroniza as solicitações de teste. [Guia da Etapa 04](../../labs/04-iacstack-runtime.md) · [Simulator](../../labs/apoio/iacstack-simulator.md)
+- **Etapa 13.** Spoke Foundation aplicada com a revisão dos YAMLs selecionada na stack, state segregado, lock e aprovação humana do plano imutável.
+- **Etapa 15.** Os EKS PCI e Non-PCI dependem da Spoke Foundation. A conferência manual da rede está no material de apoio.
 - **Etapas 28 e 29.** Intervalo de drift configurável, status e alerta; depois, reconciliação com Policy Engine versionado.
 - **A validar na AWS.** Consumo de dependências por EKS, identidade temporária, segregação e locking no backend, políticas OPA para recursos AWS e auditoria do apply aprovado. Releases por componente, fontes de Registry, jitter e acionamento manual dedicado permanecem como evoluções.
 

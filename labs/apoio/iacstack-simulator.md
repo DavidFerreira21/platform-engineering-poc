@@ -87,7 +87,7 @@ Usar a UI do Argo Workflows conforme a [guia de acesso ao Argo Workflows](argo-w
 git switch -c lab06/simulator
 sed -i 's/10.81.0.0\/16/10.82.0.0\/16/' foundation/config/entity-a/uat/network.yaml
 git add foundation/config/entity-a/uat/network.yaml
-git commit -m 'Lab 06: mudança declarada para aprovação'
+git commit -m 'Simulator: mudança declarada para aprovação'
 git push -u origin lab06/simulator
 revision="$(git rev-parse HEAD)"
 kubectl --context "${hub_arn:?}" -n argocd patch application iacstack-simulator --type merge -p "{\"spec\":{\"source\":{\"targetRevision\":\"$revision\"}}}"
@@ -106,7 +106,7 @@ Para Deny, publicar outra revisão na mesma branch:
 
 ```bash
 sed -i 's/10.82.0.0\/16/0.0.0.0\/0/' foundation/config/entity-a/uat/network.yaml
-git commit -am 'Lab 06: CIDR fora da política'
+git commit -am 'Simulator: CIDR fora da política'
 git push
 revision="$(git rev-parse HEAD)"
 kubectl --context "${hub_arn:?}" -n argocd patch application iacstack-simulator --type merge -p "{\"spec\":{\"source\":{\"targetRevision\":\"$revision\"}}}"
@@ -161,7 +161,7 @@ As stacks devem apontar para chaves distintas no mesmo bucket. Conferir os logs 
 
 ## 6. Validar locking e identidade
 
-Durante a execução de plan/apply, observar a criação e remoção transitória da chave terraform.tfstate.tflock no bucket, usando list-objects-v2 no prefixo da stack. Confirmar a identidade de origem pelos eventos AWS disponíveis e a existência da associação Pod Identity. Para concorrência, usar uma chave de state descartável e separada das stacks do exercício; não criar um lock manual nem forçar unlock de uma execução real. Repetir o teste de recusa de plan concorrente no backend S3 antes de aceitar o locking. A validação do bloqueio cross-account e AssumeRole fica na Etapa 12.
+Durante a execução de plan/apply, observar a criação e remoção transitória da chave terraform.tfstate.tflock no bucket, usando list-objects-v2 no prefixo da stack. Confirmar a identidade de origem pelos eventos AWS disponíveis e a existência da associação Pod Identity. Para concorrência, usar uma chave de state descartável e separada das stacks do exercício; não criar um lock manual nem forçar unlock de uma execução real. Repetir o teste de recusa de plan concorrente no backend S3 antes de aceitar o locking. A identidade e a assunção de role cross-account são conferidas antes do plan da [Spoke Foundation](../13-uat-spoke-foundation.md).
 
 ## 7. Exercitar destroy e limpar
 

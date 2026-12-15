@@ -17,7 +17,7 @@ Concluir a [preparação da estação e do ambiente](apoio/pre-requisitos.md) an
 
 ## O que será feito
 
-1. **Conferir o destino.** Validar a conta, a região, os buckets preparados na Etapa 00 e o acesso do operador.
+1. **Conferir o destino.** Validar a conta, a região, os buckets preparados no [guia de pré-requisitos](apoio/pre-requisitos.md) e o acesso do operador.
 2. **Provisionar a base da plataforma.** A stack [`platform-hub`](../foundation/stacks/platform-hub/main.tf) é o código Terraform que combina a rede padronizada, o cluster EKS em Auto Mode e a EKS Capability for Argo CD. Gerar o plano, revisar as alterações e aplicar depois da aprovação.
 3. **Verificar a infraestrutura criada.** Atualizar o kubeconfig, testar o acesso à API Kubernetes e conferir o estado dos NodePools e da capability Argo CD.
 4. **Configurar o Argo CD central.** Registrar o Hub por ARN e criar os quatro AppProjects e namespaces compartilhados.

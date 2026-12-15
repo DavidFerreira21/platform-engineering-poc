@@ -25,6 +25,8 @@ Revisar os parâmetros:
 | [eks.yaml](../foundation/config/entity-a/uat/eks.yaml) | Perfis EKS habilitados, versão Kubernetes e acesso privado |
 | [Perfil AWS](../workflow-plane/argo-workflows/iacstack/aws-spoke.json) | Repositório, paths, contexto, nomes das stacks e políticas autorizadas |
 
+A [intenção IaCStack](../data-plane/entity-a/core-infrastructure/uat/spoke-foundation/stack.yaml) fica no Data Plane. A [Application que a sincroniza](../workflow-plane/argocd/hub/catalog/spoke-uat/entity-a-uat-spoke-foundation.yaml) fica no catálogo do Hub.
+
 O padrão continua usando os módulos Configuration, Network e EKS. Cada raiz seleciona os outputs e chama o módulo [GitOps Bridge](../foundation/modules/gitops-bridge/README.md); os módulos de infraestrutura continuam independentes e o Workflow permanece genérico. A Spoke Foundation provisiona Management; PCI e Non-PCI entram juntos na Etapa 15. O perfil inicial da spoke usa criptografia padrão do EKS, Pod Identity, sem chave KMS dedicada ou IRSA. O Hub mantém seu perfil existente. Validar versões, permissões, cotas e custos de NAT, EKS, nodes e logs antes do apply.
 
 ## Por que fizemos assim

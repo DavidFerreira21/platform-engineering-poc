@@ -43,6 +43,12 @@ class ConfigureTests(unittest.TestCase):
         refs = next(refs for source, _, refs in repository_references() if source == path)
         self.assertEqual(refs, [sources[1]["repoURL"]])
 
+    def test_active_uat_stacks_are_included_in_git_configuration(self):
+        root = ROOT / "data-plane/entity-a/core-infrastructure/uat"
+        registered = {path for path, kind, _ in repository_references(ROOT) if kind == "repository"}
+        self.assertEqual(registered.intersection(root.rglob("stack.yaml")),
+                         {root / "spoke-foundation/stack.yaml", root / "eks/stack.yaml"})
+
     def test_fork_rewrites_only_git_sources(self):
         destination = "https://github.com/example/reproduction.git"
         with tempfile.TemporaryDirectory() as tmp:

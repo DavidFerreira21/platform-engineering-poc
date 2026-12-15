@@ -1,63 +1,67 @@
-# 🗂️ Estrutura do monorepo
+# Estrutura do repositório
 
-[← Início](../README.md) · [Arquitetura](architecture.md) · [Roadmap](learning-roadmap.md)
+[Início](../README.md) · [Laboratórios](../labs/README.md) · [Arquitetura](architecture.md) · [Roadmap](learning-roadmap.md)
 
-A POC utiliza **um único repositório** para demonstrar responsabilidades que poderiam ser separadas por equipes/repositórios reais. [Diagrama visual da arquitetura e das três personas](arquitetura%20Plataform.png). A estrutura-alvo está detalhada na [arquitetura](architecture.md#5-organização-do-monorepo).
+O monorepo separa a implementação por responsabilidade. A numeração de `labs/` indica a ordem de montagem; ela não é usada para nomear pastas de implementação.
 
-O código é organizado pelo componente que a plataforma instala e mantém. A numeração dos guias indica a ordem de montagem. Overlays registram diferenças de destino e reutilizam os manifests base. O Hub EKS usa as raízes Terraform e os blocos organizados por componente.
+## Pastas e o que elas contêm
 
-## Onde encontrar cada parte da POC
-
-| Tema | Caminho |
+| Pasta | Conteúdo |
 | :--- | :--- |
-| Topologia e decisões | [Arquitetura](architecture.md) e [ADRs](adr/README.md) |
-| Infraestrutura AWS | [Contas, VPCs, EKS e conectividade](infrastructure/README.md) |
-| Fluxos e contratos | [GitOps](flows/gitops.md), [IaCStack](flows/iacstack.md), [GitOps Bridge](flows/gitops-bridge.md) e [observabilidade](flows/observability.md) |
-| Evidências e reprodução | [Estado da POC](learning-roadmap.md#estado-da-poc) e [guias das etapas](../labs/README.md) |
+| [`foundation/`](../foundation/README.md) | Configuração AWS, IAM, módulos Terraform reutilizáveis e raízes de implantação do Hub e das spokes. |
+| [`control-plane/`](../control-plane/README.md) | API de infraestrutura no Hub: CRD, valores do controller IaC Stack, proteções e exemplos. O código Go está no [repositório do controller](https://github.com/iacstack/iac-stack-controller). |
+| [`workflow-plane/`](../workflow-plane/README.md) | Catálogo do Argo CD, Argo Workflows, executor Terraform e políticas OPA. |
+| [`data-plane/`](../data-plane/README.md) | Intenções de infraestrutura por entidade e ambiente. UAT tem manifests ativos na trilha; Domain Infrastructure e PROD ainda estão planejados. |
+| [`observability-plane/`](../observability-plane/README.md) | Topologia e sinais de observabilidade. A implantação integrada começa na Etapa 26; não há manifests ativos nessa pasta. |
+| [`labs/`](../labs/README.md) | Sequência executável e scripts de apoio ao Make. [`apoio/`](../labs/apoio/README.md) tem pré-requisitos, exercícios e validações manuais; `historico/` preserva os labs desativados. |
+| [`docs/`](architecture.md) | Arquitetura lógica, [infraestrutura AWS](infrastructure/README.md), [decisões](adr/README.md), fluxos e [fundamentos](fundamentos/README.md). |
+| [`tests/`](../tests/README.md) | Checagem de documentação, configuração, contrato IaC Stack e integração Kind. Os testes unitários Rego ficam junto às políticas. |
+| [`.github/workflows/`](../.github/workflows/validate.yml) | CI do repositório. Não é a pipeline Terraform da POC nem o CI da aplicação de referência. |
 
-## Divisão por ownership
+## Configuração e implantação AWS
 
-| Caminho-alvo | Camada e gestão |
-| :--- | :--- |
-| `foundation/config/` | YAMLs de valores por stack, da camada global à Entity e ao Environment, e registros de destino `environment.yaml` |
-| `foundation/stacks/` + `foundation/modules/` | Raízes `simulator`, `spoke-foundation`, `eks` e `platform-hub`, com módulos Terraform reutilizáveis, incluindo `configuration` |
-| `data-plane/<entity>/core-infrastructure/<env>/` | **Entity Core** · compartilhado por ambiente, EKS por Terraform |
-| `data-plane/<entity>/domains/<domain>/domain.yaml` | **Domain** · registro lógico único, não CRD |
-| `data-plane/<entity>/domains/<domain>/<env>/infrastructure/` | **Domain Infrastructure** · intenções futuras de `IaCStack` sob gestão do DevOps Federado, em perfis autorizados |
-| **Repositório próprio da aplicação (etapa futura)**: `src/`, `tests/`, `.github/workflows/`, `k8s/` | **Domain Applications** · Application Team (código, manifests K8s, CI/CD) + Argo CD local |
-| `control-plane/` | IaC Stack Controller e contratos ativos da API da plataforma |
-| `workflow-plane/` | Argo CD central, catálogo do Hub, Argo Workflows, runner e Policy Engine |
-| [`observability-plane/`](../observability-plane/README.md) | Documentação do Observability Plane sob gestão do Platform Team. A topologia prevê consulta central e coleta e armazenamento por Environment |
+```text
+foundation/
+├── config/                       # valores YAML e cadastro de destinos
+│   ├── common.yaml                # contas, regiões, SSO, backend e padrão de roles
+│   ├── network.yaml e eks.yaml    # defaults compartilhados
+│   ├── platform/hub/              # ajustes de rede e EKS do Hub
+│   └── entity-a/{uat,prod}/       # registros do ambiente e ajustes locais, se presentes
+├── iam/executor/                  # referências para IAM de bootstrap
+├── modules/                       # Configuration, Network, EKS, Argo CD e Bridge
+└── stacks/                        # raízes executáveis: Hub, Spoke Foundation, EKS e exemplos
+```
 
-Os registros de Domain ficam no monorepo. O DevOps Federado mantém os manifests de infraestrutura em `infrastructure/` para cada destino, e a squad mantém os manifests da aplicação no próprio repositório. Ver [ADR-0007](adr/0007-personas-and-developer-experience.md).
+[`common.yaml`](../foundation/config/common.yaml) é o cadastro que a pipeline usa para resolver conta e região. [`environment.yaml`](../foundation/config/entity-a/uat/environment.yaml) descreve a topologia; não é o cadastro de destinos. O módulo [Configuration](../foundation/modules/configuration/main.tf) aplica os defaults primeiro e os valores mais específicos depois. Em UAT, os ajustes ficam em [`network.yaml`](../foundation/config/entity-a/uat/network.yaml) e [`eks.yaml`](../foundation/config/entity-a/uat/eks.yaml); o Hub usa seus [valores próprios](../foundation/config/platform/hub/eks.yaml).
 
-**Environment é a conta AWS UAT/PROD inteira**, não a pasta de Core. O Core é a parte compartilhada e o Domain possui os recursos de negócio. Ambos ficam no **Data Plane**. O registro de Environment fica na Foundation por ownership central, mas descreve o destino de todos os recursos do Environment.
+## GitOps, pipeline e políticas
 
-O repositório mantém os valores em `foundation/config/`. As stacks com configuração em YAML informam a raiz de configuração e a hierarquia ao módulo `configuration`, que compõe os arquivos na ordem global, Entity e Environment. A pipeline do Simulator usa o mesmo commit para código e YAMLs de valores e registra a referência efetiva em `status.resolvedSource.reference`. O cadastro `foundation/config/common.yaml` resolve contas, região, role e backend central; os registros `environment.yaml` descrevem a topologia. [Decisão sobre configuração por entidade e ambiente](adr/0006-terraformrun-and-application-ci.md#configuração-por-entidade-e-ambiente)
+```text
+workflow-plane/
+├── argocd/
+│   ├── hub/bootstrap/             # registro do Hub e AppProjects
+│   ├── hub/catalog/               # Applications por componente e para UAT
+│   └── management/uat/bridge/     # consumo de metadados via ESO
+├── argo-workflows/
+│   ├── helm/                      # values do Argo Workflows
+│   └── iacstack/                  # template, scripts e perfis de execução
+├── terraform-executor/            # imagem e ferramentas do runner
+└── policy-engine/                 # OPA: módulos, composição e decisão
+```
 
-### Componentes do IaCStack
+O [catálogo do Hub](../workflow-plane/argocd/hub/README.md) registra **o que sincronizar**; o [Data Plane UAT](../data-plane/entity-a/core-infrastructure/uat/README.md) contém **as intenções IaCStack**; as [raízes da Foundation](../foundation/stacks/README.md) contêm **o código Terraform**. Exemplo: a Application da Etapa 13 lê a intenção de Spoke Foundation no Data Plane, que aponta para a raiz Terraform em Foundation.
 
-- `control-plane/iacstack/` reúne os valores do chart oficial, a referência ao CRD da mesma release, os exemplos e as proteções de execução da POC. O código Go fica no repositório oficial do IaC Stack Controller. O Argo CD sincroniza a API e o controller em Applications independentes. Os recursos auxiliares do Simulator ficam em `examples/simulator/runtime/`, separados das solicitações. [Integração da POC](../control-plane/iacstack/README.md).
-- `workflow-plane/argo-workflows/iacstack/` contém o WorkflowTemplate de referência, scripts e perfil do Simulator. Integrações alternativas podem cadastrar seus próprios templates sem alterar o núcleo do controller. O runner e o Policy Engine são blocos do Workflow Plane. [Execution Contract](flows/iacstack-execution-contract.md) · [Policy Engine](../workflow-plane/policy-engine/README.md).
-- `foundation/stacks/simulator/` cria o ConfigMap do ensaio local. A Etapa 00 prepara os buckets S3 do Hub e do IaCStack via AWS CLI. A raiz `platform-hub` compõe rede, EKS e Argo CD com backend S3. Na UAT, o primeiro apply aprovado usa a raiz `spoke-foundation`, que compõe rede, Management EKS e Bridge. [Roadmap](learning-roadmap.md).
+Em [`policy-engine/`](../workflow-plane/policy-engine/README.md):
 
-### Três personas e a fronteira entre repositórios
+- `modules/`: regras Rego por escopo, com os testes ao lado. `common/` concentra regras transversais; `spoke-foundation/`, `eks/` e `bridge/` tratam seus próprios recursos.
+- [`profiles/profiles.yaml`](../workflow-plane/policy-engine/profiles/profiles.yaml): composição dos módulos em cada perfil de política.
+- [`engine/decision.rego`](../workflow-plane/policy-engine/engine/decision.rego): combina resultados e aplica precedência e cobertura.
 
-**Platform Team:** mantém plataforma, Foundation, Core compartilhado, Capabilities e Golden Paths. **Federated DevOps Team:** gerencia a intenção e o lifecycle de **Domain Infrastructure** no monorepo. **Application Team:** mantém código, testes, imagens, GitHub Actions e manifests Kubernetes no **mesmo repositório de aplicação**. Os paths `applications/` no monorepo eram apenas exemplos anteriores; **não criá-los** para Application Team neste lab. Backstage/CLI/Git são canais de consumo do Starter Kit, não imposição de um único frontend. Ver [ADR-0007](adr/0007-personas-and-developer-experience.md).
+O [perfil de execução da UAT](../workflow-plane/argo-workflows/iacstack/aws-spoke.json) seleciona a política pelo campo `policyProfile`. O CR não escolhe a política. O [WorkflowTemplate](../workflow-plane/argo-workflows/iacstack/workflowtemplate.yaml) chama o OPA e conduz o fluxo de plan, aprovação quando exigida e apply; as regras de produto não ficam no template.
 
-### Implementação atual e aceites pendentes
+## O que é ativo, apoio ou planejado
 
-- Os exemplos de Crossplane são experimentos históricos, fora da trilha ativa. [Decisão sobre o escopo atual](adr/0011-iacstack-central-first.md).
-
-- `workflow-plane/argocd/hub/` separa `bootstrap/` (registro por ARN, namespaces e AppProjects) de `catalog/` (Applications por componente). `workflow-plane/argocd/demo/` contém a Application e os manifests do exercício em diretórios separados. [Catálogo do Hub](../workflow-plane/argocd/hub/README.md)
-- `foundation/stacks/platform-hub/` provisiona o Hub EKS e a capability opcional do Argo CD via Terraform. [Etapa 01](../labs/01-platform-management-cluster.md)
-- [Guias das etapas](../labs/README.md) em `labs/`, começando pelo Hub EKS na Etapa 01.
-- `foundation/config/entity-a/{uat,prod}/environment.yaml` contém os registros de UAT e PROD com baseline de rede e clusters EKS previstos. Os IDs e regiões distintos ficam exclusivamente em common.yaml. O primeiro provisionamento da UAT usa a [Spoke Foundation](../labs/13-uat-spoke-foundation.md#pré-requisitos-para-a-spoke-foundation). PROD entra na Etapa 31 para validar isolamento.
-
-### Situação de migração
-
-Os marcadores originais `data-plane/uat/` e `data-plane/prod/` são **READMEs legados, sem infraestrutura implantada**. A estrutura final será `data-plane/entity-a/core-infrastructure/{uat,prod}/`, além de `data-plane/entity-a/domains/`. Criar diretórios/manifests de infraestrutura apenas nas etapas correspondentes, sem duplicar recursos ou mover infraestrutura ativa. Não criar repositórios Git separados para Entity ou Domain.
-
-O desenho técnico da plataforma é mantido em `control-plane/` e `workflow-plane/`; uma intenção de infraestrutura do Data Plane pode ser reconciliada pelo IaC Stack central no Hub.
-
-[Arquitetura](architecture.md) · [Decisões vigentes](adr/README.md)
+- **Ativo na trilha:** Hub 01–04 e UAT 13, 15–17. Ativo no Git não significa implantado ou validado de ponta a ponta; veja as [evidências do roadmap](learning-roadmap.md#estado-da-poc).
+- **Apoio:** primeiro sync, Simulator, testes manuais e diagnóstico não são alvos de instalação. O teardown é manual e segue as [dependências do Hub e da UAT](../workflow-plane/argocd/hub/teardown.md).
+- **Histórico:** Crossplane em [`labs/historico/`](../labs/historico/07-crossplane-core.md), no Control Plane e no catálogo histórico do Hub está fora da montagem atual. `data-plane/uat/` e `data-plane/prod/` são marcadores documentais antigos.
+- **Planejado:** PROD, intenções de Domain, observabilidade integrada e Cartões e Faturas. O código, o CI e os manifests da aplicação ficarão no repositório da squad, não neste monorepo. [Ownership das personas](adr/0007-personas-and-developer-experience.md).

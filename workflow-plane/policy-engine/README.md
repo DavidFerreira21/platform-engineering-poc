@@ -7,8 +7,9 @@ O OPA avalia o JSON do Terraform plan e o contexto resolvido pela pipeline. O Wo
 ## Organização
 
 - [engine/decision.rego](engine/decision.rego): contrato de saída, agregação, cobertura e precedência.
-- [profiles/profiles.yaml](profiles/profiles.yaml): composição declarativa dos perfis Simulator, Network, EKS e demo EC2.
+- [profiles/profiles.yaml](profiles/profiles.yaml): composição dos perfis ativos: Simulator, Spoke Foundation, EKS e demo EC2.
 - [modules/common/policy.rego](modules/common/policy.rego): regras transversais obrigatórias.
+- [modules/spoke-foundation/policy.rego](modules/spoke-foundation/policy.rego) e [modules/eks/policy.rego](modules/eks/policy.rego): regras de infraestrutura ativa da UAT.
 - [modules/simulator/policy.rego](modules/simulator/policy.rego): regras do exercício local, com CIDR, identidade do ConfigMap e drift.
 - [modules/bridge/policy.rego](modules/bridge/policy.rego): cobertura explícita dos parâmetros SSM gerenciados pelo módulo Terraform, allowlist e proteção de remoção.
 - [kustomization.yaml](kustomization.yaml): pacote imutável de políticas para o Workflow.
@@ -23,21 +24,21 @@ O Platform Team adiciona os módulos ao pacote Kustomize e ao perfil ativo em YA
 
 ```yaml
 profiles:
-  network:
+  spoke-foundation:
     - common
-    - network
+    - spoke_foundation
     - bridge
   eks:
     - common
     - eks
     - bridge
-  network-xpto:
+  spoke-foundation-xpto:
     - common
-    - network
+    - spoke_foundation
     - xpto
 ```
 
-Os perfis network e eks exigem aprovação humana, inclusive para parâmetros SSM. O módulo bridge cobre somente seus endereços explícitos, enquanto network e eks cobrem seus próprios recursos. O perfil network-xpto é ilustrativo. O perfil de execução confiável informa `policyProfile`; o consumidor não escolhe o perfil no CRD. Perfil ausente, módulo inválido, erro OPA e mudanças sem cobertura bloqueiam a execução. Error > Deny > RequireApproval > AutoApply; NoChanges é tratado pelo engine. Destroy continua exigindo aprovação.
+Os perfis `spoke-foundation` e `eks` exigem aprovação humana para mudanças, inclusive para parâmetros SSM. O módulo `bridge` cobre seus próprios endereços; `spoke_foundation` e `eks` cobrem a infraestrutura de seus respectivos planos. O perfil spoke-foundation-xpto é ilustrativo. O [perfil de execução confiável da UAT](../argo-workflows/iacstack/aws-spoke.json) informa `policyProfile`; o consumidor não escolhe o perfil no CRD. Perfil ausente, módulo inválido, erro OPA e mudanças sem cobertura bloqueiam a execução. Error > Deny > RequireApproval > AutoApply; NoChanges é tratado pelo engine. Destroy continua exigindo aprovação.
 
 ## Rastreabilidade
 
@@ -51,4 +52,4 @@ docker run --rm -v "$PWD/workflow-plane/policy-engine:/policy:ro" \
 kubectl kustomize workflow-plane/argo-workflows/iacstack
 ```
 
-Os testes do Simulator preservam os cenários originais e verificam composição, precedência, perfil inválido e ausência de cobertura. O Lab 06 continua sendo o aceite de integração.
+Os testes do Simulator preservam os cenários originais e verificam composição, precedência, perfil inválido e ausência de cobertura. O [exercício opcional do Simulator](../../labs/apoio/iacstack-simulator.md) é o aceite de integração.

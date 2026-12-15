@@ -30,6 +30,8 @@ done
 
 ## Por que fizemos assim
 
+A [intenção IaCStack](../data-plane/entity-a/core-infrastructure/uat/eks/stack.yaml) fica no Data Plane. A [Application que a sincroniza](../workflow-plane/argocd/hub/catalog/spoke-uat/entity-a-uat-eks.yaml) fica no catálogo do Hub.
+
 O segundo state consome a rede do primeiro e prepara o RBAC do Management já ativo. O provider Kubernetes usa o endpoint público do Management do lab e o profile temporário da Execution. Essa role tem acesso administrativo ao Management durante o ciclo da Foundation. O Argo CD central recebe acesso aos dois namespaces de add-ons e à gestão de CRDs, sem acesso aos EKS de workload.
 
 ## Resultado esperado

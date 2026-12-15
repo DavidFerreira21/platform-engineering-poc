@@ -2,7 +2,7 @@
 
 [← ADRs](README.md) · [Fluxo](../flows/iacstack.md) · [Execution Contract](../flows/iacstack-execution-contract.md)
 
-**Status** — decisão vigente, com runtime Go e pipeline de referência versionados. O aceite no Hub EKS está previsto nas Etapas 05–06.
+**Status** — decisão vigente, com runtime Go e pipeline de referência versionados. O runtime entra na Etapa 04; o Simulator é uma validação opcional no Hub.
 
 ## Contexto
 
@@ -23,4 +23,4 @@ O IaCStack mantém a intenção declarativa de stacks completas. O runtime acomp
 
 As pipelines compatíveis podem escolher sua organização interna com o mesmo contrato. A referência atual continua sendo uma única integração com autorização habilitada. A escolha de políticas, scanners, aprovação e ferramenta pertence ao Workflow, não ao controller. A seleção de aliases por solicitante deve ser protegida por admissão e GitOps quando houver requisitos distintos de segurança. A pipeline de referência usa runner genérico, OPA em step separado, aprovação no Argo Workflows e um vínculo de destino persistido no S3. O `apply` executa o plano binário originalmente autorizado. O contrato anterior é substituído na POC. Atualize o runtime com as execuções drenadas e preserve o state que precisar de recuperação. [Instalação e atualização](../../labs/04-iacstack-runtime.md)
 
-A CI verifica código, contrato, empacotamento e testes de observabilidade. O runtime consolidado passou pela CI do PR #62; isso não comprova um novo aceite de ponta a ponta no Hub após a refatoração. A Etapa 06 usa o Hub para verificar o efeito da reconciliação no ConfigMap e no status. [Guia do Simulator](../../labs/apoio/iacstack-simulator.md)
+A CI verifica código, contrato, empacotamento e testes de observabilidade. O runtime consolidado passou pela CI do PR #62; isso não comprova um novo aceite de ponta a ponta no Hub após a refatoração. O exercício opcional do Simulator usa o Hub para verificar o efeito da reconciliação no ConfigMap e no status. [Guia do Simulator](../../labs/apoio/iacstack-simulator.md)
