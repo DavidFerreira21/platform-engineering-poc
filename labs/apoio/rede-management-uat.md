@@ -1,17 +1,16 @@
-# Etapa 14 — Rede e Management da UAT
+# Teste manual — Rede e Management da UAT
 
 ## Objetivo
 
-Conferir o resultado da [Foundation](09-14-uat-spoke-foundation.md) antes de criar os EKS privados.
+Conferir o resultado da [Foundation](../13-uat-spoke-foundation.md) antes de criar os EKS privados.
 
 ## O que será feito
 
-Consultar o Bridge e conferir doze IDs distintos, três AZs por grupo e as subnets do Management.
+Depois da Foundation, `uat_connect` confirma o destino e `uat_ready` confirma a stack. O bloco lê o SSM, verifica se as 12 subnets são distintas e distribuídas em três AZs por grupo e compara as subnets do Management com as do Bridge. São consultas, sem criar nada.
 
-<!-- make:up -->
 ```bash
 source labs/uat.sh
-uat_connect 14
+uat_connect 13
 uat_ready entity-a-uat-spoke-foundation
 bridge="$(uat ssm get-parameters-by-path --path /platform/entity-a/uat/spoke-foundation/ --recursive --output json |
   jq -e '.Parameters | map({key: (.Name | split("/") | last), value: .Value}) | from_entries')"
@@ -36,6 +35,10 @@ uat eks describe-cluster --name entity-a-uat-management --output json |
 
 A raiz seguinte lê o SSM da UAT. As subnets de database ficam reservadas, sem criar banco.
 
+## Resultado esperado
+
+Os quatro grupos têm três subnets na VPC correta e o EKS Management usa o grupo esperado. Isso confirma que a base está pronta para o Lab 15.
+
 ## O que observar
 
-Se uma consulta falhar, conferir a conta, os parâmetros e o plano anterior. Só avançar para a [Etapa 15](15-uat-eks.md) com os quatro grupos válidos.
+Se uma consulta falhar, conferir a conta, os parâmetros e o plano anterior. Só avançar para a [Etapa 15](../15-uat-eks.md) com os quatro grupos válidos.

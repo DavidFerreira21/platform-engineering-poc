@@ -1,11 +1,11 @@
 # ⚙️ Workflow Plane
 
-O Workflow Plane mantém processos, GitOps central, aprovação e execução. O Argo Workflows é instalado no Hub após o Argo CD central. Na Etapa 03, validar o acesso à interface e a leitura das execuções no Hub EKS. [Guia da Etapa 03](../labs/03-argo-workflows.md)
+O Workflow Plane mantém processos, GitOps central, aprovação e execução. O Argo Workflows é instalado no Hub após o Argo CD central. Na Etapa 02, validar o acesso à interface e a leitura das execuções no Hub EKS. [Guia da Etapa 03](../labs/02-argo-workflows.md)
 
 | Componente | Papel |
 | :--- | :--- |
 | **Argo CD central** | Sincroniza CRs Kubernetes de `IaCStack` e de Capability na API do Hub |
-| **Argo Workflows** | Executa os WorkflowTemplates cadastrados; a referência inclui avaliação OPA e gate de aprovação. O Simulator usa esses steps na Etapa 06 |
+| **Argo Workflows** | Executa os WorkflowTemplates cadastrados; a referência inclui avaliação OPA e gate de aprovação. O Simulator usa esses steps no exercício do Simulator |
 | **Terraform Executor** | Imagem genérica com Terraform, OpenTofu e as ferramentas usadas pelos scripts do WorkflowTemplate |
 
 O Hub EKS usa a EKS Capability for Argo CD como Argo CD central. O registro por ARN e as Access Entries habilitam a sincronização no Hub e nos destinos autorizados com VPCs isoladas. [ADR-0008](../docs/adr/0008-managed-argocd-connectivity.md).
@@ -19,7 +19,7 @@ O Hub EKS usa a EKS Capability for Argo CD como Argo CD central. O registro por 
 
 [ADR-0006](../docs/adr/0006-terraformrun-and-application-ci.md)
 
-A integração com o Terraform Executor e o aceite no Hub EKS fazem parte da [Fase 2 do roteiro](../docs/learning-roadmap.md#trilha-atual-da-preparação-até-o-eso-da-uat).
+A integração com o Terraform Executor e o aceite no Hub EKS fazem parte da [Fase 2 do roteiro](../docs/learning-roadmap.md#fase-2--hub-eks-make-up).
 
 [← Início](../README.md) · [Arquitetura](../docs/architecture.md)
 

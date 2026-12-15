@@ -1,8 +1,8 @@
 # Teardown do IaCStack
 
-O lifecycle das solicitações é distinto do lifecycle do runtime e da API. Executar a desmontagem na ordem inversa das dependências: solicitações (Etapa 06), runtime (Etapa 05), API (Etapa 04), Argo Workflows (Etapa 03). Não avançar enquanto a limpeza das dependências estiver incompleta.
+O lifecycle das solicitações é distinto do lifecycle do runtime e da API. Executar a desmontagem na ordem inversa das dependências: solicitações (Simulator opcional), runtime (Etapa 04), API (Etapa 03), Argo Workflows (Etapa 02). Não avançar enquanto a limpeza das dependências estiver incompleta.
 
-## Etapa 06 — Remover o Simulator
+## Exercício opcional — Remover o Simulator
 
 Conectar ao Hub, confirmar as duas Applications e revisar as stacks, execuções e PVCs. Se houver outras stacks, não aplicar este procedimento a elas.
 
@@ -14,11 +14,11 @@ hub -n argo-workflows get workflows
 hub -n argocd get applications iacstack-simulator iacstack-simulator-runtime
 ```
 
-Na branch de ensaio da Etapa 06, manter o baseline aprovado e editar primeiro apenas simulator-dependent em control-plane/iacstack/examples/simulator/stacks.yaml: definir suspend: false e lifecycle.destroy: true. Publicar a revisão, revisar a intenção de destroy e selecionar o SHA na Application iacstack-simulator; o auto-sync entrega a intenção. A aprovação do plano de destroy continua explícita no Workflow. Se a dependente nunca foi executada, verificar a inexistência de recurso e state antes de decidir se é necessário exercitar seu destroy.
+Na branch de ensaio do Simulator, manter o baseline aprovado e editar primeiro apenas simulator-dependent em control-plane/iacstack/examples/simulator/stacks.yaml: definir suspend: false e lifecycle.destroy: true. Publicar a revisão, revisar a intenção de destroy e selecionar o SHA na Application iacstack-simulator; o auto-sync entrega a intenção. A aprovação do plano de destroy continua explícita no Workflow. Se a dependente nunca foi executada, verificar a inexistência de recurso e state antes de decidir se é necessário exercitar seu destroy.
 
 ```bash
 git add control-plane/iacstack/examples/simulator/stacks.yaml
-git commit -m 'Lab 06: solicita destroy da dependente'
+git commit -m 'Simulator: solicita destroy da dependente'
 git push
 revision="$(git rev-parse HEAD)"
 hub -n argocd patch application iacstack-simulator --type merge -p "{\"spec\":{\"source\":{\"targetRevision\":\"$revision\"}}}"
@@ -49,9 +49,9 @@ hub delete -k control-plane/iacstack/examples/simulator/runtime --ignore-not-fou
 
 Preservar bucket, state versionado e marcador de binding. Artifacts expiram conforme lifecycle. Se existirem PVCs de instalação antiga, interromper e concluir destroy com o runtime antigo ou migração explícita do state antes de removê-los. Não excluir state para contornar BindingChanged. Retornar ao checkout main.
 
-## Etapa 05 — Remover o runtime
+## Etapa 04 — Remover o runtime
 
-Antes de remover o runtime, concluir o destroy autorizado ou a retenção explicitamente revisada de todas as solicitações do Lab 06, remover as Applications que recriam solicitações e confirmar que não existem IaCStacks ou Workflows ativos. Preservar state até concluir a verificação. Não excluir PVCs para contornar falhas.
+Antes de remover o runtime, concluir o destroy autorizado ou a retenção explicitamente revisada de todas as solicitações do Simulator, remover as Applications que recriam solicitações e confirmar que não existem IaCStacks ou Workflows ativos. Preservar state até concluir a verificação. Não excluir PVCs para contornar falhas.
 
 ```bash
 source labs/hub.sh
@@ -72,9 +72,9 @@ hub delete -k control-plane/iacstack/overlays/eks --ignore-not-found --wait=true
 ```
 
 Depois remova a Application da pipeline pelo procedimento abaixo. Preserve o
-ConfigMap marcador até limpar as CRDs na Etapa 04.
+ConfigMap marcador até limpar as CRDs na Etapa 03.
 
-A infraestrutura Kubernetes do Simulator deve ter sido removida conforme a Etapa 06 abaixo, ou nunca instalada. Na UI, conferir que as Applications do runtime não têm sync ativo e que não serão recriadas automaticamente. No modo oficial, excluir primeiro o controller, com cascata explicitamente autorizada na UI do Argo CD; aguardar a remoção dos recursos gerenciados. Depois excluir a pipeline da mesma forma. Não usar exclusão não-cascata como substituto para remover os recursos. Conferir:
+A infraestrutura Kubernetes do Simulator deve ter sido removida conforme a seção do Simulator acima, ou nunca instalada. Na UI, conferir que as Applications do runtime não têm sync ativo e que não serão recriadas automaticamente. No modo oficial, excluir primeiro o controller, com cascata explicitamente autorizada na UI do Argo CD; aguardar a remoção dos recursos gerenciados. Depois excluir a pipeline da mesma forma. Não usar exclusão não-cascata como substituto para remover os recursos. Conferir:
 
 ```bash
 hub -n argocd get applications
@@ -85,11 +85,11 @@ hub -n platform-system get configmaps,serviceaccounts,roles,rolebindings,leases
 hub -n argo-workflows get configmaps,serviceaccounts,roles,rolebindings
 ```
 
-Revisar resíduos do runtime, incluindo ConfigMaps imutáveis antigos e a Lease gerada pelo controller. Excluir apenas objetos comprovadamente pertencentes ao runtime e sem consumidores. Após remover a pipeline, excluir os ConfigMaps de bootstrap iacstack-artifact-repository e iacstack-platform se não houver outros consumidores. Preservar Argo Workflows, os AppProjects, a API IaCStack e ambos os buckets. Prosseguir para a Etapa 04.
+Revisar resíduos do runtime, incluindo ConfigMaps imutáveis antigos e a Lease gerada pelo controller. Excluir apenas objetos comprovadamente pertencentes ao runtime e sem consumidores. Após remover a pipeline, excluir os ConfigMaps de bootstrap iacstack-artifact-repository e iacstack-platform se não houver outros consumidores. Preservar Argo Workflows, os AppProjects, a API IaCStack e ambos os buckets. Prosseguir para a Etapa 03.
 
-## Etapa 04 — Remover a API
+## Etapa 03 — Remover a API
 
-Aplicável diretamente a um Hub que chegou apenas à Etapa 04. Se o runtime ou o Simulator foram instalados, concluir sua limpeza primeiro. A exclusão do CRD não equivale a executar terraform destroy e pode apagar todas as instâncias de IaCStack do cluster.
+Aplicável diretamente a um Hub que chegou apenas à Etapa 03. Se o runtime ou o Simulator foram instalados, concluir sua limpeza primeiro. A exclusão do CRD não equivale a executar terraform destroy e pode apagar todas as instâncias de IaCStack do cluster.
 
 ### 1. Conectar e verificar consumidores
 

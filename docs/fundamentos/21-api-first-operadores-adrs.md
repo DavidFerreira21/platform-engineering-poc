@@ -8,7 +8,7 @@ A API Kubernetes expõe Custom Resources, e um CRD descreve a forma de um tipo. 
 
 ## Exemplos do nosso desenho
 
-Entity, Environment e Domain são registros lógicos do Git. As Infrastructure Capabilities são XRDs especializados do Crossplane; IaCStack usa um CRD próprio, independente dos XRDs.
+Entity, Environment e Domain são registros lógicos do Git. O IaC Stack usa um CRD próprio para a intenção de infraestrutura. A trilha ativa não depende de XRDs.
 
 `common.yaml` registra conta/região e `environment.yaml` descreve topologia; `domain.yaml` registra ownership. A futura API ObjectStorage será definida por XRD e Composition; o consumidor cria um XR, não o XRD. Na POC, o IaCStack é um CRD com controller próprio que coordena Workflows via adapter Argo. Nem todo conceito precisa virar CRD. ADRs registram decisões, e testes e evidências registram o que de fato foi validado.
 

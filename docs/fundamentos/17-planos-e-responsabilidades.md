@@ -6,11 +6,11 @@ Arquiteturas de plataforma podem agrupar responsabilidades em experiências, con
 
 Um plano organiza responsabilidade de arquitetura. Control Plane representa contratos e reconciliação; Workflow Plane representa processos, integração GitOps e executores; Observability Plane dá visibilidade transversal; Data Plane reúne contas, infraestrutura e workloads; Experience Layer oferece os canais de consumo. Sistemas distintos podem rodar no mesmo cluster, e um componente pode servir a mais de um fluxo sem perder uma responsabilidade principal.
 
-## A posição do Crossplane
+## Onde entram IaC Stack e Argo Workflows
 
 O Platform Hub hospeda os componentes centrais dos planos lógicos; a arquitetura-alvo inclui uma conta Platform e contas UAT/PROD no Data Plane da Entity. Hub-and-Spoke descreve a relação de gerenciamento, não uma malha de rede. As quatro camadas de ownership (Foundation, Entity Core, Domain Infrastructure e Domain Applications) não são planos adicionais.
 
-Crossplane fica no Control Plane da POC porque reconcilia XRs definidos por XRDs. O IaC Stack Controller também fica nesse plano, coordenando o lifecycle de suas solicitações por um contrato de execução. Argo Workflows fica no Workflow Plane porque coordena passos e gates. Ambos podem rodar fisicamente no Platform Management Cluster local, sem criar clusters separados só para respeitar o diagrama.
+O IaC Stack Controller fica no Control Plane, coordenando o lifecycle das solicitações por um contrato de execução. Argo Workflows fica no Workflow Plane porque coordena passos e gates. Ambos podem rodar fisicamente no Platform Management Cluster local, sem criar clusters separados só para respeitar o diagrama.
 
 ## Leitura complementar
 

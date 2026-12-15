@@ -1,0 +1,45 @@
+"""Protege a trilha de instalação sem chamar AWS ou Kubernetes."""
+from pathlib import Path
+import subprocess
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def make(*args):
+    return subprocess.run(["make", "--no-print-directory", *args], cwd=ROOT,
+                          check=True, capture_output=True, text=True).stdout
+
+
+class LabMakeTest(unittest.TestCase):
+    def test_hub_and_uat_installation_order(self):
+        self.assertEqual(make("-n", "up").splitlines(), [
+            "python3 labs/run_steps.py 01 02 03 04",
+        ])
+        self.assertEqual(make("-n", "all").splitlines(), [
+            "python3 labs/run_steps.py 01 02 03 04",
+            "python3 labs/run_steps.py 13 15 16 17",
+        ])
+
+    def test_no_crossplane_in_bootstrap_or_active_steps(self):
+        self.assertNotIn("crossplane", make("show-steps").lower())
+        self.assertNotIn("crossplane", (ROOT /
+            "workflow-plane/argocd/hub/bootstrap/namespaces.yaml").read_text().lower())
+        for target in ("up-05", "up-06", "up-07", "up-08", "up-14", "up-acceptance"):
+            result = subprocess.run(["make", "-n", target], cwd=ROOT,
+                                    capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+
+    def test_optional_argo_ui_and_syntax_validation(self):
+        self.assertEqual(make("-n", "argo-ui").strip(), "python3 labs/run_steps.py argo-ui")
+        make("check-labs")
+        steps = make("show-steps")
+        for guide in ("01-platform-management-cluster.md", "02-argo-workflows.md",
+                      "03-iacstack-crd.md", "04-iacstack-runtime.md"):
+            self.assertIn(guide, steps)
+        self.assertNotIn("apoio/", steps)
+
+
+if __name__ == "__main__":
+    unittest.main()

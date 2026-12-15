@@ -16,7 +16,7 @@ A conta **Plataforma** tem o Hub. **UAT** e **PROD** são contas distintas, cada
 | Database | 3 privadas, uma por AZ | Rede reservada, sem rota padrão de saída. A fundação do Hub não cria banco. |
 | Load balancer | 3 públicas, uma por AZ | Rota direta ao Internet Gateway. Descoberta para o ALB público da interface do Argo Workflows, quando habilitada. Os nós do Hub não ficam nessas sub-redes. |
 
-Argo Workflows, IaC Stack Controller e Crossplane rodam no Hub EKS. A **EKS Capability for Argo CD** é um serviço gerenciado pela AWS associado ao Hub, não um Argo CD instalado nos nós. O Hub mantém a API privada e aceita conexões públicas IPv4 (`0.0.0.0/0`) no lab descartável para simplificar o acesso com IP dinâmico. IAM e RBAC continuam ativos.
+Argo Workflows e IaC Stack Controller rodam no Hub EKS. A **EKS Capability for Argo CD** é um serviço gerenciado pela AWS associado ao Hub, não um Argo CD instalado nos nós. O Hub mantém a API privada e aceita conexões públicas IPv4 (`0.0.0.0/0`) no lab descartável para simplificar o acesso com IP dinâmico. IAM e RBAC continuam ativos.
 
 S3 e IAM são recursos da conta, não recursos alocados nas sub-redes. O bucket de state do bootstrap é separado do bucket central de state e artifacts do IaC Stack, com chaves por destino e stack. A Pod Identity da ServiceAccount fornece a identidade de origem do executor para S3 e STS. O Managed Grafana e sua conexão à VPC da Plataforma fazem parte da topologia-alvo.
 
@@ -33,7 +33,7 @@ A **Spoke Foundation** prepara uma VPC com quatro grupos de três sub-redes priv
 | Management | EKS Auto Mode de gestão | Cluster criado pela Foundation. Argo CD local, ESO e observabilidade entram depois. |
 | Non-PCI | EKS de workloads Non-PCI | Só a rede entra agora; o cluster terá stack própria de workloads. |
 | PCI | EKS de workloads PCI | Só a rede entra agora; o cluster e a prova de isolamento são posteriores. |
-| Database | Banco gerenciado, como Aurora PostgreSQL | Só a rede entra agora. O banco será oferecido como Capability do Crossplane. |
+| Database | Banco gerenciado, como Aurora PostgreSQL | Só a rede entra agora. O banco é uma entrega futura, prevista via módulo Terraform e IaC Stack. |
 
 No perfil atual, o NAT Gateway **zonal** usa uma sub-rede pública adicional de egress na primeira AZ. Ela **não** entra na conta das doze privadas. Management, Non-PCI e PCI têm saída via NAT e rota ao endpoint Gateway do S3. Database mantém rotas locais, sem rota padrão de saída. A separação em sub-redes organiza o placement, mas não comprova isolamento PCI: rotas, security groups e autorizações devem ser testados.
 

@@ -29,7 +29,7 @@ A topologia-alvo abrange o Hub EKS, as spokes, as Capabilities AWS, o GitOps Bri
 | Plano | Responsabilidade |
 | :--- | :--- |
 | **Experience Layer** | Consumidores independentes: Backstage, CLI, PR GitOps, AI/MCP; Backstage não é gateway obrigatório |
-| **Control Plane** | Kubernetes API Server, Crossplane central, IaC Stack Controller, RBAC e admission Kubernetes |
+| **Control Plane** | Kubernetes API Server, IaC Stack Controller, RBAC e admission Kubernetes |
 | **Workflow Plane** | Argo CD central, Argo Workflows, runner e Policy Engine da implementação de referência |
 | **Observability Plane** | Amazon Managed Grafana para consulta central e CloudWatch para os sinais do Hub, na conta da Plataforma. OTel Collectors por cluster, AMP e S3 por Environment, OTel Gateway, Loki e Tempo no Management EKS. |
 | **Data Plane** | Contas AWS das Entities, Core compartilhado, Domains, Management EKS com Argo CD local e EKS PCI/Non-PCI |
@@ -41,7 +41,7 @@ A topologia-alvo abrange o Hub EKS, as spokes, as Capabilities AWS, o GitOps Bri
 | **Entity** | Identidade organizacional que contém Environments e Domains | Organização declarativa no Git |
 | **Environment** | Ambiente UAT/PROD da Entity associado a conta AWS, região e componentes previstos de Foundation e Core | Registros `common.yaml` e `environment.yaml` versionados/validados, **não CRD** |
 | **Domain** | Unidade lógica de negócio que possui aplicações, namespaces, Capabilities, owners, padrões e políticas | Registro **único** `domain.yaml` por Domain, **não XRD** |
-| **Capability** | Produto técnico consumível, com tipo, schema, lifecycle e status próprios | **Crossplane XRD + Composition + Provider** por produto |
+| **Capability** | Produto técnico consumível, com tipo, schema, lifecycle e status próprios | Oferta especializada; implementação inicial via módulos Terraform e `IaCStack` |
 
 A mesma identidade de Domain pode ter recursos diferentes em UAT e PROD. Um bucket, banco ou aplicação pertence ao par **Domain + Environment**. O namespace é a materialização do Domain em um cluster, não sua definição. O Core pertence ao Environment, nunca ao lifecycle de um Domain específico. **MSK está fora do escopo inicial**.
 
@@ -95,11 +95,11 @@ Existem **três personas**, não quatro equipes para as quatro camadas de owners
 | **DevOps Federado (Federated DevOps Team)** | Ponte técnica entre plataforma e squads | Conhece catálogo/contratos e mantém **Domain Infrastructure**, usando Capabilities para Database, ObjectStorage, Messaging, alterações e upgrades; solicita evolução da plataforma quando necessário |
 | **Squads de Produto (Application Team / Developers)** | Construir o produto de negócio | Código, testes, CI/CD, imagens e **manifests Kubernetes da aplicação** no repositório da squad, consumindo Starter Kits e padrões da plataforma sem conhecer motores internos |
 
-**O desenvolvimento não precisa aprender a implementação interna de Crossplane, Terraform ou Argo para criar um serviço.** O DevOps Federado tem conhecimento mais aprofundado de consumo e lifecycle das Capabilities, mas não administra o Control Plane nem os módulos centrais. EKS compartilhado e seu upgrade/provisioning são governados pelo Platform Team (DevOps Federado pode propor).
+**O desenvolvimento não precisa aprender a implementação interna de Terraform ou Argo para criar um serviço.** O DevOps Federado tem conhecimento mais aprofundado de consumo e lifecycle das Capabilities, mas não administra o Control Plane nem os módulos centrais. EKS compartilhado e seu upgrade/provisioning são governados pelo Platform Team (DevOps Federado pode propor).
 
-**Dois tipos de Capabilities:** **Infrastructure Capabilities** (Crossplane especializado, consumido pelo DevOps Federado) e **Application Capabilities** (padrões de runtime/build/deploy/telemetria, consumidos pelos desenvolvedores; **não implicam XRD Crossplane**). Um **Golden Path / Starter Kit** combina padrões e automações para uma jornada específica. Backstage, CLI e Git são canais alternativos; Backstage não é gateway obrigatório.
+**Dois tipos de Capabilities:** **Infrastructure Capabilities** (ofertas de recursos AWS consumidas pelo DevOps Federado) e **Application Capabilities** (padrões de runtime/build/deploy/telemetria consumidos pelos desenvolvedores; não exigem CRD próprio). Um **Golden Path / Starter Kit** combina padrões e automações para uma jornada específica. Backstage, CLI e Git são canais alternativos; Backstage não é gateway obrigatório.
 
-**Aplicação de referência da POC: Python FastAPI + Jinja2/HTML/CSS.** A Etapa 18 valida um workload HTTP mínimo no Non-PCI. Na **Fase 5 (Etapas 22–25)**, o repositório da squad entrega a tela de registro e consulta de encomendas; a API persiste no **Aurora PostgreSQL** e publica um JSON de evidência no **S3**, ambos via Capabilities Crossplane. A esteira **GitHub Actions → ECR → atualização GitOps → Argo CD local** constrói e entrega a aplicação. A **Fase 7 (32–33)** estrutura a experiência e a **Fase 8 (34–35)** reutiliza a aplicação para comprovar o Golden Path com as três personas. [ADR-0007](adr/0007-personas-and-developer-experience.md)
+**Aplicação de referência da POC: Python FastAPI + Jinja2/HTML/CSS.** A Etapa 18 valida um workload HTTP mínimo no Non-PCI. Na **Fase 5 (Etapas 22–25)**, o repositório da squad entrega a tela de registro e consulta de encomendas; a API persiste no **Aurora PostgreSQL** e publica um JSON de evidência no **S3**, com provisionamento futuro via IaC Stack. A esteira **GitHub Actions → ECR → atualização GitOps → Argo CD local** constrói e entrega a aplicação. A **Fase 7 (32–33)** estrutura a experiência e a **Fase 8 (34–35)** reutiliza a aplicação para comprovar o Golden Path com as três personas. [ADR-0007](adr/0007-personas-and-developer-experience.md)
 
 ## 4. Quatro camadas de ownership
 
@@ -107,16 +107,16 @@ Existem **três personas**, não quatro equipes para as quatro camadas de owners
 | :--- | :--- | :--- | :--- |
 | **Foundation** | Plataforma central; federado pode propor PR | Plataforma central | Conta, landing zone, rede, IAM; **Terraform** e configurações por Entity/Environment |
 | **Entity Core Infrastructure** | DevOps federado nos limites autorizados | Plataforma governa componentes críticos | Três EKS e recursos comuns por Environment; **Terraform para EKS** |
-| **Domain Infrastructure** | DevOps Federado (solicita/gerencia intenção no Git) | DevOps Federado sob guardrails da plataforma; Crossplane central reconcilia | Capabilities Database, ObjectStorage, Messaging via **XRDs** e contratos aprovados |
+| **Domain Infrastructure** | DevOps Federado (solicita/gerencia intenção no Git) | DevOps Federado sob guardrails da plataforma; IaC Stack central coordena | Database, ObjectStorage e Messaging via contratos e perfis Terraform aprovados (planejados) |
 | **Domain Applications** | Application Team | Squad mantém código e manifests no repo da aplicação; GitHub Actions CI/CD + Argo CD local | Código, testes, build/scan/publicação, manifests de aplicação, Deployments/Services/HPA e runtime autorizado |
 
-Um recurso externo tem **um único owner de reconciliação**. Terraform administra Foundation/EKS; Crossplane as Capabilities que lhe forem atribuídas. Core futuro pode conter Capability compartilhada, desde que tenha owner explícito e não seja excluída pela remoção de um Domain consumidor.
+Um recurso externo tem **um único owner de reconciliação**. Terraform administra Foundation/EKS e é o motor planejado para Domain Infrastructure nesta fase, com execução via IaC Stack. Core futuro pode conter Capability compartilhada, desde que tenha owner explícito e não seja excluída pela remoção de um Domain consumidor.
 
 ## 5. Organização do monorepo
 
 ```text
 platform-engineering-poc/
-├── control-plane/                       # Crossplane, IaCStack e contratos
+├── control-plane/                       # IaCStack e contratos ativos
 ├── workflow-plane/                      # GitOps central, Workflows, runner e Policy Engine
 │   └── argocd/hub/                      # AppProjects e catálogo de add-ons do Hub
 ├── observability-plane/
@@ -162,7 +162,7 @@ O monorepo demonstra autonomia via PR, revisão de paths e eventualmente CODEOWN
 
 Na Etapa 34, a equipe registra o Domain em `data-plane/<entity>/domains/<domain>/domain.yaml` com identidade, ownership e Environments autorizados. Cada entrega passa por revisão no Git.
 
-- **Infraestrutura do Domain.** O DevOps Federado declara as Capabilities necessárias em `data-plane/<entity>/domains/<domain>/<env>/infrastructure/`. O Argo CD central aplica os CRs, e o Crossplane reconcilia os recursos AWS no destino aprovado.
+- **Infraestrutura do Domain.** O DevOps Federado declara as Capabilities necessárias em `data-plane/<entity>/domains/<domain>/<env>/infrastructure/`. O Argo CD central sincronizará os objetos `IaCStack` no Hub; o workflow executará Terraform no destino aprovado. Esses perfis ainda não estão habilitados.
 - **Configuração e aplicação.** O Argo CD local entrega namespaces, políticas e workloads nos destinos autorizados. Na Etapa 35, a squad demonstra a entrega com código, CI e manifests Kubernetes no repositório da aplicação.
 - **Prontidão.** Verificar, por Environment, as condições `Ready` das Capabilities solicitadas e o estado de sincronização e saúde dos recursos Kubernetes. O registro de Domain documenta identidade e ownership.
 - **Remoção.** Descomissionar recursos por operação aprovada, após avaliar dependências e retenção.
@@ -190,25 +190,25 @@ O controller encaminha a fonte declarada e o mapa de inputs. A interface de exec
 ### Evolução planejada do IaCStack
 
 1. **Etapas 01–02.** Provisionar o Hub EKS e validar o primeiro sync com Argo CD gerenciado.
-2. **Etapas 04–10.** Aceitar IaCStack e Crossplane no Hub, consolidar evidências e preparar os requisitos para as spokes.
+2. **Etapas 02–04.** Instalar Argo Workflows, API e runtime do IaC Stack no Hub; o Simulator é opcional.
 3. **Etapas 11–13.** Preparar UAT e o backend. Gerar, aprovar e aplicar o mesmo plano da rede da spoke.
 
 No Simulator, a alteração verificada chega a um ConfigMap no Hub. A integração das raízes AWS ao mesmo contrato de execução entra nas Etapas 12–13. As Etapas 28–29 exercitam drift e políticas em UAT.
 
-### Domain Infrastructure: Argo CD central + Crossplane
+### Domain Infrastructure: IaC Stack central (planejado)
 
 ```mermaid
 flowchart LR
-  D["DevOps federado"] --> G["PR: Domain/Environment/infrastructure"]
-  G --> V["Validações e merge"]
-  V --> CD["Argo CD central"]
-  CD --> API["Kubernetes API do Hub"]
-  API --> XP["Crossplane central"]
-  XP --> AWS["AWS validada"]
-  XP -. "status / conditions" .-> API
+  D["DevOps Federado"] --> G["PR: intenção do Domain"]
+  G --> CD["Argo CD central"]
+  CD --> API["IaCStack na API do Hub"]
+  API --> C["IaC Stack Controller"]
+  C --> W["Argo Workflows: plan → OPA → aprovação"]
+  W --> AWS["Terraform: apply na conta autorizada"]
+  W -. "resultado" .-> C
 ```
 
-O Argo CD central sincroniza os CRs de Capability de Domain Infrastructure e os CRs de `IaCStack` de Foundation e Entity Core. Os registros de Domain e Environment informam ownership e destino após validação. Crossplane observa os CRs pela API Kubernetes. Em cada Capability, validar schema, escopo, credenciais e política de deletion. [Fluxo do IaCStack](flows/iacstack.md)
+A trilha usa o mesmo contrato central que entrega Foundation e Entity Core. A intenção identifica `entity` e `environment`; a esteira resolve conta, região, role e state autorizado. Os perfis de infraestrutura das aplicações, como `ObjectStorage` e `Database`, ainda precisam ser implementados e homologados. [Fluxo do IaCStack](flows/iacstack.md) · [Decisão de escopo](adr/0011-iacstack-central-first.md)
 
 ### Domain Applications: GitHub Actions + GitOps local
 
@@ -219,29 +219,29 @@ repositorio-da-aplicacao/k8s/overlays/<env>/ (Git da squad)
   → Namespaces / quotas / policies / Deployments / Services
 ```
 
-O código, as pipelines GitHub Actions **e os manifests Kubernetes da aplicação** ficarão **juntos no repositório separado da squad** (não neste monorepo). A pipeline publica imagem e propõe mudanças GitOps; o Argo CD local aplica os manifests aprovados. **Manifests de Infrastructure Capabilities** continuam no monorepo sob gestão do DevOps Federado. Uma Composition Crossplane central não deve possuir esses mesmos namespaces. O controle PCI requer avaliação das permissões de acesso e eventual segregação do GitOps local.
+O código, as pipelines GitHub Actions **e os manifests Kubernetes da aplicação** ficarão **juntos no repositório separado da squad** (não neste monorepo). A pipeline publica imagem e propõe mudanças GitOps; o Argo CD local aplica os manifests aprovados. **Manifests de Infrastructure Capabilities** continuam no monorepo sob gestão do DevOps Federado. Nenhum recurso Kubernetes deve ser sincronizado por ambos os Argo CDs. O controle PCI requer avaliação das permissões de acesso e eventual segregação do GitOps local.
 
 ## 8. Segurança, exclusão, drift e falhas
 
 - **AWS real.** Validar o registro de UAT antes da primeira execução real e o de PROD para os testes de isolamento entre contas. Conferir identidade e conta via STS, região de destino, credenciais temporárias, IAM mínimo, orçamento e aprovação explícita **a cada execução**. A automação de criação de contas é uma extensão opcional.
 - **Isolamento:** validar negativa para tentativas de Domain A acessar Domain B ou UAT selecionar role/conta PROD. Paths Git e namespaces não equivalem a isolamento de contas AWS.
 - **Exclusão:** conta AWS **nunca** é apagada por excluir YAML; EKS só com gate e análise de dependências. Capabilities devem ter políticas de retenção/deletion testadas. Finalizer **não é aprovação humana**.
-- **Drift:** Crossplane reconcilia Capabilities continuamente enquanto o Hub estiver disponível; Terraform não reconcilia sem execução; Argo CD local continua operando aplicações se seu acesso ao Git e clusters permanecer válido.
+- **Drift:** IaC Stack pode agendar verificação de drift e remediação conforme a política; Terraform não reconcilia sem execução; Argo CD local continua operando aplicações se seu acesso ao Git e clusters permanecer válido.
 - **Observabilidade:** correlacionar revisão Git, aplicação Argo CD, execução Terraform, XR, condições `Ready` e eventos AWS.
 
 ## 9. Nascimento de uma entidade e ordem de implementação
 
 **Conectividade GitOps.** O Hub EKS adota Amazon EKS Capability for Argo CD como Argo CD central. Platform, UAT e PROD têm VPCs isoladas, NAT Gateway e acesso privado às APIs EKS. O Hub e o Management da UAT também habilitam acesso público IPv4 (`0.0.0.0/0`) apenas no lab descartável. PCI e Non-PCI permanecem só privados. Registro por ARN e Access Entries permite sincronização cross-account pela conectividade gerenciada AWS, sem Peering/TGW. O próprio Hub EKS também requer registro por ARN. Argo CD local permanece no Management EKS. Essa conectividade gerenciada se limita à sincronização de APIs pelo Argo CD central. [ADR-0008](adr/0008-managed-argocd-connectivity.md)
 
-**Fluxo operacional alvo.** Foundation cria ou adota contas e rede → Entity Core prepara EKS e Argo CD local → manifests de Capabilities aprovados são reconciliados por Crossplane central → workloads de Domain Applications são entregues por Argo CD local.
+**Fluxo operacional alvo.** Foundation cria ou adota contas e rede → Entity Core prepara EKS e Argo CD local → intenções aprovadas de infraestrutura são executadas pelo IaC Stack central → workloads de Domain Applications são entregues por Argo CD local.
 
-**Ordem incremental da POC.** Hub EKS e primeiro sync GitOps → IaCStack e Crossplane → Spoke Foundation UAT (rede, Management e publicação do Bridge) → EKS Non-PCI, onboarding, Platform GitOps e consumo do Bridge → Capabilities com Crossplane → primeira aplicação FastAPI e esteira CI/CD → observabilidade, drift e isolamento → Experience Layer → Golden Path. O [Roadmap V2](learning-roadmap.md) organiza o trabalho em **8 fases**, com numeração histórica preservada. A UAT recebe os primeiros recursos das spokes; PCI e PROD exigem autorização específica e testes compatíveis com a infraestrutura realmente criada.
+**Ordem incremental da POC.** Hub EKS e primeiro sync GitOps → IaC Stack → Spoke Foundation UAT (rede, Management e publicação do Bridge) → EKS Non-PCI, onboarding, Platform GitOps e consumo do Bridge → infraestrutura de Domain via IaC Stack (planejada) → primeira aplicação FastAPI e esteira CI/CD → observabilidade, drift e isolamento → Experience Layer → Golden Path. O [Roadmap V2](learning-roadmap.md) organiza o trabalho em **8 fases**, com numeração histórica preservada. A UAT recebe os primeiros recursos das spokes; PCI e PROD exigem autorização específica e testes compatíveis com a infraestrutura realmente criada.
 
 ## 10. Decisões vigentes e pontos abertos
 
 **Observabilidade.** A topologia por Environment e a consulta pelo Hub estão definidas no [ADR-0010](adr/0010-observability-topology.md). Dimensionamento, retenção, recuperação após falha de ingestão e fronteiras PCI serão verificados no roadmap. A seleção de Operators locais segue por add-on.
 
-**Fechado:** Domain como unidade lógica de consumo/ownership, Environment como destino AWS, Entity como organização, Capability como XRD especializado, quatro camadas (incluindo **Domain Applications**), monorepo, Crossplane central sem cascata, Terraform para Foundation/EKS, GitOps central de infra e local de aplicações, AWS real gradual e Auto Mode como preferência.
+**Fechado:** Domain como unidade lógica de consumo/ownership, Environment como destino AWS, Entity como organização, Capability como oferta especializada, quatro camadas (incluindo **Domain Applications**), monorepo, Terraform via IaC Stack central para a trilha de infraestrutura, GitOps central de infra e local de aplicações, AWS real gradual e Auto Mode como preferência.
 
 **A validar no roteiro:** federação do Provider AWS na UAT com renovação de sessão, arquitetura de rede e custo do Aurora PostgreSQL, schema dos YAMLs, transformação segura de registros lógicos em escopo/credenciais, distribuição de namespaces/quotas ao GitOps local, gates, observabilidade, PCI e necessidade eventual de uma API/controller de ciclo de vida de contas.
 

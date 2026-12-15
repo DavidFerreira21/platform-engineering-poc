@@ -1,6 +1,6 @@
 # ✅ Testes
 
-A suíte atual cobre contratos Kubernetes, schemas, controller IaCStack, runner, políticas, configuração Terraform e documentação. Os aceites reais de Crossplane e integrações AWS seguem os respectivos labs.
+A suíte atual cobre contratos Kubernetes, schemas, controller IaCStack, runner, políticas, configuração Terraform e documentação. Os aceites reais das integrações AWS seguem os respectivos labs; Crossplane é evidência histórica.
 
 - **Padrão:** testes locais, mocks e verificações estáticas sem recursos AWS reais.
 - **Integração AWS:** habilitada apenas quando houver configuração e autorização específicas.
@@ -17,7 +17,7 @@ docker buildx build --load -t iacstack-runner:local workflow-plane/terraform-exe
 python3 tests/test_iacstack_resolution.py
 ```
 
-A [Etapa 06](../labs/06-iacstack-simulator.md) verifica o efeito do Workflow, do OPA, do claim e da ferramenta de IaC no Hub.
+A [Etapa 06](../labs/apoio/iacstack-simulator.md) verifica o efeito do Workflow, do OPA, do claim e da ferramenta de IaC no Hub.
 
 ---
 

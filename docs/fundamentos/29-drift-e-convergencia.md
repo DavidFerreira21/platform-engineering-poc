@@ -17,7 +17,7 @@ A condição DriftDetected pode ser transitória. O status driftPending permanec
 ## Leitura complementar
 
 - [Fluxo e gatilhos do IaCStack](../flows/iacstack.md)
-- [Simulator — exercício de drift](../../labs/06-iacstack-simulator.md#4-observar-drift)
+- [Simulator — exercício de drift](../../labs/apoio/iacstack-simulator.md#4-observar-drift)
 
 ---
 

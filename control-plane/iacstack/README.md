@@ -10,7 +10,7 @@ O controller é instalado da [release oficial v0.1.0](https://github.com/iacstac
 | [Application do controller](../../workflow-plane/argocd/hub/catalog/iacstack/iacstack-controller.yaml) | Instala o chart do GHCR por OCI com valores e overlay desta POC. Não instala CRDs novamente. |
 | [Dockerfile do executor](../../workflow-plane/terraform-executor/Dockerfile) | Estende os runners de Terraform e OpenTofu da mesma release com as ferramentas usadas na POC. |
 
-Siga [Etapa 04: API do IaCStack](../../labs/04-iacstack-crd.md) e [Etapa 05: runtime](../../labs/05-iacstack-runtime.md).
-Para homologar a troca, execute a [Etapa 06 com o Simulator](../../labs/06-iacstack-simulator.md). Se o Hub tem uma instalação legada, siga a seção de migração da Etapa 05 antes de tocar no Deployment. O CRD e o state não são apagados na troca.
+Siga [Etapa 03: API do IaCStack](../../labs/03-iacstack-crd.md) e [Etapa 04: runtime](../../labs/04-iacstack-runtime.md).
+Para homologar a troca, execute a [validação com o Simulator](../../labs/apoio/iacstack-simulator.md). Se o Hub tem uma instalação legada, siga a seção de migração da Etapa 05 antes de tocar no Deployment. O CRD e o state não são apagados na troca.
 
 Em upgrades, revise juntos a versão do chart, o tag do schema e as imagens-base do runner, e drene as execuções ativas antes de mudar o contrato. A [documentação oficial de observabilidade](https://iacstack.io/pt-br/docs/operations/observability/) descreve os logs, Events e métricas do controller.

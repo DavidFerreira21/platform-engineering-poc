@@ -6,7 +6,11 @@ Registrar apenas o Management da UAT no Argo CD central e instalar os dois chart
 
 ## O que será feito
 
-Limitar os projetos existentes ao Hub, registrar o ARN do Management e sincronizar as Applications com versões fixas.
+Vamos configurar o Management como destino do Argo CD central e instalar nele o Argo CD local e o ESO, sem instalar nada diretamente nos clusters de workload.
+
+- `uat_connect` valida o destino e `uat_ready` confirma a stack anterior.
+- Os dois `apply` atualizam os projetos do Hub e registram o ARN e o repositório do Management.
+- `uat_application` sincroniza os charts fixados; `wait` só libera a etapa quando ambos estão saudáveis.
 
 <!-- make:up -->
 ```bash
@@ -25,6 +29,10 @@ hub -n argocd wait application/uat-argocd application/uat-eso --for=jsonpath='{.
 ## Por que fizemos assim
 
 O registro usa conectividade gerenciada da capability. O Argo CD local começa restrito ao namespace argocd, sem exposição externa. O ESO fica em external-secrets, sem webhook ou conversão de versões neste lab. A instalação dos CRDs usa server-side apply.
+
+## Resultado esperado
+
+As Applications `uat-argocd` e `uat-eso` estão `Synced` e `Healthy`. O ESO já pode receber a configuração de leitura do SSM, que entra no [Lab 17](17-uat-bridge.md).
 
 ## O que observar
 

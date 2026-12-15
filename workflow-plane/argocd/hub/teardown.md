@@ -1,8 +1,8 @@
 # Teardown do Hub — Etapas 01–02
 
-Este procedimento desmonta o Hub construído nas Etapas 01–02, preservando o bucket de state. Não é um destroy genérico das spokes nem dos recursos das Etapas 03–35. Se etapas posteriores foram executadas, concluir seus procedimentos de limpeza antes de remover a base, incluindo o [teardown do Argo Workflows](../../argo-workflows/teardown.md) da Etapa 03. A capability usa `RETAIN`: excluir a capability não equivale a excluir os workloads que ela gerencia.
+Este procedimento desmonta o Hub construído na Etapa 01, preservando o bucket de state. Não é um destroy genérico das spokes nem dos recursos das Etapas 03–35. Se etapas posteriores foram executadas, concluir seus procedimentos de limpeza antes de remover a base, incluindo o [teardown do Argo Workflows](../../argo-workflows/teardown.md) da Etapa 02. A capability usa `RETAIN`: excluir a capability não equivale a excluir os workloads que ela gerencia.
 
-Para desmontar as Etapas 01–08, seguir primeiro o [teardown Crossplane](../../../control-plane/crossplane/teardown.md) (08–07), depois o [teardown IaCStack](../../../control-plane/iacstack/teardown.md) (06–04), o [teardown Argo Workflows](../../argo-workflows/teardown.md) (03) e finalmente este procedimento (02–01). Pular somente componentes nunca instalados.
+Após limpar as stacks da Spoke enquanto o Hub ainda está ativo, seguir o [teardown IaCStack](../../../control-plane/iacstack/teardown.md) (Simulator opcional, 04 e 03), o [teardown Argo Workflows](../../argo-workflows/teardown.md) (02) e finalmente este procedimento (01). O [teardown Crossplane](../../../control-plane/crossplane/teardown.md) é necessário somente se o ensaio histórico tiver sido instalado. Pular somente componentes nunca instalados.
 
 ## 1. Conectar e inventariar
 
@@ -23,11 +23,11 @@ hub get ingress -A
 hub get nodeclaims
 ```
 
-Confirmar que o ambiente corresponde às Etapas 01–02. Se houver Applications de outros componentes, ApplicationSets, IaCStacks, XRs, workflows, PVCs, load balancers ou recursos de etapas posteriores, interromper e concluir seu teardown específico. Não remover finalizers à força nem excluir namespaces para contornar reconciliação ou destroy pendente. Recursos externos devem ser destruídos pelos respectivos owners enquanto os controllers ainda estiverem ativos.
+Confirmar que o ambiente corresponde à Etapa 01. Se houver Applications de outros componentes, ApplicationSets, IaCStacks, XRs, workflows, PVCs, load balancers ou recursos de etapas posteriores, interromper e concluir seu teardown específico. Não remover finalizers à força nem excluir namespaces para contornar reconciliação ou destroy pendente. Recursos externos devem ser destruídos pelos respectivos owners enquanto os controllers ainda estiverem ativos.
 
 ## 2. Remover o exercício GitOps
 
-Confirmar que não há sync ativo nem automação recriando a Application. Remover apenas os objetos conhecidos do Lab 02. Aguardar cada exclusão antes de continuar.
+Confirmar que não há sync ativo nem automação recriando a Application. Remover apenas os objetos conhecidos do primeiro sync manual. Aguardar cada exclusão antes de continuar.
 
 ```bash
 hub -n argocd delete application lab02-gitops-demo --ignore-not-found --wait=true --timeout=120s
@@ -45,10 +45,9 @@ Remover os projetos, o registro do cluster e os namespaces somente depois de con
 ```bash
 hub -n argocd get appprojects
 hub get all,configmaps,secrets,pvc -n platform-system
-hub get all,configmaps,secrets,pvc -n crossplane-system
 ```
 
-Os namespaces devem conter apenas objetos automáticos do Kubernetes, sem workloads ou recursos de etapas posteriores. Após revisão, executar:
+O namespace deve conter apenas objetos automáticos do Kubernetes, sem workloads ou recursos de etapas posteriores. Após revisão, executar:
 
 ```bash
 argo_cm="$(hub -n argocd get configmap argocd-cm --ignore-not-found -o name)"

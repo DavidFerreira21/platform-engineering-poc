@@ -1,6 +1,8 @@
 # Etapa 07 — Crossplane Core
 
-[← Etapa 05](05-iacstack-runtime.md) · [Spoke Foundation →](09-14-uat-spoke-foundation.md)
+> **Ensaio histórico, fora da trilha atual.** Não execute este guia na montagem atual. Para reproduzir os comandos originais, consulte a [revisão histórica](https://github.com/DavidFerreira21/platform-engineering-poc/blob/27377a0/labs/07-crossplane-core.md).
+
+[← Etapa 05](../04-iacstack-runtime.md) · [Spoke Foundation →](../13-uat-spoke-foundation.md)
 
 ## Objetivo
 
@@ -12,13 +14,12 @@ Sincronizar o chart Helm 2.4.3 e conferir a prontidão do Core durante a própri
 
 ## Por que fizemos assim
 
-O Core tem lifecycle independente das APIs e das solicitações. O chart oficial usa [values versionados](../control-plane/crossplane/helm/values.yaml), preservando os defaults já utilizados. As Capabilities e seus Providers têm lifecycle próprio. Os recursos de demonstração ficam no exercício opcional.
+O Core tem lifecycle independente das APIs e das solicitações. O chart oficial usa [values versionados](../../control-plane/crossplane/helm/values.yaml), preservando os defaults já utilizados. As Capabilities e seus Providers têm lifecycle próprio. Os recursos de demonstração ficam no exercício opcional.
 
 ## 1. Conectar e sincronizar o Core
 
 Na raiz do monorepo, em um Hub limpo para esta etapa:
 
-<!-- make:up -->
 ```bash
 bash labs/preflight.sh --before 07
 region="${HUB_REGION:-us-east-1}"
@@ -40,7 +41,6 @@ kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.health.
 
 O cadastro dispara auto-sync do Core. Aguardar Synced/Healthy e conferir a versão 2.4.3.
 
-<!-- make:up -->
 ```bash
 kubectl --context "${hub_arn:?}" -n crossplane-system get deployments,pods
 kubectl --context "${hub_arn:?}" -n crossplane-system wait --for=condition=Available deployment --all --timeout=300s
@@ -52,4 +52,4 @@ O manifest mantém ignoreDifferences limitado ao campo data dos três Secrets TL
 
 ## O que observar
 
-Validação funcional opcional: [testes manuais no EKS](testes-eks.md#crossplane).
+Validação funcional opcional: [testes manuais no EKS](../apoio/testes-eks.md#crossplane).

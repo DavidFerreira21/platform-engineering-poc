@@ -12,22 +12,33 @@ O desenho mostra a **topologia-alvo**. O Hub EKS concentra o Control Plane e o W
 
 O **Platform Team** mantém a base e os contratos. O **DevOps Federado** gerencia a infraestrutura dos Domains por meio desses contratos. As **squads** mantêm o código, o CI e os manifests das aplicações em seus próprios repositórios. Uma aplicação de referência vai exercitar o consumo de Capabilities e a entrega por GitOps. [Diagrama em tamanho completo](docs/arquitetura%20Plataform.png) · [Arquitetura detalhada](docs/architecture.md) · [Personas e responsabilidades](docs/adr/0007-personas-and-developer-experience.md)
 
+## Três fluxos centrais da POC
+
+### 1. IaC Stack: provisionamento Terraform via GitOps
+
+O [IaC Stack](https://iacstack.io/) é um controller Kubernetes que acompanha intenções declaradas como objetos `IaCStack` e coordena o ciclo de execução da infraestrutura. Na POC, o controller e o Argo Workflows rodam **centralizados no Hub**. O bootstrap inicial do Hub é a exceção: o Terraform roda de fora para criar a base que permitirá o uso de GitOps.
+
+Depois do bootstrap, o fluxo de provisionamento é:
+
+`PR aprovado no Git → Argo CD cria/sincroniza o IaCStack no Hub → controller dispara Argo Workflow → Terraform plan → OPA → aprovação humana quando exigida → apply do plano aprovado → status no IaCStack`
+
+A intenção declara **entidade e ambiente**, não credenciais. A esteira resolve conta, região, role autorizada e state segregado por stack a partir da configuração da plataforma. Hoje a trilha de infraestrutura das spokes usa UAT; PROD e novos perfis, como S3 e Aurora para aplicações, ficam para etapas posteriores. O Argo CD sincroniza o objeto, mas não executa Terraform. [Fluxo na POC](docs/flows/iacstack.md) · [Contrato de execução](docs/flows/iacstack-execution-contract.md)
+
+### 2. GitOps Bridge: do output Terraform ao consumo no cluster
+
+Cada raiz Terraform escolhe os **metadados não secretos** que publica. Na Spoke Foundation, ela envia IDs de VPC e sub-redes, nome e endpoint do EKS Management ao **SSM Parameter Store**, no mesmo apply. O **External Secrets Operator (ESO)** é o consumidor previsto para materializar os valores no cluster; o Argo CD sincroniza os manifests que os referenciam, **sem ler o state Terraform**. [GitOps Bridge](docs/flows/gitops-bridge.md)
+
+### 3. GitOps da plataforma e das aplicações
+
+O **Argo CD central** do Hub instala os componentes compartilhados e sincroniza as intenções de infraestrutura. O **Argo CD local** no Management da Spoke entrega aplicações aos clusters autorizados a partir dos repositórios das squads. Cada recurso Kubernetes tem um responsável pela sincronização; o GitOps local não é um segundo executor de infraestrutura. [Fluxo GitOps](docs/flows/gitops.md)
+
+> **Escopo atual:** o provisionamento da trilha é Terraform via IaC Stack. Crossplane fica para uma evolução futura, fora do bootstrap, dos labs ativos e do fluxo demonstrado.
+
 ## Onde a POC está hoje
 
-- **Hub EKS.** O workload de teste confirmou agendamento, pull de imagem, DNS e HTTP. O Argo CD gerenciado sincronizou o ConfigMap de demonstração a partir de `main`. [Bootstrap](labs/01-platform-management-cluster.md#o-que-observar) · [Primeiro sync](labs/02-argocd-central.md)
-- **Control Plane.** O primeiro apply do Simulator terminou em `Verified` no EKS. O Argo CD sincronizou o XR do Crossplane, que criou e reconciliou um ConfigMap de teste. A instalação completa pelo catálogo e os cenários restantes de governança seguem no roteiro. [Evidências do Simulator](labs/06-iacstack-simulator.md#evidências-de-aceite) · [Evidências do Crossplane](labs/08-crossplane-gitops.md#evidências-de-aceite)
-- **Spokes e observabilidade.** A rede UAT foi exercitada no ciclo anterior. O novo apply integrado da Spoke Foundation, as primeiras Capabilities e o aceite de telemetria estão no roteiro. [Estado e sequência das etapas](docs/learning-roadmap.md#estado-da-poc)
-
-## Padrões em avaliação
-
-| Padrão | Pergunta que a POC investiga | Estado |
-| --- | --- | --- |
-| **GitOps central e local** | Como distribuir add-ons e intenções de infraestrutura pelo Hub e entregar aplicações nos destinos autorizados? | Primeiro sync gerenciado comprovado no Hub. Acesso às spokes a validar. [Fluxo GitOps](docs/flows/gitops.md) |
-| **Terraform por API declarativa** | Como um CRD pode representar a intenção de infraestrutura e coordenar plano, aprovação e reconciliação por uma pipeline? | CRD e controller da release oficial, com pipeline própria da POC. O Simulator anterior foi exercitado no EKS; a troca da release ainda precisa de aceite no Hub. [IaCStack](docs/flows/iacstack.md) · [Contrato de execução](docs/flows/iacstack-execution-contract.md) |
-| **Crossplane como API de infraestrutura** | Como expor Capabilities especializadas e manter o lifecycle sob um único reconciliador? | XRD e Composition exercitados com um ConfigMap no EKS. `ObjectStorage` e `Database` são os casos AWS previstos. [Crossplane no GitOps](docs/flows/gitops.md#4-infrastructure-gitops--crossplane) |
-| **GitOps Bridge** | Como distribuir outputs selecionados pelo Terraform para consumo por componentes Kubernetes no ambiente? | A Spoke Foundation publica metadados no SSM na Etapa 13; consumo ESO a validar na Etapa 17. [Fluxo do Bridge](docs/flows/gitops-bridge.md) |
-| **Observabilidade por ambiente** | Como concentrar a consulta no Grafana e manter a ingestão de métricas durante uma falha do Gateway? | Topologia definida. Aceite de ingestão, consulta e falha controlada previsto em UAT nas Etapas 26–27. [Fluxo de observabilidade](docs/flows/observability.md) |
-| **Developer Experience e Golden Paths** | O que uma squad precisa conhecer para entregar uma aplicação e o que a plataforma pode oferecer por contratos e padrões reutilizáveis? | Personas e responsabilidades definidas. Starter Kit e jornada ponta a ponta previstos nas Etapas 32–35. [Personas e Developer Experience](docs/adr/0007-personas-and-developer-experience.md) |
+- **Hub EKS:** primeiro sync gerenciado a partir de `main` e Simulator concluído em `Verified` no EKS. [Bootstrap](labs/01-platform-management-cluster.md) · [Evidências do Simulator](labs/apoio/iacstack-simulator.md#evidências-de-aceite)
+- **UAT:** o roteiro parte da Spoke Foundation e segue para EKS de workloads, onboarding e consumo do Bridge. [Estado e próximos aceites](docs/learning-roadmap.md#estado-da-poc)
+- **Observabilidade:** topologia definida, com coleta por ambiente e consulta central. [Fluxo e critérios de aceite](docs/flows/observability.md)
 
 ## Acompanhar ou reproduzir
 

@@ -1,6 +1,6 @@
-# Exercício 02 — Primeiro sync GitOps no Hub EKS
+# Teste manual — Primeiro sync GitOps
 
-[← Etapa 01](01-platform-management-cluster.md) · [Guias das etapas](README.md)
+[← Etapa 01](../01-platform-management-cluster.md) · [Guias das etapas](../README.md)
 
 A subida padrão não depende deste exercício de primeiro sync.
 
@@ -22,9 +22,8 @@ A Etapa 01 já provisiona a capability e configura o registro do Hub e os AppPro
 
 Execute da raiz do repositório com o perfil `platform-hub` autenticado. Confira a conta e o destino antes dos comandos que alteram o cluster.
 
-<!-- make:up -->
 ```bash
-bash labs/preflight.sh --before 02
+bash labs/preflight.sh --before primeiro-sync
 region="${HUB_REGION:-us-east-1}"
 hub_arn="$(aws --profile platform-hub --region "$region" --no-cli-pager eks describe-cluster \
   --name platform-hub --query cluster.arn --output text)"
@@ -40,20 +39,18 @@ Com a capability em `ACTIVE`, abra a URL retornada, autentique-se pelo IAM Ident
 
 ## 2. Conferir os projetos e o registro
 
-<!-- make:up -->
 ```bash
 kubectl --context "${hub_arn:?}" -n argocd get appprojects
 kubectl --context "${hub_arn:?}" -n argocd get secret platform-hub -o jsonpath='{.data.server}' | base64 --decode
 printf '\n'
 ```
 
-Confirmar os quatro projetos e o ARN do Hub. Se estiverem ausentes, concluir o bootstrap da [Etapa 01](01-platform-management-cluster.md#4-configurar-o-argo-cd-central) antes de continuar.
+Confirmar os quatro projetos e o ARN do Hub. Se estiverem ausentes, concluir o bootstrap da [Etapa 01](../01-platform-management-cluster.md#4-configurar-o-argo-cd-central) antes de continuar.
 
 ## 3. Sincronizar o ConfigMap
 
-Registrar a [Application](../workflow-plane/argocd/demo/application.yaml) no projeto `workflow-plane`, resolvendo o ARN do destino na sessão atual. A Application lê `workflow-plane/argocd/demo/manifests` na branch `main`.
+Registrar a [Application](../../workflow-plane/argocd/demo/application.yaml) no projeto `workflow-plane`, resolvendo o ARN do destino na sessão atual. A Application lê `workflow-plane/argocd/demo/manifests` na branch `main`.
 
-<!-- make:up -->
 ```bash
 sed -e "s|HUB_EKS_ARN|${hub_arn:?}|g" -e "s|targetRevision: main$|targetRevision: ${revision:?}|g" \
   workflow-plane/argocd/demo/application.yaml | kubectl --context "${hub_arn:?}" apply -f -
@@ -67,7 +64,6 @@ kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.health.
 
 O cadastro dispara o auto-sync; a espera acima confirma Synced/Healthy. Confira o commit e o ConfigMap:
 
-<!-- make:up -->
 ```bash
 kubectl --context "${hub_arn:?}" -n argocd get application lab02-gitops-demo \
   -o 'custom-columns=SYNC:.status.sync.status,HEALTH:.status.health.status,REVISION:.status.sync.revision'
@@ -96,4 +92,4 @@ kubectl --context "${hub_arn:?}" -n argocd delete application lab02-gitops-demo 
 kubectl --context "${hub_arn:?}" -n platform-system delete configmap lab02-gitops-demo --ignore-not-found --wait=true --timeout=120s
 ```
 
-Para desmontar também o Hub, seguir o [teardown](../workflow-plane/argocd/hub/teardown.md). Para continuar, registrar as Applications de cada componente conforme o [ciclo das Applications no Hub](../workflow-plane/argocd/hub/README.md#ciclo-das-applications). A [Etapa 03](03-argo-workflows.md) acompanha a instalação e o aceite do primeiro add-on.
+Para desmontar também o Hub, seguir o [teardown](../../workflow-plane/argocd/hub/teardown.md). Para continuar, registrar as Applications de cada componente conforme o [ciclo das Applications no Hub](../../workflow-plane/argocd/hub/README.md#ciclo-das-applications). A [Etapa 03](../02-argo-workflows.md) acompanha a instalação e o aceite do primeiro add-on.

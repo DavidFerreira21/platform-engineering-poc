@@ -1,6 +1,6 @@
-# Etapa 05 — Runtime do IaCStack
+# Etapa 04 — Runtime do IaCStack
 
-[← Etapa 04](04-iacstack-crd.md) · [Etapa 07 →](07-crossplane-core.md) · [Simulator opcional](06-iacstack-simulator.md)
+[← API do IaC Stack](03-iacstack-crd.md) · [Spoke Foundation →](13-uat-spoke-foundation.md) · [Simulator opcional](apoio/iacstack-simulator.md)
 
 ## Objetivo
 
@@ -8,19 +8,15 @@ Instalar o controller e a integração de execução pelo Argo CD, sem iniciar s
 
 ## O que será feito
 
-Instalar o chart oficial do IaC Stack Controller e sincronizar o WorkflowTemplate da POC com um runner derivado das imagens oficiais.
-
-## Por que fizemos assim
-
-O controller pertence ao Control Plane; o WorkflowTemplate, runner e políticas ao Workflow Plane. Cada Application tem lifecycle próprio. A Application do controller fixa o chart OCI `0.1.0` e usa a imagem pública da [release oficial](https://github.com/iacstack/iac-stack-controller/releases/tag/v0.1.0). O GitHub Actions publica o runner da POC no GHCR. O WorkflowTemplate usa a imagem por digest. A ServiceAccount do runner usa Pod Identity com a TerraformClient da Plataforma para state e artifacts. A pipeline assume a TerraformExecution local ou passa pela Client da conta de destino. O RBAC de claim é instalado uma vez em `platform-system`, junto com as políticas de admissão no overlay da POC. Os recursos específicos do Simulator são preparados na Etapa 06. A integração de referência ainda contém seu perfil e políticas. O operador usa a identidade administrativa existente para aprovar; OPA, hash do plano, claim e controles das identidades técnicas continuam ativos.
+Vamos preparar onde a esteira guarda state e relatórios, sincronizar o WorkflowTemplate e depois instalar o controller. Assim, a esteira já existe quando o controller começa a observar solicitações.
 
 ## 1. Conectar e verificar dependências
 
-Na raiz do monorepo, com o profile platform-hub autenticado:
+O bloco confirma Hub, revisão, CRDs e projetos. Se houver stacks em uso ou um Deployment legado, ele evita substituir o runtime sem revisão.
 
 <!-- make:up -->
 ```bash
-bash labs/preflight.sh --before 05
+bash labs/preflight.sh --before 04
 region="${HUB_REGION:-us-east-1}"
 hub_arn="$(aws --profile platform-hub --region "$region" --no-cli-pager eks describe-cluster \
   --name platform-hub --query cluster.arn --output text)"
@@ -52,7 +48,7 @@ O [Dockerfile da POC](../workflow-plane/terraform-executor/Dockerfile) parte dos
 
 ## 2. Configurar backend e Artifact Repository
 
-Na raiz do monorepo, conferir a associação Pod Identity criada pela Foundation e o bucket central. O nome deriva do mesmo common.yaml consumido pela Foundation. Usar o output do Terraform, não um bucket informado pelo CR.
+`terraform output` lê o bucket central criado para o IaC Stack. As consultas confirmam conta, bucket e Pod Identity. A intenção do usuário não escolhe o backend.
 
 <!-- make:up -->
 ```bash
@@ -63,7 +59,7 @@ aws --profile platform-hub --region "$region" --no-cli-pager s3api head-bucket -
 aws --profile platform-hub --region "$region" --no-cli-pager eks list-pod-identity-associations --cluster-name platform-hub --namespace argo-workflows --service-account iacstack-executor
 ```
 
-Após conferir os valores, registrar os ConfigMaps de bootstrap do repositório de artifacts e da identidade da plataforma:
+O `sed` insere bucket, conta, região e role nos ConfigMaps que informam à esteira onde gravar seus relatórios. O `apply` registra essa configuração no Hub.
 
 <!-- make:up -->
 ```bash
@@ -78,6 +74,8 @@ sed -e "s|STATE_BUCKET|${stack_bucket:?}|g" \
 A Application da pipeline também entrega o ConfigMap iacstack-common a partir de foundation/config/common.yaml, por uma segunda fonte Kustomize. Alterar o cadastro, o repositório de artifacts ou a identidade somente com execuções drenadas. Nenhuma credencial estática é criada.
 
 ## 3. Sincronizar a pipeline
+
+O bloco lê a imagem fixa do runner, registra a Application e aguarda as duas fontes Git na revisão publicada.
 
 <!-- make:up -->
 ```bash
@@ -96,7 +94,7 @@ kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.health.
   application/iacstack-pipeline --timeout=10m
 ```
 
-O auto-sync inicia no cadastro. A espera confirma Synced/Healthy; conferir a imagem por digest.
+Depois do sync, o segundo bloco confere WorkflowTemplate, ServiceAccount e ConfigMaps. Ele exige o mesmo digest nos passos do runner e mantém a imagem do OPA separada.
 
 <!-- make:up -->
 ```bash
@@ -114,6 +112,8 @@ Conferir que todos os steps do runner usam o digest resolvido; a imagem OPA mant
 
 ## 4. Sincronizar controller
 
+Só depois da pipeline pronta, registramos a Application do controller e esperamos a revisão correta ficar saudável.
+
 <!-- make:up -->
 ```bash
 sed -e "s|HUB_EKS_ARN|${hub_arn:?}|g" -e "s|targetRevision: main$|targetRevision: ${revision:?}|g" \
@@ -126,9 +126,11 @@ kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.health.
   application/iacstack-controller --timeout=10m
 ```
 
-O auto-sync inicia após a pipeline ficar pronta. A Application usa o chart OCI oficial e os valores e o overlay deste repositório. O overlay só fornece a admissão e o RBAC do executor; a Etapa 04 continua sendo dona do CRD. Não habilite prune automático nem instale um segundo controller com Helm CLI sobre a mesma Application.
+O auto-sync inicia após a pipeline ficar pronta. A Application usa o chart OCI oficial e os valores e o overlay deste repositório. O overlay só fornece a admissão e o RBAC do executor; a Etapa 03 continua sendo dona do CRD. Não habilite prune automático nem instale um segundo controller com Helm CLI sobre a mesma Application.
 
 ## 5. Aguardar a prontidão do runtime
+
+O primeiro `wait` confere a imagem esperada; o `rollout status` confirma que o Deployment terminou de subir.
 
 <!-- make:up -->
 ```bash
@@ -141,47 +143,12 @@ kubectl --context "${hub_arn:?}" -n platform-system rollout status deployment/ia
 
 ```
 
-Para inspeção detalhada ou para executar o Simulator, use os [testes manuais do IaC Stack](testes-eks.md#iac-stack).
+## Resultado esperado
 
-## Atualizar um Hub com a alpha.2 instalada
+O Hub tem controller, workflow e runner prontos, sem iniciar uma solicitação. A [Spoke Foundation](13-uat-spoke-foundation.md) é o próximo passo: uma intenção no Hub vai gerar o plano da UAT.
 
-Antes de iniciar a demo, com o Hub descartável sem IaCStacks nem execuções ativas, atualize o checkout da `main` com `git pull --ff-only` e execute `make up-04` seguido de `make up-05`. O Argo CD preserva o CRD de stacks, instala o CRD de aprovação e substitui a imagem do controller no lugar. Não desinstale a alpha, não use Helm direto no runtime gerenciado pelo Argo CD e não remova o state. Para um Hub com stacks ou workflows ativos, siga o [guia de upgrade](https://iacstack.io/docs/operations/troubleshooting/#upgrade-from-alpha2-to-v010) e não use este roteiro de Hub vazio.
+## Apoio
 
-## Migrar um Hub que ainda usa o controller antigo
-
-Não troque o Deployment enquanto houver workflows ativos, inclusive gates de aprovação. Drene as execuções e coordene uma janela de manutenção. Preserve os CRs, o CRD, o state e o bucket de artifacts.
-
-O chart usa um selector de Deployment diferente, que o Kubernetes não deixa alterar em um objeto existente. Em um **Hub descartável sem IaCStacks nem execuções ativas**, desabilite o auto-sync da Application legada, confira que ela não tem finalizer de cascata e remova apenas essa Application sem cascata e o Deployment antigo. Então rode os Labs 04 e 05. Não apague o CRD, o namespace nem o state para trocar o controller. Em um Hub com stacks existentes, o make bloqueia por segurança: planeje migração e rollback antes de trocar a Application.
-
-## Abrir relatórios do workflow no Argo
-
-A Foundation associa a ServiceAccount `argo-workflows-server` a uma role
-separada. Ela só lê `plan-review.txt`, `plan-review.html` e
-`policy-review.html` sob o prefixo de artifacts. O runner continua com sua
-identidade própria. A UI não ganha permissão para ler state, workspace,
-entrada bruta de política ou para gravar no S3.
-
-Em um Hub já instalado, confira a conta e rode `make up-01` com a revisão
-publicada. Revise o plano: para acrescentar apenas esse acesso, não espere
-substituições ou destruição. Depois da associação, reinicie **só** o Argo
-Server, para os Pods receberem a identidade na criação; o rollout do servidor
-não reinicia os pods dos Workflows. Abra um novo port-forward se o anterior
-tiver fechado. No contexto do Hub:
-
-```bash
-kubectl -n argo-workflows rollout restart deployment/argo-workflows-server
-kubectl -n argo-workflows rollout status deployment/argo-workflows-server --timeout=180s
-```
-
-Abra um relatório já existente e confirme que funciona; não é necessário
-reexecutar o apply só para testar a leitura. O workspace bruto permanece
-inacessível pela UI. Se o relatório não abrir, compare o `head-object` com a
-identidade do operador e o log do Deployment do Argo Server.
-
-## Limpar o exercício
-
-Não há solicitação criada nesta etapa. Para desmontar o runtime, seguir o [teardown](../control-plane/iacstack/teardown.md) antes da remoção da API. Preservar o backend para o próximo ciclo.
-
-## Evidências
-
-O runtime anterior foi exercitado no EKS. A instalação do chart OCI, o sync das proteções locais e a execução do Simulator com as imagens desta release precisam de aceite no Hub. A validação em Kind não substitui a verificação de Pod Identity, S3 e Argo CD no EKS.
+- [Testes manuais do IaC Stack](apoio/testes-eks.md#iac-stack) e [Simulator](apoio/iacstack-simulator.md)
+- [Diagnóstico, migração e relatórios](apoio/iacstack-runtime.md)
+- [Desmontar runtime e API](../control-plane/iacstack/teardown.md)
