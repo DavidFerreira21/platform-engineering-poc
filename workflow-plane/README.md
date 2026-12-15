@@ -19,7 +19,7 @@ O Hub EKS usa a EKS Capability for Argo CD como Argo CD central. O registro por 
 
 [ADR-0006](../docs/adr/0006-terraformrun-and-application-ci.md)
 
-A integração com o Terraform Executor e o aceite no Hub EKS fazem parte da [Fase 2 do roteiro](../docs/learning-roadmap.md#trilha-atual-da-preparação-até-a-spoke-foundation).
+A integração com o Terraform Executor e o aceite no Hub EKS fazem parte da [Fase 2 do roteiro](../docs/learning-roadmap.md#trilha-atual-da-preparação-até-o-eso-da-uat).
 
 [← Início](../README.md) · [Arquitetura](../docs/architecture.md)
 

@@ -142,6 +142,10 @@ status() {
   for step in 03 04 05 07; do
     if lab_ready "$step"; then ok "Lab $step instalado"; else printf '[PENDENTE] Lab %s ausente ou não pronto.\n' "$step"; fi
   done
+  hub -n argocd get applications -o custom-columns=APP:.metadata.name,SYNC:.status.sync.status,SAUDE:.status.health.status
+  if established iacstacks.iacstack.io; then
+    hub -n platform-system get iacstacks
+  fi
 }
 
 case "${1:---tools}" in
