@@ -1,0 +1,12 @@
+apiVersion: eks.amazonaws.com/v1
+kind: IngressClassParams
+metadata:
+  name: argo-workflows-lab
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  scheme: internet-facing
+  targetType: ip
+  namespaceSelector:
+    matchLabels:
+      kubernetes.io/metadata.name: argo-workflows

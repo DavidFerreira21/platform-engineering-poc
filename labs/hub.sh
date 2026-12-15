@@ -33,7 +33,7 @@ hub_check_account() {
 # Atualizações deliberadas são feitas reaplicando a Application na nova revisão.
 hub_release_revision() {
   local revision remote branch="${POC_LAB_BRANCH:-$(git branch --show-current)}"
-  case "$branch" in main|demo/iacstack-ec2|refactor/iacstack-ghcr) ;; *) printf 'Branch de laboratório não suportada.\n' >&2; return 1 ;; esac
+  case "$branch" in main|demo/iacstack-ec2|refactor/iacstack-ghcr|feat/argo-workflows-alb) ;; *) printf 'Branch de laboratório não suportada.\n' >&2; return 1 ;; esac
   revision="$(git rev-parse HEAD)" || return
   remote="$(git ls-remote --exit-code origin "refs/heads/$branch" | cut -f1)" || return
   if [[ "$revision" != "$remote" ]] || [[ -n "$(git status --porcelain)" ]]; then

@@ -14,7 +14,7 @@ A conta **Plataforma** tem o Hub. **UAT** e **PROD** são contas distintas, cada
 | :--- | :--- | :--- |
 | Aplicação | 3 privadas, uma por AZ | Nós do Hub EKS Auto Mode. Saída pelo NAT Gateway regional e Internet Gateway. A rota para S3 usa um endpoint Gateway. |
 | Database | 3 privadas, uma por AZ | Rede reservada, sem rota padrão de saída. A fundação do Hub não cria banco. |
-| Load balancer | 3 públicas, uma por AZ | Rota direta ao Internet Gateway. Descoberta para o NLB público da interface do Argo Workflows, quando habilitada. Os nós do Hub não ficam nessas sub-redes. |
+| Load balancer | 3 públicas, uma por AZ | Rota direta ao Internet Gateway. Descoberta para o ALB público da interface do Argo Workflows, quando habilitada. Os nós do Hub não ficam nessas sub-redes. |
 
 Argo Workflows, IaC Stack Controller e Crossplane rodam no Hub EKS. A **EKS Capability for Argo CD** é um serviço gerenciado pela AWS associado ao Hub, não um Argo CD instalado nos nós. O Hub mantém a API privada e aceita conexões públicas IPv4 (`0.0.0.0/0`) no lab descartável para simplificar o acesso com IP dinâmico. IAM e RBAC continuam ativos.
 

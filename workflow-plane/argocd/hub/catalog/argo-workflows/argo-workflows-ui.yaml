@@ -1,0 +1,31 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: argo-workflows-ui
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: workflow-plane
+  source:
+    repoURL: https://github.com/DavidFerreira21/platform-engineering-poc.git
+    targetRevision: main
+    path: workflow-plane/argo-workflows/ingress
+    kustomize:
+      patches:
+        - target:
+            group: eks.amazonaws.com
+            kind: IngressClassParams
+            name: argo-workflows-lab
+          patch: |-
+            - op: add
+              path: /spec/certificateARNs
+              value: ["CERTIFICATE_ARN"]
+  destination:
+    server: HUB_EKS_ARN
+    namespace: argo-workflows
+  syncPolicy:
+    automated:
+      enabled: true
+      prune: false
+      selfHeal: true

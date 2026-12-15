@@ -48,7 +48,7 @@ make up-all-steps
 # Aliases: make up ou make all
 ```
 
-O `make up` (ou `make up-all-steps`) executa os alvos históricos **01, 03, 04, 05 e 07**. `make up-02`, `make up-06` e `make up-08` são exercícios opcionais para repetir verificações, não dependências. O preflight de cada alvo verifica os componentes da trilha base, sem reinstalá-los. A Etapa 03 cria um NLB público temporário; remova-o no teardown. O Terraform do Hub continua exigindo aprovação interativa.
+O `make up` (ou `make up-all-steps`) executa os alvos históricos **01, 03, 04, 05 e 07**. `make up-02`, `make up-06` e `make up-08` são exercícios opcionais para repetir verificações, não dependências. O preflight de cada alvo verifica os componentes da trilha base, sem reinstalá-los. A Etapa 03 mantém a UI local. [`make argo-ui`](03-argo-ui.md) publica um ALB HTTPS opcional com custo. O Terraform do Hub continua exigindo aprovação interativa.
 
 As fontes Git das Applications são fixadas no SHA publicado do checkout na instalação; as versões Helm são preservadas. Auto-sync e self-heal são habilitados, prune automático não. Alterações de revisão são explícitas para não misturar código e imagens nem disparar testes enquanto outras etapas estão em andamento. O Makefile não realiza upgrades de runtime com CRs existentes, migração de state ou teardown. Para remover recursos, seguir os guias em ordem inversa.
 

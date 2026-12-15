@@ -58,7 +58,7 @@
 <use xlink:href="#layers" x="594" y="327" width="20" height="20"/>
 <text x="622" y="343" fill="#102b4a" font-size="15" font-weight="600" text-anchor="start">Sub-rede</text>
 <text x="58" y="400" fill="#102b4a" font-size="17" font-weight="720" text-anchor="start">Load balancer</text>
-<text x="58" y="420" fill="#405b75" font-size="13" font-weight="450" text-anchor="start">pública · NLB do lab</text>
+<text x="58" y="420" fill="#405b75" font-size="13" font-weight="450" text-anchor="start">pública · ALB do lab</text>
 <rect x="205" y="382" width="166" height="41" rx="9" fill="url(#orange)" stroke="#ad6427" stroke-width="1"/>
 <use xlink:href="#layers" x="214" y="392" width="20" height="20"/>
 <text x="242" y="408" fill="#102b4a" font-size="15" font-weight="600" text-anchor="start">Sub-rede</text>

@@ -9,7 +9,8 @@ Na raiz do monorepo, com o profile e região do Hub autenticados:
 ```bash
 source labs/hub.sh
 hub_connect
-bash labs/argo-ui-preview.sh down
+hub -n argocd get application argo-workflows-ui --ignore-not-found
+hub -n argo-workflows get ingress argo-workflows-ui --ignore-not-found
 hub -n argocd get application argo-workflows
 hub -n argo-workflows get workflows,workflowtemplates
 hub get crd iacstacks.iacstack.io --ignore-not-found
@@ -17,7 +18,16 @@ hub -n platform-system get deployment iacstack-controller --ignore-not-found
 hub -n argo-workflows get pvc
 ```
 
-O comando remove só o Service público e aguarda a limpeza pelo EKS. Se o Service já recebeu hostname, também confere a exclusão do NLB pelo nome na VPC. Não continue se o comando falhar. O Service interno fica disponível para os consumidores restantes.
+Se publicou a interface, confira o escopo da Application e autorize a remoção em cascata apenas de `argo-workflows-ui`. Espere o EKS remover o ALB antes de desmontar a VPC. Preserve o Service interno. Em uma instalação anterior, confira o seletor do Service de preview e remova somente o recurso legado do lab.
+
+```bash
+hub -n argocd delete application argo-workflows-ui --ignore-not-found --wait=true --timeout=10m
+hub -n argo-workflows delete service argo-workflows-ui-preview --ignore-not-found --wait=true --timeout=8m
+hub -n argo-workflows get ingress argo-workflows-ui --ignore-not-found
+aws_hub elbv2 describe-load-balancers --query 'LoadBalancers[].[DNSName,State.Code]' --output table
+```
+
+Se o Ingress ou o balanceador ainda existir, interrompa e investigue. Não force finalizers. O certificado importado permanece no ACM para reutilização. Se for encerrar o lab definitivamente, confira o ARN, a tag `Name=argo-workflows-ui-lab` e a lista `InUseBy` vazia antes de autorizar separadamente a exclusão do certificado.
 
 Se o CRD IaCStack existir, listar os CRs em todos os namespaces e concluir o destroy autorizado ou a retenção explicitamente revisada, conforme seu contrato. Interromper enquanto houver controller, CRs, templates consumidores, PVCs ou execuções ativas de etapas posteriores. Não apagar state nem remover finalizers para contornar bloqueios.
 

@@ -12,6 +12,7 @@ GUIDES = {
     "01": "01-platform-management-cluster.md",
     "02": "02-argocd-central.md",
     "03": "03-argo-workflows.md",
+    "argo-ui": "03-argo-ui.md",
     "04": "04-iacstack-crd.md",
     "05": "05-iacstack-runtime.md",
     "06": "06-iacstack-simulator.md",
