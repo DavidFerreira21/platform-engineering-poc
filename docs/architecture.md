@@ -64,10 +64,10 @@ As flags de Foundation e Core do registro descrevem a topologia prevista; não h
 Exemplo **ilustrativo** de Domain (identidade única):
 
 ```yaml
-# data-plane/entity-a/domains/rastreamento-encomendas/domain.yaml
-domain: rastreamento-encomendas
+# data-plane/entity-a/domains/cartoes-faturas/domain.yaml
+domain: cartoes-faturas
 entity: entity-a
-owners: [team-rastreamento]
+owners: [team-cartoes]
 environments: [uat, prod]
 policies:
   profile: standard
@@ -99,7 +99,7 @@ Existem **três personas**, não quatro equipes para as quatro camadas de owners
 
 **Dois tipos de Capabilities:** **Infrastructure Capabilities** (ofertas de recursos AWS consumidas pelo DevOps Federado) e **Application Capabilities** (padrões de runtime/build/deploy/telemetria consumidos pelos desenvolvedores; não exigem CRD próprio). Um **Golden Path / Starter Kit** combina padrões e automações para uma jornada específica. Backstage, CLI e Git são canais alternativos; Backstage não é gateway obrigatório.
 
-**Aplicação de referência da POC: Python FastAPI + Jinja2/HTML/CSS.** A Etapa 18 valida um workload HTTP mínimo no Non-PCI. Na **Fase 5 (Etapas 22–25)**, o repositório da squad entrega a tela de registro e consulta de encomendas; a API persiste no **Aurora PostgreSQL** e publica um JSON de evidência no **S3**, com provisionamento futuro via IaC Stack. A esteira **GitHub Actions → ECR → atualização GitOps → Argo CD local** constrói e entrega a aplicação. A **Fase 7 (32–33)** estrutura a experiência e a **Fase 8 (34–35)** reutiliza a aplicação para comprovar o Golden Path com as três personas. [ADR-0007](adr/0007-personas-and-developer-experience.md)
+**Aplicação de referência da POC: Python FastAPI + Jinja2/HTML/CSS.** A Etapa 18 valida um workload HTTP mínimo no Non-PCI. Na **Fase 5 (Etapas 22–25)**, a squad entrega **Cartões e Faturas**, a aplicação de referência do banco digital fictício. O **Aurora PostgreSQL** guarda compras simuladas e fechamentos; a interface mostra a fatura na tela e oferece o PDF armazenado no bucket privado **S3**, com provisionamento futuro via IaC Stack. A esteira **GitHub Actions → ECR → atualização GitOps → Argo CD local** constrói e entrega a aplicação. A **Fase 7 (32–33)** estrutura a experiência e a **Fase 8 (34–35)** reutiliza a aplicação para comprovar o Golden Path com as três personas. [ADR-0007](adr/0007-personas-and-developer-experience.md)
 
 ## 4. Quatro camadas de ownership
 
@@ -138,7 +138,7 @@ platform-engineering-poc/
 │       │       ├── eks-pci/
 │       │       └── eks-non-pci/
 │       └── domains/
-│           ├── rastreamento-encomendas/
+│           ├── cartoes-faturas/
 │           │   ├── domain.yaml          # identidade única
 │           │   ├── uat/
 │           │   │   └── infrastructure/  # XRs · DevOps Federado
