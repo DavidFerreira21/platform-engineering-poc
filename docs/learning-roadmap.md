@@ -41,7 +41,7 @@ O banco fictício **Contoso Bank** declara `entity: contoso-bank` e `environment
 | **16** | [Onboarding, Argo CD local e ESO](../labs/16-uat-management.md) no Management e registro automático dos destinos PCI/Non-PCI. |
 | **17** | [SecretStore e ExternalSecret](../labs/17-uat-bridge.md) para consumo do Bridge. |
 
-`make all` executa Hub e UAT nessa ordem e segue pelos labs 20, 21 e 22. Cada plano com mudanças exige aprovação. A validação detalhada continua no [guia manual](../labs/apoio/rede-management-uat.md), fora do Make. O Ping HTTP, antes previsto para a Etapa 18, entra na Etapa 22 com o NodePool pequeno. O nome PCI aqui identifica o destino de teste; a validação de isolamento fica na Etapa 30.
+`make all` executa Hub e UAT nessa ordem e segue pelos labs 20, 21, 22 e 26a–26c. Cada plano com mudanças exige aprovação. A validação detalhada continua no [guia manual](../labs/apoio/rede-management-uat.md), fora do Make. O Ping HTTP, antes previsto para a Etapa 18, entra na Etapa 22 com o NodePool pequeno. O nome PCI aqui identifica o destino de teste; a validação de isolamento fica na Etapa 30.
 
 No lab descartável, Hub e Management da UAT mantêm API privada e a exceção de endpoint público IPv4 `0.0.0.0/0`; IAM e RBAC continuam obrigatórios. Não reutilizar essa abertura em produção. Os EKS de workload continuam privados.
 
@@ -86,7 +86,7 @@ Integrar a coleta e a consulta dos sinais do Hub e dos clusters do Environment. 
 
 | Etapa | Entrega | Evidência esperada |
 | :--- | :--- | :--- |
-| **26a–26c** | [Observabilidade da Spoke UAT](../labs/26a-uat-observability-infra.md) | AMP e S3 via IaC Stack, Loki/Tempo via Argo do Hub, Gateway e coletores via Argo local. O Non-PCI entrega logs e traces por NLB privado com mTLS. `make all` não inclui essa sequência. |
+| **26a–26c** | [Observabilidade da Spoke UAT](../labs/26a-uat-observability-infra.md) | AMP e S3 via IaC Stack, Loki/Tempo via Argo do Hub, Gateway e coletores via Argo local. O Non-PCI entrega logs e traces por NLB privado com mTLS. Ao final do `make all`; `make observability-uat` repete só esta fase. |
 | **26 — Hub** | Consulta central e telemetria do Hub | Validar Collectors no Management e no Non-PCI, envio direto ao AMP e scrape do Argo CD local. Correlacionar métrica, log e trace de aplicação no Managed Grafana. Validar consulta ao AMP via IAM cross-account, a Loki/Tempo via PrivateLink e proxy autenticado. Conferir os sinais essenciais do Hub no CloudWatch. |
 | **27** | Diagnóstico, recuperação e custos | Interromper o OTel Gateway em UAT, confirmar amostras no AMP com horário posterior ao início da falha e receber alerta de um check externo ao Management EKS. Após recuperar o Gateway, medir fila, perda de logs e traces e custo. |
 | **28** | Drift Detection do IaCStack | Validar na AWS `driftCheckInterval` configurável, agendamento idempotente com jitter e verificação periódica; detectar alteração externa em stack UAT, registrar última/próxima checagem e condição/alerta **sem aplicar correção** |

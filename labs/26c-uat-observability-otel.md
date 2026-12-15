@@ -31,7 +31,11 @@ hub -n argocd wait application/uat-argocd --for='jsonpath={.status.health.status
 obs_local_projects
 obs_tls_bootstrap
 obs_apply_local gateway
-obs_apply_local gateway-network
+if ! obs_apply_local gateway-network; then
+  echo 'O endpoint privado não ficou pronto. Confira os eventos do Service e o erro ELBv2 antes de retomar a 26c.' >&2
+  uat_management -n observability describe service otel-gateway-private >&2 || true
+  exit 1
+fi
 obs_gateway="$(obs_nlb_endpoint)"
 obs_apply_local management-runtime
 obs_apply_local nonpci-runtime

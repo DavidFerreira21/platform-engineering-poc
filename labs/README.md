@@ -21,7 +21,7 @@ Na raiz do repositório, siga os [pré-requisitos](apoio/pre-requisitos.md). Os 
 | `make up-16` | [Argo CD local e ESO](16-uat-management.md) |
 | `make up-17` | [SecretStore e ExternalSecret do GitOps Bridge](17-uat-bridge.md) |
 
-`make all` confere o pull público e executa Hub, UAT, S3, Aurora e Faturas. Cada plano com mudanças exige aprovação. Validação detalhada da rede e dos clusters fica em [Apoio](apoio/rede-management-uat.md).
+`make all` confere o pull público e executa Hub, UAT, S3, Aurora, Faturas e Ping, e observabilidade da Spoke UAT. Cada plano com mudanças exige aprovação. Validação detalhada da rede e dos clusters fica em [Apoio](apoio/rede-management-uat.md).
 
 ## Domínio Faturas: infraestrutura e aplicação
 
@@ -50,4 +50,4 @@ Execute os blocos marcados `<!-- make:up -->` na ordem do guia, no mesmo termina
 - [Roteiro](../docs/learning-roadmap.md) e [arquitetura](../docs/architecture.md).
 - [Crossplane (histórico)](historico/07-crossplane-core.md): fora da trilha atual.
 
-**Observabilidade opcional da UAT:** [26a](26a-uat-observability-infra.md) AMP e buckets → [26b](26b-uat-observability-backends.md) Loki e Tempo → [26c](26c-uat-observability-otel.md) Gateway e coletores, via `make observability-uat`. Não roda em `make all`.
+**Observabilidade da UAT (incluída no `make all`):** [26a](26a-uat-observability-infra.md) AMP e buckets → [26b](26b-uat-observability-backends.md) Loki e Tempo → [26c](26c-uat-observability-otel.md) Gateway e coletores, Use `make observability-uat` para retomar apenas essa fase.
