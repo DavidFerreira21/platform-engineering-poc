@@ -1,4 +1,5 @@
 # O operador consulta a UAT. Somente o Workflow assume a Execution.
+UAT_STACK_NAMESPACE=contoso-bank-uat
 source labs/hub.sh
 
 uat() {
@@ -8,6 +9,9 @@ uat() {
 uat_connect() {
   bash labs/preflight.sh --before "$1"
   hub_connect
+  hub -n platform-system get iacstacks -o json |
+    jq -e 'all(.items[]; (.metadata.name | startswith("entity-a-uat-")) | not)' >/dev/null ||
+    { echo 'Há stacks UAT no namespace antigo; não reutilize o state em paralelo.' >&2; return 1; }
   revision="$(git rev-parse HEAD)"
   uat_account="$(uat sts get-caller-identity --query Account --output text)"
   expected="$(python3 -c 'import yaml; c=yaml.safe_load(open("foundation/config/common.yaml"))["entities"]["entity-a"]["environments"]["uat"]; print(c["accountId"], c["region"])')"
@@ -28,7 +32,7 @@ uat_application() {
 }
 
 uat_ready() {
-  hub -n platform-system get iacstack "$1" -o json | jq -e --arg sha "$revision" '
+  hub -n "$UAT_STACK_NAMESPACE" get iacstack "$1" -o json | jq -e --arg sha "$revision" '
     .metadata.annotations["iacstack.io/revision"] == $sha and
     .status.observedGeneration == .metadata.generation and .status.resolvedSource.reference == $sha and
     any(.status.conditions[]?; .type == "Ready" and .status == "True")' >/dev/null
@@ -36,8 +40,8 @@ uat_ready() {
 
 uat_wait() {
   echo "Revise o plano de $1 no Argo Workflows. Para continuar, aprove o nó approval."
-  hub -n platform-system wait "iacstack/$1" --for="jsonpath={.status.resolvedSource.reference}=$revision" --timeout=15m
-  hub -n platform-system wait "iacstack/$1" --for=condition=Ready --timeout=90m
+  hub -n "$UAT_STACK_NAMESPACE" wait "iacstack/$1" --for="jsonpath={.status.resolvedSource.reference}=$revision" --timeout=15m
+  hub -n "$UAT_STACK_NAMESPACE" wait "iacstack/$1" --for=condition=Ready --timeout=90m
   uat_ready "$1"
 }
 

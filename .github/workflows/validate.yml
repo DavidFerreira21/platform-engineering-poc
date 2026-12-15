@@ -31,6 +31,7 @@ jobs:
           python3 -m unittest discover -s tests -p 'test_iacstack_contract.py'
           python3 -B -m unittest discover -s tests -p 'test_lab_configure.py'
           python3 -B -m unittest discover -s tests -p 'test_lab_make.py'
+          python3 -B -m unittest discover -s tests -p 'test_contoso*.py'
       - name: Instalar Terraform para validar o Simulator
         uses: hashicorp/setup-terraform@v3
         with:

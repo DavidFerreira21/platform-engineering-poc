@@ -1,6 +1,6 @@
 # Teardown do IaCStack
 
-O lifecycle das solicitações é distinto do lifecycle do runtime e da API. Executar a desmontagem na ordem inversa das dependências: solicitações (Simulator opcional), runtime (Etapa 04), API (Etapa 03), Argo Workflows (Etapa 02). Não avançar enquanto a limpeza das dependências estiver incompleta.
+O lifecycle das solicitações é distinto do lifecycle do runtime e da API. Executar a desmontagem na ordem inversa das dependências: solicitações da UAT e do Simulator opcional, runtime (Etapa 04), API (Etapa 03), Argo Workflows (Etapa 02). Não avançar enquanto a limpeza das dependências estiver incompleta.
 
 ## Exercício opcional — Remover o Simulator
 
@@ -74,18 +74,19 @@ hub delete -k control-plane/iacstack/overlays/eks --ignore-not-found --wait=true
 Depois remova a Application da pipeline pelo procedimento abaixo. Preserve o
 ConfigMap marcador até limpar as CRDs na Etapa 03.
 
-A infraestrutura Kubernetes do Simulator deve ter sido removida conforme a seção do Simulator acima, ou nunca instalada. Na UI, conferir que as Applications do runtime não têm sync ativo e que não serão recriadas automaticamente. No modo oficial, excluir primeiro o controller, com cascata explicitamente autorizada na UI do Argo CD; aguardar a remoção dos recursos gerenciados. Depois excluir a pipeline da mesma forma. Não usar exclusão não-cascata como substituto para remover os recursos. Conferir:
+A infraestrutura Kubernetes do Simulator deve ter sido removida conforme a seção do Simulator acima, ou nunca instalada. Na UI, conferir que as Applications do runtime não têm sync ativo e que não serão recriadas automaticamente. No modo oficial, depois do [teardown da UAT](../../labs/apoio/teardown-uat.md), excluir a Application `iacstack-controller-contoso-uat` e depois `iacstack-controller`, com cascata explicitamente autorizada na UI do Argo CD. Aguardar a remoção dos recursos gerenciados de ambas. Depois excluir a pipeline da mesma forma. Não usar exclusão não-cascata como substituto para remover os recursos. Conferir:
 
 ```bash
 hub -n argocd get applications
 hub -n platform-system get deployment iacstack-controller --ignore-not-found
+hub -n contoso-bank-uat get deployment iacstack-controller-contoso-uat --ignore-not-found
 hub -n argo-workflows get workflowtemplate iacstack --ignore-not-found
 hub get validatingadmissionpolicies
 hub -n platform-system get configmaps,serviceaccounts,roles,rolebindings,leases
 hub -n argo-workflows get configmaps,serviceaccounts,roles,rolebindings
 ```
 
-Revisar resíduos do runtime, incluindo ConfigMaps imutáveis antigos e a Lease gerada pelo controller. Excluir apenas objetos comprovadamente pertencentes ao runtime e sem consumidores. Após remover a pipeline, excluir os ConfigMaps de bootstrap iacstack-artifact-repository e iacstack-platform se não houver outros consumidores. Preservar Argo Workflows, os AppProjects, a API IaCStack e ambos os buckets. Prosseguir para a Etapa 03.
+Revisar resíduos do runtime, incluindo ConfigMaps imutáveis antigos e as Leases nos dois namespaces. Remover o AppProject `contoso-bank-uat-stacks` e o namespace `contoso-bank-uat` somente após confirmar que não há Applications, CRs, aprovações nem outros consumidores. Excluir apenas objetos comprovadamente pertencentes ao runtime e sem consumidores. Após remover a pipeline, excluir os ConfigMaps de bootstrap iacstack-artifact-repository e iacstack-platform se não houver outros consumidores. Preservar Argo Workflows, os AppProjects, a API IaCStack e ambos os buckets. Prosseguir para a Etapa 03.
 
 ## Etapa 03 — Remover a API
 
@@ -101,6 +102,7 @@ hub_connect
 hub -n argocd get applications
 hub get iacstacks -A
 hub -n platform-system get deployment iacstack-controller --ignore-not-found
+hub -n contoso-bank-uat get deployment iacstack-controller-contoso-uat --ignore-not-found
 hub -n argo-workflows get workflowtemplate iacstack --ignore-not-found
 hub -n argo-workflows get workflows
 ```

@@ -187,8 +187,9 @@ Para repetir uma tentativa encerrada em falha ou bloqueio, copie seu identificad
 
 ```bash
 stack=simulator-network
-attempt=$(kubectl -n platform-system get iacstack "$stack" -o jsonpath='{.status.execution.workflow}')
-kubectl -n platform-system annotate iacstack "$stack" "iacstack.io/retry-execution=$attempt" --overwrite
+stack_namespace=contoso-bank-uat # para Simulator ou demo do Hub, use platform-system
+attempt=$(kubectl -n "$stack_namespace" get iacstack "$stack" -o jsonpath='{.status.execution.workflow}')
+kubectl -n "$stack_namespace" annotate iacstack "$stack" "iacstack.io/retry-execution=$attempt" --overwrite
 ```
 
 Se a execução desaparecer antes do claim obrigatório, o controller encerra a tentativa com controle de versão e aplica a política de falhas. Com claim registrado ou handshake desabilitado, `ExecutionMissing` exige verificar que o executor anterior terminou e conferir o destino antes de usar a anotação. Nesse caso a anotação reconhece explicitamente o término incerto. Uma retomada após perda de dependência conserva o contador de retries e espera o encerramento da execução interrompida.

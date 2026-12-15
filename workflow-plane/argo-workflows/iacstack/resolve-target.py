@@ -8,7 +8,7 @@ from pathlib import Path
 import yaml
 
 
-def resolve(common, platform, entity, environment, stack):
+def resolve(common, platform, entity, environment, stack, logical_entity=None, stack_namespace=None):
     account = str(platform["accountId"])
     region = platform["region"]
     assert re.fullmatch(r"[0-9]{12}", account), "Conta da plataforma inválida"
@@ -33,6 +33,12 @@ def resolve(common, platform, entity, environment, stack):
         target = {"type": "kubernetes"}
     else:
         entry = expected if (entity, environment) == ("platform", "hub") else common["entities"][entity]["environments"][environment]
+        if logical_entity is not None or stack_namespace is not None:
+            registration = common["entities"][entity]
+            if not logical_entity or not stack_namespace or (
+                logical_entity != registration.get("logicalId") or stack_namespace != entry.get("stackNamespace")
+            ):
+                raise ValueError("Entidade lógica ou namespace diverge do cadastro")
         target_account = str(entry["accountId"])
         if not re.fullmatch(r"[0-9]{12}", target_account):
             raise ValueError("Conta de destino inválida")
@@ -56,10 +62,10 @@ def main():
     platform = json.loads(Path(sys.argv[2]).read_text())
     if len(sys.argv) == 5 and sys.argv[3] == "simulator":
         result = resolve(common, platform, "simulator", "simulator", sys.argv[4])
-    elif len(sys.argv) == 6:
+    elif len(sys.argv) in {6, 8}:
         result = resolve(common, platform, *sys.argv[3:])
     else:
-        raise SystemExit("Informe simulator SLOT ou ENTITY ENVIRONMENT STACK")
+        raise SystemExit("Informe simulator SLOT ou ENTITY ENVIRONMENT STACK [LOGICAL_ENTITY STACK_NAMESPACE]")
     print(json.dumps(result, sort_keys=True))
 
 

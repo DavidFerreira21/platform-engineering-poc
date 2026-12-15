@@ -31,6 +31,8 @@ O [primeiro sync](../labs/apoio/primeiro-sync-argo-cd.md) e o [Simulator](../lab
 
 ## Fase 3 — Spoke UAT: `make uat`
 
+O banco fictício **Contoso Bank** declara `entity: contoso-bank` e `environment: uat`. O Argo do Hub entrega os cinco IaCStacks em `contoso-bank-uat`, com controller dedicado a esse namespace e a mesma pipeline central. `contoso-bank-prd` é uma reserva, não uma implantação. O nome técnico `entity-a` continua no state, no SSM e na AWS.
+
 | Etapa | Instalação |
 | --- | --- |
 | **13** | [IAM de runtime](../labs/13-uat-iam.md): roles de serviço e nodes EKS; Client, Execution e ESO de bootstrap ficam fora da stack. |

@@ -114,6 +114,8 @@ class IaCStackContractTest(unittest.TestCase):
         catalog = CATALOG.parent / "spoke-uat"
         for name in profile["stacks"]:
             app = yaml.safe_load((catalog / f"{name}.yaml").read_text(encoding="utf-8"))
+            self.assertEqual(app["spec"]["project"], "contoso-bank-uat-stacks")
+            self.assertEqual(app["spec"]["destination"], {"server": "HUB_EKS_ARN", "namespace": profile["stackNamespace"]})
             path = ROOT / app["spec"]["source"]["path"]
             domain = ROOT / "data-plane/entity-a/domains/faturas/uat/infrastructure"
             self.assertIn(path.parent, {root, domain})
@@ -124,7 +126,8 @@ class IaCStackContractTest(unittest.TestCase):
             self.assertEqual(manifest["metadata"]["name"], name)
             manifests.append(manifest)
         self.assertEqual({item["metadata"]["name"] for item in manifests}, set(profile["stacks"]))
-        self.assertEqual(profile["context"], {"entity": "entity-a", "environment": "uat"})
+        self.assertEqual(profile["context"], {"entity": "contoso-bank", "environment": "uat"})
+        self.assertEqual(profile["terraformContext"], {"entity": "entity-a", "environment": "uat"})
         self.assertEqual({item["stack"] for item in profile["stacks"].values()}, {"iam", "network", "eks", "object-storage", "database"})
         for manifest in manifests:
             name = manifest["metadata"]["name"]
@@ -160,6 +163,12 @@ class IaCStackContractTest(unittest.TestCase):
             self.assertTrue(target["backend"]["use_lockfile"])
             self.assertTrue(target["backend"]["encrypt"])
         self.assertEqual(uat["backend"]["key"], "backend/entity-a/uat/network/terraform.tfstate")
+        self.assertEqual(uat, module.resolve(common, platform, "entity-a", "uat", "network",
+                                             "contoso-bank", "contoso-bank-uat"))
+        with self.assertRaisesRegex(ValueError, "namespace diverge"):
+            module.resolve(common, platform, "entity-a", "uat", "network", "contoso-bank", "platform-system")
+        with self.assertRaisesRegex(ValueError, "namespace diverge"):
+            module.resolve(common, platform, "entity-a", "uat", "network", "contoso-bank", "contoso-bank-prd")
         workload = module.resolve(common, platform, "entity-a", "uat", "eks")
         self.assertNotEqual(workload["backend"]["key"], uat["backend"]["key"])
         backend_roots = {module.resolve(common, platform, "entity-a", "uat", slot)["backend"]["key"]

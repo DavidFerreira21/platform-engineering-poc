@@ -32,7 +32,7 @@ if uat ssm get-parameter --name /platform/entity-a/uat/spoke-foundation/vpc-id >
   exit 1
 fi
 grep -q 'ParameterNotFound' "$legacy" || { cat "$legacy" >&2; exit 1; }
-hub -n platform-system get role,rolebinding iacstack-executor-claim
+hub -n "$UAT_STACK_NAMESPACE" get role,rolebinding iacstack-executor-claim
 uat_application entity-a-uat-iam
 uat_wait entity-a-uat-iam
 ```

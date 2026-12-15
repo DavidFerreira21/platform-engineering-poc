@@ -24,7 +24,7 @@ Depois do bootstrap, o fluxo de provisionamento é:
 
 `PR aprovado no Git → Argo CD cria/sincroniza o IaCStack no Hub → controller dispara Argo Workflow → Terraform plan → OPA → aprovação humana quando exigida → apply do plano aprovado → status no IaCStack`
 
-A intenção declara **entidade e ambiente**, não credenciais. A esteira resolve conta, região, role autorizada e state segregado por stack a partir da configuração da plataforma. A trilha usa UAT, com states separados para IAM, rede e EKS. S3 e Aurora entram junto com o deploy do domínio Faturas no `make all`; PROD fica para depois. O Argo CD sincroniza o objeto, mas não executa Terraform. [Fluxo na POC](docs/flows/iacstack.md) · [Contrato de execução](docs/flows/iacstack-execution-contract.md)
+A intenção declara **entidade e ambiente**, não credenciais. Na Spoke UAT, use `entity: contoso-bank` e `environment: uat`; os IaCStacks são sincronizados em `contoso-bank-uat` **no Hub**. `contoso-bank-prd` está reservado, sem controller, permissões ou stacks de PRD. O cadastro mantém `entity-a` como ID técnico para preservar nomes AWS, roles, parâmetros SSM e state. A esteira resolve conta, região, role autorizada e state segregado por stack a partir da configuração da plataforma. A trilha usa UAT, com states separados para IAM, rede e EKS. S3 e Aurora entram junto com o deploy do domínio Faturas no `make all`; PROD fica para depois. O Argo CD sincroniza o objeto, mas não executa Terraform. [Fluxo na POC](docs/flows/iacstack.md) · [Contrato de execução](docs/flows/iacstack-execution-contract.md)
 
 ### 2. GitOps Bridge: do output Terraform ao consumo no cluster
 

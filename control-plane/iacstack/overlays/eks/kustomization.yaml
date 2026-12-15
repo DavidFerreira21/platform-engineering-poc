@@ -3,3 +3,4 @@ kind: Kustomization
 resources:
   - admission.yaml
   - executor-claim.yaml
+  - executor-claim-contoso-uat.yaml

@@ -15,6 +15,7 @@ hub -n argocd get application argo-workflows
 hub -n argo-workflows get workflows,workflowtemplates
 hub get crd iacstacks.iacstack.io --ignore-not-found
 hub -n platform-system get deployment iacstack-controller --ignore-not-found
+hub -n contoso-bank-uat get deployment iacstack-controller-contoso-uat --ignore-not-found
 hub -n argo-workflows get pvc
 ```
 
