@@ -59,7 +59,7 @@ core:
   eksPci: true
 ```
 
-As flags de Foundation e Core do registro descrevem a topologia prevista; não habilitam diretamente os recursos das raízes Terraform. Os YAMLs de stack (`network.yaml`, `eks.yaml`) e seus overrides determinam a configuração efetiva. Em UAT, Management começa habilitado, Non-PCI e PCI começam desabilitados. A integração AWS deve validar a conta e região do cadastro comum e identidade do destino aprovado. O provisionamento exige execução e aprovação próprias. [Foundation](../foundation/README.md).
+As flags de Foundation e Core do registro descrevem a topologia prevista; não habilitam diretamente os recursos das raízes Terraform. Os YAMLs de stack (`network.yaml`, `eks.yaml`) e seus overrides determinam a configuração efetiva. Em UAT, a Foundation cria o Management. Um segundo plano aprovado cria Non-PCI e PCI privados, sem workloads. A integração AWS deve validar a conta e região do cadastro comum e identidade do destino aprovado. O provisionamento exige execução e aprovação próprias. [Foundation](../foundation/README.md).
 
 Exemplo **ilustrativo** de Domain (identidade única):
 

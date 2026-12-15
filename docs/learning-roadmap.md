@@ -10,11 +10,11 @@ A POC é montada em **oito fases**. Cada etapa instala um bloco ou valida um com
 | --- | --- | --- |
 | Hub EKS | Workload descartável concluído e primeiro sync gerenciado a partir de `main`. [Etapa 01](../labs/01-platform-management-cluster.md#o-que-observar) · [Etapa 02](../labs/02-argocd-central.md#evidência-no-hub-eks) | Consolidar o catálogo de add-ons no EKS. |
 | IaCStack e Crossplane | O Simulator terminou em `Verified` e o Crossplane reconciliou o ConfigMap de demonstração no Hub EKS. [Simulator](../labs/06-iacstack-simulator.md#evidências-de-aceite) · [Crossplane](../labs/08-crossplane-gitops.md#evidências-de-aceite) | Conferir a prontidão na instalação do Hub; usar as demos apenas se for preciso reproduzir evidências. |
-| Spokes AWS e observabilidade | A rede da UAT foi exercitada no ciclo anterior; a Spoke Foundation está versionada; os EKS de workload ficam para depois. A topologia de observabilidade está definida. [Raízes Terraform](../foundation/stacks/README.md) · [ADR-0010](adr/0010-observability-topology.md) | Preparar UAT, validar identidade e backend, aplicar a Spoke Foundation e avançar até o aceite de observabilidade nas Etapas 26–27. |
+| Spokes AWS e observabilidade | A rede da UAT foi exercitada no ciclo anterior; a Spoke Foundation está versionada; os dois EKS de workload aguardam aceite. A topologia de observabilidade está definida. [Raízes Terraform](../foundation/stacks/README.md) · [ADR-0010](adr/0010-observability-topology.md) | Preparar UAT, validar identidade e backend, aplicar a Spoke Foundation e avançar até o aceite de observabilidade nas Etapas 26–27. |
 
 Os quadros das fases descrevem **evidências esperadas para aceitar cada etapa**. O estado acima registra o que foi observado nas execuções documentadas.
 
-## Trilha atual: da preparação até a Spoke Foundation
+## Trilha atual: da preparação até o ESO da UAT
 
 A ordem abaixo é a ordem do roteiro. Os nomes dos arquivos e os alvos do Makefile preservam os identificadores anteriores. Verificações funcionais ficam no [guia de testes manuais](../labs/testes-eks.md), fora da subida padrão.
 
@@ -25,22 +25,22 @@ A ordem abaixo é a ordem do roteiro. Os nomes dos arquivos e os alvos do Makefi
 | **03** | [Instalar o Argo Workflows](../labs/03-argo-workflows.md) pelo Argo CD. Não é preciso fazer um sync de demonstração antes. |
 | **04** | Instalar [API do IaC Stack](../labs/04-iacstack-crd.md), [controller e runtime](../labs/05-iacstack-runtime.md). Não iniciar o Simulator na subida padrão. |
 | **05** | [Instalar o Crossplane Core](../labs/07-crossplane-core.md). Não instalar LabMessage na subida padrão. |
-| **06** | [Subir a Spoke Foundation](../labs/09-14-uat-spoke-foundation.md) com a pipeline GitOps: VPC, quatro grupos de subnets, IAM do cluster, EKS Management e GitOps Bridge. Parar aqui, sem criar EKS Non-PCI nem PCI. |
+| **06** | [Subir a Spoke Foundation](../labs/09-14-uat-spoke-foundation.md) com a pipeline GitOps: VPC, quatro grupos de subnets, IAM do cluster, EKS Management e GitOps Bridge. Validar antes de criar PCI e Non-PCI. |
 
 Neste lab descartável, o Hub e o Management da UAT mantêm a API privada e habilitam o endpoint público IPv4 com `0.0.0.0/0`. É uma exceção de laboratório para simplificar a subida e a desmontagem, não um padrão de produção. A autorização IAM e Kubernetes continua obrigatória.
 
-## Depois do recorte atual
+## Continuação da UAT
 
-Os IDs históricos abaixo preservam dependências e ligações com os guias posteriores. São próximas entregas documentadas, não instruções para executá-las agora.
+O `make uat` percorre as Etapas 13–17. O `make all` prepara também o Hub. Cada plano com mudanças exige aprovação.
 
 | ID de referência | Entrega posterior |
 | :--- | :--- |
-| **15** | EKS Non-PCI em state separado, consumindo VPC e subnets da Foundation. |
+| **15** | [EKS Non-PCI e PCI](../labs/15-uat-eks.md) em state separado, consumindo VPC e subnets da Foundation. |
 | **16** | Onboarding pelo Argo CD central, add-ons e Argo CD local no Management. |
 | **17** | Consumo por ESO dos parâmetros do GitOps Bridge. |
 | **18** | Primeiro deploy de workload Non-PCI, após provisionar o destino. |
 
-O EKS PCI fica para o exercício de isolamento da Etapa 30. A consulta privada da observabilidade permanece prevista nas Etapas 26–27.
+O uso do EKS PCI fica condicionado ao exercício de isolamento da Etapa 30. A consulta privada da observabilidade permanece prevista nas Etapas 26–27.
 
 ## Fase 4 — Domain Infrastructure com Crossplane
 
@@ -83,7 +83,7 @@ Integrar a coleta e a consulta dos sinais do Hub e dos clusters do Environment. 
 | **27** | Diagnóstico, recuperação e custos | Interromper o OTel Gateway em UAT, confirmar amostras no AMP com horário posterior ao início da falha e receber alerta de um check externo ao Management EKS. Após recuperar o Gateway, medir fila, perda de logs e traces e custo. |
 | **28** | Drift Detection do IaCStack | Validar na AWS `driftCheckInterval` configurável, agendamento idempotente com jitter e verificação periódica; detectar alteração externa em stack UAT, registrar última/próxima checagem e condição/alerta **sem aplicar correção** |
 | **29** | Reconciliação, destroy e políticas | Ampliar as regras OPA da Etapa 13 e comprovar **Auto Apply / Require Approval / Deny** com três planos de teste e evidências da etapa alcançada; testar drift, `plan -destroy` explícito, destroy on deletion com finalizer, proteção de dependências, aprovação humana e bloqueio de ações sensíveis |
-| **30** | EKS PCI e isolamento PCI/Non-PCI em UAT | Reutilizar a **stack EKS** e habilitar PCI somente com autorização/custo aprovados; registrar com perfil restrito, aplicar add-ons autorizados e testar negações entre PCI e Non-PCI, incluindo escrita e consulta de telemetria. Sem PCI real, declarar somente validação lógica, não isolamento operacional |
+| **30** | EKS PCI e isolamento PCI/Non-PCI em UAT | Reutilizar o EKS PCI já provisionado e registrar com perfil restrito, aplicar add-ons autorizados e testar negações entre PCI e Non-PCI, incluindo escrita e consulta de telemetria. Sem PCI real, declarar somente validação lógica, não isolamento operacional |
 | **31** | Registro de PROD e isolamento por Environment | Registrar conta PROD distinta, validar identity/mapping/negações e políticas UAT/PROD. Após provisionamento autorizado, validar segregação de workspaces, armazenamento e consulta, e testar continuidade da telemetria PROD durante falha em UAT. |
 
 **Lifecycle de destruição na Etapa 29.** Validar na AWS o destroy explícito e o destroy na exclusão com finalizer. O Simulator já exercita os dois caminhos com plano salvo, proteção de dependências e aprovação humana. A exclusão padrão retém o recurso. A validação AWS inclui a política de retenção/orphan e usa o controller e a pipeline aprovados no Hub. [Dependências e destruição](flows/iacstack.md#5-dependências-e-destruição)

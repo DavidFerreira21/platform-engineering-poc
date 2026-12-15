@@ -56,3 +56,26 @@ module "management" {
 output "management" {
   value = module.management.clusters.management
 }
+
+# O segundo plano instala apenas o RBAC inicial no Management já ativo.
+resource "aws_eks_access_entry" "bootstrap" {
+  count         = local.uat_lab && var.execution_role_arn != null ? 1 : 0
+  cluster_name  = module.management.clusters.management.name
+  principal_arn = var.execution_role_arn
+}
+
+resource "aws_eks_access_policy_association" "bootstrap" {
+  count         = length(aws_eks_access_entry.bootstrap)
+  cluster_name  = aws_eks_access_entry.bootstrap[0].cluster_name
+  principal_arn = aws_eks_access_entry.bootstrap[0].principal_arn
+  policy_arn    = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy"
+  access_scope { type = "cluster" }
+}
+
+resource "aws_eks_pod_identity_association" "eso" {
+  count           = local.uat_lab ? 1 : 0
+  cluster_name    = module.management.clusters.management.name
+  namespace       = "external-secrets"
+  service_account = "external-secrets"
+  role_arn        = "arn:aws:iam::${var.account_id}:role/entity-a-uat-eso"
+}

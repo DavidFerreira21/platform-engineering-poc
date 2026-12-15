@@ -8,7 +8,7 @@ spec:
   sourceRepos:
     - '*'
   destinations:
-    - server: '*'
+    - server: HUB_EKS_ARN
       namespace: '*'
   clusterResourceWhitelist:
     - group: '*'
@@ -27,7 +27,7 @@ spec:
   sourceRepos:
     - '*'
   destinations:
-    - server: '*'
+    - server: HUB_EKS_ARN
       namespace: '*'
   clusterResourceWhitelist:
     - group: '*'
@@ -46,7 +46,7 @@ spec:
   sourceRepos:
     - '*'
   destinations:
-    - server: '*'
+    - server: HUB_EKS_ARN
       namespace: '*'
   clusterResourceWhitelist:
     - group: '*'
@@ -65,7 +65,7 @@ spec:
   sourceRepos:
     - '*'
   destinations:
-    - server: '*'
+    - server: HUB_EKS_ARN
       namespace: '*'
   clusterResourceWhitelist:
     - group: '*'

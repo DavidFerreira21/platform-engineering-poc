@@ -29,7 +29,14 @@ revision="$(git rev-parse HEAD)"
 kubectl --context "${hub_arn:?}" wait crd/iacstacks.iacstack.io crd/iacstackapprovals.iacstack.io crd/workflows.argoproj.io --for=condition=Established --timeout=120s
 kubectl --context "${hub_arn:?}" -n argocd get appprojects control-plane workflow-plane
 # Não substituir o runtime com solicitações existentes; drenagem/migração é manual.
-test "$(kubectl --context "${hub_arn:?}" get iacstacks -A -o json | jq '.items | length')" = 0
+if [[ "$(kubectl --context "$hub_arn" get iacstacks -A -o json | jq '.items | length')" != 0 ]]; then
+  kubectl --context "$hub_arn" -n argocd get applications iacstack-pipeline iacstack-controller -o json |
+    jq -e --arg sha "$revision" '(.items | length == 2) and all(.items[];
+      .status.sync.revisions[1] == $sha and .status.sync.status == "Synced" and .status.health.status == "Healthy")' ||
+    { echo 'Há IaCStacks existentes. Drene as execuções antes de atualizar o runtime.' >&2; exit 1; }
+  echo 'Runtime saudável nesta revisão. Preservando as execuções existentes.'
+  exit 0
+fi
 legacy="$(kubectl --context "${hub_arn:?}" -n platform-system get deployment iacstack-controller --ignore-not-found -o json)"
 if [[ -n "$legacy" ]] && ! jq -e '.spec.selector.matchLabels["app.kubernetes.io/instance"] == "iacstack-controller"' <<< "$legacy" >/dev/null; then
   echo 'Deployment legado detectado; siga a seção de migração antes de continuar.' >&2
@@ -60,7 +67,9 @@ Após conferir os valores, registrar os ConfigMaps de bootstrap do repositório 
 
 <!-- make:up -->
 ```bash
+argocd_role="$(aws --profile platform-hub --region "$region" eks describe-capability --cluster-name platform-hub --capability-name argocd --query capability.roleArn --output text)"
 sed -e "s|STATE_BUCKET|${stack_bucket:?}|g" \
+    -e "s|ARGOCD_ROLE_ARN|${argocd_role:?}|g" \
     -e "s|STATE_ACCOUNT|${hub_account:?}|g" \
     -e "s|STATE_REGION|$region|g" \
     workflow-plane/argo-workflows/iacstack/artifact-repository.yaml | kubectl --context "${hub_arn:?}" apply -f -

@@ -26,7 +26,7 @@ Provisionar a base do Hub `platform-hub` na conta de plataforma, configurar o Ar
 
 Como este é o primeiro cluster da POC, executamos o Terraform na máquina do operador com a sessão temporária do IAM Identity Center. O bucket S3 guarda o state da rede, do EKS e da capability desde o primeiro apply. O versionamento preserva o histórico e o lockfile protege contra gravações concorrentes. Depois do bootstrap, os componentes da plataforma rodam na AWS. As execuções do IaCStack terão um bucket central separado, na conta de plataforma, com chaves segregadas por destino e stack. [Backend do executor](../foundation/iam/executor/README.md)
 
-A VPC do Hub tem três subnets privadas de aplicação e três de database, uma de cada por AZ. O NAT Gateway regional dá saída às subnets de aplicação pelo Internet Gateway. As subnets de database mantêm a rota local. Há também três subnets públicas, uma por AZ, dedicadas ao NLB do Lab 03 e marcadas para descoberta pelo EKS Auto Mode. Elas têm rota direta ao Internet Gateway, mas não atribuem IP público automaticamente. Os nós e endpoints do EKS continuam nas subnets privadas de aplicação. O EKS Auto Mode usa as subnets de aplicação e os NodePools gerenciados `system` e `general-purpose`. [Módulo Network](../foundation/modules/network/main.tf) · [Módulo EKS](../foundation/modules/eks/main.tf)
+A VPC do Hub tem três subnets privadas de aplicação e três de database, uma de cada por AZ. O NAT Gateway regional dá saída às subnets de aplicação pelo Internet Gateway. As subnets de database mantêm a rota local. Há também três subnets públicas, uma por AZ, dedicadas ao ALB opcional do Lab 03 e marcadas para descoberta pelo EKS Auto Mode. Elas têm rota direta ao Internet Gateway, mas não atribuem IP público automaticamente. Os nós e endpoints do EKS continuam nas subnets privadas de aplicação. O EKS Auto Mode usa as subnets de aplicação e os NodePools gerenciados `system` e `general-purpose`. [Módulo Network](../foundation/modules/network/main.tf) · [Módulo EKS](../foundation/modules/eks/main.tf)
 
 > [!WARNING]
 > No Hub descartável, a API do EKS aceita conexões de qualquer IPv4 (`0.0.0.0/0`). Isso facilita remontar o lab quando o IP do operador muda. Mantenha essa exceção fora de produção. O endpoint privado atende ao tráfego interno. A Access Entry dá à role SSO autorizada as permissões Kubernetes. O Argo CD gerenciado tem URL própria e usa o IAM Identity Center da organização para o login.
@@ -68,7 +68,7 @@ terraform validate
 terraform plan
 ```
 
-Revisar conta, região, custo e alterações. O plano inicial deve incluir seis subnets privadas, três subnets públicas para o NLB, NAT Gateway regional, Internet Gateway, endpoint gateway S3, EKS Auto Mode, capability Argo CD e associação `AmazonEKSClusterAdminPolicy` quando a capability estiver habilitada. Conferir que `compute_config` inclui os NodePools e a role IAM dos nós. Confira o endpoint privado ativo e o CIDR público escolhido para o lab.
+Revisar conta, região, custo e alterações. O plano inicial deve incluir seis subnets privadas, três subnets públicas para o ALB opcional, NAT Gateway regional, Internet Gateway, endpoint gateway S3, EKS Auto Mode, capability Argo CD e associação `AmazonEKSClusterAdminPolicy` quando a capability estiver habilitada. Conferir que `compute_config` inclui os NodePools e a role IAM dos nós. Confira o endpoint privado ativo e o CIDR público escolhido para o lab.
 
 Após aprovar a operação, executar na mesma pasta.
 
@@ -146,12 +146,12 @@ test "$duplicates" = 0
 sed "s|HUB_EKS_ARN|${hub_arn:?}|g" workflow-plane/argocd/hub/bootstrap/cluster.yaml | kubectl --context "${hub_arn:?}" apply -f -
 ```
 
-**Criar os projetos e namespaces.** Os manifests de [namespaces](../workflow-plane/argocd/hub/bootstrap/namespaces.yaml) e [projetos](../workflow-plane/argocd/hub/bootstrap/projects.yaml) declaram os quatro AppProjects organizacionais com permissões abertas para esta POC, além dos namespaces `platform-system` e `crossplane-system`. Não há parâmetros específicos da conta nesses manifests.
+**Criar os projetos e namespaces.** Os manifests de [namespaces](../workflow-plane/argocd/hub/bootstrap/namespaces.yaml) e [projetos](../workflow-plane/argocd/hub/bootstrap/projects.yaml) declaram os quatro AppProjects organizacionais restritos ao destino do Hub, além dos namespaces `platform-system` e `crossplane-system`. O destino usa o ARN do Hub verificado.
 
 <!-- make:up -->
 ```bash
 kubectl --context "${hub_arn:?}" apply -f workflow-plane/argocd/hub/bootstrap/namespaces.yaml
-kubectl --context "${hub_arn:?}" apply -f workflow-plane/argocd/hub/bootstrap/projects.yaml
+sed "s|HUB_EKS_ARN|${hub_arn:?}|g" workflow-plane/argocd/hub/bootstrap/projects.yaml | kubectl --context "$hub_arn" apply -f -
 ```
 
 **Configurar a saúde do IaCStack.** Este Hub usa a capability gerenciada de Argo CD do EKS, não Helm. O [ConfigMap](../workflow-plane/argocd/hub/bootstrap/argocd-cm.yaml) declara a regra que o Argo CD usa para exibir drift pendente. O label identifica o ConfigMap para a capability. O apply do lado do servidor usa um gerenciador próprio para não reescrever outras chaves; se houver conflito, revise o dono da chave sem forçar a substituição. Nenhum ajuste no controller é necessário. [Configuração oficial da capability](https://docs.aws.amazon.com/eks/latest/userguide/argocd-configure-settings.html)

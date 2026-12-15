@@ -3,7 +3,7 @@
 Este é um caminho alternativo após o runtime da Etapa 05. Não execute a Etapa 06
 (Simulator) para esta demo: ela usa ConfigMaps e outra política. Use **um Hub
 descartável na conta de plataforma**, não uma conta de produção nem uma spoke.
-A criação inicia uma EC2 real (com volume), e Hub, S3 e eventual NLB têm
+A criação inicia uma EC2 real (com volume), e Hub, S3 e eventual ALB têm
 custo. Nenhum comando abaixo deve ser executado em uma conta que não seja a
 sandbox que você conferiu.
 
@@ -32,11 +32,11 @@ make up-02
 ```
 
 Os dois SHAs devem coincidir. Revise o plan da Etapa 01 antes de aplicar.
-Use a [Etapa 03](03-argo-workflows.md) em modo local para não criar NLB público.
+Use a [Etapa 03](03-argo-workflows.md) em modo local sem criar ALB público.
 Não execute `make up`: sobe todas as etapas.
 
 ```bash
-ARGO_UI_PREVIEW=0 make up-03
+make up-03
 make up-04
 make up-05
 ```
@@ -70,8 +70,7 @@ Abra [https://localhost:2746](https://localhost:2746). Em outro terminal, gere
 o token temporário conforme a [Etapa 03](03-argo-workflows.md#3-acessar-a-interface-web).
 Cole no login da UI com o prefixo `Bearer`. Não grave a autenticação, não inclua
 o token em comandos da demo gravada e não o use num endpoint sem verificar sua
-identidade. Se optar pelo NLB, o script `bash labs/argo-ui-preview.sh up` imprime
-a URL e a Etapa 03 descreve a verificação da impressão SHA-256 antes de enviar o token.
+identidade. Para acesso público, siga a [publicação opcional da UI](03-argo-ui.md).
 
 ## 3. Preparar a conta e criar a EC2
 
@@ -209,8 +208,7 @@ para remover os componentes da demo após a verificação. Se falhar, preserve
 runtime, intenção e state e investigue. Nunca apague o CR, a Application ou
 o state para substituir o destroy, nem force finalizers.
 
-Feche o port-forward. Se publicou a UI, remova o Service e aguarde a exclusão
-do NLB com `bash labs/argo-ui-preview.sh down`. Se também for desmontar o Hub,
+Feche o port-forward. Se publicou a UI, siga o [teardown do ALB](../workflow-plane/argo-workflows/teardown.md). Se também for desmontar o Hub,
 siga os guias de [teardown do IaCStack](../control-plane/iacstack/teardown.md),
 [Argo Workflows](../workflow-plane/argo-workflows/teardown.md) e
 [Hub](../workflow-plane/argocd/hub/teardown.md) nessa ordem; o bucket/state

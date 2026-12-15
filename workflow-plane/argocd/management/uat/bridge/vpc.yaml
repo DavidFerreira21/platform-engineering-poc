@@ -1,0 +1,28 @@
+apiVersion: external-secrets.io/v1
+kind: SecretStore
+metadata:
+  name: uat-ssm
+  namespace: external-secrets
+spec:
+  provider:
+    aws:
+      service: ParameterStore
+      region: us-east-1
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: uat-vpc
+  namespace: external-secrets
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    name: uat-ssm
+    kind: SecretStore
+  target:
+    name: uat-vpc
+    creationPolicy: Owner
+  data:
+    - secretKey: vpc-id
+      remoteRef:
+        key: /platform/entity-a/uat/spoke-foundation/vpc-id

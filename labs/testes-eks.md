@@ -103,5 +103,5 @@ aws --profile entity-a-uat eks describe-cluster --name entity-a-uat-management -
 aws --profile entity-a-uat ssm get-parameters-by-path --path /platform/entity-a/uat/spoke-foundation --recursive --query 'Parameters[].Name' --output table
 ```
 
-Esperado: Management `ACTIVE`, API privada habilitada e acesso público IPv4 `0.0.0.0/0`, três subnets de Management e sete parâmetros no prefixo autorizado. Confirmar identidade, custos e persistência dos parâmetros. Não habilitar clusters de workload neste ciclo. Testar kubectl com a identidade IAM autorizada. O Argo CD central registra o Management por ARN e Access Entry; não depende da entrada pública do operador. PCI e Non-PCI permanecem só privados.
+Esperado: Management `ACTIVE`, API privada habilitada e acesso público IPv4 `0.0.0.0/0`, três subnets de Management e sete parâmetros no prefixo autorizado. Confirmar identidade, custos e persistência dos parâmetros. A Etapa 15 exige um segundo plano para os workloads. Testar kubectl com a identidade IAM autorizada. O Argo CD central registra o Management por ARN e Access Entry; não depende da entrada pública do operador. PCI e Non-PCI permanecem só privados.
 

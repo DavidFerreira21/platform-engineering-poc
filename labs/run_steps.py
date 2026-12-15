@@ -12,11 +12,17 @@ GUIDES = {
     "01": "01-platform-management-cluster.md",
     "02": "02-argocd-central.md",
     "03": "03-argo-workflows.md",
+    "argo-ui": "03-argo-ui.md",
     "04": "04-iacstack-crd.md",
     "05": "05-iacstack-runtime.md",
     "06": "06-iacstack-simulator.md",
     "07": "07-crossplane-core.md",
     "08": "08-crossplane-gitops.md",
+    "13": "09-14-uat-spoke-foundation.md",
+    "14": "14-uat-network.md",
+    "15": "15-uat-eks.md",
+    "16": "16-uat-management.md",
+    "17": "17-uat-bridge.md",
 }
 MARK = "<!-- make:up -->"
 PATTERN = re.compile(r"^<!-- make:up -->\n```bash\n(.*?)\n```$", re.M | re.S)

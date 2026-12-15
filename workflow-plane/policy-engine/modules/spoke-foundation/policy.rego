@@ -48,3 +48,33 @@ result := {"decision": "RequireApproval", "reason": "Mudança na fundação da s
 		allowed(c)
 	}
 }
+
+# Somente os recursos de bootstrap conhecidos, sempre sujeitos ao plano aprovado.
+allowed(c) if {
+	c.mode == "managed"
+	c.address in {"aws_eks_access_entry.bootstrap[0]", "aws_eks_access_policy_association.bootstrap[0]", "aws_eks_pod_identity_association.eso[0]"}
+	startswith(c.address, sprintf("%s.", [c.type]))
+	context.operation == "destroy"
+}
+
+allowed(c) if {
+	c.mode == "managed"
+	context.operation == "apply"
+	c.change.actions in [["create"], ["update"]]
+	c.address in {"aws_eks_access_entry.bootstrap[0]", "aws_eks_access_policy_association.bootstrap[0]"}
+	startswith(c.address, sprintf("%s.", [c.type]))
+	c.change.after.principal_arn == context.target.roleArn
+	c.change.after.cluster_name == "entity-a-uat-management"
+}
+
+allowed(c) if {
+	c.mode == "managed"
+	context.operation == "apply"
+	c.change.actions in [["create"], ["update"]]
+	c.address == "aws_eks_pod_identity_association.eso[0]"
+	c.type == "aws_eks_pod_identity_association"
+	c.change.after.cluster_name == "entity-a-uat-management"
+	c.change.after.namespace == "external-secrets"
+	c.change.after.service_account == "external-secrets"
+	c.change.after.role_arn == sprintf("arn:aws:iam::%s:role/entity-a-uat-eso", [context.target.accountId])
+}

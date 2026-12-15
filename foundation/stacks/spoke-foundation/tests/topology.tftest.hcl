@@ -49,3 +49,18 @@ run "uat_topology" {
     error_message = "O Bridge deve publicar somente os sete metadados previstos no prefixo da fundação."
   }
 }
+
+run "uat_gitops" {
+  command = plan
+  variables {
+    execution_role_arn = "arn:aws:iam::111122223333:role/TerraformExecution-entity-a-uat"
+  }
+  assert {
+    condition = (
+      aws_eks_access_entry.bootstrap[0].principal_arn == var.execution_role_arn &&
+      aws_eks_pod_identity_association.eso[0].namespace == "external-secrets" &&
+      aws_eks_pod_identity_association.eso[0].service_account == "external-secrets"
+    )
+    error_message = "A Execution e a identidade do ESO devem estar vinculadas ao Management."
+  }
+}
