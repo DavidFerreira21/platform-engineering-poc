@@ -11,7 +11,7 @@ Entregar dois workloads pelo **Argo CD local da Spoke**, instalado no Management
 - O [Lab 16](16-uat-management.md) registra os dois clusters no Argo local. Nesta etapa, o operador prepara os namespaces, o RBAC e o NodePool pequeno usando um relay temporário no Management para acessar as APIs privadas. O relay não recebe credenciais AWS.
 - O Argo local sincroniza Ping no namespace `ping`, sem S3, banco ou Pod Identity. No PCI, sincroniza primeiro o ESO e depois Faturas no namespace `faturas`.
 - O ESO do PCI materializa apenas os metadados de S3 e Aurora publicados pelo GitOps Bridge em `faturas-runtime`. A identidade do pod de Faturas lê a credencial no Secrets Manager e acessa o bucket privado. A conexão PostgreSQL usa TLS `verify-full`.
-- Ambos os serviços são ClusterIP. A Etapa 22 não cria Ingress nem LoadBalancer; para abrir os sites por HTTPS em uma rede autorizada, veja [a publicação opcional por ALB](apoio/spoke-apps-alb.md). A classificação PCI é parte do cenário didático, não uma certificação. Use apenas dados fictícios.
+- Ambos os serviços são ClusterIP. A Etapa 22 não cria Ingress nem LoadBalancer; para abrir os sites por HTTPS durante o teste, veja [a publicação opcional por ALB](apoio/spoke-apps-alb.md). A classificação PCI é parte do cenário didático, não uma certificação. Use apenas dados fictícios.
 
 ### Subir
 

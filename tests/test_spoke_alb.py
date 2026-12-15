@@ -18,8 +18,12 @@ class SpokeAlbTest(unittest.TestCase):
         return subprocess.run(["bash", "-c", "set -euo pipefail; source labs/spoke-apps-alb.sh; " + command],
                               cwd=ROOT, env={**os.environ, **extra}, text=True, capture_output=True)
 
-    def test_cidrs_require_narrow_public_ipv4(self):
-        for input_value in ("", "0.0.0.0/0", "1.0.0.0/8", "192.168.0.1/32", "224.0.0.1/32", "127.0.0.1/32",
+    def test_cidrs_allow_world_only_for_the_explicit_lab_default_or_override(self):
+        default = self.bash("unset SPOKE_ALB_CIDRS; spoke_alb_cidrs")
+        self.assertEqual(json.loads(default.stdout), ["0.0.0.0/0"])
+        public = self.bash("spoke_alb_cidrs", SPOKE_ALB_CIDRS="0.0.0.0/0")
+        self.assertEqual(json.loads(public.stdout), ["0.0.0.0/0"])
+        for input_value in ("", "0.0.0.0/0,8.8.8.8/32", "1.0.0.0/8", "192.168.0.1/32", "224.0.0.1/32", "127.0.0.1/32",
                             "8.8.8.8/24", "2001:4860:4860::8888/128"):
             with self.subTest(input_value=input_value):
                 self.assertNotEqual(self.bash("spoke_alb_cidrs", SPOKE_ALB_CIDRS=input_value).returncode, 0)

@@ -1,17 +1,20 @@
 # Fonte: labs/apoio/spoke-apps-alb.md. Exige uat.sh e workload-private.sh.
 spoke_alb_cidrs() {
-  python3 - "${SPOKE_ALB_CIDRS:-}" <<'PY'
+  python3 - "${SPOKE_ALB_CIDRS-0.0.0.0/0}" <<'PY'
 import ipaddress
 import json
 import sys
 
 try:
     nets = [ipaddress.IPv4Network(token.strip()) for token in sys.argv[1].split(",")]
+    if nets == [ipaddress.IPv4Network("0.0.0.0/0")]:
+        print(json.dumps(["0.0.0.0/0"]))
+        sys.exit(0)
     if not 1 <= len(nets) <= 10 or any(
         net.prefixlen < 24 or not net.is_global or net.is_multicast or net.is_reserved
         for net in nets
     ):
-        raise ValueError("perfil exige de 1 a 10 CIDRs IPv4 públicos de /24 a /32")
+        raise ValueError("use 0.0.0.0/0 sozinho ou de 1 a 10 CIDRs IPv4 públicos de /24 a /32")
 except ValueError as error:
     sys.exit(f"Configure SPOKE_ALB_CIDRS explicitamente: {error}")
 print(json.dumps(sorted({str(net) for net in nets})))

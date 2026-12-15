@@ -38,7 +38,7 @@ O **Argo CD central** do Hub instala os componentes compartilhados e sincroniza 
 
 ## Execução completa
 
-[`make all`](labs/README.md) verifica a imagem pública e monta Hub, UAT, S3, Aurora e [Faturas no PCI e Ping no Non-PCI](labs/22-uat-faturas.md). O bootstrap do Hub é o mesmo da trilha inicial. Cada apply Terraform exige revisão e aprovação. O Aurora e a infraestrutura AWS têm custo. Os serviços K8s são privados por padrão; [`make apps-ui`](labs/apoio/spoke-apps-alb.md) publica Faturas e Ping por dois ALBs HTTPS da UAT, com origem permitida e custo separado.
+[`make all`](labs/README.md) verifica a imagem pública e monta Hub, UAT, S3, Aurora e [Faturas no PCI e Ping no Non-PCI](labs/22-uat-faturas.md). O bootstrap do Hub é o mesmo da trilha inicial. Cada apply Terraform exige revisão e aprovação. O Aurora e a infraestrutura AWS têm custo. Os serviços K8s são privados por padrão; [`make apps-ui`](labs/apoio/spoke-apps-alb.md) publica Faturas e Ping por dois ALBs HTTPS da UAT, com acesso IPv4 público e custo separado. É uma exceção para o lab descartável: subir, testar e desmontar, sem dados reais. O backend S3 do Terraform continua separado do ciclo da infraestrutura.
 
 ## Onde a POC está hoje
 

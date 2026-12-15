@@ -4,7 +4,7 @@
 
 Esta é a referência física da POC: **contas AWS, VPCs, sub-redes, clusters, roteamento e conectividade**. Os planos lógicos descrevem as responsabilidades; aqui mostramos onde os recursos ficam e por onde o tráfego passa.
 
-A conta **Plataforma** tem o Hub. **UAT** e **PROD** são contas distintas, cada uma com sua própria VPC; UAT é a primeira spoke. Os SVGs omitem IPs, CIDRs e identificadores de conta. **Código não é implantação:** a rede UAT anterior foi exercitada e desmontada. O código atual divide IAM, Network e EKS e tem labs opcionais para S3 e Aurora; o novo recorte ainda não tem aceite AWS. A observabilidade integrada continua no desenho-alvo. [Estado da POC](../learning-roadmap.md#estado-da-poc)
+A conta **Plataforma** tem o Hub. **UAT** e **PROD** são contas distintas, cada uma com sua própria VPC; UAT é a primeira spoke. Os SVGs omitem IPs, CIDRs e identificadores de conta. **Código não é implantação:** a rede UAT anterior foi exercitada e desmontada. O código atual divide IAM, Network e EKS e inclui S3 e Aurora no `make all`; o novo recorte ainda não tem aceite AWS. A observabilidade integrada continua no desenho-alvo. [Estado da POC](../learning-roadmap.md#estado-da-poc)
 
 ## Conta Plataforma: Hub
 
@@ -52,7 +52,7 @@ O Parameter Store guarda IDs e listas de sub-redes, inclusive `network/public-lb
 | Argo CD gerenciado → API do EKS Management UAT | Registro por **ARN**, Access Entry para a role da Capability e RBAC com escopo no destino. A AWS fornece o transporte gerenciado. | **Não.** Esse transporte não atende Pods, acesso humano nem telemetria. |
 | Argo CD local → EKS Non-PCI/PCI | HTTPS à API privada na própria spoke. A stack EKS autoriza HTTPS dos CIDRs Management. As Access Entries e o RBAC restringem a identidade do Argo local ao destino e ao namespace autorizados. | **Não.** Precisa de acesso **dentro** da VPC da spoke. |
 | Executor no Hub → APIs AWS da UAT | Pod Identity → STS → cadeia de roles da UAT → APIs regionais de EC2, EKS e SSM. | **Não.** Precisa alcançar as APIs AWS, não a API Kubernetes do cluster de destino. |
-| Navegador autorizado → Faturas / Ping | Publicação opcional: dois ALBs HTTPS do EKS Auto Mode nas três sub-redes públicas, com origens IPv4 limitadas. Backend HTTP na VPC até os pods privados (Faturas no PCI, Ping no Non-PCI). | **Não.** A publicação não abre as APIs EKS. |
+| Navegador → Faturas / Ping | Publicação opcional: dois ALBs HTTPS do EKS Auto Mode nas três sub-redes públicas, com `0.0.0.0/0` no HTTPS como exceção UAT descartável. Backend HTTP na VPC até os pods privados (Faturas no PCI, Ping no Non-PCI). | **Não.** A publicação não abre as APIs EKS. |
 | Operador → EKS Management UAT | API pública da exceção de lab, com sessão IAM e autorização de acesso ao cluster. | **Não.** Não cria rota privada entre contas. |
 | Managed Grafana → Loki/Tempo | Workspace ligado à VPC do Hub → interface endpoint → PrivateLink → endpoint service e NLB interno na spoke → proxy HTTPS autenticado → backends do Management. | **Não há roteamento entre VPCs.** Existe conectividade privada ao serviço publicado. |
 | Managed Grafana → AMP | Consulta à API AWS com IAM cross-account. | **Não.** Caminho separado da consulta de logs e traces. |

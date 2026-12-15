@@ -8,7 +8,7 @@ Abrir **Faturas** do EKS PCI e a página de **Ping** do EKS Non-PCI pelo navegad
 
 Conclua a [Etapa 22](../22-uat-faturas.md) na revisão publicada. A stack Network precisa ter criado as três sub-redes públicas dos ALBs e publicado os IDs no GitOps Bridge. A criação dos dois ALBs e seus IPv4 públicos custa enquanto estiverem ligados. A publicação não roda no `make all`.
 
-Defina em `SPOKE_ALB_CIDRS` o IPv4 **público** da rede de onde você abrirá os sites; de preferência um único IP com máscara `/32`. Se a rede mudar, reveja a lista permitida antes de republicar. O helper aceita até dez CIDRs de `/24` a `/32`, separados por vírgula. Não use a faixa privada do Wi-Fi nem abra o ALB para toda a internet.
+**Exceção do lab descartável:** os listeners HTTPS dos ALBs usam `0.0.0.0/0` por padrão. Enquanto estiverem no ar, qualquer pessoa que tenha o endereço pode alcançar as telas, sem login. Use só dados fictícios, publique apenas durante o teste e desmonte no mesmo ciclo. As APIs privadas do PCI e do Non-PCI, os pods, o bucket e o banco não são abertos por essa configuração. Para uma execução mais restrita, `SPOKE_ALB_CIDRS` aceita até dez CIDRs IPv4 públicos de `/24` a `/32`.
 
 Se já existir um certificado ACM apropriado na conta UAT em `us-east-1`, use `SPOKE_ALB_CERT_ARN`. Se não, a etapa importa um certificado autoassinado de laboratório ou reutiliza o certificado com a tag esperada. O perfil do operador UAT precisa ler SSM e metadados das sub-redes/rotas e do ACM; a importação padrão precisa também de permissão no ACM. Os comandos do lab não imprimem chave privada.
 

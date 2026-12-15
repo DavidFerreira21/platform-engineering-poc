@@ -2,6 +2,8 @@
 
 Faça a desmontagem usando o Hub em execução e a mesma revisão e chaves de state da instalação. Confira conta, região, recursos e custos. Não exclua a Application, o IaCStack, as roles ou o state para tentar apagar recursos externos.
 
+A cadência do lab é subir, testar e desmontar. Depois do teste web, retire os ALBs no mesmo ciclo; a reserva PRD não faz parte da operação. O backend S3 e o histórico de state ficam fora do teardown da infraestrutura.
+
 No Hub, as solicitações desta revisão ficam em `contoso-bank-uat`. Confira o inventário com `hub -n contoso-bank-uat get iacstacks`. Isso não muda o cluster de destino AWS nem as chaves de state.
 
 0. Se usou [`make apps-ui`](spoke-apps-alb.md#desmontar), mantenha Hub, Management, PCI e Non-PCI ativos e remova primeiro as duas Applications de publicação e os Ingresses. Aguarde a remoção dos ALBs no ELBv2 da UAT antes de destruir EKS, sub-redes ou VPC; não remova finalizers à força. O certificado ACM não é apagado automaticamente.
