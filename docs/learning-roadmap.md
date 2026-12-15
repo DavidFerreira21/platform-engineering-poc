@@ -56,14 +56,16 @@ As primeiras ofertas AWS para aplicações usarão módulos Terraform e o IaC St
 
 ## Fase 5 — Primeira aplicação e esteira CI/CD
 
-Construir uma aplicação **mínima e funcional** usando a infraestrutura pronta. O cenário é **Rastreamento de Encomendas**: uma tela permite registrar o recebimento e consultar os últimos recebimentos. O código, os testes, a configuração de deployment e a pipeline CI ficam em **repositório separado, sob ownership da squad**, conforme o [ADR-0007](adr/0007-personas-and-developer-experience.md).
+Construir uma aplicação **mínima e funcional** para um banco digital fictício. **Cartões e Faturas** permite escolher entre dois cartões de teste, registrar compras simuladas, consultar o ciclo aberto e fechar uma fatura manualmente. A fatura fechada fica visível na tela, com histórico e opção de baixar o PDF. O código, os testes, o deployment e a pipeline CI ficam em **repositório separado, sob responsabilidade da squad**, conforme o [ADR-0007](adr/0007-personas-and-developer-experience.md).
 
-**Stack escolhida:** **Python + FastAPI** para backend HTTP/API e **Jinja2 + HTML/CSS** para uma interface renderizada pelo servidor. Não usar Django, React ou um segundo backend nesta POC. O banco será **Aurora PostgreSQL** da Capability `Database`; a API gravará um **JSON de evidência de recebimento** no S3 da Capability `ObjectStorage`. O S3 não substitui logs operacionais.
+**Stack escolhida:** **Python + FastAPI** para a API e **Jinja2 + HTML/CSS** para a interface. O **Aurora PostgreSQL** (`Database`) guarda as compras e a composição das faturas fechadas. O bucket privado **S3** (`ObjectStorage`) guarda o PDF de cada fechamento. Não há integração de pagamento nem entrada de número real de cartão, validade ou CVV.
+
+**Demo de aceite:** registrar R$ 30 e R$ 20 no cartão A e R$ 99 no B. Fechar o ciclo simulado do A: a tela e o PDF mostram R$ 50. Uma nova compra de R$ 10 no A aparece só no mês simulado seguinte; o fechamento anterior permanece em R$ 50. O avanço é manual, sem depender do calendário real. O smoke test HTTP da Etapa 18 continua independente da aplicação e das Capabilities.
 
 | Etapa | Entrega | Evidência esperada |
 | :--- | :--- | :--- |
-| **22** | Aplicação de referência: FastAPI + Jinja2 | Frontend simples registra código da encomenda e lista recebimentos; API e testes locais funcionando |
-| **23** | Integração da aplicação com Capabilities | API persiste código e timestamp no Aurora, grava evidência JSON no S3 e valida leituras, IAM mínimo e conectividade; sem credenciais fixas no código |
+| **22** | Aplicação de referência: FastAPI + Jinja2 | Interface registra compras fictícias, mostra o ciclo aberto e permite fechar e consultar faturas; API e testes locais funcionando |
+| **23** | Integração da aplicação com Capabilities | Aurora guarda compras e fechamentos; a aplicação gera e baixa o PDF do bucket privado S3; conferir segregação por cartão, IAM mínimo e conectividade, sem credenciais fixas |
 | **24** | CI da aplicação: GitHub Actions e Amazon ECR | Pipeline executa testes, build do contêiner, scan de segurança e push ao ECR com OIDC/credenciais temporárias; imagem identificada por digest |
 | **25** | CD GitOps: promoção e deploy no EKS Non-PCI | CI propõe atualização de digest no manifesto/overlay versionado; após revisão, Argo CD local sincroniza a nova imagem; confirmar rollout e funcionamento da tela |
 
@@ -107,12 +109,12 @@ Formalizar os canais de consumo **sem colocar Backstage ou uma REST API adiciona
 
 ## Fase 8 — Golden Path ponta a ponta
 
-Reutilizar a mesma aplicação de Rastreamento de Encomendas e a pipeline construída na Fase 5. Aqui o foco é **validar a jornada federada inteira**, não reimplementar ferramentas ou fazer outro projeto de aplicação.
+Reutilizar a aplicação Cartões e Faturas e a pipeline construída na Fase 5. Aqui o foco é **validar a jornada federada inteira**, não reimplementar ferramentas ou fazer outro projeto de aplicação.
 
 | Etapa | Entrega | Evidência esperada |
 | :--- | :--- | :--- |
 | **34** | Primeiro Domain e solicitações de Capabilities via GitOps | Registrar `Domain`, ownership e Environments permitidos; DevOps Federado solicita `ObjectStorage` e `Database` por PR e acompanha o status dos objetos IaCStack no Hub |
-| **35** | Entrega integrada da aplicação pelo Golden Path | Squad altera FastAPI, CI testa e publica imagem no ECR, PR atualiza GitOps, Argo CD local promove e aplica no Non-PCI; frontend registra e consulta recebimentos no Aurora, com evidência S3 e telemetria |
+| **35** | Entrega integrada da aplicação pelo Golden Path | Squad altera FastAPI, CI testa e publica imagem no ECR, PR atualiza GitOps, Argo CD local promove e aplica no Non-PCI; a interface registra compras e exibe a fatura fechada do Aurora, permite baixar o PDF do S3 e emite telemetria |
 
 **Marco da fase:** fluxo completo demonstrado com responsabilidades separadas, contratos versionados, governança, infraestrutura de domínio, CI/CD, GitOps e observabilidade.
 
@@ -127,6 +129,8 @@ Reutilizar a mesma aplicação de Rastreamento de Encomendas e a pipeline constr
 - **Custos e limpeza:** Aurora, EKS e outros serviços AWS têm custo; confirmar autorização e teardown antes de provisionar. Remover um CR `IaCStack` não implica `destroy` automático.
 
 ## Evoluções opcionais
+
+**Bankline (futuro):** aplicação de consulta com deploy independente. Exibe o resumo do cartão e a última fatura pela API de Cartões e Faturas, sem acesso direto ao banco da outra aplicação. Pode demonstrar o contrato entre serviços e um trace distribuído, sem ser pré-requisito do primeiro Golden Path.
 
 EKS Auto Mode e EKS Capability for Argo CD entram nas Etapas 01–02 e são exercitados nas spokes a partir da Etapa 14; validar custo e disponibilidade. Avaliar posteriormente Crossplane, portal Backstage, um contrato abstrato de aplicação e automação de criação de contas. [Decisão de escopo](adr/0011-iacstack-central-first.md).
 
