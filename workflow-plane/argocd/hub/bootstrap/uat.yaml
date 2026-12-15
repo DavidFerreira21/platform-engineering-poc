@@ -31,4 +31,6 @@ metadata:
 stringData:
   name: entity-a-uat-management
   server: MANAGEMENT_EKS_ARN
+  namespaces: argocd,external-secrets
+  clusterResources: "true"
   project: uat-management
