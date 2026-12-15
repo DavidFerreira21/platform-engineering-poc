@@ -31,6 +31,7 @@ Na raiz do repositório, siga os [pré-requisitos](apoio/pre-requisitos.md). Os 
 | `make up-21` | [Aurora PostgreSQL da Cartões e Faturas](21-uat-database.md) |
 
 | `make up-22` ou `make faturas` | [Faturas no PCI e Ping no Non-PCI pelo Argo local](22-uat-faturas.md) |
+| `make apps-ui` (opcional) | [Abrir Faturas e Ping no navegador por ALB](apoio/spoke-apps-alb.md) |
 
 `make app-infra` executa 20–21 sem implantar o app. As três etapas entram no `make all`. O Aurora cobra enquanto está ativo; aprove os planos apenas na conta UAT descartável.
 

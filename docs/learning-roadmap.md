@@ -74,6 +74,8 @@ Construir uma aplicação **mínima e funcional** para um banco digital fictíci
 
 **Responsabilidades:** Platform Team mantém workflow/template reutilizável, RBAC e guardrails; a squad é owner do código, da versão e do release da aplicação; DevOps Federado é owner das solicitações de Capabilities. A pipeline **não faz `kubectl apply` imperativo**. Conforme o recorte do lab, código e CI ficam no repo da aplicação; a intenção de CD fica nesta POC. O deploy pode usar Helm ou Kustomize com defaults mantidos pela plataforma; não criar agora um CRD `Application` próprio.
 
+**Publicação opcional:** [`make apps-ui`](../labs/apoio/spoke-apps-alb.md) cria os dois ALBs HTTPS após a Etapa 22, fora do `make all`.
+
 **Conexão do CD:** a imagem é pública e o ESO do PCI materializa apenas metadados do domínio Faturas. O SDK do app usa Pod Identity para ler a credencial exata no Secrets Manager; o Secret no Management não é compartilhado com outros clusters.
 
 **Marco da fase:** uma alteração de código gera uma imagem versionada no GHCR e chega ao PCI via GitOps, usando Aurora e S3 reais. O objetivo aqui é implementar e validar a entrega; **a experiência self-service das três personas será demonstrada na Fase 8**, sem criar outra pipeline.

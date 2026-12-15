@@ -29,7 +29,7 @@ foundation/
 │   └── entity-a/{uat,prod}/       # registros do ambiente e ajustes locais, se presentes
 ├── iam/executor/                  # referências para IAM de bootstrap
 ├── modules/                       # Configuration, Network, EKS, Argo CD e Bridge
-└── stacks/                        # raízes executáveis: Hub, Spoke Foundation, EKS e exemplos
+└── stacks/                        # raízes executáveis: Hub, IAM, Network, EKS, S3 e Aurora
 ```
 
 [`common.yaml`](../foundation/config/common.yaml) é o cadastro que a pipeline usa para resolver conta e região. [`environment.yaml`](../foundation/config/entity-a/uat/environment.yaml) descreve a topologia; não é o cadastro de destinos. O módulo [Configuration](../foundation/modules/configuration/main.tf) aplica os defaults primeiro e os valores mais específicos depois. Em UAT, os ajustes ficam em [`network.yaml`](../foundation/config/entity-a/uat/network.yaml) e [`eks.yaml`](../foundation/config/entity-a/uat/eks.yaml); o Hub usa seus [valores próprios](../foundation/config/platform/hub/eks.yaml).

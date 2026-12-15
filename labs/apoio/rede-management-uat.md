@@ -29,6 +29,13 @@ test "$(printf '%s
 ' "${ids[@]}" | sort -u | wc -l)" -eq 12
 ```
 
+Para conferir também as três sub-redes de ALB sem criar nada, carregue o helper da [publicação opcional](spoke-apps-alb.md). Ele confirma o cadastro no SSM, as três AZs, a ausência de IP público automático e a rota pelo Internet Gateway.
+
+```bash
+source labs/spoke-apps-alb.sh
+spoke_alb_subnets
+```
+
 ## Clusters
 
 Depois do `Ready` de EKS, confirme que só o Management aceita a API pública do lab e que as sub-redes dos três clusters batem com o Bridge.

@@ -72,7 +72,7 @@ cartoes-faturas-app/                          # nome ilustrativo, ainda não cri
 
 Os manifests de **infraestrutura/Capability**, criados e mantidos pelo DevOps Federado, **permanecem separados** do código e dos manifests de Deployments/Services/HPA mantidos pelo time de desenvolvimento.
 
-**Argo CD central** sincroniza Capabilities do Domain Infrastructure com a API do Hub, onde Crossplane central reconcilia serviços AWS. **Argo CD local** do Management EKS observa manifests GitOps da aplicação, no repositório separado, e entrega aos clusters PCI/Non-PCI autorizados. A pipeline GitHub Actions realiza build, testes, scans e publicação, seguindo revisões/policies para atualização declarativa da imagem. Não fazer deploy imperativo por padrão.
+**Argo CD central** sincroniza Capabilities do Domain Infrastructure com a API do Hub, onde o IaC Stack central aciona Terraform via Argo Workflows para provisionar serviços AWS. Crossplane permanece fora da trilha ativa. **Argo CD local** do Management EKS observa manifests GitOps da aplicação, no repositório separado, e entrega aos clusters PCI/Non-PCI autorizados. A pipeline GitHub Actions realiza build, testes, scans e publicação, seguindo revisões/policies para atualização declarativa da imagem. Não fazer deploy imperativo por padrão.
 
 ## Decisão 4 — Catálogo com dois níveis de consumo
 
@@ -92,15 +92,15 @@ A **stack escolhida** é **Python + FastAPI** para API/backend HTTP, **Jinja2 + 
 
 **CI/CD padronizado, com ownership da squad:**
 - **Application Team:** código, testes, Dockerfile, arquivo de configuração da aplicação e manifests Kubernetes (no repositório separado da squad); decide a versão e solicita a promoção.
-- **Platform Team:** template/Workflow de CI, ambiente de publicação no **Amazon ECR**, identidade IAM temporária via GitHub Actions OIDC, defaults Helm/Kustomize, políticas e Argo CD local já preparado.
+- **Platform Team:** template/Workflow de CI, ambiente de publicação no **GitHub Container Registry (GHCR)**, publicação com as permissões do workflow da aplicação, defaults Helm/Kustomize, políticas e Argo CD local já preparado.
 - **DevOps Federado:** solicita e evolui Capabilities AWS de domínio, **não** é intermediário obrigatório para cada deploy de nova imagem.
 - **Pipeline GitHub Actions:** testa, constrói, verifica segurança e publica uma imagem versionada por digest; propõe uma mudança no Git com o digest desejado, sem deploy imperativo por `kubectl apply`.
-- **Argo CD local:** entrega a revisão GitOps aprovada nos destinos Kubernetes autorizados. O código/manifests podem compartilhar o mesmo repositório na POC; separar repositórios é uma evolução, não requisito.
+- **Argo CD local:** entrega a revisão GitOps aprovada nos destinos Kubernetes autorizados. No recorte atual, o código e o CI ficam no repo da aplicação; o CD de referência fica no monorepo da POC.
 
 **Entregas em momentos diferentes do roadmap:**
 
-1. **Etapa 18 — smoke test técnico:** sincronizar e testar um workload HTTP temporário no EKS Non-PCI após o Argo CD local existir, sem exigir aplicação de negócio ou CI completa.
-2. **Etapas 22–25 — primeira aplicação e CI/CD:** construir a interface/API, conectar Aurora e S3, publicar imagem no ECR e efetuar deploy pelo Argo CD local. A etapa entrega **software funcional e sua esteira**, não Developer Experience final.
+1. **Etapa 22 — smoke test técnico:** sincronizar Ping no EKS Non-PCI pelo Argo local, sem exigir banco, bucket ou credencial AWS.
+2. **Etapas 22–25 — primeira aplicação e CI/CD:** construir a interface/API, conectar Aurora e S3, publicar imagem no GHCR e efetuar deploy pelo Argo CD local. A etapa entrega **software funcional e sua esteira**, não Developer Experience final.
 3. **Etapas 32–33 — Experience Layer:** estruturar contratos, ownership, permissões e Starter Kit consumível por Git/CLI; Backstage não é obrigatório.
 4. **Etapas 34–35 — Golden Path:** DevOps Federado solicita Capabilities do Domain, e a squad reutiliza a aplicação e pipeline existentes para demonstrar o percurso completo. Não criar um segundo app nem uma segunda esteira.
 
@@ -112,6 +112,6 @@ Não é objetivo implementar arquitetura de software complexa, frontend sofistic
 - **Integração CI → GitOps:** na Etapa 25, implementar atualização versionada de digest por PR; na Etapa 35, demonstrar o fluxo como jornada da squad. Promoção real para PROD requer destino autorizado.
 - **Golden Paths:** validar na **Etapa 35, após a Experience Layer na Etapa 33**, reutilizando a aplicação e a CI/CD das Etapas 22–25. Backstage segue opcional; **não exigir um gerador completo**.
 - **Produto e métricas DX:** demonstrar o fluxo da plataforma e a redução da carga cognitiva com a aplicação mínima; métricas de geração de novos serviços são opcionais.
-- **Status:** estes contratos e exemplos descrevem o desenho pretendido, não repositório da aplicação já fornecido ou componentes AWS/EKS implantados.
+- **Status:** o repositório da aplicação e o CI existem; a validação AWS ponta a ponta da trilha atual e a Developer Experience continuam separadas.
 
 [Arquitetura](../architecture.md) · [Estrutura](../repository-structure.md) · [Roadmap](../learning-roadmap.md) · [Índice ADRs](README.md)

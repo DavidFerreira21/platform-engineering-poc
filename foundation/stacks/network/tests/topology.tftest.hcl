@@ -36,10 +36,12 @@ run "uat_topology" {
   }
   assert {
     condition = (
-      length(keys(output.bridge_parameter_names)) == 5 &&
+      length(output.public_lb_subnet_ids) == 3 &&
+      length(keys(output.bridge_parameter_names)) == 6 &&
       output.bridge_parameter_names["vpc-id"] == "/platform/entity-a/uat/network/vpc-id" &&
-      output.bridge_parameter_names["database-subnet-ids"] == "/platform/entity-a/uat/network/database-subnet-ids"
+      output.bridge_parameter_names["database-subnet-ids"] == "/platform/entity-a/uat/network/database-subnet-ids" &&
+      output.bridge_parameter_names["public-lb-subnet-ids"] == "/platform/entity-a/uat/network/public-lb-subnet-ids"
     )
-    error_message = "O Bridge deve publicar somente os cinco metadados previstos no prefixo da rede."
+    error_message = "O Bridge deve publicar somente os seis metadados de rede, incluindo as três subnets dedicadas de ALB."
   }
 }

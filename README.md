@@ -12,7 +12,7 @@ Nesta POC, construímos uma plataforma interna para testar padrões de **Engenha
 
 O desenho mostra a **topologia-alvo**. O Hub EKS concentra o Control Plane e o Workflow Plane. UAT e PROD têm contas AWS separadas, com infraestrutura compartilhada e destinos autorizados para workloads. A observabilidade mantém coleta e armazenamento por ambiente e centraliza a consulta na conta da plataforma.
 
-O **Platform Team** mantém a base e os contratos. O **DevOps Federado** gerencia a infraestrutura dos Domains por meio desses contratos. As **squads** mantêm o código, o CI e os manifests das aplicações em seus próprios repositórios. Uma aplicação de referência vai exercitar o consumo de Capabilities e a entrega por GitOps. [Diagrama em tamanho completo](docs/arquitetura%20Plataform.png) · [Arquitetura detalhada](docs/architecture.md) · [Personas e responsabilidades](docs/adr/0007-personas-and-developer-experience.md)
+O **Platform Team** mantém a base e os contratos. O **DevOps Federado** gerencia a infraestrutura dos Domains por meio desses contratos. As **squads** são donas do código, do CI e da entrega das aplicações. No recorte do lab, o código e o CI de Faturas ficam em repo separado; o CD de referência fica nesta POC. A figura mostra a topologia-alvo, não uma evidência de deploy em PROD. [Diagrama em tamanho completo](docs/arquitetura%20Plataform.png) · [Arquitetura detalhada](docs/architecture.md) · [Personas e responsabilidades](docs/adr/0007-personas-and-developer-experience.md)
 
 ## Três fluxos centrais da POC
 
@@ -38,7 +38,7 @@ O **Argo CD central** do Hub instala os componentes compartilhados e sincroniza 
 
 ## Execução completa
 
-[`make all`](labs/README.md) verifica a imagem pública e monta Hub, UAT, S3, Aurora e [Faturas no PCI e Ping no Non-PCI](labs/22-uat-faturas.md). O bootstrap do Hub é o mesmo da trilha inicial. Cada apply Terraform exige revisão e aprovação. O Aurora e a infraestrutura AWS têm custo.
+[`make all`](labs/README.md) verifica a imagem pública e monta Hub, UAT, S3, Aurora e [Faturas no PCI e Ping no Non-PCI](labs/22-uat-faturas.md). O bootstrap do Hub é o mesmo da trilha inicial. Cada apply Terraform exige revisão e aprovação. O Aurora e a infraestrutura AWS têm custo. Os serviços K8s são privados por padrão; [`make apps-ui`](labs/apoio/spoke-apps-alb.md) publica Faturas e Ping por dois ALBs HTTPS da UAT, com origem permitida e custo separado.
 
 ## Onde a POC está hoje
 

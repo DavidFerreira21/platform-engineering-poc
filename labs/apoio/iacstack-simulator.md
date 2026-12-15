@@ -1,6 +1,6 @@
 # Exercício manual — IaC Stack Simulator
 
-[← Etapa 04](../04-iacstack-runtime.md) · [Spoke Foundation →](../13-uat-iam.md)
+[← Etapa 04](../04-iacstack-runtime.md) · [IAM da UAT →](../13-uat-iam.md)
 
 Este exercício é opcional. A montagem padrão da POC não depende dele.
 
@@ -161,7 +161,7 @@ As stacks devem apontar para chaves distintas no mesmo bucket. Conferir os logs 
 
 ## 6. Validar locking e identidade
 
-Durante a execução de plan/apply, observar a criação e remoção transitória da chave terraform.tfstate.tflock no bucket, usando list-objects-v2 no prefixo da stack. Confirmar a identidade de origem pelos eventos AWS disponíveis e a existência da associação Pod Identity. Para concorrência, usar uma chave de state descartável e separada das stacks do exercício; não criar um lock manual nem forçar unlock de uma execução real. Repetir o teste de recusa de plan concorrente no backend S3 antes de aceitar o locking. A identidade e a assunção de role cross-account são conferidas antes do plan da [Spoke Foundation](../13-uat-iam.md).
+Durante a execução de plan/apply, observar a criação e remoção transitória da chave terraform.tfstate.tflock no bucket, usando list-objects-v2 no prefixo da stack. Confirmar a identidade de origem pelos eventos AWS disponíveis e a existência da associação Pod Identity. Para concorrência, usar uma chave de state descartável e separada das stacks do exercício; não criar um lock manual nem forçar unlock de uma execução real. Repetir o teste de recusa de plan concorrente no backend S3 antes de aceitar o locking. A identidade e a assunção de role cross-account são conferidas antes do plan da [stack IAM da UAT](../13-uat-iam.md).
 
 ## 7. Exercitar destroy e limpar
 
@@ -227,4 +227,4 @@ Em 26/11/2026, recriamos o cluster do ensaio inicial e seguimos o procedimento d
 | Dependência e teardown | A dependente chegou a `Ready` com ConfigMap e state próprios. O destroy da Network foi bloqueado até a dependente ser destruída. O destroy explícito aprovado removeu o ConfigMap e manteve o CR. |
 | Exclusão | A exclusão padrão preservou ConfigMap e PVC. O sync seguinte retomou o state com `NoChanges`. A exclusão opt-in removeu ConfigMap e CR após aprovação e verificação. O Hub permaneceu disponível após a limpeza. |
 
-[← Etapa 04](../04-iacstack-runtime.md) · [Roteiro](../../docs/learning-roadmap.md) · [Spoke Foundation →](../13-uat-iam.md)
+[← Etapa 04](../04-iacstack-runtime.md) · [Roteiro](../../docs/learning-roadmap.md) · [IAM da UAT →](../13-uat-iam.md)

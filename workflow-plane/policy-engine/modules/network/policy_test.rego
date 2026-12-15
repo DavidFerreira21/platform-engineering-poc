@@ -19,3 +19,33 @@ test_network_unrelated_resource_denied if {
     change := object.union(fixture_change, {"address":"aws_iam_role.unexpected","type":"aws_iam_role"})
     result.decision == "Deny" with input as {"document":json.marshal({"resource_changes":[change]}),"context":fixture_context}
 }
+
+public_lb_subnet := {
+    "mode": "managed", "type": "aws_subnet",
+    "address": "module.network.aws_subnet.spoke_public_lb[\"us-east-1a\"]",
+    "change": {"actions": ["create"], "after": {
+        "map_public_ip_on_launch": false, "availability_zone": "us-east-1a",
+        "cidr_block": "10.81.208.0/20", "tags": {"Tier": "public-lb", "kubernetes.io/role/elb": "1"},
+    }},
+}
+
+test_dedicated_public_lb_requires_approval if {
+    result.decision == "RequireApproval" with input as {
+        "document": json.marshal({"resource_changes": [public_lb_subnet]}), "context": fixture_context,
+    }
+}
+
+test_forbid_tagging_private_subnet_as_public_lb if {
+    bad := object.union(public_lb_subnet, {"address": "module.network.aws_subnet.private[\"web-pci-us-east-1a\"]"})
+    result.decision == "Deny" with input as {
+        "document": json.marshal({"resource_changes": [bad]}), "context": fixture_context,
+    }
+}
+
+test_public_lb_never_assigns_public_ip_to_instances if {
+    after := object.union(public_lb_subnet.change.after, {"map_public_ip_on_launch": true})
+    bad := object.union(public_lb_subnet, {"change": {"actions": ["create"], "after": after}})
+    result.decision == "Deny" with input as {
+        "document": json.marshal({"resource_changes": [bad]}), "context": fixture_context,
+    }
+}

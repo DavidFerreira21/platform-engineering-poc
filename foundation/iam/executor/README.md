@@ -17,7 +17,7 @@ A Execution da Plataforma nasce com trust na Client local. Antes de cadastrar um
 
 Reutilizar as roles de destino e declarar conta, região, contexto e stacks permitidas no cadastro da pipeline. Em contas novas, preparar IAM fora do ciclo do lab. O Lab 04 instala o RBAC de claim uma vez, em `platform-system` e `contoso-bank-uat`, com Roles e RoleBindings locais para a ServiceAccount do executor. A admissão continua restringindo a gravação ao claim autorizado e vigente. Os Pods que compartilham a ServiceAccount compartilham a leitura dos IaCStacks dos namespaces explicitamente autorizados; esse executor compartilhado não é uma fronteira de segurança entre tenants. [Cadastro](../../config/common.yaml) · [Perfil AWS](../../../workflow-plane/argo-workflows/iacstack/aws-spoke.json) · [Pré-requisitos UAT](../../../labs/13-uat-iam.md#pré-requisitos)
 
-O primeiro apply da spoke depende de identidade, binding, política e aprovação verificados. O primeiro Workflow da Spoke Foundation confere a identidade efetiva da Execution antes do plan. As raízes Spoke Foundation e EKS gerenciam os parâmetros do GitOps Bridge no SSM da conta escolhida. [Contrato de execução](../../../docs/flows/iacstack-execution-contract.md)
+O primeiro apply da spoke depende de identidade, binding, política e aprovação verificados. O primeiro Workflow de IAM da UAT confere a identidade efetiva da Execution antes do plan. IAM, Network, EKS, ObjectStorage e Database publicam seus metadados no SSM da conta escolhida. [Contrato de execução](../../../docs/flows/iacstack-execution-contract.md)
 
 ## Bootstrap único da UAT pela AWS CLI
 

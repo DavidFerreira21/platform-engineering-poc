@@ -17,7 +17,7 @@ O Argo CD central sincroniza os CRs `IaCStack` com a API do Hub. O controller co
 
 O Control Plane publica o CRD `IaCStack` na Etapa 03. Na Etapa 04, instala o controller que valida a intenção declarada, seleciona a integração cadastrada e mantém no máximo um Workflow ativo por CR. A autorização operacional é habilitada por padrão e pode ser desabilitada por integração compatível. A pipeline de referência resolve Git, contexto e state; outras integrações podem implementar suas próprias etapas. Cada tentativa é representada por um Workflow, e o controller atualiza o status do CR a partir dos outputs tipados. O controller também disponibiliza logs JSON, Events e métricas de saúde por CR, sem depender de uma stack externa de observabilidade. O exercício opcional do Simulator comprova o fluxo no Simulator. [Fluxo do IaCStack](../docs/flows/iacstack.md) · [Guia do Simulator](../labs/apoio/iacstack-simulator.md)
 
-A Etapa 13 aplica a Spoke Foundation UAT, com plano governado e aprovação humana. As Etapas 28 e 29 validam drift e reconciliação por políticas na AWS. [Roadmap](../docs/learning-roadmap.md) · [ADR-0006](../docs/adr/0006-terraformrun-and-application-ci.md)
+A Etapa 13 aplica a stack IAM da UAT; Network e EKS seguem nas Etapas 14–15, com plano governado e aprovação humana. As Etapas 28 e 29 validam drift e reconciliação por políticas na AWS. [Roadmap](../docs/learning-roadmap.md) · [ADR-0006](../docs/adr/0006-terraformrun-and-application-ci.md)
 
 Crossplane permanece como evolução futura e não faz parte da instalação ativa. [Decisão](../docs/adr/0011-iacstack-central-first.md)
 

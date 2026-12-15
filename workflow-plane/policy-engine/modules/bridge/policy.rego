@@ -6,7 +6,7 @@ plan := json.unmarshal(input.document)
 context := json.unmarshal(input.context)
 changes := [c | some c in object.get(plan, "resource_changes", []); c.change.actions != ["no-op"]; startswith(c.address, "module.gitops_bridge.")]
 
-network_keys := {"vpc-id", "web-nonpci-subnet-ids", "web-pci-subnet-ids", "management-subnet-ids", "database-subnet-ids"}
+network_keys := {"vpc-id", "web-nonpci-subnet-ids", "web-pci-subnet-ids", "management-subnet-ids", "database-subnet-ids", "public-lb-subnet-ids"}
 foundation_keys := {"vpc-id", "management-subnet-ids", "web-nonpci-subnet-ids", "web-pci-subnet-ids", "database-subnet-ids", "management/cluster-name", "management/cluster-endpoint"}
 eks_keys := {sprintf("%s/%s", [profile, field]) |
 	some profile in {"management", "nonpci", "pci"}

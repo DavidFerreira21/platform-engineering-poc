@@ -9,9 +9,7 @@ uat() {
 uat_connect() {
   bash labs/preflight.sh --before "$1"
   hub_connect
-  hub -n platform-system get iacstacks -o json |
-    jq -e 'all(.items[]; (.metadata.name | startswith("entity-a-uat-")) | not)' >/dev/null ||
-    { echo 'Há stacks UAT no namespace antigo; não reutilize o state em paralelo.' >&2; return 1; }
+  hub_check_contoso_cutover || return 1
   revision="$(git rev-parse HEAD)"
   uat_account="$(uat sts get-caller-identity --query Account --output text)"
   expected="$(python3 -c 'import yaml; c=yaml.safe_load(open("foundation/config/common.yaml"))["entities"]["entity-a"]["environments"]["uat"]; print(c["accountId"], c["region"])')"
@@ -66,7 +64,7 @@ uat_wait_bridge() {
 # Applications de workloads existem no Argo local, não na capability do Hub.
 uat_local_application() {
   local name="$1" repository="$2" expected="${3:-$revision}"
-  case "$name" in uat-faturas|uat-faturas-eso|uat-ping) ;; *) return 1;; esac
+  case "$name" in uat-faturas|uat-faturas-eso|uat-ping|uat-faturas-ui|uat-ping-ui) ;; *) return 1;; esac
   sed -e "s|repoURL: https://github.com/DavidFerreira21/platform-engineering-poc.git$|repoURL: $repository|" \
       -e "s|targetRevision: main$|targetRevision: $revision|" \
       "workflow-plane/argocd/management/uat/workloads/$name.yaml" | uat_management apply -f -

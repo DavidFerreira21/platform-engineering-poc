@@ -102,7 +102,7 @@ A instalação consulta o ARN do EKS. A imagem do runner já está fixada no cat
 
 ### Preparar o acesso à UAT
 
-A Spoke Foundation reutiliza as roles Client e Execution já provisionadas na conta UAT. Elas não fazem parte da subida nem do teardown do lab. Em outra conta, preparar IAM previamente (por exemplo, via CloudFormation). Se necessário, preparar apenas o profile local com `make profiles PROFILE=entity-a-uat` e renovar a sessão SSO. [Pré-requisitos da Spoke Foundation](../13-uat-iam.md#pré-requisitos).
+A trilha da Spoke reutiliza as roles Client e Execution já provisionadas na conta UAT. Elas não fazem parte da subida nem do teardown do lab. Em outra conta, preparar IAM previamente (por exemplo, via CloudFormation). Se necessário, preparar apenas o profile local com `make profiles PROFILE=entity-a-uat` e renovar a sessão SSO. [Pré-requisitos da UAT](../13-uat-iam.md#pré-requisitos).
 
 ## 4. Preparar os buckets uma única vez
 

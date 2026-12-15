@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1440" height="840" viewBox="0 0 1440 840" font-family="Ubuntu, DejaVu Sans, sans-serif" role="img" aria-labelledby="title description">
-<title id="title">Conta AWS da spoke · UAT</title><desc id="description">Quatro grupos privados, com uma sub-rede por zona em cada grupo. Network cria a rede e EKS cria os três clusters; banco e componentes de observabilidade ficam para depois.</desc>
+<title id="title">Conta AWS da spoke · UAT</title><desc id="description">Quatro grupos privados, com uma sub-rede por zona em cada grupo, mais três sub-redes públicas de ALB e uma de NAT. Network cria a rede; a etapa 15 cria os três EKS, a etapa 21 cria Aurora e a etapa 22 entrega os workloads. Observabilidade é posterior.</desc>
 <defs><filter id="shadow" x="-12%" y="-15%" width="124%" height="135%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#3a6292" flood-opacity=".12"/></filter>
 <symbol id="cloud" viewBox="0 0 64 64"><path d="M15 45C5 45 4 30 13 25Q18 21 25 24Q28 7 44 10Q57 12 59 26Q66 29 62 39Q59 46 51 46H15Z" fill="none" stroke="#087bfa" stroke-width="4" stroke-linejoin="round"/></symbol>
 <symbol id="cloudgreen" viewBox="0 0 64 64"><path d="M15 45C5 45 4 30 13 25Q18 21 25 24Q28 7 44 10Q57 12 59 26Q66 29 62 39Q59 46 51 46H15Z" fill="none" stroke="#12b10a" stroke-width="4" stroke-linejoin="round"/></symbol>
@@ -82,17 +82,17 @@
 <rect x="57" y="518" width="399" height="91" rx="13" fill="url(#blue)" stroke="#087bfa" stroke-width="1.15" filter="url(#shadow)"/>
 <use xlink:href="#kube" x="70" y="531" width="28" height="28"/>
 <text x="109" y="546" fill="#102b4a" font-size="17" font-weight="700" text-anchor="start">EKS Management · Auto Mode</text>
-<text x="109" y="569" fill="#405b75" font-size="14" font-weight="450" text-anchor="start">Único cluster criado pela Foundation.</text>
+<text x="109" y="569" fill="#405b75" font-size="14" font-weight="450" text-anchor="start">Criado na Etapa 15 pela stack EKS.</text>
 <text x="109" y="589" fill="#405b75" font-size="14" font-weight="450" text-anchor="start">Argo CD local e ESO entram depois.</text>
-<rect x="476" y="518" width="404" height="91" rx="13" fill="url(#green)" stroke="#139442" stroke-width="1.15" stroke-dasharray="7 6"/>
+<rect x="476" y="518" width="404" height="91" rx="13" fill="url(#green)" stroke="#139442" stroke-width="1.15"/>
 <use xlink:href="#kube" x="489" y="531" width="28" height="28"/>
 <text x="528" y="546" fill="#102b4a" font-size="17" font-weight="700" text-anchor="start">EKS Non-PCI e EKS PCI</text>
-<text x="528" y="569" fill="#405b75" font-size="14" font-weight="450" text-anchor="start">Dois clusters de workload previstos.</text>
+<text x="528" y="569" fill="#405b75" font-size="14" font-weight="450" text-anchor="start">Ping no Non-PCI; Faturas no PCI.</text>
 <text x="528" y="589" fill="#405b75" font-size="14" font-weight="450" text-anchor="start">Usam seus grupos dedicados e API privada.</text>
 <rect x="57" y="625" width="823" height="96" rx="13" fill="url(#teal)" stroke="#00858e" stroke-width="1.15" filter="url(#shadow)"/>
 <use xlink:href="#net" x="70" y="638" width="28" height="28"/>
 <text x="109" y="653" fill="#102b4a" font-size="17" font-weight="700" text-anchor="start">Egress da spoke</text>
-<text x="109" y="676" fill="#405b75" font-size="14" font-weight="450" text-anchor="start">NAT zonal em uma sub-rede pública adicional (não faz parte das 12 privadas).</text>
+<text x="109" y="676" fill="#405b75" font-size="14" font-weight="450" text-anchor="start">Além das 12 privadas: 1 sub-rede pública para NAT e 3 para ALBs.</text>
 <text x="109" y="696" fill="#405b75" font-size="14" font-weight="450" text-anchor="start">Management, PCI e Non-PCI usam saída por NAT e endpoint Gateway do S3.</text>
 <rect x="930" y="151" width="474" height="596" rx="19" fill="url(#purple)" stroke="#7b39c8" stroke-width="1.4"/>
 <text x="947" y="181" fill="#102b4a" font-size="21" font-weight="700" text-anchor="start">Na conta UAT</text>
@@ -117,7 +117,7 @@
 <use xlink:href="#db" x="964" y="581" width="28" height="28"/>
 <text x="1003" y="596" fill="#102b4a" font-size="17" font-weight="700" text-anchor="start">Aurora PostgreSQL</text>
 <text x="1003" y="619" fill="#405b75" font-size="14" font-weight="450" text-anchor="start">Sub-redes reservadas em três AZs.</text>
-<text x="1003" y="639" fill="#405b75" font-size="14" font-weight="450" text-anchor="start">O banco entra via Capability, não na Foundation.</text>
+<text x="1003" y="639" fill="#405b75" font-size="14" font-weight="450" text-anchor="start">Um writer privado pela stack Database (Lab 21).</text>
 <rect x="36" y="783" width="1368" height="34" rx="9" fill="#eef4fd" stroke="#c8d7eb" stroke-width="1.3"/>
 <text x="54" y="805" fill="#35516b" font-size="14" font-weight="650" text-anchor="start">PROD é outra conta e outra VPC no desenho-alvo.  ·  Sub-redes dedicadas, sozinhas, não comprovam isolamento PCI.</text>
 </svg>

@@ -83,6 +83,7 @@ hub -n contoso-bank-uat get deployment iacstack-controller-contoso-uat --ignore-
 hub -n argo-workflows get workflowtemplate iacstack --ignore-not-found
 hub get validatingadmissionpolicies
 hub -n platform-system get configmaps,serviceaccounts,roles,rolebindings,leases
+hub -n contoso-bank-uat get iacstacks,iacstackapprovals,configmaps,serviceaccounts,roles,rolebindings,leases
 hub -n argo-workflows get configmaps,serviceaccounts,roles,rolebindings
 ```
 

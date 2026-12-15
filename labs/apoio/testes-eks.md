@@ -59,6 +59,9 @@ Para exercitar plan, política, aprovação e lifecycle, use o [Simulator](iacst
 ```bash
 kubectl --context "${hub_arn:?}" -n platform-system get deployment iacstack-controller
 kubectl --context "${hub_arn:?}" -n platform-system get lease iacstack-controller.iacstack.io
+kubectl --context "${hub_arn:?}" -n contoso-bank-uat get deployment iacstack-controller-contoso-uat
+kubectl --context "${hub_arn:?}" -n contoso-bank-uat get lease iacstack-controller.iacstack.io
+kubectl --context "${hub_arn:?}" -n contoso-bank-uat get role,rolebinding iacstack-executor-claim
 kubectl --context "${hub_arn:?}" -n argo-workflows get workflowtemplate iacstack
 kubectl --context "${hub_arn:?}" -n platform-system get role,rolebinding iacstack-executor-claim
 ```
@@ -94,6 +97,6 @@ Esperado: rejeição do segmento `..` pela regra CEL.
 
 O [exercício LabMessage](../historico/08-crossplane-gitops.md) registra a evidência histórica de reconciliação, drift e prune. Não faz parte do aceite da trilha ativa.
 
-## Spoke Foundation
+## Fundação da UAT
 
 O aceite da fundação agora segue as stacks [IAM](../13-uat-iam.md), [Network](../14-uat-network.md) e [EKS](../15-uat-eks.md). Use o [teste manual de rede e clusters](rede-management-uat.md) para conferir sub-redes e endpoints. O Argo CD central registra o Management por ARN e Access Entry; não usa o endpoint público do operador.

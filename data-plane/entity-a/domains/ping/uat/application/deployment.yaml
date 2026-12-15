@@ -29,6 +29,12 @@ spec:
           args:
             - |
               printf 'pong\n' > /www/healthz
+              cat > /www/index.html <<'HTML'
+              <!doctype html>
+              <html lang="pt-BR"><meta charset="utf-8"><title>Ping · UAT</title>
+              <h1>Ping: pong</h1><p>Contoso Bank · EKS Non-PCI · laboratório UAT</p>
+              <p><a href="/healthz">Verificar saúde</a></p></html>
+              HTML
               exec httpd -f -p 8080 -h /www
           ports:
             - name: http

@@ -17,6 +17,7 @@ O bloco confirma Hub, revisão, CRDs e projetos. Se houver stacks em uso ou um D
 <!-- make:up -->
 ```bash
 bash labs/preflight.sh --before 04
+source labs/hub.sh
 region="${HUB_REGION:-us-east-1}"
 hub_arn="$(aws --profile platform-hub --region "$region" --no-cli-pager eks describe-cluster \
   --name platform-hub --query cluster.arn --output text)"
@@ -24,10 +25,7 @@ kubectl --context "${hub_arn:?}" get --raw=/readyz
 revision="$(git rev-parse HEAD)"
 kubectl --context "${hub_arn:?}" wait crd/iacstacks.iacstack.io crd/iacstackapprovals.iacstack.io crd/workflows.argoproj.io --for=condition=Established --timeout=120s
 kubectl --context "${hub_arn:?}" -n argocd get appprojects control-plane workflow-plane
-# Impede duas intenções sobre o mesmo state, inclusive em um Hub antigo.
-kubectl --context "${hub_arn:?}" -n platform-system get iacstacks -o json |
-  jq -e 'all(.items[]; (.metadata.name | startswith("entity-a-uat-")) | not)' >/dev/null ||
-  { echo 'Há stacks UAT no namespace antigo; conclua a migração revisada antes de instalar.' >&2; exit 1; }
+hub_check_contoso_cutover
 # Não substituir o runtime com solicitações existentes; drenagem/migração é manual.
 if [[ "$(kubectl --context "$hub_arn" get iacstacks -A -o json | jq '.items | length')" != 0 ]]; then
   kubectl --context "$hub_arn" -n argocd get applications iacstack-pipeline iacstack-controller -o json |
@@ -160,7 +158,7 @@ O Hub tem controller, workflow e runner prontos, sem iniciar uma solicitação. 
 
 ## Atualizar um Hub existente
 
-Se houver CRs UAT antigos em `platform-system`, não crie o mesmo conjunto de stacks no namespace novo. A trilha é para a próxima montagem limpa do lab. Para um Hub em uso, drene as execuções e revise com o operador como retirar as intenções antigas sem disparar destroy nem deixar dois reconciliadores sobre o mesmo state. Não apague state, binding ou finalizers para contornar essa proteção.
+A trilha é para a próxima montagem limpa. Antes de migrar um Hub em uso, desative o auto-sync das Applications antigas para que não recriem os CRs. Drene os Workflows, incluindo gates de aprovação; não migre enquanto houver apply ativo. Retire as intenções antigas em uma mudança revisada, sem cascata ou destroy implícito. O preflight bloqueia se ainda existir Application UAT apontando para `platform-system`, CR antigo ou Workflow legado não terminal. Preserve state e binding. Não remova finalizers para contornar o bloqueio.
 
 ## Apoio
 
