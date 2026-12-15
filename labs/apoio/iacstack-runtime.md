@@ -41,6 +41,10 @@ reexecutar o apply só para testar a leitura. O workspace bruto permanece
 inacessível pela UI. Se o relatório não abrir, compare o `head-object` com a
 identidade do operador e o log do Deployment do Argo Server.
 
+## Acompanhar um apply
+
+No Argo Workflows, abra os logs do step `apply`. O runner mostra início, espera e conclusão de operações, com duração e contagens quando disponíveis; não publica nomes, IDs, valores de recursos ou mensagens do provedor. O log completo permanece no workspace restrito para investigação autorizada. O progresso não substitui o resultado de verificação: confirme o status final no IaCStack antes de repetir uma tentativa.
+
 ## Limpar o exercício
 
 Não há solicitação criada nesta etapa. Para desmontar o runtime, seguir o [teardown](../../control-plane/iacstack/teardown.md) antes da remoção da API. Preservar o backend para o próximo ciclo.

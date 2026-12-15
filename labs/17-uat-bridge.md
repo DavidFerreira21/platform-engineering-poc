@@ -32,3 +32,5 @@ SecretStore e ExternalSecret ficam `Ready`: o ESO leu os metadados de IAM, Netwo
 ## O que observar
 
 Em caso de erro, conferir a ServiceAccount, a associação e os eventos do ESO. Para desmontar, remover primeiro o consumo, os add-ons e o registro por exclusão aprovada. Destruir primeiro as ofertas opcionais, depois EKS, Network e IAM via GitOps. O [teardown](../workflow-plane/argocd/hub/teardown.md) detalha a ordem. Preservar as roles de bootstrap e os states.
+
+Para conferir cada valor, use a [checagem manual do GitOps Bridge](apoio/bridge-values.md). Ela não imprime os valores nem muda o ambiente.
