@@ -19,3 +19,8 @@ test_eks_replacement_denied if {
     change := object.union(fixture_change, {"change":{"actions":["delete","create"],"after":fixture_change.change.after}})
     result.decision == "Deny" with input as {"document":json.marshal({"resource_changes":[change]}),"context":fixture_context}
 }
+
+test_no_cluster_admin_binding if {
+    binding := {"mode":"managed","type":"kubernetes_cluster_role_binding_v1","address":"kubernetes_cluster_role_binding_v1.crds","change":{"actions":["create"],"after":{"role_ref":[{"name":"cluster-admin"}],"subject":[{"name":"platform:management-addons"}]}}}
+    result.decision == "Deny" with input as {"document":json.marshal({"resource_changes":[binding]}),"context":fixture_context}
+}

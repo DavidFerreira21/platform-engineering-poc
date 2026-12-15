@@ -67,3 +67,10 @@ test_public_management_keeps_private_endpoint if {
 	c := public_management(["0.0.0.0/0"], false)
 	result.decision == "Deny" with input as policy_input([c])
 }
+
+test_bootstrap_only_management if {
+	entry := {"mode": "managed", "type": "aws_eks_access_entry", "address": "aws_eks_access_entry.bootstrap[0]", "change": {"actions": ["create"], "after": {"principal_arn": context_fixture.target.roleArn, "cluster_name": "entity-a-uat-management"}}}
+	result.decision == "RequireApproval" with input as policy_input([entry])
+	pci := object.union(entry, {"change": {"after": {"cluster_name": "entity-a-uat-pci"}}})
+	result.decision == "Deny" with input as policy_input([pci])
+}

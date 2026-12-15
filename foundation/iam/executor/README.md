@@ -18,3 +18,32 @@ A Execution da Plataforma nasce com trust na Client local. Antes de cadastrar um
 Reutilizar as roles de destino e declarar conta, região, contexto e stacks permitidas no cadastro da pipeline. Em contas novas, preparar IAM fora do ciclo do lab. O Lab 5 instala o RBAC de claim uma vez, em `platform-system`, para a ServiceAccount do executor. A admissão continua restringindo a gravação ao claim autorizado e vigente. Os Pods que compartilham a ServiceAccount compartilham a leitura dos IaCStacks desse namespace. [Cadastro](../../config/common.yaml) · [Perfil AWS](../../../workflow-plane/argo-workflows/iacstack/aws-spoke.json) · [Pré-requisitos UAT](../../../labs/09-14-uat-spoke-foundation.md#pré-requisitos-para-a-spoke-foundation)
 
 O primeiro apply da spoke depende de identidade, binding, política e aprovação verificados. O primeiro Workflow da Spoke Foundation confere a identidade efetiva da Execution antes do plan. As raízes Spoke Foundation e EKS gerenciam os parâmetros do GitOps Bridge no SSM da conta escolhida. [Contrato de execução](../../../docs/flows/iacstack-execution-contract.md)
+
+## Bootstrap único da UAT pela AWS CLI
+
+Em 14/12/2026, o bootstrap da UAT criou as três roles abaixo. Elas sobrevivem ao teardown do lab. O Make apenas confere a presença delas. A sessão SSO do operador não entra na trust da Execution.
+
+| Role na UAT | Permissão |
+| --- | --- |
+| TerraformClient | Assume somente TerraformExecution-entity-a-uat, com propagação de tags. |
+| TerraformExecution-entity-a-uat | PowerUserAccess e o complemento [UatEksRoles](uat-eks-policy.json) para ler a própria tag, gerenciar as roles do módulo EKS e passar as roles previstas. PowerUserAccess é ampla e exclusiva deste lab. |
+| entity-a-uat-eso | Pod Identity do Management, namespace e ServiceAccount external-secrets. Lê somente o ID da VPC no SSM. |
+
+Para uma conta nova e autorizada, conferir os IDs nos JSONs de trust, preparar as tags com `make prepare-uat-role` e revisar o ARN administrativo. Os comandos abaixo partem da raiz. Não repetir em roles existentes. Não usar a policy administrativa irrestrita.
+
+```bash
+set -euo pipefail
+uat() { aws --profile entity-a-uat --region us-east-1 --no-cli-pager "$@"; }
+account="$(uat sts get-caller-identity --query Account --output text)"
+test "$account us-east-1" = "$(python3 -c 'import yaml; c=yaml.safe_load(open("foundation/config/common.yaml"))["entities"]["entity-a"]["environments"]["uat"]; print(c["accountId"], c["region"])')"
+cd foundation/iam/executor
+render() { sed "s/UAT_ACCOUNT/$account/g" "$1"; }
+execution=TerraformExecution-entity-a-uat
+uat iam create-role --role-name TerraformClient --assume-role-policy-document file://uat-client-trust.json
+uat iam put-role-policy --role-name TerraformClient --policy-name AssumeUatExecution --policy-document file://uat-client-policy.json
+uat iam create-role --role-name "$execution" --assume-role-policy-document file://target-trust.json --tags file://uat-role-tags.local.json
+uat iam attach-role-policy --role-name "$execution" --policy-arn arn:aws:iam::aws:policy/PowerUserAccess
+uat iam put-role-policy --role-name "$execution" --policy-name UatEksRoles --policy-document "$(render uat-eks-policy.json)"
+uat iam create-role --role-name entity-a-uat-eso --assume-role-policy-document "$(render uat-eso-trust.json)"
+uat iam put-role-policy --role-name entity-a-uat-eso --policy-name ReadVpcId --policy-document "$(render uat-eso-policy.json)"
+```

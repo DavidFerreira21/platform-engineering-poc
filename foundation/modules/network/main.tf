@@ -65,11 +65,12 @@ resource "aws_route_table_association" "private" {
 }
 
 resource "aws_subnet" "egress" {
-  count             = local.zonal_nat ? 1 : 0
-  vpc_id            = aws_vpc.this.id
-  availability_zone = var.azs[0]
-  cidr_block        = cidrsubnet(var.config.vpc.cidr, 4, 12)
-  tags              = { Name = "${var.name}-egress" }
+  map_public_ip_on_launch = false
+  count                   = local.zonal_nat ? 1 : 0
+  vpc_id                  = aws_vpc.this.id
+  availability_zone       = var.azs[0]
+  cidr_block              = cidrsubnet(var.config.vpc.cidr, 4, 12)
+  tags                    = { Name = "${var.name}-egress" }
 }
 
 resource "aws_internet_gateway" "this" {

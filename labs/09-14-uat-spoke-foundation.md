@@ -6,6 +6,10 @@
 
 Provisionar a Spoke Foundation via GitOps: Argo CD sincroniza o IaCStack no Hub, o controller dispara o Argo Workflows e o executor assume a role de destino. Não executar Terraform apply local nas spokes.
 
+## O que será feito
+
+Conferir a cadeia IAM, sincronizar a intenção de rede e Management e aguardar o plano aprovado. Com o Hub pronto na revisão publicada, executar `make uat`. Para reconstruir desde o Hub, executar `make all`.
+
 ## Pré-requisitos para a Spoke Foundation
 
 As roles `TerraformClient` e `TerraformExecution-entity-a-uat`, suas policies e trusts **já existem na conta UAT** e ficam fora da reconstrução do lab. Em outra conta, a base de IAM pode ser provisionada previamente via CloudFormation ou mecanismo equivalente. Não recriar nem editar as roles no fluxo deste guia. O primeiro Workflow confere conta, região, identidade assumida e backend antes do plan.
@@ -21,46 +25,35 @@ Revisar os parâmetros:
 | [eks.yaml](../foundation/config/entity-a/uat/eks.yaml) | Perfis EKS habilitados, versão Kubernetes e acesso privado |
 | [Perfil AWS](../workflow-plane/argo-workflows/iacstack/aws-spoke.json) | Repositório, paths, contexto, nomes das stacks e políticas autorizadas |
 
-O padrão continua usando os módulos Configuration, Network e EKS. Cada raiz seleciona os outputs e chama o módulo [GitOps Bridge](../foundation/modules/gitops-bridge/README.md); os módulos de infraestrutura continuam independentes e o Workflow permanece genérico. A Spoke Foundation provisiona Management; Non-PCI fica para a Etapa 15 e PCI para a Etapa 30. O perfil inicial da spoke usa criptografia padrão do EKS, Pod Identity, sem chave KMS dedicada ou IRSA. O Hub mantém seu perfil existente. Validar versões, permissões, cotas e custos de NAT, EKS, nodes e logs antes do apply.
+O padrão continua usando os módulos Configuration, Network e EKS. Cada raiz seleciona os outputs e chama o módulo [GitOps Bridge](../foundation/modules/gitops-bridge/README.md); os módulos de infraestrutura continuam independentes e o Workflow permanece genérico. A Spoke Foundation provisiona Management; PCI e Non-PCI entram juntos na Etapa 15. O perfil inicial da spoke usa criptografia padrão do EKS, Pod Identity, sem chave KMS dedicada ou IRSA. O Hub mantém seu perfil existente. Validar versões, permissões, cotas e custos de NAT, EKS, nodes e logs antes do apply.
 
-### Antes de sincronizar
+## Por que fizemos assim
 
-Na `main` publicada, com o checkout limpo, preparar o contexto e a revisão usados na subida da Spoke Foundation. O RBAC de claim já vem do Lab 5. A UAT usa o mesmo runtime do Hub.
-
-```bash
-region="${HUB_REGION:-us-east-1}"
-hub_arn="$(aws --profile platform-hub --region "$region" --no-cli-pager eks describe-cluster \
-  --name platform-hub --query cluster.arn --output text)"
-revision="$(git ls-remote --exit-code origin refs/heads/main | cut -f1)"
-test "$revision" = "$(git rev-parse HEAD)" && test -z "$(git status --porcelain)" && \
-  kubectl --context "${hub_arn:?}" -n platform-system get role,rolebinding iacstack-executor-claim
-```
-
-A pipeline confirma a cadeia de roles no primeiro Workflow da Spoke Foundation, antes de gerar o plano. O provider AWS usa a Execution da UAT. Backend S3 e artifacts usam a Client do Hub. [Identidade do executor](../foundation/iam/executor/README.md)
+A Client do Hub mantém backend e artifacts e assume a Client da UAT. Só a Execution da UAT opera a infraestrutura. O [bootstrap IAM](../foundation/iam/executor/README.md) ocorre uma vez. Usar a mesma revisão publicada para pipeline e Applications. O Make não aprova planos nem cria roles de bootstrap.
 
 ### Exceção de acesso no laboratório
 
-O EKS Management da UAT tem endpoint privado e endpoint público IPv4 com `0.0.0.0/0` para simplificar a montagem e a desmontagem do lab descartável. **Qualquer origem IPv4 pode alcançar essa API pública.** IAM, Access Entry e RBAC continuam exigidos. Usar apenas na conta isolada de laboratório, sem dados reais; não reutilizar essa abertura em produção. O Hub e os clusters de workload não herdam a exceção.
+O EKS Management da UAT tem endpoint privado e endpoint público IPv4 com `0.0.0.0/0` para simplificar a montagem e a desmontagem do lab descartável. **Qualquer origem IPv4 pode alcançar essa API pública.** IAM, Access Entry e RBAC continuam exigidos. Usar apenas na conta isolada de laboratório, sem dados reais; não reutilizar essa abertura em produção. O Hub possui a mesma exceção. Os clusters de workload permanecem privados.
 
 ## Subir a Spoke Foundation
 
+Antes de iniciar, verificar se há state legado ou rede do ciclo anterior. Não sobrepor fundações. O NAT zonal usa uma subnet pública adicional às 12 privadas. O plano inclui a associação de Pod Identity do ESO e o acesso administrativo da Execution ao Management para preparar o RBAC no segundo plano.
+
+<!-- make:up -->
 ```bash
-sed -e "s|HUB_EKS_ARN|${hub_arn:?}|g" -e "s|targetRevision: main$|targetRevision: ${revision:?}|g" \
-  workflow-plane/argocd/hub/catalog/spoke-uat/entity-a-uat-spoke-foundation.yaml | kubectl --context "${hub_arn:?}" apply -f -
-kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.revision}=$revision" \
-  application/entity-a-uat-spoke-foundation --timeout=15m
-kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.status}=Synced" \
-  application/entity-a-uat-spoke-foundation --timeout=15m
-kubectl --context "${hub_arn:?}" -n platform-system get iacstack entity-a-uat-spoke-foundation -o yaml
-kubectl --context "${hub_arn:?}" -n argo-workflows get workflows
+source labs/uat.sh
+uat_connect 13
+for role in TerraformClient TerraformExecution-entity-a-uat entity-a-uat-eso; do
+  uat iam get-role --role-name "$role" --query Role.RoleName --output text
+done
+hub -n platform-system get role,rolebinding iacstack-executor-claim
+uat_application entity-a-uat-spoke-foundation
+uat_wait entity-a-uat-spoke-foundation
 ```
+
+## O que observar
 
 Na UI do Argo Workflows, abrir o nó `plan` e revisar o plano nativo nos **Logs** ou no artifact `plan-review`. Conferir conta, região e revisão da execução. Abrir o nó `approval`, selecionar **Resume**, escolher `Approve` e confirmar. A pipeline vincula a decisão ao plano dessa execução. Após a decisão, o plano permanece no nó `plan` e o resultado da aplicação aparece em `apply`. A política exige aprovação para mudanças e bloqueia recursos fora do escopo, CIDR público na VPC, exposição fora da exceção do Management UAT e delete/replacement em apply. Destroy explícito é separado e também exige aprovação.
-
-```bash
-kubectl --context "${hub_arn:?}" -n platform-system wait iacstack/entity-a-uat-spoke-foundation --for=condition=Ready --timeout=60m
-aws --profile entity-a-uat ssm get-parameters-by-path --path /platform/entity-a/uat/spoke-foundation --recursive --query 'Parameters[].Name' --output table
-```
 
 A raiz prepara a VPC, quatro grupos privados de três subnets (Management, PCI, Non-PCI e Database, uma por AZ), egress conforme o perfil de rede e apenas o EKS Management. O módulo EKS cria as roles e o Access Entry de que o cluster precisa. O catálogo de add-ons, o Argo CD local e o ESO ficam para as etapas seguintes.
 
@@ -70,7 +63,7 @@ O Bridge publica sete parâmetros não secretos no mesmo apply: ID da VPC, quatr
 
 ## Validação opcional
 
-Para conferir o cluster e o Bridge no EKS, use os [testes manuais da Spoke Foundation](testes-eks.md#spoke-foundation). Este ciclo termina no Management EKS; não habilitar PCI nem Non-PCI.
+Para conferir o cluster e o Bridge no EKS, use os [testes manuais da Spoke Foundation](testes-eks.md#spoke-foundation). A [Etapa 14](14-uat-network.md) verifica o Bridge antes de iniciar os clusters privados.
 
 ## Desmontagem e limitações
 

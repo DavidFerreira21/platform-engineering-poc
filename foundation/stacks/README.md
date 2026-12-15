@@ -88,6 +88,6 @@ Na Etapa 12, validar a identidade temporária e o vínculo de backend do executo
 1. Validar o registro e a identidade AWS da UAT. O IAM que permite ao runner assumir o destino antecede a stack.
 2. Aplicar **Spoke Foundation** via IaCStack/Argo Workflows: rede, IAM do cluster, Management e metadados no SSM. Há 12 subnets privadas, três para cada grupo Management, PCI, Non-PCI e Database. A subnet pública de egress, quando exigida pelo NAT zonal, é adicional.
 3. Conferir Management ativo com API privada e o prefixo `/platform/<entity>/<environment>/spoke-foundation/`. O state da fundação é separado do state `eks`.
-4. Habilitar Non-PCI na raiz EKS de workloads quando o catálogo e o aceite estiverem prontos. PCI fica para a Etapa 30. A aplicação e os add-ons não são criados pela raiz Spoke Foundation.
+4. Aprovar PCI e Non-PCI na raiz EKS e o RBAC inicial do Management. Reservar o uso de PCI até validar o isolamento. A aplicação e os add-ons não são criados pela raiz Spoke Foundation.
 
 Não apontar a nova raiz para um state de Network legado. Se houver recursos do ciclo anterior, interromper e concluir o teardown autorizado antes de reconstruir. [Guia UAT](../../labs/09-14-uat-spoke-foundation.md)

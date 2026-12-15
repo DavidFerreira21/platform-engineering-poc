@@ -111,7 +111,7 @@ lab_ready() {
 }
 before() {
   local step="$1" previous
-  [[ "$step" =~ ^0[1-8]$ ]] || { fail 'Etapa inválida'; return 1; }
+  [[ "$step" =~ ^(0[1-8]|1[3-7])$ ]] || { fail 'Etapa inválida'; return 1; }
   tools || return 1
   config || return 1
   hub_release_revision >/dev/null || return 1
@@ -123,7 +123,7 @@ before() {
     04) dependencies+=(03) ;;
     05) dependencies+=(03 04) ;;
     06|07) dependencies+=(03 04 05) ;;
-    08) dependencies+=(03 04 05 07) ;;
+    08|1[3-7]) dependencies+=(03 04 05 07) ;;
   esac
   for previous in "${dependencies[@]}"; do
     if lab_ready "$previous"; then ok "Lab $previous instalado"; else
@@ -142,6 +142,10 @@ status() {
   for step in 03 04 05 07; do
     if lab_ready "$step"; then ok "Lab $step instalado"; else printf '[PENDENTE] Lab %s ausente ou não pronto.\n' "$step"; fi
   done
+  hub -n argocd get applications -o custom-columns=APP:.metadata.name,SYNC:.status.sync.status,SAUDE:.status.health.status
+  if established iacstacks.iacstack.io; then
+    hub -n platform-system get iacstacks
+  fi
 }
 
 case "${1:---tools}" in
@@ -150,5 +154,5 @@ case "${1:---tools}" in
   --identity) identity ;;
   --before) before "${2:?Informe a etapa}" ;;
   --status) status ;;
-  *) fail 'Uso: bash labs/preflight.sh --tools | --config | --identity | --before 01..08 | --status' ;;
+  *) fail 'Uso: bash labs/preflight.sh --tools | --config | --identity | --before 01..08 ou 13..17 | --status' ;;
 esac
