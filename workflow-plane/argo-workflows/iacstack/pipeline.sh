@@ -69,14 +69,19 @@ resolve() {
     block ContextNotAllowed 'O contexto e a identidade da stack não estão autorizados pelo perfil.'
     return
   fi
-  local target account
+  local target account backend_identity
   account="$(aws sts get-caller-identity --region "$(jq -er .region /platform/platform/platform.json)" --query Account --output text)"
   [[ "$account" == "$(jq -er .accountId /platform/platform/platform.json)" ]] || { block BackendIdentityMismatch 'Identidade AWS não corresponde à conta da plataforma.'; return; }
   if [[ -n "$aws_stack" ]]; then
     local entity environment
-    entity="$(jq -er .context.entity "$profile")"
-    environment="$(jq -er .context.environment "$profile")"
-    target="$(python3 /platform/scripts/resolve-target.py /platform/common/common.yaml /platform/platform/platform.json "$entity" "$environment" "$aws_stack")"
+    local -a identity_context=()
+    # O perfil publicado liga o contrato público ao cadastro/nomes AWS já existentes.
+    entity="$(jq -er '(.terraformContext // .context).entity' "$profile")"
+    environment="$(jq -er '(.terraformContext // .context).environment' "$profile")"
+    if [[ "$profile" == /tmp/aws-profile.json ]]; then
+      identity_context=("$(jq -er .context.entity "$profile")" "$(jq -er .stackNamespace "$profile")")
+    fi
+    target="$(python3 /platform/scripts/resolve-target.py /platform/common/common.yaml /platform/platform/platform.json "$entity" "$environment" "$aws_stack" "${identity_context[@]}")"
     configure_aws_profiles "$target"
     local assumed expected_arn
     expected_arn="arn:aws:sts::$(jq -er .target.accountId <<<"$target"):assumed-role/$(jq -er '.target.roleArn | split("/")[-1]' <<<"$target")/"
@@ -91,7 +96,7 @@ resolve() {
                    execution_role_arn:$target.target.roleArn} +
                   (if .policyProfile == "demo-ec2" then .variables |
                      {vpc_id,subnet_id,ami_id}
-                   else {entity:.context.entity,environment:.context.environment} end))}' "$profile")"
+                   else (.terraformContext // .context) end))}' "$profile")"
   else
     target="$(python3 /platform/scripts/resolve-target.py /platform/common/common.yaml /platform/platform/platform.json simulator "$slot")"
     resolved="$(jq -ceS --arg slot "$slot" --argjson target "$target" '
@@ -99,7 +104,15 @@ resolve() {
        stackNamespace, target:.context,
        variables:{slot:$slot, namespace:.resourceNamespace}}' "$profile")"
   fi
-  binding="$(printf '%s' "$resolved" | sha256sum | cut -d ' ' -f 1)"
+  backend_identity="$resolved"
+  if [[ "$profile" == /tmp/aws-profile.json ]]; then
+    # O namespace e o alias mudam o CR, não o backend já vinculado.
+    # A origem, o contexto lógico, o namespace e o slot já foram autorizados acima.
+    backend_identity="$(jq -ceS --slurpfile p "$profile" '
+      .context = $p[0].terraformContext | .stackNamespace = $p[0].legacyBindingNamespace
+    ' <<<"$resolved")"
+  fi
+  binding="$(printf '%s' "$backend_identity" | sha256sum | cut -d ' ' -f 1)"
   # A capability muda ao reconstruir o Hub. O ARN faz parte do plano, sem mudar o destino do state.
   if [[ "$aws_stack" == eks ]]; then
     role="$(jq -er .argocdRoleArn /platform/platform/platform.json)"

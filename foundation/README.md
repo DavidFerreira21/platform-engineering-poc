@@ -9,7 +9,7 @@ A Foundation é de **ownership da plataforma central**. O monorepo reutiliza sta
 
 [← Início](../README.md) · [Arquitetura](../docs/architecture.md) · [Roadmap](../docs/learning-roadmap.md)
 
-Os registros `environment.yaml` descrevem o destino e a topologia pretendida; as flags `core.eks*` não são as flags de provisionamento da raiz EKS. A Spoke Foundation sempre cria Management; a raiz EKS de workloads habilita clusters por `eks.clusters.nonPci` e `eks.clusters.pci`. Na UAT, Non-PCI entra na Etapa 15 e PCI na Etapa 30, sob autorização. A mudança de uma flag de `true` para `false` em cluster já gerenciado pode propor destroy. A implementação das raízes e utilitários não implica provisionamento AWS concluído.
+Os registros `environment.yaml` descrevem o destino e a topologia pretendida; as flags `core.eks*` não são as flags de provisionamento da raiz EKS. Na UAT, IAM (13) entrega roles, Network (14) monta a VPC e EKS (15) provisiona Management, Non-PCI e PCI no mesmo state de EKS. As flags `eks.clusters.nonPci` e `eks.clusters.pci` governam os destinos de workload; a Etapa 30 mede isolamento, não é a primeira implantação PCI. A mudança de uma flag de `true` para `false` em cluster já gerenciado pode propor destroy. A implementação das raízes e utilitários não implica provisionamento AWS concluído.
 
 O exercício opcional do Simulator usa a raiz Simulator em Kubernetes. A [Etapa 01](../labs/01-platform-management-cluster.md) provisiona o Hub EKS. O primeiro Workflow de IAM na UAT confere identidade e backend antes do plan.
 

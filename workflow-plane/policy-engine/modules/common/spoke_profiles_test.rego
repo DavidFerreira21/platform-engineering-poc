@@ -155,3 +155,8 @@ test_database_ingress_must_match_pci_data if {
 	data.iacstack.decision.decision == "Deny" with input as database_input("0.0.0.0/0")
 	data.iacstack.decision.decision == "Deny" with input as database_input_with_source(client, "/platform/entity-a/uat/network/web-nonpci-subnet-ids")
 }
+
+test_bridge_keeps_public_lb_subnets_in_network_only if {
+	data.iacstack.decision.decision == "RequireApproval" with input as policy_input("network", [parameter("network", "public-lb-subnet-ids")])
+	data.iacstack.decision.decision == "Deny" with input as policy_input("iam", [parameter("iam", "public-lb-subnet-ids")])
+}

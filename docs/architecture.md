@@ -22,7 +22,7 @@ A **Entity** reúne a operação organizacional. Um **Environment** (UAT/PROD) �
 
 ![Diagrama de arquitetura de referência com Hub, contas AWS UAT/PROD, quatro camadas e três personas](arquitetura%20Plataform.png)
 
-[Abrir diagrama em tamanho completo](arquitetura%20Plataform.png)
+[Abrir diagrama em tamanho completo](arquitetura%20Plataform.png). A figura mostra a topologia-alvo; “Entidade A” corresponde ao ID técnico `entity-a`, chamado Contoso Bank na trilha atual. PROD/PRD e observabilidade distribuída não estão ativos neste recorte.
 
 A topologia-alvo abrange o Hub EKS, as spokes, as Capabilities AWS, o GitOps Bridge e o plano de observabilidade. O estado dos aceites, as dependências entre etapas e as evidências ficam no roteiro. [Estado da POC](learning-roadmap.md#estado-da-poc)
 
@@ -59,7 +59,7 @@ core:
   eksPci: true
 ```
 
-As flags de Foundation e Core do registro descrevem a topologia prevista; não habilitam diretamente os recursos das raízes Terraform. Os YAMLs de stack (`network.yaml`, `eks.yaml`) e seus overrides determinam a configuração efetiva. Em UAT, a Foundation cria o Management. Um segundo plano aprovado cria Non-PCI e PCI privados, sem workloads. A integração AWS deve validar a conta e região do cadastro comum e identidade do destino aprovado. O provisionamento exige execução e aprovação próprias. [Foundation](../foundation/README.md).
+As flags de Foundation e Core do registro descrevem a topologia prevista; não habilitam diretamente os recursos das raízes Terraform. Os YAMLs de stack (`network.yaml`, `eks.yaml`) e seus overrides determinam a configuração efetiva. Em UAT, as raízes IAM e Network preparam roles e VPC; a raiz EKS cria Management, Non-PCI e PCI. A entrega dos workloads é posterior, pelo Argo local (Lab 22). A integração AWS deve validar a conta e região do cadastro comum e identidade do destino aprovado. O provisionamento exige execução e aprovação próprias. [Foundation](../foundation/README.md).
 
 Exemplo **ilustrativo** de Domain (identidade única):
 
@@ -75,12 +75,12 @@ policies:
 
 Esses YAMLs **não são manifests Kubernetes** e não devem ser sincronizados diretamente pelo Argo CD central. Inicialmente são lidos por validações e ferramentas de workflow. A vinculação confiável **Entity + Environment + Domain → conta/IAM/namespace** precisa ser construída e testada: consumidores não podem escolher credenciais AWS arbitrárias.
 
-**`ObjectStorage` e `Database` são as duas primeiras Capabilities da POC**, nessa ordem. A primeira implementação de `Database` usará **Amazon Aurora PostgreSQL** (cluster Aurora), sem assumir que uma definição lógica de `Database` tenha de se limitar a Aurora em versões futuras; `Messaging` e `ComputeInstance` ficam no roadmap. **Não criar `CapabilityClaim` genérico.** Capabilities e Deployments são solicitações independentes.
+**`ObjectStorage` e `Database` são as duas primeiras Capabilities da POC**, nessa ordem. A implementação de referência de `Database` usa **Amazon Aurora PostgreSQL** (cluster Aurora), sem assumir que uma definição lógica de `Database` tenha de se limitar a Aurora em versões futuras; `Messaging` e `ComputeInstance` ficam no roadmap. **Não criar `CapabilityClaim` genérico.** Capabilities e Deployments são solicitações independentes.
 
 ### Decisões complementares da arquitetura-alvo
 
 - **Contrato Terraform.** `IaCStack` é o CRD Kubernetes próprio do Hub que representa **infraestrutura desejada** de Foundation/Entity Core. O Argo CD central sincroniza o manifesto. O controller Go coordena a execução inicial, as checagens periódicas e as dependências, preservando um Workflow ativo por CR. O CR seleciona um alias cadastrado ou o default. A autorização operacional é habilitada por padrão, mas configurável por integração. A pipeline de referência em Argo Workflows resolve Git, contexto e state, avalia o plano com OPA e aplica a alteração autorizada após o claim. O adapter entrega o resultado tipado ao controller, que atualiza o status do CR. [ADR-0009](adr/0009-iacstack-runtime.md) · [Execution Contract](flows/iacstack-execution-contract.md).
-- **Domain Applications:** as squads manterão **código, GitHub Actions e manifests Kubernetes da aplicação em repositório próprio**, separado deste monorepo e previsto para uma etapa posterior. O pipeline faz build/testes/scans e publicação, propõe atualização declarativa GitOps; **Argo CD local** em cada Management EKS faz o deploy nos EKS PCI/Non-PCI autorizados. O workflow CI existente neste monorepo só valida a POC.
+- **Domain Applications:** o código e o CI ficam no repositório separado da aplicação. Neste recorte do lab, o CD Kustomize fica no monorepo da plataforma; no modelo-alvo, a squad mantém também os manifests de aplicação. O pipeline faz build/testes/scans e publicação, propõe atualização declarativa GitOps; **Argo CD local** em cada Management EKS faz o deploy nos EKS PCI/Non-PCI autorizados. O workflow CI existente neste monorepo só valida a POC.
 - **Management EKS.** Argo CD local, Operators a escolher, Collector local e serviços de ingestão de logs e traces do ambiente. O Collector captura também as métricas do Argo CD local.
 - **Observabilidade do controller:** logs JSON, Events Kubernetes e métricas nativas e por CR já são disponibilizados sem dependência de coletores ou backends externos. A saúde deriva do status persistido; a coleta e os alertas pertencem ao operador. [Operação](../control-plane/iacstack/README.md).
 - **Observabilidade por ambiente.** Collectors enviam métricas diretamente ao AMP. Logs e traces vão ao OTel Gateway no Management EKS e seguem para Loki e Tempo com armazenamento S3. O Grafana na conta da Plataforma consulta AMP via IAM cross-account e Loki/Tempo via PrivateLink e proxy autenticado. CloudWatch recebe os sinais essenciais do Hub. A inclusão de PCI depende da validação da fronteira de ingestão, armazenamento e consulta. [ADR-0010](adr/0010-observability-topology.md) · [Diagrama e critérios de aceite](flows/observability.md)
@@ -107,7 +107,7 @@ Existem **três personas**, não quatro equipes para as quatro camadas de owners
 | :--- | :--- | :--- | :--- |
 | **Foundation** | Plataforma central; federado pode propor PR | Plataforma central | Conta, landing zone, rede, IAM; **Terraform** e configurações por Entity/Environment |
 | **Entity Core Infrastructure** | DevOps federado nos limites autorizados | Plataforma governa componentes críticos | Três EKS e recursos comuns por Environment; **Terraform para EKS** |
-| **Domain Infrastructure** | DevOps Federado (solicita/gerencia intenção no Git) | DevOps Federado sob guardrails da plataforma; IaC Stack central coordena | Database, ObjectStorage e Messaging via contratos e perfis Terraform aprovados (planejados) |
+| **Domain Infrastructure** | DevOps Federado (solicita/gerencia intenção no Git) | DevOps Federado sob guardrails da plataforma; IaC Stack central coordena | Database e ObjectStorage via perfis Terraform da trilha UAT; Messaging em planejamento |
 | **Domain Applications** | Application Team | Squad mantém código e manifests no repo da aplicação; GitHub Actions CI/CD + Argo CD local | Código, testes, build/scan/publicação, manifests de aplicação, Deployments/Services/HPA e runtime autorizado |
 
 Um recurso externo tem **um único owner de reconciliação**. Terraform administra Foundation/EKS e é o motor planejado para Domain Infrastructure nesta fase, com execução via IaC Stack. Core futuro pode conter Capability compartilhada, desde que tenha owner explícito e não seja excluída pela remoção de um Domain consumidor.
@@ -189,11 +189,11 @@ O controller encaminha a fonte declarada e o mapa de inputs. A interface de exec
 
 1. **Etapas 01–02.** Provisionar o Hub EKS e validar o primeiro sync com Argo CD gerenciado.
 2. **Etapas 02–04.** Instalar Argo Workflows, API e runtime do IaC Stack no Hub; o Simulator é opcional.
-3. **Etapas 11–13.** Preparar UAT e o backend. Gerar, aprovar e aplicar o mesmo plano da rede da spoke.
+3. **Etapas 13–15.** Preparar UAT e backend; gerar, aprovar e aplicar IAM, Network e EKS nessa ordem.
 
-No Simulator, a alteração verificada chega a um ConfigMap no Hub. A integração das raízes AWS ao mesmo contrato de execução entra nas Etapas 12–13. As Etapas 28–29 exercitam drift e políticas em UAT.
+No Simulator, a alteração verificada chega a um ConfigMap no Hub. A integração das raízes AWS ao mesmo contrato de execução começa na Etapa 13. As Etapas 28–29 exercitam drift e políticas em UAT.
 
-### Domain Infrastructure: IaC Stack central (planejado)
+### Domain Infrastructure: IaC Stack central
 
 ```mermaid
 flowchart LR
@@ -206,7 +206,7 @@ flowchart LR
   W -. "resultado" .-> C
 ```
 
-A trilha usa o mesmo contrato central que entrega Foundation e Entity Core. A intenção identifica `entity` e `environment`; a esteira resolve conta, região, role e state autorizado. Os perfis de infraestrutura das aplicações, como `ObjectStorage` e `Database`, ainda precisam ser implementados e homologados. [Fluxo do IaCStack](flows/iacstack.md) · [Decisão de escopo](adr/0011-iacstack-central-first.md)
+A trilha usa o mesmo contrato central que entrega Foundation e Entity Core. A intenção identifica `entity` e `environment`; a esteira resolve conta, região, role e state autorizado. As ofertas `ObjectStorage` e `Database` estão nos Labs 20–21; a homologação ponta a ponta na AWS permanece separada. [Fluxo do IaCStack](flows/iacstack.md) · [Decisão de escopo](adr/0011-iacstack-central-first.md)
 
 ### Domain Applications: GitHub Actions + GitOps local
 
@@ -233,7 +233,7 @@ O código, as pipelines GitHub Actions **e os manifests Kubernetes da aplicaçã
 
 **Fluxo operacional alvo.** Foundation cria ou adota contas e rede → Entity Core prepara EKS e Argo CD local → intenções aprovadas de infraestrutura são executadas pelo IaC Stack central → workloads de Domain Applications são entregues por Argo CD local.
 
-**Ordem incremental da POC.** Hub EKS e primeiro sync GitOps → IaC Stack → Spoke Foundation UAT (rede, Management e publicação do Bridge) → EKS Non-PCI, onboarding, Platform GitOps e consumo do Bridge → infraestrutura de Domain via IaC Stack (planejada) → primeira aplicação FastAPI e esteira CI/CD → observabilidade, drift e isolamento → Experience Layer → Golden Path. O [Roadmap V2](learning-roadmap.md) organiza o trabalho em **8 fases**, com numeração histórica preservada. A UAT recebe os primeiros recursos das spokes; PCI e PROD exigem autorização específica e testes compatíveis com a infraestrutura realmente criada.
+**Ordem incremental da POC.** Hub EKS e primeiro sync GitOps → IaC Stack → IAM → Network → EKS (Management, PCI e Non-PCI) → registro dos clusters e consumo do Bridge → S3/Aurora via IaC Stack → Faturas no PCI e Ping no Non-PCI via Argo local → observabilidade, drift e isolamento → Experience Layer → Golden Path. O [Roadmap V2](learning-roadmap.md) organiza o trabalho em **8 fases**, com numeração histórica preservada. A UAT usa `contoso-bank-uat` para organizar as intenções no Hub. O destino PCI é didático e não comprova isolamento ou conformidade. O PRD está reservado, sem operação na trilha.
 
 ## 10. Decisões vigentes e pontos abertos
 

@@ -45,3 +45,5 @@ As [intenções ativas da UAT](entity-a/core-infrastructure/uat/README.md) já f
 Três clusters EKS por Environment na arquitetura-alvo: Management EKS com Argo CD local, EKS PCI e EKS Non-PCI; Auto Mode é preferência sob validação de custo/segurança.
 
 [← Início](../README.md) · [Arquitetura](../docs/architecture.md) · [Estrutura](../docs/repository-structure.md)
+
+**Contoso Bank:** a pasta `entity-a/` usa o identificador técnico do Terraform. As intenções da UAT declaram o identificador lógico `contoso-bank`; seus CRs ficam no namespace `contoso-bank-uat` do Hub. Isso não muda os namespaces de workload nas Spokes.

@@ -59,20 +59,25 @@ module "network" {
   source = "../../modules/network"
   name   = local.name
   azs    = var.azs != null ? var.azs : local.config.azs
-  config = local.config
+  config = merge(local.config, {
+    publicLoadBalancerSubnets = var.entity == "entity-a" && var.environment == "uat" && try(local.config.publicLoadBalancerSubnets, false)
+  })
 }
 output "vpc_id" { value = module.network.vpc_id }
 output "subnets" { value = module.network.subnets }
+output "public_lb_subnet_ids" { value = module.network.public_lb_subnet_ids }
 module "gitops_bridge" {
   source  = "../../modules/gitops-bridge"
   enabled = true
   prefix  = "/platform/${var.entity}/${var.environment}/network"
-  parameters = {
+  parameters = merge({
     "vpc-id"                = module.network.vpc_id
     "management-subnet-ids" = join(",", module.network.subnets.management)
     "web-nonpci-subnet-ids" = join(",", module.network.subnets["web-nonpci"])
     "web-pci-subnet-ids"    = join(",", module.network.subnets["web-pci"])
     "database-subnet-ids"   = join(",", module.network.subnets.database)
-  }
+    }, length(module.network.public_lb_subnet_ids) > 0 ? {
+    "public-lb-subnet-ids" = join(",", module.network.public_lb_subnet_ids)
+  } : {})
 }
 output "bridge_parameter_names" { value = module.gitops_bridge.parameter_names }

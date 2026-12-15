@@ -14,6 +14,7 @@ GUIDES = {
     "03": "03-iacstack-crd.md",
     "04": "04-iacstack-runtime.md",
     "argo-ui": "apoio/argo-workflows-alb.md",
+    "apps-ui": "apoio/spoke-apps-alb.md",
     "13": "13-uat-iam.md",
     "14": "14-uat-network.md",
     "15": "15-uat-eks.md",

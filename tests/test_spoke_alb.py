@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""Testa os dois ALBs opcionais sem executar comandos AWS."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import unittest
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+BASE = ROOT / "data-plane/entity-a/domains"
+APPS = ROOT / "workflow-plane/argocd/management/uat/workloads"
+
+
+class SpokeAlbTest(unittest.TestCase):
+    def bash(self, command, **extra):
+        return subprocess.run(["bash", "-c", "set -euo pipefail; source labs/spoke-apps-alb.sh; " + command],
+                              cwd=ROOT, env={**os.environ, **extra}, text=True, capture_output=True)
+
+    def test_cidrs_allow_world_only_for_the_explicit_lab_default_or_override(self):
+        default = self.bash("unset SPOKE_ALB_CIDRS; spoke_alb_cidrs")
+        self.assertEqual(json.loads(default.stdout), ["0.0.0.0/0"])
+        public = self.bash("spoke_alb_cidrs", SPOKE_ALB_CIDRS="0.0.0.0/0")
+        self.assertEqual(json.loads(public.stdout), ["0.0.0.0/0"])
+        for input_value in ("", "0.0.0.0/0,8.8.8.8/32", "1.0.0.0/8", "192.168.0.1/32", "224.0.0.1/32", "127.0.0.1/32",
+                            "8.8.8.8/24", "2001:4860:4860::8888/128"):
+            with self.subTest(input_value=input_value):
+                self.assertNotEqual(self.bash("spoke_alb_cidrs", SPOKE_ALB_CIDRS=input_value).returncode, 0)
+        res = self.bash("spoke_alb_cidrs", SPOKE_ALB_CIDRS="9.9.9.9/32, 8.8.8.8/32,8.8.8.8/32")
+        self.assertEqual(json.loads(res.stdout), ["8.8.8.8/32", "9.9.9.9/32"])
+
+    def test_overlays_leave_core_private_and_match_class_permissions(self):
+        for domain, tier, health in (("faturas", "pci", "/ready"), ("ping", "nonpci", "/healthz")):
+            app = yaml.safe_load((APPS / f"uat-{domain}-ui.yaml").read_text())
+            spec = app["spec"]
+            self.assertEqual(spec["destination"], {"name": f"entity-a-uat-{tier}", "namespace": domain})
+            self.assertEqual(spec["project"], f"{domain}-uat")
+            ingress = yaml.safe_load((ROOT / spec["source"]["path"] / "ingress.yaml").read_text())
+            self.assertEqual(ingress["metadata"]["annotations"]["alb.ingress.kubernetes.io/healthcheck-path"], health)
+            self.assertEqual(json.loads(ingress["metadata"]["annotations"]["alb.ingress.kubernetes.io/listen-ports"]), [{"HTTPS": 443}])
+            self.assertEqual(ingress["spec"]["ingressClassName"], f"{domain}-lab-ui")
+            self.assertEqual(ingress["spec"]["rules"][0]["http"]["paths"][0]["backend"]["service"]["name"], domain)
+            svc = yaml.safe_load((BASE / domain / "uat/application/service.yaml").read_text())
+            self.assertEqual(svc["spec"]["type"], "ClusterIP")
+            result = self.bash(f"""spoke_alb_class_manifest {domain} 'arn:aws:acm:us-east-1:111122223333:certificate/fixture'                                   '["subnet-1","subnet-2","subnet-3"]' '["8.8.8.8/32"]'""")
+            params, klass = json.loads(result.stdout)["items"]
+            self.assertEqual(params["spec"]["namespaceSelector"]["matchLabels"]["kubernetes.io/metadata.name"], domain)
+            self.assertEqual(params["spec"]["scheme"], "internet-facing")
+            self.assertEqual(params["spec"]["subnets"]["ids"], ["subnet-1", "subnet-2", "subnet-3"])
+            self.assertEqual(params["spec"]["inboundCIDRs"], ["8.8.8.8/32"])
+            self.assertEqual(klass["spec"]["controller"], "eks.amazonaws.com/alb")
+
+    def test_subnets_reject_private_routes_and_wrong_tags(self):
+        ids = ["subnet-00000001", "subnet-00000002", "subnet-00000003"]
+        subnets = {"Subnets": [{
+            "SubnetId": i, "VpcId": "vpc-00000001", "State": "available",
+            "AvailabilityZone": f"us-east-1{az}", "MapPublicIpOnLaunch": False, "AvailableIpAddressCount": 80,
+            "Tags": [{"Key": "Tier", "Value": "public-lb"}, {"Key": "kubernetes.io/role/elb", "Value": "1"}],
+        } for i, az in zip(ids, "abc")]}
+        routes = {"RouteTables": [{
+            "Associations": [{"SubnetId": i, "AssociationState": {"State": "associated"}} for i in ids],
+            "Routes": [{"DestinationCidrBlock": "0.0.0.0/0", "State": "active", "GatewayId": "igw-00000001"}],
+        }]}
+        cmd = """
+        uat() {
+          case "$1 $2 $3 $4" in
+            'ssm get-parameter --name /platform/entity-a/uat/network/vpc-id') echo vpc-00000001;;
+            'ssm get-parameter --name /platform/entity-a/uat/network/public-lb-subnet-ids') echo "$FIXTURE_IDS";;
+            'ec2 describe-subnets --subnet-ids '*) echo "$FIXTURE_SUBNETS";;
+            'ec2 describe-route-tables --filters '*) echo "$FIXTURE_ROUTES";;
+            *) return 1;;
+          esac
+        }
+        spoke_alb_subnets
+        """
+        def run():
+            return self.bash(cmd, FIXTURE_IDS=",".join(ids), FIXTURE_SUBNETS=json.dumps(subnets),
+                             FIXTURE_ROUTES=json.dumps(routes))
+        self.assertEqual(json.loads(run().stdout), ids)
+        association = routes["RouteTables"][0]["Associations"].pop()
+        self.assertNotEqual(run().returncode, 0)
+        routes["RouteTables"][0]["Associations"].append(association)
+        subnets["Subnets"][0]["Tags"][0]["Value"] = "private"
+        self.assertNotEqual(run().returncode, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

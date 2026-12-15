@@ -25,6 +25,10 @@ class LabMakeTest(unittest.TestCase):
             "python3 labs/run_steps.py 22",
         ])
 
+    def test_browser_exposure_is_explicit_and_kept_out_of_make_all(self):
+        self.assertEqual(make("-n", "apps-ui").strip(), "python3 labs/run_steps.py apps-ui")
+        self.assertNotIn("apps-ui", make("-n", "all"))
+
     def test_domain_offers_and_faturas_can_run_separately(self):
         self.assertEqual(make("-n", "app-infra").strip(), "python3 labs/run_steps.py 20 21")
         self.assertEqual(make("-n", "faturas").strip(), "python3 labs/run_steps.py 22")

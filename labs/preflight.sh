@@ -91,7 +91,8 @@ lab_ready() {
         hub -n argo-workflows get serviceaccount argo-workflow >/dev/null ;;
     03) hub_check_iacstack_owner && app iacstack-crd &&
         established iacstacks.iacstack.io && established iacstackapprovals.iacstack.io ;;
-    04) hub_check_iacstack_owner && app iacstack-pipeline && app iacstack-controller &&
+    04) hub_check_iacstack_owner && app iacstack-pipeline && app iacstack-controller && app iacstack-controller-contoso-uat &&
+        healthy_deployment contoso-bank-uat iacstack-controller-contoso-uat &&
         hub -n platform-system get deployment iacstack-controller -o json |
           jq -e '.spec.template.spec.containers[0].image == "ghcr.io/iacstack/iacstack-controller:v0.1.0"' >/dev/null &&
         healthy_deployment platform-system iacstack-controller &&
@@ -137,7 +138,7 @@ status() {
   done
   hub -n argocd get applications -o custom-columns=APP:.metadata.name,SYNC:.status.sync.status,SAUDE:.status.health.status
   if established iacstacks.iacstack.io; then
-    hub -n platform-system get iacstacks
+    hub get iacstacks -A
   fi
 }
 

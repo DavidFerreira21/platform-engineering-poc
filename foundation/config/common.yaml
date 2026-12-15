@@ -21,12 +21,16 @@ terraform:
     roleNamePattern: TerraformExecution-{entity}-{environment}
 entities:
   entity-a:
+    displayName: Contoso Bank
+    logicalId: contoso-bank
     environments:
       uat:
+        stackNamespace: contoso-bank-uat
         accountId: "892639601999"
         region: us-east-1
         permissionSet: AWSAdministratorAccess
       prod:
+        stackNamespace: contoso-bank-prd # reservado; a esteira não habilita PRD
         accountId: "793668643009"
         region: us-east-1
         permissionSet: AWSAdministratorAccess

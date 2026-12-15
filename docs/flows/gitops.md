@@ -69,7 +69,7 @@ Cada raiz Terraform publica os outputs não secretos selecionados no SSM Paramet
 4. A pipeline de referência no **Argo Workflows** resolve a revisão Git, o destino e o state conforme o perfil confiável. O Terraform Executor disponibiliza os binários para `plan`, avaliação OPA e, quando exigida, validação da aprovação humana.
 5. Com o handshake habilitado (default), o controller concede autorização e o executor registra o claim antes do apply. Uma integração compatível pode desabilitar esse handshake; nesse caso, o controller aguarda o término da execução ativa antes de agendar outra. A pipeline publica o resultado tipado e o controller atualiza `IaCStack.status`. Logs JSON, Events e métricas expõem a saúde da reconciliação independentemente de coleta externa.
 
-**Não há `terraform apply` em todo reconcile da API Kubernetes.** O Simulator manual exercita Terraform, OPA, aprovação e drift no Simulator. A Etapa 13 leva o apply aprovado à Spoke Foundation UAT. As Etapas 28–29 validam drift e políticas na AWS.
+**Não há `terraform apply` em todo reconcile da API Kubernetes.** O Simulator manual exercita Terraform, OPA, aprovação e drift no Simulator. A Etapa 13 leva o apply aprovado à IAM da UAT; Network e EKS seguem nas Etapas 14–15. As Etapas 28–29 validam drift e políticas na AWS.
 
 A exclusão padrão do CR retém os recursos. O teardown habilitado explicitamente exige execução verificada; a referência governada aplica plano, política e aprovação conforme a decisão da pipeline. O fluxo detalha também concorrência, state e retry. [Fluxo do IaCStack](iacstack.md) · [ADR-0006](../adr/0006-terraformrun-and-application-ci.md)
 
@@ -107,7 +107,7 @@ As landing zones podem ser isoladas, sem VPC Peering nem Transit Gateway. O padr
 
 Git define **configuração e intenção declarativas**; não é obrigatório armazenar nele outputs dinâmicos, credenciais ou Terraform state.
 
-Na Etapa 17, o GitOps Bridge publica outputs selecionados do Terraform no Parameter Store e o External Secrets Operator os materializa em Secrets nos namespaces consumidores. O ApplicationSet central consulta o cadastro criado pelo onboarding do cluster. [GitOps Bridge](gitops-bridge.md)
+As raízes Terraform publicam os metadados no Parameter Store. O Lab 16 usa metadados do EKS para cadastrar PCI e Non-PCI no Argo local, e o ESO consome outros metadados nas Etapas 17 e 22. O ApplicationSet, quando adotado, seleciona destinos já cadastrados. [GitOps Bridge](gitops-bridge.md)
 
 ## 10. Implementação incremental
 
@@ -115,9 +115,9 @@ Na Etapa 17, o GitOps Bridge publica outputs selecionados do Terraform no Parame
 | --- | --- |
 | 01–03 | Hub EKS, Argo CD gerenciado e Argo Workflows |
 | 04–06 | CRD, controller, pipeline e Simulator com Terraform e OpenTofu |
-| 09–13 | Aceites do Hub, UAT, identidade, state e primeiro apply de Network |
-| 14–18 | Management e Non-PCI, GitOps multicluster, Bridge e smoke test HTTP |
-| 19–21 | Contratos, perfis e primeiras ofertas de infraestrutura via IaC Stack (planejado) |
+| 13–15 | IAM, Network e EKS da UAT sob o namespace `contoso-bank-uat` no Hub |
+| 16–17 | Onboarding do Management, registro PCI/Non-PCI pelo Argo local e consumo do Bridge |
+| 19–21 | Contratos, perfis e ofertas S3/Aurora via IaC Stack; aceite AWS separado |
 | 22–25 | Faturas no PCI e Ping no Non-PCI via Argo CD local; CI e imagens no GHCR |
 | 26–31 | Observabilidade, drift, reconciliação por políticas e isolamento |
 | 32–35 | Experience Layer e Golden Path integrado |

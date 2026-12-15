@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: contoso-bank-uat
+  labels:
+    platform.iacstack.io/entity: contoso-bank
+    platform.iacstack.io/environment: uat

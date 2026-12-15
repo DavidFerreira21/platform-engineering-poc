@@ -1,0 +1,28 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: iacstack-controller-contoso-uat
+  namespace: argocd
+spec:
+  project: control-plane
+  sources:
+    - repoURL: oci://ghcr.io/iacstack/charts/iacstack-controller
+      targetRevision: 0.1.0
+      path: .
+      helm:
+        releaseName: iacstack-controller-contoso-uat
+        skipCrds: true # A Application iacstack-crd preserva o único owner da API.
+        valueFiles:
+          - $poc/control-plane/iacstack/values.yaml
+          - $poc/control-plane/iacstack/values-contoso-uat.yaml
+    - repoURL: https://github.com/DavidFerreira21/platform-engineering-poc.git
+      targetRevision: main
+      ref: poc
+  destination:
+    server: HUB_EKS_ARN
+    namespace: contoso-bank-uat
+  syncPolicy:
+    automated:
+      enabled: true
+      prune: false
+      selfHeal: true

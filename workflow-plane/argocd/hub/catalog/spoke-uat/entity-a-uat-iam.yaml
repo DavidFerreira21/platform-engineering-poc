@@ -4,7 +4,7 @@ metadata:
   name: entity-a-uat-iam
   namespace: argocd
 spec:
-  project: data-plane
+  project: contoso-bank-uat-stacks
   source:
     repoURL: https://github.com/DavidFerreira21/platform-engineering-poc.git
     targetRevision: main
@@ -15,7 +15,7 @@ spec:
       commonAnnotationsEnvsubst: true
   destination:
     server: HUB_EKS_ARN
-    namespace: platform-system
+    namespace: contoso-bank-uat
   syncPolicy:
     automated:
       enabled: true

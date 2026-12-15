@@ -31,6 +31,8 @@ O [primeiro sync](../labs/apoio/primeiro-sync-argo-cd.md) e o [Simulator](../lab
 
 ## Fase 3 — Spoke UAT: `make uat`
 
+O banco fictício **Contoso Bank** declara `entity: contoso-bank` e `environment: uat`. O Argo do Hub entrega os cinco IaCStacks em `contoso-bank-uat`, com controller dedicado a esse namespace e a mesma pipeline central. `contoso-bank-prd` é uma reserva, não uma implantação. O nome técnico `entity-a` continua no state, no SSM e na AWS.
+
 | Etapa | Instalação |
 | --- | --- |
 | **13** | [IAM de runtime](../labs/13-uat-iam.md): roles de serviço e nodes EKS; Client, Execution e ESO de bootstrap ficam fora da stack. |
@@ -71,6 +73,8 @@ Construir uma aplicação **mínima e funcional** para um banco digital fictíci
 | **25** | CD GitOps: promoção e deploy no EKS PCI | CI propõe atualização de digest no manifesto/overlay versionado; após revisão, Argo CD local sincroniza a nova imagem; confirmar rollout e funcionamento da tela |
 
 **Responsabilidades:** Platform Team mantém workflow/template reutilizável, RBAC e guardrails; a squad é owner do código, da versão e do release da aplicação; DevOps Federado é owner das solicitações de Capabilities. A pipeline **não faz `kubectl apply` imperativo**. Conforme o recorte do lab, código e CI ficam no repo da aplicação; a intenção de CD fica nesta POC. O deploy pode usar Helm ou Kustomize com defaults mantidos pela plataforma; não criar agora um CRD `Application` próprio.
+
+**Publicação opcional:** [`make apps-ui`](../labs/apoio/spoke-apps-alb.md) cria os dois ALBs HTTPS após a Etapa 22, fora do `make all`.
 
 **Conexão do CD:** a imagem é pública e o ESO do PCI materializa apenas metadados do domínio Faturas. O SDK do app usa Pod Identity para ler a credencial exata no Secrets Manager; o Secret no Management não é compartilhado com outros clusters.
 

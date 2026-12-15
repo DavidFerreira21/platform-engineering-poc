@@ -66,3 +66,35 @@ result := {"decision": "RequireApproval", "reason": "Mudança AWS exige revisão
 
 managed_operation(c) if data.policy_modules.common.creates_or_updates(c)
 managed_operation(c) if data.policy_modules.common.deletes(c)
+
+# Somente o conjunto novo de subnets de ALB pode receber a tag de entrada pública.
+spoke_public_lb_address(c) if {
+	c.type == "aws_subnet"
+	regex.match(`^module\.network\.aws_subnet\.spoke_public_lb\["us-east-1[abc]"\]$`, c.address)
+}
+
+safe_public_lb_subnet(c) if {
+	subnet := c.change.after
+	spoke_public_lb_address(c)
+	subnet.tags.Tier == "public-lb"
+	subnet.tags["kubernetes.io/role/elb"] == "1"
+	not "kubernetes.io/role/internal-elb" in object.keys(subnet.tags)
+	private_cidr(subnet.cidr_block)
+	some zone in {"us-east-1a", "us-east-1b", "us-east-1c"}
+	subnet.availability_zone == zone
+	c.address == sprintf("module.network.aws_subnet.spoke_public_lb[%s]", [json.marshal(zone)])
+}
+
+unsafe(c) if {
+	c.type == "aws_subnet"
+	c.change.after != null
+	"kubernetes.io/role/elb" in object.keys(object.get(c.change.after, "tags", {}))
+	not safe_public_lb_subnet(c)
+}
+
+unsafe(c) if {
+	c.type == "aws_subnet"
+	c.change.after != null
+	startswith(c.address, "module.network.aws_subnet.spoke_public_lb[")
+	not safe_public_lb_subnet(c)
+}

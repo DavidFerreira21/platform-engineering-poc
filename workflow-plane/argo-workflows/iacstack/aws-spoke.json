@@ -2,9 +2,9 @@
   "repository": "https://github.com/DavidFerreira21/platform-engineering-poc.git",
   "gitOpsRepository": "https://github.com/DavidFerreira21/platform-engineering-poc.git",
   "configurationPath": "foundation/config",
-  "stackNamespace": "platform-system",
+  "stackNamespace": "contoso-bank-uat",
   "context": {
-    "entity": "entity-a",
+    "entity": "contoso-bank",
     "environment": "uat"
   },
   "iac": "terraform",
@@ -34,5 +34,10 @@
       "stack": "database",
       "policyProfile": "database"
     }
-  }
+  },
+  "terraformContext": {
+    "entity": "entity-a",
+    "environment": "uat"
+  },
+  "legacyBindingNamespace": "platform-system"
 }

@@ -4,7 +4,7 @@
 
 ## Objetivo
 
-Instalar o controller e a integração de execução pelo Argo CD, sem iniciar solicitações de infraestrutura.
+Instalar os controllers e a integração de execução pelo Argo CD, sem iniciar solicitações de infraestrutura.
 
 ## O que será feito
 
@@ -17,6 +17,7 @@ O bloco confirma Hub, revisão, CRDs e projetos. Se houver stacks em uso ou um D
 <!-- make:up -->
 ```bash
 bash labs/preflight.sh --before 04
+source labs/hub.sh
 region="${HUB_REGION:-us-east-1}"
 hub_arn="$(aws --profile platform-hub --region "$region" --no-cli-pager eks describe-cluster \
   --name platform-hub --query cluster.arn --output text)"
@@ -24,10 +25,11 @@ kubectl --context "${hub_arn:?}" get --raw=/readyz
 revision="$(git rev-parse HEAD)"
 kubectl --context "${hub_arn:?}" wait crd/iacstacks.iacstack.io crd/iacstackapprovals.iacstack.io crd/workflows.argoproj.io --for=condition=Established --timeout=120s
 kubectl --context "${hub_arn:?}" -n argocd get appprojects control-plane workflow-plane
+hub_check_contoso_cutover
 # Não substituir o runtime com solicitações existentes; drenagem/migração é manual.
 if [[ "$(kubectl --context "$hub_arn" get iacstacks -A -o json | jq '.items | length')" != 0 ]]; then
   kubectl --context "$hub_arn" -n argocd get applications iacstack-pipeline iacstack-controller -o json |
-    jq -e --arg sha "$revision" '(.items | length == 2) and all(.items[];
+    jq -e --arg sha "$revision" '(.items | length == 3) and all(.items[];
       .status.sync.revisions[1] == $sha and .status.sync.status == "Synced" and .status.health.status == "Healthy")' ||
     { echo 'Há IaCStacks existentes. Drene as execuções antes de atualizar o runtime.' >&2; exit 1; }
   echo 'Runtime saudável nesta revisão. Preservando as execuções existentes.'
@@ -110,23 +112,29 @@ test "$(kubectl --context "${hub_arn:?}" -n argo-workflows get workflowtemplate 
 
 Conferir que todos os steps do runner usam o digest resolvido; a imagem OPA mantém sua própria versão. Se não corresponder, interromper antes de instalar o controller.
 
-## 4. Sincronizar controller
+## 4. Sincronizar os controllers
 
-Só depois da pipeline pronta, registramos a Application do controller e esperamos a revisão correta ficar saudável.
+Com a pipeline pronta, preparamos o namespace e o AppProject do Contoso Bank. Sincronizamos os dois controllers na mesma revisão: o original cuida de `platform-system`; o da UAT observa só `contoso-bank-uat`. O namespace de PRD está reservado no cadastro, ainda sem instalação.
 
 <!-- make:up -->
 ```bash
-sed -e "s|HUB_EKS_ARN|${hub_arn:?}|g" -e "s|targetRevision: main$|targetRevision: ${revision:?}|g" \
-  workflow-plane/argocd/hub/catalog/iacstack/iacstack-controller.yaml | kubectl --context "${hub_arn:?}" apply -f -
-kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.revisions[1]}=$revision" \
-  application/iacstack-controller --timeout=10m
-kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.status}=Synced" \
-  application/iacstack-controller --timeout=10m
-kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.health.status}=Healthy" \
-  application/iacstack-controller --timeout=10m
+kubectl --context "${hub_arn:?}" apply -f control-plane/iacstack/overlays/contoso-uat/namespace.yaml
+repository="$(PYTHONPATH=labs python3 -Bc 'from check_config import origin_url; print(origin_url())')"
+sed -e "s|HUB_EKS_ARN|${hub_arn:?}|g" -e "s|GIT_REPOSITORY|$repository|g" \
+  workflow-plane/argocd/hub/bootstrap/contoso-bank-uat-stacks.yaml | kubectl --context "${hub_arn:?}" apply -f -
+for controller in iacstack-controller iacstack-controller-contoso-uat; do
+  sed -e "s|HUB_EKS_ARN|${hub_arn:?}|g" -e "s|targetRevision: main$|targetRevision: ${revision:?}|g" \
+    "workflow-plane/argocd/hub/catalog/iacstack/$controller.yaml" | kubectl --context "${hub_arn:?}" apply -f -
+  kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.revisions[1]}=$revision" \
+    "application/$controller" --timeout=10m
+  kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.sync.status}=Synced" \
+    "application/$controller" --timeout=10m
+  kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.health.status}=Healthy" \
+    "application/$controller" --timeout=10m
+done
 ```
 
-O auto-sync inicia após a pipeline ficar pronta. A Application usa o chart OCI oficial e os valores e o overlay deste repositório. O overlay só fornece a admissão e o RBAC do executor; a Etapa 03 continua sendo dona do CRD. Não habilite prune automático nem instale um segundo controller com Helm CLI sobre a mesma Application.
+O auto-sync inicia após a pipeline ficar pronta. As Applications usam o mesmo chart OCI oficial com valores separados. O CRD continua sob responsabilidade exclusiva da Etapa 03. Cada controller tem RBAC no seu namespace e usa o mesmo Argo Workflows no Hub. Não instale releases adicionais por fora do GitOps.
 
 ## 5. Aguardar a prontidão do runtime
 
@@ -135,17 +143,22 @@ O primeiro `wait` confere a imagem esperada; o `rollout status` confirma que o D
 <!-- make:up -->
 ```bash
 controller_image=ghcr.io/iacstack/iacstack-controller:v0.1.0
-kubectl --context "${hub_arn:?}" -n argocd get applications iacstack-controller iacstack-pipeline
+kubectl --context "${hub_arn:?}" -n argocd get applications iacstack-controller iacstack-controller-contoso-uat iacstack-pipeline
 kubectl --context "${hub_arn:?}" -n platform-system wait \
   --for="jsonpath={.spec.template.spec.containers[0].image}=$controller_image" \
   deployment/iacstack-controller --timeout=240s
 kubectl --context "${hub_arn:?}" -n platform-system rollout status deployment/iacstack-controller --timeout=240s
+kubectl --context "${hub_arn:?}" -n contoso-bank-uat rollout status deployment/iacstack-controller-contoso-uat --timeout=240s
 
 ```
 
 ## Resultado esperado
 
 O Hub tem controller, workflow e runner prontos, sem iniciar uma solicitação. A [fundação da Spoke](13-uat-iam.md) começa pelo IAM: o Hub vai gerar o primeiro plano da UAT.
+
+## Atualizar um Hub existente
+
+A trilha é para a próxima montagem limpa. Antes de migrar um Hub em uso, desative o auto-sync das Applications antigas para que não recriem os CRs. Drene os Workflows, incluindo gates de aprovação; não migre enquanto houver apply ativo. Retire as intenções antigas em uma mudança revisada, sem cascata ou destroy implícito. O preflight bloqueia se ainda existir Application UAT apontando para `platform-system`, CR antigo ou Workflow legado não terminal. Preserve state e binding. Não remova finalizers para contornar o bloqueio.
 
 ## Apoio
 

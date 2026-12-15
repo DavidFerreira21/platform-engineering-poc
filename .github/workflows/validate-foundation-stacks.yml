@@ -32,3 +32,9 @@ jobs:
           terraform init -backend=false -input=false
           terraform validate
           terraform test
+      - if: matrix.stack == 'network'
+        name: Testar sub-redes públicas do ALB e preservar topologia privada
+        working-directory: foundation/modules/network
+        run: |
+          terraform init -backend=false -input=false
+          terraform test

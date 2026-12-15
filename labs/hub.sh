@@ -52,3 +52,25 @@ hub_check_iacstack_owner() {
     return 1
   fi
 }
+
+# Antes de instalar o novo reconciliador UAT, impeça que a origem antiga possa
+# recriar os CRs ou concluir um apply sobre o mesmo backend em paralelo.
+hub_check_contoso_cutover() (
+  set -euo pipefail
+  hub -n platform-system get iacstacks -o json |
+    jq -e 'all(.items[]; (.metadata.name | startswith("entity-a-uat-")) | not)' >/dev/null ||
+    { echo 'Há IaCStacks UAT no namespace antigo, ou o inventário não pôde ser verificado.' >&2; exit 1; }
+  hub -n argocd get applications -o json |
+    jq -e 'all(.items[]; ((.metadata.name | startswith("entity-a-uat-")) and
+      (.spec.destination.namespace == "platform-system")) | not)' >/dev/null ||
+    { echo 'Remova o vínculo das Applications UAT com o namespace antigo antes da troca.' >&2; exit 1; }
+  hub -n argo-workflows get workflows -l iacstack.io/workflow=iacstack -o json |
+    jq -e 'all(.items[];
+      if ((.metadata.labels["iacstack.io/stack-name"] //
+           .metadata.annotations["iacstack.io/stack-name"] // .metadata.name) | startswith("entity-a-uat-"))
+         and ((.status.phase // "") | IN("Succeeded", "Failed", "Error") | not)
+      then any(.spec.arguments.parameters[]?;
+        .name == "intent" and ((try (.value | fromjson | .intent.namespace) catch "") == "contoso-bank-uat"))
+      else true end)' >/dev/null ||
+    { echo 'Drene os Workflows UAT antigos ou confirme o estado antes de reutilizar o backend.' >&2; exit 1; }
+)

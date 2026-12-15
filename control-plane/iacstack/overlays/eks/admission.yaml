@@ -17,7 +17,11 @@ spec:
         ((has(object.spec.serviceAccountName) && object.spec.serviceAccountName == 'iacstack-executor') ||
         (has(object.spec.workflowTemplateRef) && object.spec.workflowTemplateRef.name == 'iacstack'))
   validations:
-    - expression: request.userInfo.username == 'system:serviceaccount:platform-system:iacstack-controller'
+    - expression: >-
+        request.userInfo.username in [
+          'system:serviceaccount:platform-system:iacstack-controller',
+          'system:serviceaccount:contoso-bank-uat:iacstack-controller-contoso-uat'
+        ]
       message: Somente o controller pode criar uma execução IaCStack.
 ---
 apiVersion: admissionregistration.k8s.io/v1

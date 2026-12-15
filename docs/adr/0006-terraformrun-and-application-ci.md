@@ -54,7 +54,7 @@ O módulo `configuration` lê o arquivo `<stack>.yaml` nos níveis global, Entit
 
 **Stacks iniciais da POC:** `network` e `eks` são **stacks completas de infraestrutura**, cada uma composta pelos módulos Terraform internos e recursos necessários ao seu domínio, não apenas módulos isolados. `network` prepara o baseline da rede spoke (Etapa 13); `eks` prepara clusters, IAM e dependências de addons (Etapas 10, 14, 15 e 30). O módulo auxiliar **`configuration`** não provisiona recursos e é consumido por **todas as stacks**, lendo `network.yaml`, `eks.yaml` ou um arquivo correspondente de uma stack futura. O mesmo `IaCStack` poderá gerenciar stacks adicionais, como `bootstrap`, sem novo CRD. Destino, região, role e backend continuam no cadastro confiável common.yaml, não no módulo Configuration.
 
-**Baseline e feature flags:** cada stack implementa um baseline abrangente de componentes previstos, com defaults definidos e validados. O Configuration resolve overrides hierárquicos para ativar ou desativar opções; certas dependências obrigatórias podem permanecer **forçadas pelo contrato/política**, sem override permitido. A Spoke Foundation sempre cria Management. A stack EKS de workloads habilita `nonPci` e `pci` separadamente; PCI exige autorização específica. Defaults não são licença para provisionar automaticamente recursos caros/PCI: cada execução respeita plan, custo, policy e aprovação. Flags de pré-requisitos de addons criam somente IAM/recursos AWS necessários; operadores Kubernetes pertencem ao Platform GitOps. Validar Karpenter contra EKS Auto Mode para não duplicar controladores.
+**Baseline e feature flags:** cada stack implementa um baseline abrangente de componentes previstos, com defaults definidos e validados. O Configuration resolve overrides hierárquicos para ativar ou desativar opções; certas dependências obrigatórias podem permanecer **forçadas pelo contrato/política**, sem override permitido. A stack EKS cria Management e habilita `nonPci` e `pci` separadamente; PCI exige autorização específica. Defaults não são licença para provisionar automaticamente recursos caros/PCI: cada execução respeita plan, custo, policy e aprovação. Flags de pré-requisitos de addons criam somente IAM/recursos AWS necessários; operadores Kubernetes pertencem ao Platform GitOps. Validar Karpenter contra EKS Auto Mode para não duplicar controladores.
 
 **Outputs:** as stacks `spoke-foundation` e `eks` expõem saídas tipadas; cada raiz seleciona um subconjunto permitido e instancia o [módulo Terraform GitOps Bridge](../../foundation/modules/gitops-bridge/README.md) para gerenciar SSM na conta do Environment no mesmo plan, apply e state (Etapa 13 para a fundação). O consumo por ESO é validado na Etapa 17. O Workflow e o Controller não possuem etapa ou contrato específico do Bridge. Não publicar state, plano ou segredos como output distribuído. A implementação verifica combinações de flags e explicita dependências de rede/IAM; o módulo é reutilizável e sua publicação é opcional.
 
@@ -92,7 +92,7 @@ O Simulator opcional aplica recursos com o provider Kubernetes. A instalação b
 Identidades **distintas e complementares**:
 
 - **Kubernetes:** o controller tem RBAC apenas para suas operações de controle; os Pods do Workflow usam uma `serviceAccountName` de executor reservada e protegida contra uso por Workflows arbitrários.
-- **AWS de origem:** a identidade de Pod no Hub EKS fornece a sessão inicial temporária. O primeiro Workflow da Spoke Foundation confere a identidade antes do plan.
+- **AWS de origem:** a identidade de Pod no Hub EKS fornece a sessão inicial temporária. O primeiro Workflow de IAM da UAT confere a identidade antes do plan.
 - **AWS de destino:** a integração interpreta o contexto como chave lógica do registro confiável. O executor deve obter uma sessão STS na role permitida da conta e região do Environment, conferindo `GetCallerIdentity`, backend e trust policy.
 
 No Simulator, os Pods compartilham o binário do plano por artifacts S3 nativos do Argo Workflows; os workspaces são efêmeros. O backend libera o lock durante a pausa de aprovação. RBAC e admissão restringem a criação dos Workflows e o claim; o operador administrativo usa o acesso existente ao gate. Na AWS, os Pods de plan e apply usam sessões temporárias e armazenamento privado. O fluxo deve validar a identidade e o destino da sessão de apply antes de consumir o plano aprovado. [Autorização final do apply](../flows/iacstack.md#autorização-final-do-apply)
@@ -113,7 +113,7 @@ spec:
 - `driftCheckInterval` agenda um plan após o intervalo desde a última execução `Ready`. O status expõe `lastCheckTime` e `lastDriftTime`. A política do Simulator pode autorizar a correção. A Etapa 28 prevê jitter, exposição da próxima checagem e detecção sem remediação na AWS. A Etapa 29 valida a correção governada na AWS.
 - O controller agenda por `GitOps`, `DriftCheck` e `Retry`. O retry atual depende de falha operacional e da política de retry declarada. O acionamento manual dedicado por annotation permanece planejado.
 
-**Fases da implementação:** a Etapa 04 instala o runtime; o Simulator opcional exercita a criação idempotente de Workflows; a Etapa 13 confere a identidade AWS e aplica a Spoke Foundation com aprovação; na Etapa 15, os EKS de workloads usam `dependsOn` na Spoke Foundation; Etapa 28 ativa intervalo de drift.
+**Fases da implementação:** a Etapa 04 instala o runtime; o Simulator opcional exercita a criação idempotente de Workflows; a Etapa 13 confere a identidade AWS e aplica IAM com aprovação; na Etapa 15, a intenção EKS usa `dependsOn` em IAM e Network; Etapa 28 ativa intervalo de drift.
 
 [Gatilhos, drift e concorrência](../flows/iacstack.md#4-gatilhos-drift-e-concorrência) · [Evolução na AWS](../flows/iacstack.md#8-evolução-na-aws)
 
@@ -140,7 +140,7 @@ O Simulator usa recursos Kubernetes de teste para validar o ciclo completo com T
 
 - Aplicar `IaCStack` pelo GitOps central (ou diretamente na API para teste local), e ver o controller iniciar Workflow/plan.
 - **Toda execução de apply na AWS exige aprovação humana explícita do plano** até a evolução prevista na Etapa 29. Auto apply só será avaliado com política versionada.
-- Validar schema, autorização, idempotência por generation/revisão, erros/retry, status e evidências. O Simulator opcional exercita a pipeline. A Etapa 13 aplica a Spoke Foundation com state segregado, lock, plano imutável e aprovação vinculada a hash, revisão Git e destino. O mesmo fluxo de aprovação atende às stacks de EKS.
+- Validar schema, autorização, idempotência por generation/revisão, erros/retry, status e evidências. O Simulator opcional exercita a pipeline. A Etapa 13 aplica IAM com state segregado, lock, plano imutável e aprovação vinculada a hash, revisão Git e destino. O mesmo fluxo de aprovação atende às stacks de EKS.
 
 O passo de política do Workflow executa OPA com regras Rego versionadas sobre `terraform show -json` do plano salvo. No aceite, um plano permitido chega à pausa de aprovação humana e um plano do Simulator com CIDR `0.0.0.0/0` termina bloqueado antes do apply; regras AWS ainda serão implementadas. Exercitar o caso bloqueado somente até a decisão. Erro de avaliação ou decisão ausente também bloqueia. Registrar motivo, revisão da política e hash do plano, mantendo o JSON em armazenamento restrito. Após aprovação, o executor aplica o mesmo plano binário.
 
@@ -195,8 +195,8 @@ O código, a pipeline CI/CD **e os manifests Kubernetes da aplicação de exempl
 
 - **Etapa 03.** A Application `iacstack-crd` entrega o CRD pelo catálogo do Hub. A API Kubernetes valida exemplos com dados fictícios.
 - **Etapa 04.** As Applications do controller e da pipeline publicam os blocos. A Application do Simulator sincroniza as solicitações de teste. [Guia da Etapa 04](../../labs/04-iacstack-runtime.md) · [Simulator](../../labs/apoio/iacstack-simulator.md)
-- **Etapa 13.** Spoke Foundation aplicada com a revisão dos YAMLs selecionada na stack, state segregado, lock e aprovação humana do plano imutável.
-- **Etapa 15.** Os EKS PCI e Non-PCI dependem da Spoke Foundation. A conferência manual da rede está no material de apoio.
+- **Etapa 13.** IAM da UAT aplicado com a revisão dos YAMLs selecionada na stack, state segregado, lock e aprovação humana do plano imutável.
+- **Etapa 15.** Management, PCI e Non-PCI dependem de IAM e Network. A conferência manual da rede está no material de apoio.
 - **Etapas 28 e 29.** Intervalo de drift configurável, status e alerta; depois, reconciliação com Policy Engine versionado.
 - **A validar na AWS.** Consumo de dependências por EKS, identidade temporária, segregação e locking no backend, políticas OPA para recursos AWS e auditoria do apply aprovado. Releases por componente, fontes de Registry, jitter e acionamento manual dedicado permanecem como evoluções.
 
