@@ -31,7 +31,7 @@ O [primeiro sync](../labs/apoio/primeiro-sync-argo-cd.md) e o [Simulator](../lab
 
 ## Fase 3 — Spoke UAT: `make uat`
 
-O banco fictício **Contoso Bank** declara `entity: contoso-bank` e `environment: uat`. O Argo do Hub entrega os cinco IaCStacks em `contoso-bank-uat`, com controller dedicado a esse namespace e a mesma pipeline central. `contoso-bank-prd` é uma reserva, não uma implantação. O nome técnico `entity-a` continua no state, no SSM e na AWS.
+O banco fictício **Contoso Bank** declara `entity: contoso-bank` e `environment: uat`. O Argo do Hub entrega os IaCStacks em `contoso-bank-uat`, com controller dedicado a esse namespace e a mesma pipeline central. `contoso-bank-prd` é uma reserva, não uma implantação. O nome técnico `entity-a` continua no state, no SSM e na AWS.
 
 | Etapa | Instalação |
 | --- | --- |
@@ -59,7 +59,7 @@ O código das primeiras ofertas já está na trilha UAT, com stacks e perfis sep
 
 ## Fase 5 — Primeira aplicação e esteira CI/CD
 
-Construir uma aplicação **mínima e funcional** para um banco digital fictício. **Cartões e Faturas** permite escolher entre dois cartões de teste, registrar compras simuladas, consultar o ciclo aberto e fechar uma fatura manualmente. A fatura fechada fica visível na tela, com histórico e opção de baixar o PDF. O código, os testes, o deployment e a pipeline CI ficam em **repositório separado, sob responsabilidade da squad**, conforme o [ADR-0007](adr/0007-personas-and-developer-experience.md).
+Construir uma aplicação **mínima e funcional** para um banco digital fictício. **Cartões e Faturas** permite escolher entre dois cartões de teste, registrar compras simuladas, consultar o ciclo aberto e fechar uma fatura manualmente. A fatura fechada fica visível na tela, com histórico e opção de baixar o PDF. O código, os testes e a pipeline CI ficam no **repositório da aplicação**. O Lab 22 mantém os manifests Kustomize de referência neste monorepo. No modelo-alvo, a squad também é responsável pelo deployment, conforme o [ADR-0007](adr/0007-personas-and-developer-experience.md).
 
 **Stack escolhida:** **Python + FastAPI** para a API e **Jinja2 + HTML/CSS** para a interface. O **Aurora PostgreSQL** (`Database`) guarda as compras e a composição das faturas fechadas. O bucket privado **S3** (`ObjectStorage`) guarda o PDF de cada fechamento. Não há integração de pagamento nem entrada de número real de cartão, validade ou CVV.
 
@@ -69,7 +69,7 @@ Construir uma aplicação **mínima e funcional** para um banco digital fictíci
 | :--- | :--- | :--- |
 | **22** | [Faturas no PCI e Ping no Non-PCI](../labs/22-uat-faturas.md) | A imagem pública 02 está no GHCR. O Argo local entrega Faturas no PCI e Ping no Non-PCI. O ESO do PCI consome o Bridge e o app usa Pod Identity. Aceite AWS pendente. |
 | **23** | Integração da aplicação com Capabilities | Aurora guarda compras e fechamentos; a aplicação gera e baixa o PDF do bucket privado S3; conferir segregação por cartão, IAM mínimo e conectividade, sem credenciais fixas |
-| **24** | CI da aplicação: GitHub Actions e GHCR | CI e imagem verificados no repositório da aplicação. O GHCR publica com tags sequenciais e `latest`; o CD deverá fixar o digest. |
+| **24** | CI da aplicação: GitHub Actions e GHCR | CI e imagem verificados no repositório da aplicação. O GHCR publica tags sequenciais e `latest`; o Lab 22 já fixa o digest. Automatizar a proposta de atualização fica para a Etapa 25. |
 | **25** | CD GitOps: promoção e deploy no EKS PCI | CI propõe atualização de digest no manifesto/overlay versionado; após revisão, Argo CD local sincroniza a nova imagem; confirmar rollout e funcionamento da tela |
 
 **Responsabilidades:** Platform Team mantém workflow/template reutilizável, RBAC e guardrails; a squad é owner do código, da versão e do release da aplicação; DevOps Federado é owner das solicitações de Capabilities. A pipeline **não faz `kubectl apply` imperativo**. Conforme o recorte do lab, código e CI ficam no repo da aplicação; a intenção de CD fica nesta POC. O deploy pode usar Helm ou Kustomize com defaults mantidos pela plataforma; não criar agora um CRD `Application` próprio.
@@ -87,7 +87,7 @@ Integrar a coleta e a consulta dos sinais do Hub e dos clusters do Environment. 
 | Etapa | Entrega | Evidência esperada |
 | :--- | :--- | :--- |
 | **26a–26c** | [Observabilidade da Spoke UAT](../labs/26a-uat-observability-infra.md) | AMP e S3 via IaC Stack, Loki/Tempo via Argo do Hub, Gateway e coletores via Argo local. O Non-PCI entrega logs e traces por NodePort privado, sem certificados no lab UAT. Ao final do `make all`; `make observability-uat` repete só esta fase. |
-| **26 — Hub** | Consulta central e telemetria do Hub | Validar Collectors no Management e no Non-PCI, envio direto ao AMP e scrape do Argo CD local. Correlacionar métrica, log e trace de aplicação no Managed Grafana. Validar consulta ao AMP via IAM cross-account, a Loki/Tempo via PrivateLink e proxy autenticado. Conferir os sinais essenciais do Hub no CloudWatch. |
+| **26 — Hub (planejado)** | Consulta central e telemetria do Hub | Com a ingestão da Spoke validada, correlacionar métrica, log e trace de aplicação no Managed Grafana. Validar consulta ao AMP via IAM cross-account, a Loki/Tempo via PrivateLink e proxy autenticado. Conferir os sinais essenciais do Hub no CloudWatch. |
 | **27** | Diagnóstico, recuperação e custos | Interromper o OTel Gateway em UAT, confirmar amostras no AMP com horário posterior ao início da falha e receber alerta de um check externo ao Management EKS. Após recuperar o Gateway, medir fila, perda de logs e traces e custo. |
 | **28** | Drift Detection do IaCStack | Validar na AWS `driftCheckInterval` configurável, agendamento idempotente com jitter e verificação periódica; detectar alteração externa em stack UAT, registrar última/próxima checagem e condição/alerta **sem aplicar correção** |
 | **29** | Reconciliação, destroy e políticas | Ampliar as regras OPA da Etapa 13 e comprovar **Auto Apply / Require Approval / Deny** com três planos de teste e evidências da etapa alcançada; testar drift, `plan -destroy` explícito, destroy on deletion com finalizer, proteção de dependências, aprovação humana e bloqueio de ações sensíveis |

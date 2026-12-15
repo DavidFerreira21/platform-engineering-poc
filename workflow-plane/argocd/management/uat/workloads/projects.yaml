@@ -27,3 +27,5 @@ spec:
   destinations:
     - server: NONPCI_EKS_ENDPOINT
       namespace: ping
+    - server: NONPCI_EKS_ENDPOINT
+      namespace: observability

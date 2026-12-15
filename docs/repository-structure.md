@@ -11,8 +11,8 @@ O monorepo separa a implementação por responsabilidade. A numeração de `labs
 | [`foundation/`](../foundation/README.md) | Configuração AWS, IAM, módulos Terraform reutilizáveis e raízes de implantação do Hub e das spokes. |
 | [`control-plane/`](../control-plane/README.md) | API de infraestrutura no Hub: CRD, valores do controller IaC Stack, proteções e exemplos. O código Go está no [repositório do controller](https://github.com/iacstack/iac-stack-controller). |
 | [`workflow-plane/`](../workflow-plane/README.md) | Catálogo do Argo CD, Argo Workflows, executor Terraform e políticas OPA. |
-| [`data-plane/`](../data-plane/README.md) | Intenções de infraestrutura por entidade e ambiente. UAT tem três intenções de fundação e duas ofertas na trilha UAT para Cartões e Faturas; PROD está planejado. |
-| [`observability-plane/`](../observability-plane/README.md) | Topologia e sinais de observabilidade. A implantação integrada começa na Etapa 26; não há manifests ativos nessa pasta. |
+| [`data-plane/`](../data-plane/README.md) | Intenções de infraestrutura por entidade e ambiente. Na UAT: três stacks de fundação, duas ofertas para Cartões e Faturas e uma stack de observabilidade. PRD está planejado. |
+| [`observability-plane/`](../observability-plane/README.md) | Helm e manifests OTel da Spoke UAT, ativos nos Labs 26a–26c. O catálogo do Argo define a entrega de Loki e Tempo. |
 | [`labs/`](../labs/README.md) | Sequência executável e scripts de apoio ao Make. [`apoio/`](../labs/apoio/README.md) tem pré-requisitos, exercícios e validações manuais; `historico/` preserva os labs desativados. |
 | [`docs/`](architecture.md) | Arquitetura lógica, [infraestrutura AWS](infrastructure/README.md), [decisões](adr/README.md), fluxos e [fundamentos](fundamentos/README.md). |
 | [`tests/`](../tests/README.md) | Checagem de documentação, configuração, contrato IaC Stack e integração Kind. Os testes unitários Rego ficam junto às políticas. |
@@ -61,7 +61,7 @@ O [perfil de execução da UAT](../workflow-plane/argo-workflows/iacstack/aws-sp
 
 ## O que é ativo, apoio ou planejado
 
-- **Ativo na trilha:** Hub 01–04, UAT 13–17, S3/Aurora 20–21 e workloads 22. Os alvos `argo-ui` e `apps-ui` são publicações opcionais, fora do `make all`. Ativo no Git não significa implantado ou validado de ponta a ponta; veja as [evidências do roadmap](learning-roadmap.md#estado-da-poc).
+- **Ativo na trilha:** Hub 01–04, UAT 13–17, S3/Aurora 20–21, workloads 22 e observabilidade UAT 26a–26c. Os alvos `argo-ui` e `apps-ui` são publicações opcionais, fora do `make all`. Ativo no Git não significa implantado ou validado de ponta a ponta; veja as [evidências do roadmap](learning-roadmap.md#estado-da-poc).
 - **Apoio:** primeiro sync, Simulator, testes manuais e diagnóstico não são alvos de instalação, exceto as publicações explícitas `make argo-ui` e `make apps-ui`. O teardown é manual e segue as [dependências do Hub e da UAT](../workflow-plane/argocd/hub/teardown.md).
 - **Histórico:** Crossplane em [`labs/historico/`](../labs/historico/07-crossplane-core.md), no Control Plane e no catálogo histórico do Hub está fora da montagem atual. `data-plane/uat/` e `data-plane/prod/` são marcadores documentais antigos.
-- **Planejado:** PROD, observabilidade integrada e deploy de Cartões e Faturas. O código, o CI e os manifests da aplicação ficarão no repositório da squad, não neste monorepo. [Ownership das personas](adr/0007-personas-and-developer-experience.md).
+- **Planejado:** PRD, consulta central no Hub e telemetria PCI. O código e o CI de Cartões e Faturas ficam no repositório da aplicação; o CD do Lab 22 usa Kustomize de referência neste monorepo. [Ownership das personas](adr/0007-personas-and-developer-experience.md).

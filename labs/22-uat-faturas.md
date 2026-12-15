@@ -32,8 +32,11 @@ faturas_deploy_identity
 uat_workload_kubectl pci apply -f workflow-plane/argocd/pci/bootstrap/rbac.yaml \
   -f foundation/stacks/eks/manifests/small-nodepool.yaml
 uat_workload_kubectl nonpci apply -f workflow-plane/argocd/nonpci/bootstrap/rbac.yaml \
+  -f observability-plane/uat/bootstrap/nonpci-rbac.yaml \
   -f foundation/stacks/eks/manifests/small-nodepool.yaml
 
+# O Non-PCI tem dois namespaces no cadastro do Argo. O RBAC dos dois vem antes do primeiro sync;
+# os workloads de observabilidade só entram no Lab 26c.
 repository="$(PYTHONPATH=labs python3 -Bc 'from check_config import origin_url; print(origin_url())')"
 uat_local_workload_projects "$repository"
 uat_local_application uat-ping "$repository"

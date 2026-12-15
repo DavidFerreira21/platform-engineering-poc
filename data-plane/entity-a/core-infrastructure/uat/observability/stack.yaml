@@ -13,3 +13,5 @@ spec:
   reconciliation:
     retryPolicy:
       strategy: None
+  dependsOn:
+  - name: entity-a-uat-eks

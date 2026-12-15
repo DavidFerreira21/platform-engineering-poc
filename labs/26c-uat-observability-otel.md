@@ -18,6 +18,7 @@ O bloco primeiro prepara o Argo local. Depois publica o Gateway e seu endpoint p
 ```bash
 source labs/uat.sh
 source labs/workload-private.sh
+source labs/argocd-local.sh
 source labs/observability-uat.sh
 uat_connect 26c
 uat_ready entity-a-uat-observability

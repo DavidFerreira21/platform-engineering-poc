@@ -4,9 +4,9 @@
 
 ## Topologia-alvo
 
-A trilha opcional [`make observability-uat`](../labs/26a-uat-observability-infra.md) entrega o desenho da **Spoke**: Terraform para AMP e dois buckets, Loki/Tempo no Management via Argo do Hub, e Gateway/Collectors via Argo local. Management e Non-PCI entram primeiro, sem PCI. O Grafana central, PrivateLink de leitura e CloudWatch do Hub ficam na etapa seguinte; o aceite AWS desta revisão é separado.
+A [trilha UAT](../labs/26a-uat-observability-infra.md), incluída no `make all` e retomável com `make observability-uat`, entrega o desenho da **Spoke**: Terraform para AMP e dois buckets, Loki/Tempo no Management via Argo do Hub, e Gateway/Collectors via Argo local. Management e Non-PCI entram primeiro, sem PCI. O Grafana central, PrivateLink de leitura e CloudWatch do Hub ficam na etapa seguinte; o aceite AWS desta revisão é separado.
 
-A conta da Plataforma oferece consulta central com **Amazon Managed Grafana** e usa **CloudWatch** para os sinais essenciais do Hub. Cada conta UAT ou PROD tem seus próprios destinos de armazenamento. Os EKS Management, PCI e Non-PCI coletam a telemetria local com OpenTelemetry. A ativação do perfil PCI depende da validação da fronteira de isolamento.
+Na topologia-alvo, a conta da Plataforma oferece consulta central com **Amazon Managed Grafana** e usa **CloudWatch** para os sinais essenciais do Hub. Cada conta UAT ou PROD tem seus próprios destinos de armazenamento. Os EKS Management, PCI e Non-PCI coletam a telemetria local com OpenTelemetry. A ativação do perfil PCI depende da validação da fronteira de isolamento.
 
 | Sinal | Destino no Environment |
 | :--- | :--- |
@@ -14,7 +14,7 @@ A conta da Plataforma oferece consulta central com **Amazon Managed Grafana** e 
 | Logs | Gateway no Management EKS → **Loki** no mesmo cluster → **S3** do ambiente. |
 | Traces | Gateway no Management EKS → **Tempo** no mesmo cluster → **S3** do ambiente. |
 
-O Management EKS também gera telemetria. Seu Collector coleta métricas do Argo CD local e de outros add-ons e envia ao AMP. O Gateway recebe logs e traces locais e dos clusters de workloads. O Grafana consulta AMP via IAM cross-account e Loki/Tempo via PrivateLink e proxy autenticado.
+O Management EKS também gera telemetria. Seu Collector coleta métricas do Argo CD local e de outros add-ons e envia ao AMP. O Gateway recebe logs e traces locais e dos clusters de workloads. Na fase de consulta central, o Grafana consultará AMP via IAM cross-account e Loki/Tempo via PrivateLink e proxy autenticado.
 
 ## Sinais já disponíveis no IaCStack
 

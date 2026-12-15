@@ -108,11 +108,14 @@ uat_argocd_local_clusters
         good = subprocess.run(["bash", "-c", fixture], cwd=ROOT, text=True, capture_output=True, check=True)
         secrets = {obj["metadata"]["name"]: obj for obj in json.loads(good.stdout)["items"]}
         self.assertEqual(set(secrets), {"entity-a-uat-pci", "entity-a-uat-nonpci"})
-        for tier, namespace, cluster_resources in (("pci", "faturas", "true"), ("nonpci", "ping", "false")):
+        for tier, namespaces, project, cluster_resources in (
+            ("pci", "faturas", "faturas-uat", "true"),
+            ("nonpci", "ping,observability", "ping-uat", "false"),
+        ):
             obj = secrets[f"entity-a-uat-{tier}"]
             self.assertEqual(obj["metadata"]["labels"]["argocd.argoproj.io/secret-type"], "cluster")
             data = obj["stringData"]
-            self.assertEqual((data["namespaces"], data["project"], data["clusterResources"]), (namespace, f"{namespace}-uat", cluster_resources))
+            self.assertEqual((data["namespaces"], data["project"], data["clusterResources"]), (namespaces, project, cluster_resources))
             config = json.loads(data["config"])
             self.assertFalse(config["tlsClientConfig"]["insecure"])
             self.assertEqual(config["awsAuthConfig"]["roleARN"], f"arn:aws:iam::111122223333:role/entity-a-uat-argocd-{tier}")
@@ -135,7 +138,10 @@ uat_argocd_local_clusters
                 self.assertEqual(spec["project"], project)
                 self.assertEqual(spec["destination"], {"name": target, "namespace": namespace})
                 expected_server = "PCI_EKS_ENDPOINT" if project == "faturas-uat" else "NONPCI_EKS_ENDPOINT"
-                self.assertEqual(projects[project]["spec"]["destinations"], [{"server": expected_server, "namespace": namespace}])
+                expected_namespaces = ["faturas"] if project == "faturas-uat" else ["ping", "observability"]
+                self.assertEqual(projects[project]["spec"]["destinations"], [
+                    {"server": expected_server, "namespace": ns} for ns in expected_namespaces
+                ])
                 self.assertFalse((ROOT / f"workflow-plane/argocd/hub/catalog/spoke-uat/{app}.yaml").exists())
         ping = ROOT / "data-plane/entity-a/domains/ping/uat/application"
         spec = yaml.safe_load((ping / "service.yaml").read_text())["spec"]
