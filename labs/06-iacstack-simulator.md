@@ -191,7 +191,7 @@ O novo procedimento GitOps e o backend S3, locking e artifacts ainda precisam de
 
 ### Primeiro apply no Hub EKS
 
-Em 28/11/2026, aplicamos os CRs de teste pela API. O runner foi baixado do ECR privado por digest e o PVC de `simulator-network` ficou `Bound` com a StorageClass do EKS Auto Mode. O Workflow concluiu em `Succeeded`, o IaCStack informou `Verified` e o ConfigMap de teste foi criado.
+Em 28/11/2026, aplicamos os CRs de teste pela API. O runner foi baixado por digest na instalação anterior e o PVC de `simulator-network` ficou `Bound` com a StorageClass do EKS Auto Mode. O Workflow concluiu em `Succeeded`, o IaCStack informou `Verified` e o ConfigMap de teste foi criado.
 
 ### Uso do PVC em checagens periódicas
 

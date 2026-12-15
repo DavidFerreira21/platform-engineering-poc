@@ -1,0 +1,18 @@
+{
+  "Rules": [
+    {
+      "ID": "expire-artifacts",
+      "Status": "Enabled",
+      "Filter": {"Prefix": "artifacts/"},
+      "Expiration": {"Days": 7},
+      "NoncurrentVersionExpiration": {"NoncurrentDays": 7},
+      "AbortIncompleteMultipartUpload": {"DaysAfterInitiation": 1}
+    },
+    {
+      "ID": "remove-artifact-delete-markers",
+      "Status": "Enabled",
+      "Filter": {"Prefix": "artifacts/"},
+      "Expiration": {"ExpiredObjectDeleteMarker": true}
+    }
+  ]
+}

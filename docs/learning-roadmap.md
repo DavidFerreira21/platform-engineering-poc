@@ -27,7 +27,7 @@ A ordem abaixo é a ordem do roteiro. Os nomes dos arquivos e os alvos do Makefi
 | **05** | [Instalar o Crossplane Core](../labs/07-crossplane-core.md). Não instalar LabMessage na subida padrão. |
 | **06** | [Subir a Spoke Foundation](../labs/09-14-uat-spoke-foundation.md) com a pipeline GitOps: VPC, quatro grupos de subnets, IAM do cluster, EKS Management e GitOps Bridge. Parar aqui, sem criar EKS Non-PCI nem PCI. |
 
-Na UAT deste lab descartável, o Management mantém a API privada e habilita o endpoint público IPv4 com `0.0.0.0/0`. É uma exceção de laboratório para simplificar a subida e a desmontagem, não um padrão de produção. A autorização IAM e Kubernetes continua obrigatória.
+Neste lab descartável, o Hub e o Management da UAT mantêm a API privada e habilitam o endpoint público IPv4 com `0.0.0.0/0`. É uma exceção de laboratório para simplificar a subida e a desmontagem, não um padrão de produção. A autorização IAM e Kubernetes continua obrigatória.
 
 ## Depois do recorte atual
 

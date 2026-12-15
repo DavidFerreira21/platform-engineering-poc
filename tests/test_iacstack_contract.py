@@ -33,6 +33,12 @@ class IaCStackContractTest(unittest.TestCase):
             fields["additionalProperties"] = False
         cls.validator = Draft7Validator(cls.schema)
 
+    def test_runner_pinned_to_poc_registry(self):
+        app = yaml.safe_load((CATALOG / "iacstack-pipeline.yaml").read_text())
+        images = app["spec"]["sources"][0]["kustomize"]["images"]
+        self.assertEqual(len(images), 1)
+        self.assertRegex(images[0], r"^iacstack-runner=ghcr[.]io/davidferreira21/platform-engineering-poc-iacstack-runner@sha256:[0-9a-f]{64}$")
+
     def test_official_release_keeps_one_crd_owner_and_poc_permissions(self):
         app = yaml.safe_load((CATALOG / "iacstack-controller.yaml").read_text())
         chart, local = app["spec"]["sources"]

@@ -1,6 +1,6 @@
 # Teardown do Hub — Etapas 01–02
 
-Este procedimento desmonta o Hub construído nas Etapas 01–02, preservando o bucket de state e o ECR. Não é um destroy genérico das spokes nem dos recursos das Etapas 03–35. Se etapas posteriores foram executadas, concluir seus procedimentos de limpeza antes de remover a base, incluindo o [teardown do Argo Workflows](../../argo-workflows/teardown.md) da Etapa 03. A capability usa `RETAIN`: excluir a capability não equivale a excluir os workloads que ela gerencia.
+Este procedimento desmonta o Hub construído nas Etapas 01–02, preservando o bucket de state. Não é um destroy genérico das spokes nem dos recursos das Etapas 03–35. Se etapas posteriores foram executadas, concluir seus procedimentos de limpeza antes de remover a base, incluindo o [teardown do Argo Workflows](../../argo-workflows/teardown.md) da Etapa 03. A capability usa `RETAIN`: excluir a capability não equivale a excluir os workloads que ela gerencia.
 
 Para desmontar as Etapas 01–08, seguir primeiro o [teardown Crossplane](../../../control-plane/crossplane/teardown.md) (08–07), depois o [teardown IaCStack](../../../control-plane/iacstack/teardown.md) (06–04), o [teardown Argo Workflows](../../argo-workflows/teardown.md) (03) e finalmente este procedimento (02–01). Pular somente componentes nunca instalados.
 
@@ -86,7 +86,7 @@ Preparar o mesmo backend da Etapa 01 e conferir o inventário do Terraform. Não
 ```bash
 region="${HUB_REGION:-us-east-1}"
 account_id="$(aws_hub sts get-caller-identity --query Account --output text)"
-state_bucket="platform-hub-tfstate-${account_id}-${region}"
+state_bucket="${HUB_STATE_BUCKET:-platform-hub-tfstate-${account_id}-${region}}"
 aws_hub s3api head-bucket --bucket "$state_bucket" --expected-bucket-owner "$account_id"
 cd foundation/stacks/platform-hub
 export TF_VAR_region="$region"
@@ -118,6 +118,6 @@ aws_hub ec2 describe-volumes --filters "Name=status,Values=available"
 
 Confirmar ausência do Hub e da VPC, interfaces, instâncias e load balancers associados. NATs excluídos podem aparecer temporariamente com estado `deleted`. A listagem de volumes disponíveis é regional: verificar tags e origem antes de qualquer remoção; não excluir volumes de outros ambientes. A revisão de custos e recursos residuais faz parte do aceite.
 
-Preservar o bucket de state, o ECR e o profile SSO. A remoção definitiva do bucket é uma operação separada descrita em [Foundation](../../../foundation/stacks/README.md#desmontar-o-hub-e-remover-o-bucket).
+Preservar o bucket de state e o profile SSO. A remoção definitiva do bucket é uma operação separada descrita em [Foundation](../../../foundation/stacks/README.md#desmontar-o-hub-e-remover-o-bucket).
 
 O procedimento está documentado; a execução completa em um Hub limpo e o aceite de teardown ainda estão pendentes.

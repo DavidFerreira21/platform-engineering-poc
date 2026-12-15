@@ -95,8 +95,8 @@
 <text x="992" y="403" fill="#405b75" font-size="14" font-weight="450" text-anchor="start">O bucket central guarda state e artifacts da esteira.</text>
 <rect x="940" y="449" width="442" height="83" rx="13" fill="url(#blue)" stroke="#087bfa" stroke-width="1.15" filter="url(#shadow)"/>
 <use xlink:href="#iam" x="953" y="462" width="28" height="28"/>
-<text x="992" y="477" fill="#102b4a" font-size="17" font-weight="700" text-anchor="start">IAM, Pod Identity e ECR</text>
-<text x="992" y="500" fill="#405b75" font-size="14" font-weight="450" text-anchor="start">Identidade do executor e imagens do runner.</text>
+<text x="992" y="477" fill="#102b4a" font-size="17" font-weight="700" text-anchor="start">IAM e Pod Identity</text>
+<text x="992" y="500" fill="#405b75" font-size="14" font-weight="450" text-anchor="start">Identidade do executor para S3 e STS.</text>
 <rect x="940" y="546" width="442" height="104" rx="13" fill="url(#gray)" stroke="#526886" stroke-width="1.15" stroke-dasharray="7 6"/>
 <text x="955" y="574" fill="#102b4a" font-size="17" font-weight="700" text-anchor="start">Amazon Managed Grafana</text>
 <text x="955" y="597" fill="#405b75" font-size="14" font-weight="450" text-anchor="start">Workspace e conexão à VPC previstos.</text>

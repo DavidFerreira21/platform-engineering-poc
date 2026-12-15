@@ -58,13 +58,6 @@ sudo apt install -y kubectl
 kubectl version --client
 ```
 
-No Windows, instalar e iniciar [Docker Desktop](https://docs.docker.com/desktop/features/wsl/), habilitar o backend WSL2 e Settings > Resources > WSL Integration para o Ubuntu. Não instalar outro daemon em paralelo. Conferir:
-
-```bash
-docker info
-docker buildx version
-```
-
 ## 2. Preparar o repositório para reprodução
 
 O Argo CD e o IaCStack precisam ler a mesma revisão Git publicada. Para reproduzir a POC em outras contas, criar um fork do repositório pelo GitHub e cloná-lo. O origin deve apontar para a origem própria, não para o upstream. Usar main. O fork deve ser acessível ao Argo CD e ao executor; autenticação de repositórios privados ainda não faz parte destas etapas.
@@ -80,11 +73,11 @@ bash labs/preflight.sh --tools
 make configure
 ```
 
-O assistente prepara o profile `platform-hub` com `aws configure sso` se necessário e usa STS para descobrir a conta de plataforma. Registra o nome e a região da sessão do Hub e solicita os IDs das contas e os permission sets de UAT e PROD. Solicita também o ARN do IAM Identity Center, o ID do grupo ADMIN do Argo CD e os CIDRs públicos da API. Se `hub.auto.tfvars` já existir, é possível preservar seus valores.
+O assistente prepara o profile `platform-hub` com `aws configure sso` se necessário e usa STS para descobrir a conta de plataforma. Registra o nome e a região da sessão do Hub e solicita os IDs das contas e os permission sets de UAT e PROD. Solicita também o ARN do IAM Identity Center, o ID do grupo ADMIN do Argo CD. Se `hub.auto.tfvars` já existir, é possível preservar seus valores.
 
 O cadastro [common.yaml](../foundation/config/common.yaml) conserva os padrões de backend S3, retenção e roles. As três contas devem ser distintas e reais; os Labs 01–08 não provisionam UAT/PROD. O Hub continua em us-east-1. Configurações de outras regiões requerem adaptação da rede, AZs e backend, fora do aceite atual.
 
-O ARN da instância, a região e o grupo usados pelo Argo CD e os CIDRs ficam no `hub.auto.tfvars` local. A URL do portal e os tokens SSO ficam na configuração local da AWS CLI. Para acesso privado, informar CIDRs públicos vazios e preparar a rede de gestão. Para acesso pelo WSL via endpoint público, informar o IP de saída autorizado, normalmente `/32`.
+O ARN da instância, a região e o grupo usados pelo Argo CD ficam no `hub.auto.tfvars` local. A URL do portal e os tokens SSO ficam na configuração local da AWS CLI. O Hub descartável usa `0.0.0.0/0` por padrão para evitar alterações a cada troca de IP. A API fica acessível pela internet e exige autenticação e autorização. Para adotar esse padrão em instalações antigas, remova o override `api_public_access_cidrs` do arquivo local. Para acesso somente privado, use `api_public_access_cidrs = []` e prepare a rede de gestão.
 
 Com a sessão local cadastrada, `make profiles` prepara `platform-hub`, `entity-a-uat` e `entity-a-prod` a partir do `common.yaml`. Use `make profiles PROFILE=entity-a-uat` para preparar só UAT. Em outra máquina, cadastre a sessão uma vez com `aws configure sso-session`, usando o nome e a região do cadastro. O login da sessão pode ser compartilhado pelos três profiles. [Configuração de SSO da AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sso.html)
 
@@ -99,13 +92,91 @@ Confirmar que apenas os arquivos esperados foram alterados, que hub.auto.tfvars 
 
 Também é possível configurar manualmente `common.yaml`, o profile, os ARNs das trusts e da policy da Client, as referências Git e o `hub.auto.tfvars`. [Exemplo de tfvars](../foundation/stacks/platform-hub/hub.tfvars.example)
 
-Buckets, ARN EKS, registry ECR, role do executor e digests são derivados ou descobertos durante a instalação.
+A instalação consulta o ARN do EKS. A imagem do runner já está fixada no catálogo do Hub.
 
 ### Preparar o acesso à UAT
 
 A Spoke Foundation reutiliza as roles Client e Execution já provisionadas na conta UAT. Elas não fazem parte da subida nem do teardown do lab. Em outra conta, preparar IAM previamente (por exemplo, via CloudFormation). Se necessário, preparar apenas o profile local com `make profiles PROFILE=entity-a-uat` e renovar a sessão SSO. [Pré-requisitos da Spoke Foundation](09-14-uat-spoke-foundation.md#pré-requisitos-para-a-spoke-foundation).
 
-## 4. Verificar e instalar
+## 4. Preparar os buckets uma única vez
+
+Na raiz do repositório, use a sessão da Plataforma em `us-east-1`. Confira a conta no [cadastro](../foundation/config/common.yaml) e o custo de armazenamento, versões e requisições antes de autorizar a criação. Os dois buckets sobrevivem ao teardown do Hub.
+
+```bash
+export AWS_PROFILE=platform-hub
+export AWS_REGION=us-east-1
+aws sso login
+aws sts get-caller-identity
+bash labs/preflight.sh --identity
+
+account_id="$(aws sts get-caller-identity --query Account --output text)"
+state_bucket="${HUB_STATE_BUCKET:-platform-hub-tfstate-${account_id}-${AWS_REGION}}"
+stack_bucket="terraformstack-tfstate-${account_id}-${AWS_REGION}"
+aws s3api list-buckets --query 'Buckets[].Name' --output table
+```
+
+| Bucket | Uso |
+|---|---|
+| `$state_bucket` | State do Terraform do Hub na chave `platform/hub/terraform.tfstate` |
+| `$stack_bucket` | Execuções do IaCStack com state em `backend/` e artifacts em `artifacts/` |
+
+Para personalizar o primeiro nome em uma instalação nova, exporte `HUB_STATE_BUCKET` antes do bloco e mantenha o mesmo valor nas próximas sessões. O segundo nome segue o padrão do cadastro comum. Se já houver state, preserve o destino ou siga a [migração de backend](../foundation/stacks/README.md#migrar-um-hub-existente-com-state-local).
+
+**Se os dois buckets já estiverem preparados**, siga para a Etapa 01. Se a listagem falhar, confira a sessão e as permissões antes de prosseguir. Em `us-east-1`, repetir [CreateBucket](https://docs.aws.amazon.com/AmazonS3/latest/API/API_Error.html) para um bucket próprio pode redefinir suas ACLs.
+
+### Criar somente o que falta
+
+Execute cada comando apenas para o respectivo bucket ausente. Interrompa em caso de erro. Um nome ocupado por outra conta exige revisão.
+
+```bash
+aws s3api create-bucket --bucket "$state_bucket" --object-ownership BucketOwnerEnforced
+aws s3api create-bucket --bucket "$stack_bucket" --object-ownership BucketOwnerEnforced
+```
+
+### Proteger os buckets novos
+
+Use o bloco para os dois buckets novos. Se apenas um foi criado, deixe somente o nome dele na linha do `for`. A política exige HTTPS e substitui qualquer política anterior. Preserve políticas e regras existentes em buckets reutilizados.
+
+```bash
+(
+  set -eu
+  for bucket in "$state_bucket" "$stack_bucket"; do
+    aws s3api head-bucket --bucket "$bucket" --expected-bucket-owner "$account_id"
+    aws s3api put-public-access-block --bucket "$bucket" --expected-bucket-owner "$account_id" \
+      --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+    aws s3api put-bucket-versioning --bucket "$bucket" --expected-bucket-owner "$account_id" \
+      --versioning-configuration Status=Enabled
+    aws s3api put-bucket-encryption --bucket "$bucket" --expected-bucket-owner "$account_id" \
+      --server-side-encryption-configuration '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"AES256"}}]}'
+    aws s3api put-bucket-policy --bucket "$bucket" --expected-bucket-owner "$account_id" \
+      --policy "$(cat <<EOF
+{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Sid": "DenyInsecureTransport",
+    "Effect": "Deny",
+    "Principal": "*",
+    "Action": "s3:*",
+    "Resource": ["arn:aws:s3:::$bucket", "arn:aws:s3:::$bucket/*"],
+    "Condition": {"Bool": {"aws:SecureTransport": "false"}}
+  }]
+}
+EOF
+)"
+  done
+)
+```
+
+Aplique a [retenção de sete dias](../foundation/config/iacstack-artifact-lifecycle.json) somente no bucket novo do IaCStack. As duas regras atingem apenas `artifacts/`. Nunca expire o state em `backend/`.
+
+```bash
+aws s3api put-bucket-lifecycle-configuration --bucket "$stack_bucket" \
+  --expected-bucket-owner "$account_id" \
+  --lifecycle-configuration file://foundation/config/iacstack-artifact-lifecycle.json
+aws s3api get-bucket-lifecycle-configuration --bucket "$stack_bucket" --query 'Rules[].Filter'
+```
+
+## 5. Verificar e instalar
 
 ```bash
 bash labs/preflight.sh --tools
