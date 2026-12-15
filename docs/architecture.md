@@ -190,7 +190,7 @@ O controller encaminha a fonte declarada e o mapa de inputs. A interface de exec
 ### Evolução planejada do IaCStack
 
 1. **Etapas 01–02.** Provisionar o Hub EKS e validar o primeiro sync com Argo CD gerenciado.
-2. **Etapas 03–05.** Instalar Argo Workflows, API e runtime do IaC Stack no Hub; o Simulator (06) é opcional.
+2. **Etapas 02–04.** Instalar Argo Workflows, API e runtime do IaC Stack no Hub; o Simulator é opcional.
 3. **Etapas 11–13.** Preparar UAT e o backend. Gerar, aprovar e aplicar o mesmo plano da rede da spoke.
 
 No Simulator, a alteração verificada chega a um ConfigMap no Hub. A integração das raízes AWS ao mesmo contrato de execução entra nas Etapas 12–13. As Etapas 28–29 exercitam drift e políticas em UAT.

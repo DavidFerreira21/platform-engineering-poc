@@ -1,6 +1,6 @@
-# Exercício 06 — IaCStack Simulator
+# Exercício manual — IaC Stack Simulator
 
-[← Etapa 05](05-iacstack-runtime.md) · [Spoke Foundation →](09-14-uat-spoke-foundation.md)
+[← Etapa 04](../04-iacstack-runtime.md) · [Spoke Foundation →](../13-uat-spoke-foundation.md)
 
 Este exercício é opcional. A montagem padrão da POC não depende dele.
 
@@ -14,15 +14,14 @@ Sincronizar os recursos auxiliares e as solicitações em Applications separadas
 
 ## Por que fizemos assim
 
-O runtime da Etapa 05 é independente das solicitações. O Simulator usa o bucket central da plataforma, com uma chave de state por stack, locking S3 e artifacts nativos do Argo Workflows. Cada Pod usa workspace efêmero e a Pod Identity do executor. O Argo CD fixa a revisão Git na anotação da intenção. O controller resolve o lifecycle da solicitação; a pipeline executa Terraform e OPA. O acesso humano usa a identidade administrativa do Hub, sem perfil dedicado de aprovador. O gate, o hash e o claim continuam obrigatórios quando previstos pela política.
+O runtime da Etapa 04 é independente das solicitações. O Simulator usa o bucket central da plataforma, com uma chave de state por stack, locking S3 e artifacts nativos do Argo Workflows. Cada Pod usa workspace efêmero e a Pod Identity do executor. O Argo CD fixa a revisão Git na anotação da intenção. O controller resolve o lifecycle da solicitação; a pipeline executa Terraform e OPA. O acesso humano usa a identidade administrativa do Hub, sem perfil dedicado de aprovador. O gate, o hash e o claim continuam obrigatórios quando previstos pela política.
 
 ## 1. Preparar e sincronizar o Simulator
 
-Na raiz do monorepo, com as Applications da Etapa 05 sincronizadas:
+Na raiz do monorepo, com as Applications da Etapa 04 sincronizadas:
 
-<!-- make:up -->
 ```bash
-bash labs/preflight.sh --before 06
+bash labs/preflight.sh --before simulator
 region="${HUB_REGION:-us-east-1}"
 hub_arn="$(aws --profile platform-hub --region "$region" --no-cli-pager eks describe-cluster \
   --name platform-hub --query cluster.arn --output text)"
@@ -40,7 +39,6 @@ kubectl --context "${hub_arn:?}" -n argocd wait --for="jsonpath={.status.health.
 
 O auto-sync instala iacstack-simulator-runtime no projeto workflow-plane. Conferir o namespace, RBAC e Admission Policy:
 
-<!-- make:up -->
 ```bash
 kubectl --context "${hub_arn:?}" get namespace terraformstack-simulator
 kubectl --context "${hub_arn:?}" get validatingadmissionpolicy iacstack-simulator-configmaps
@@ -48,7 +46,6 @@ kubectl --context "${hub_arn:?}" get validatingadmissionpolicy iacstack-simulato
 
 Não criar PVCs ou volumes EBS para este exercício.
 
-<!-- make:up -->
 ```bash
 sed -e "s|HUB_EKS_ARN|${hub_arn:?}|g" -e "s|targetRevision: main$|targetRevision: ${revision:?}|g" \
   workflow-plane/argocd/hub/catalog/iacstack/iacstack-simulator.yaml | kubectl --context "${hub_arn:?}" apply -f -
@@ -84,7 +81,7 @@ Aguardar a próxima checagem de drift (45s, além do tempo de execução). Confi
 
 ## 3. Exercitar as decisões OPA pelo GitOps
 
-Usar a UI do Argo Workflows conforme a [Etapa 03](03-argo-workflows.md#3-acessar-a-interface-web). Para o teste de mudanças, criar uma branch exclusiva do laboratório a partir de main atualizado e publicar revisões, sem merge na main. O Simulator lê a configuração fictícia de UAT do monorepo; nunca sincronizar essas revisões em Applications ou stacks AWS.
+Usar a UI do Argo Workflows conforme a [guia de acesso ao Argo Workflows](argo-workflows.md#3-acessar-a-interface-web). Para o teste de mudanças, criar uma branch exclusiva do laboratório a partir de main atualizado e publicar revisões, sem merge na main. O Simulator lê a configuração fictícia de UAT do monorepo; nunca sincronizar essas revisões em Applications ou stacks AWS.
 
 ```bash
 git switch -c lab06/simulator
@@ -130,12 +127,12 @@ Aguardar a próxima reconciliação e confirmar AutoApply e retorno a 10.81.0.0/
 
 ### Ensaio para o vídeo
 
-A [Etapa 01](01-platform-management-cluster.md#4-configurar-o-argo-cd-central) instala o check da capability gerenciada. No Argo **CD**, abra a Application **iacstack-simulator** e selecione o recurso **IaCStack/simulator-network**. Use o indicador de saúde **desse recurso**: a dependente suspensa pode alterar a saúde agregada da Application.
+A [Etapa 01](../01-platform-management-cluster.md#4-configurar-o-argo-cd-central) instala o check da capability gerenciada. No Argo **CD**, abra a Application **iacstack-simulator** e selecione o recurso **IaCStack/simulator-network**. Use o indicador de saúde **desse recurso**: a dependente suspensa pode alterar a saúde agregada da Application.
 
 Para não depender de capturar um alerta que some rápido, use o caso de aprovação que já existe no Simulator, sem alterar a política:
 
 1. Siga a seção 3 até aprovar e aplicar o CIDR declarado **10.82.0.0/16**. Pare antes da demonstração de Deny e da volta ao baseline. Mostre a stack pronta e a Application **Synced**.
-2. Repita a alteração externa desta seção para **10.83.0.0/16** no ConfigMap, sem mudar o Git nem a IaCStack. A correção desejada é para **10.82.0.0/16**. A [política do Simulator](../workflow-plane/policy-engine/modules/simulator/policy.rego) só dá auto-apply para o baseline nestas correções; para 10.82, espere **RequireApproval**.
+2. Repita a alteração externa desta seção para **10.83.0.0/16** no ConfigMap, sem mudar o Git nem a IaCStack. A correção desejada é para **10.82.0.0/16**. A [política do Simulator](../../workflow-plane/policy-engine/modules/simulator/policy.rego) só dá auto-apply para o baseline nestas correções; para 10.82, espere **RequireApproval**.
 3. Antes de aprovar, confirme no terminal:
 
    ```bash
@@ -168,7 +165,7 @@ Durante a execução de plan/apply, observar a criação e remoção transitóri
 
 ## 7. Exercitar destroy e limpar
 
-Seguir o [teardown do Simulator](../control-plane/iacstack/teardown.md#etapa-06--remover-o-simulator). Publicar intenção de destroy explícita na branch de ensaio, primeiro da dependente e depois da Network, sincronizar e aprovar os respectivos planos. Só depois da confirmação de Destroyed/Verified e ausência dos ConfigMaps remover solicitações, Applications e recursos auxiliares. Não excluir state para substituir destroy.
+Seguir o [teardown do Simulator](../../control-plane/iacstack/teardown.md#exercício-opcional--remover-o-simulator). Publicar intenção de destroy explícita na branch de ensaio, primeiro da dependente e depois da Network, sincronizar e aprovar os respectivos planos. Só depois da confirmação de Destroyed/Verified e ausência dos ConfigMaps remover solicitações, Applications e recursos auxiliares. Não excluir state para substituir destroy.
 
 ## O que observar
 
@@ -230,4 +227,4 @@ Em 26/11/2026, recriamos o cluster do ensaio inicial e seguimos o procedimento d
 | Dependência e teardown | A dependente chegou a `Ready` com ConfigMap e state próprios. O destroy da Network foi bloqueado até a dependente ser destruída. O destroy explícito aprovado removeu o ConfigMap e manteve o CR. |
 | Exclusão | A exclusão padrão preservou ConfigMap e PVC. O sync seguinte retomou o state com `NoChanges`. A exclusão opt-in removeu ConfigMap e CR após aprovação e verificação. O Hub permaneceu disponível após a limpeza. |
 
-[← Etapa 05](05-iacstack-runtime.md) · [Roteiro](../docs/learning-roadmap.md) · [Spoke Foundation →](09-14-uat-spoke-foundation.md)
+[← Etapa 04](../04-iacstack-runtime.md) · [Roteiro](../../docs/learning-roadmap.md) · [Spoke Foundation →](../13-uat-spoke-foundation.md)

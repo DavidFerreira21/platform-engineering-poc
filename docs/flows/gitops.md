@@ -2,7 +2,7 @@
 
 [Padrões em avaliação](../../README.md#três-fluxos-centrais-da-poc) · [Arquitetura](../architecture.md)
 
-A Etapa 01 provisiona o Hub EKS com a capability Argo CD. A Etapa 02 valida o primeiro sync no próprio Hub. O Argo CD autogerenciado dos Management EKS atende à entrega de workloads nos destinos locais autorizados. [Roadmap](../learning-roadmap.md) · [ADR-0008](../adr/0008-managed-argocd-connectivity.md)
+A Etapa 01 provisiona o Hub EKS com a capability Argo CD. Um teste manual valida o primeiro sync no próprio Hub. O Argo CD autogerenciado dos Management EKS atende à entrega de workloads nos destinos locais autorizados. [Roadmap](../learning-roadmap.md) · [ADR-0008](../adr/0008-managed-argocd-connectivity.md)
 
 ![Fluxo GitOps: Platform Add-ons, IaCStack e Domain Applications](./gitops-flow.png)
 
@@ -24,7 +24,7 @@ O GitOps abrange quatro fluxos complementares:
 
 ## 2. Bootstrap do Control Plane
 
-A [Etapa 01](../../labs/01-platform-management-cluster.md) usa a stack Terraform `platform-hub` para provisionar o cluster e a **EKS Capability for Argo CD** com IAM Identity Center. A Etapa 01 também verifica a política administrativa local, registra o Hub por ARN e cria os quatro AppProjects. A [Etapa 02](../../labs/02-argocd-central.md) confere essa configuração e sincroniza o primeiro recurso do Git.
+A [Etapa 01](../../labs/01-platform-management-cluster.md) usa a stack Terraform `platform-hub` para provisionar o cluster e a **EKS Capability for Argo CD** com IAM Identity Center. A Etapa 01 também verifica a política administrativa local, registra o Hub por ARN e cria os quatro AppProjects. A [Etapa 02](../../labs/apoio/primeiro-sync-argo-cd.md) confere essa configuração e sincroniza o primeiro recurso do Git.
 
 O catálogo em `workflow-plane/argocd/hub/catalog/` organiza as Applications por componente. O bootstrap registra os AppProjects. A política de acesso do Hub permite que a capability compare e sincronize os recursos; os quatro AppProjects organizam as Applications por plano com permissões abertas nesta etapa. Restrições por destino e persona serão validadas antes da delegação nas spokes. Registrar cada Application no Hub com o destino por ARN e revisão publicada fixada. O auto-sync e self-heal são habilitados; aguardar prontidão antes da próxima etapa. Prune permanece manual. [Cadastro e sincronização no Hub](../../workflow-plane/argocd/hub/README.md#ciclo-das-applications)
 
@@ -69,7 +69,7 @@ Cada raiz Terraform publica os outputs não secretos selecionados no SSM Paramet
 4. A pipeline de referência no **Argo Workflows** resolve a revisão Git, o destino e o state conforme o perfil confiável. O Terraform Executor disponibiliza os binários para `plan`, avaliação OPA e, quando exigida, validação da aprovação humana.
 5. Com o handshake habilitado (default), o controller concede autorização e o executor registra o claim antes do apply. Uma integração compatível pode desabilitar esse handshake; nesse caso, o controller aguarda o término da execução ativa antes de agendar outra. A pipeline publica o resultado tipado e o controller atualiza `IaCStack.status`. Logs JSON, Events e métricas expõem a saúde da reconciliação independentemente de coleta externa.
 
-**Não há `terraform apply` em todo reconcile da API Kubernetes.** A Etapa 06 exercita Terraform, OPA, aprovação e drift no Simulator. A Etapa 13 leva o apply aprovado à Spoke Foundation UAT. As Etapas 28–29 validam drift e políticas na AWS.
+**Não há `terraform apply` em todo reconcile da API Kubernetes.** O Simulator manual exercita Terraform, OPA, aprovação e drift no Simulator. A Etapa 13 leva o apply aprovado à Spoke Foundation UAT. As Etapas 28–29 validam drift e políticas na AWS.
 
 A exclusão padrão do CR retém os recursos. O teardown habilitado explicitamente exige execução verificada; a referência governada aplica plano, política e aprovação conforme a decisão da pipeline. O fluxo detalha também concorrência, state e retry. [Fluxo do IaCStack](iacstack.md) · [ADR-0006](../adr/0006-terraformrun-and-application-ci.md)
 

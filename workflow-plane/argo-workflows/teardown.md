@@ -1,6 +1,6 @@
-# Teardown — Argo Workflows (Etapa 03)
+# Teardown — Argo Workflows (Etapa 02)
 
-Executar antes do [teardown do Hub](../argocd/hub/teardown.md). Este procedimento pressupõe que as etapas posteriores foram limpas pelos respectivos owners. Concluir primeiro o [teardown da API IaCStack](../../control-plane/iacstack/teardown.md#etapa-04--remover-a-api), se instalada. Não remover o motor enquanto existir IaCStack que possa depender de um Workflow, inclusive para destroy.
+Executar antes do [teardown do Hub](../argocd/hub/teardown.md). Este procedimento pressupõe que as etapas posteriores foram limpas pelos respectivos owners. Concluir primeiro o [teardown da API IaCStack](../../control-plane/iacstack/teardown.md#etapa-03--remover-a-api), se instalada. Não remover o motor enquanto existir IaCStack que possa depender de um Workflow, inclusive para destroy.
 
 ## 1. Remover o endpoint público e conferir consumidores
 

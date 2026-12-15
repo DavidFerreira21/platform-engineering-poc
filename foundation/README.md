@@ -5,7 +5,7 @@ A Foundation é de **ownership da plataforma central**. O monorepo reutiliza sta
 - [Infraestrutura AWS: Hub, spoke e caminhos de rede](../docs/infrastructure/README.md).
 - [GitOps Bridge](modules/gitops-bridge/README.md): módulo Terraform compartilhado; cada raiz seleciona os metadados e gerencia seus parâmetros SSM no próprio state.
 - [Preparação da Spoke Foundation e dos EKS de workloads](stacks/README.md) com os módulos compartilhados, perfis Hub/spoke e outputs do Bridge.
-- Os registros [UAT](config/entity-a/uat/environment.yaml) e [PROD](config/entity-a/prod/environment.yaml) declaram o baseline de rede e os clusters EKS previstos. O [cadastro comum](config/common.yaml) concentra os IDs das contas, regiões, padrão de roles e configuração S3. Use o [modelo](environment.example.yaml) para novos registros. A UAT usa [IAM existente](../labs/09-14-uat-spoke-foundation.md#pré-requisitos-para-a-spoke-foundation). PROD entra no [exercício de isolamento](../docs/learning-roadmap.md#etapa-31--isolamento-por-environment).
+- Os registros [UAT](config/entity-a/uat/environment.yaml) e [PROD](config/entity-a/prod/environment.yaml) declaram o baseline de rede e os clusters EKS previstos. O [cadastro comum](config/common.yaml) concentra os IDs das contas, regiões, padrão de roles e configuração S3. Use o [modelo](environment.example.yaml) para novos registros. A UAT usa [IAM existente](../labs/13-uat-spoke-foundation.md#pré-requisitos-para-a-spoke-foundation). PROD entra no [exercício de isolamento](../docs/learning-roadmap.md#etapa-31--isolamento-por-environment).
 
 [← Início](../README.md) · [Arquitetura](../docs/architecture.md) · [Roadmap](../docs/learning-roadmap.md)
 

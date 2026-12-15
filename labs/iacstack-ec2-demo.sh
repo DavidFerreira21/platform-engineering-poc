@@ -28,7 +28,7 @@ profile_get() { "${w[@]}" get configmap "$profile_name" -o json | jq -er '.data[
 ready_runtime() {
   "${w[@]}" get workflowtemplate/iacstack -o json |
     jq -e '.spec.volumes[] | select(.name=="ec2-demo-profile")' >/dev/null ||
-    { echo 'Atualize o runtime com make up-05 nesta revisão publicada.' >&2; return 1; }
+    { echo 'Atualize o runtime com make up-04 nesta revisão publicada.' >&2; return 1; }
   "${p[@]}" rollout status deployment/iacstack-controller --timeout=60s
 }
 app_apply() {

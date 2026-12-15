@@ -17,7 +17,7 @@ docker buildx build --load -t iacstack-runner:local workflow-plane/terraform-exe
 python3 tests/test_iacstack_resolution.py
 ```
 
-A [Etapa 06](../labs/06-iacstack-simulator.md) verifica o efeito do Workflow, do OPA, do claim e da ferramenta de IaC no Hub.
+A [Etapa 06](../labs/apoio/iacstack-simulator.md) verifica o efeito do Workflow, do OPA, do claim e da ferramenta de IaC no Hub.
 
 ---
 

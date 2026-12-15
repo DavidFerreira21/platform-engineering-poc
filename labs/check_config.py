@@ -102,5 +102,5 @@ if __name__ == "__main__":
     try:
         check()
     except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError, yaml.YAMLError) as exc:
-        print(f"[ERRO] Cadastro/origem: {exc}. Consulte labs/00-prerequisites.md.", file=sys.stderr)
+        print(f"[ERRO] Cadastro/origem: {exc}. Consulte labs/apoio/pre-requisitos.md.", file=sys.stderr)
         sys.exit(1)

@@ -1,12 +1,12 @@
-# Etapa 03 — Acesso público opcional ao Argo Workflows
+# Acesso opcional ao Argo Workflows por ALB
 
 ## Objetivo
 
-Abrir a interface por HTTPS no DNS de um ALB público do Hub descartável, sem domínio próprio. O [acesso local](03-argo-workflows.md#3-acessar-a-interface-web) continua disponível.
+Abrir a interface por HTTPS no DNS de um ALB público do Hub descartável, sem domínio próprio. O [acesso local](argo-workflows.md#3-acessar-a-interface-web) continua disponível.
 
 ## O que será feito
 
-Depois de instalar a Etapa 03, execute `make argo-ui` na raiz com a sessão SSO ativa e a revisão publicada. A operação importa um certificado autoassinado no ACM e registra uma Application separada no Argo CD. O ALB e os IPv4 públicos geram custo enquanto existirem. A tela de login ficará exposta à internet. Autorize a publicação somente no lab. Não execute se houver outra publicação em andamento.
+Depois de instalar a Etapa 02, execute `make argo-ui` na raiz com a sessão SSO ativa e a revisão publicada. A operação importa um certificado autoassinado no ACM e registra uma Application separada no Argo CD. O ALB e os IPv4 públicos geram custo enquanto existirem. A tela de login ficará exposta à internet. Autorize a publicação somente no lab. Não execute se houver outra publicação em andamento.
 
 ## Por que fizemos assim
 
@@ -79,7 +79,7 @@ printf 'Argo Workflows: https://%s\n' "${host:?}"
 
 ## O que observar
 
-O DNS pode aparecer antes de o destino estar saudável. O comando aguarda a resposta HTTPS e verifica a chave pública do ACM sem enviar credenciais. O navegador vai alertar sobre a assinatura e o nome do certificado. Antes de usar o [token temporário](03-argo-workflows.md#3-acessar-a-interface-web), compare a impressão SHA-256 do certificado no navegador com a exibida pelo ACM no passo 2. Se divergir ou não puder verificar, use o port-forward.
+O DNS pode aparecer antes de o destino estar saudável. O comando aguarda a resposta HTTPS e verifica a chave pública do ACM sem enviar credenciais. O navegador vai alertar sobre a assinatura e o nome do certificado. Antes de usar o [token temporário](argo-workflows.md#3-acessar-a-interface-web), compare a impressão SHA-256 do certificado no navegador com a exibida pelo ACM no passo 2. Se divergir ou não puder verificar, use o port-forward.
 
 Se não houver hostname, confira a Application e os eventos. Para `OperationNotPermitted`, guarde o Request ID e consulte o suporte AWS. A criação manual de um ALB não comprova que a chamada do EKS será aceita.
 
@@ -90,4 +90,4 @@ hub -n argo-workflows describe ingress argo-workflows-ui
 
 ## Limpar o exercício
 
-Siga a [remoção da interface pública](../workflow-plane/argo-workflows/teardown.md#1-remover-o-endpoint-público-e-conferir-consumidores) mesmo após uma falha parcial. O certificado pode ser reutilizado nas próximas montagens.
+Siga a [remoção da interface pública](../../workflow-plane/argo-workflows/teardown.md#1-remover-o-endpoint-público-e-conferir-consumidores) mesmo após uma falha parcial. O certificado pode ser reutilizado nas próximas montagens.

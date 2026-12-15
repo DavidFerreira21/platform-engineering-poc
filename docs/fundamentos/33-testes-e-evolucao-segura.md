@@ -22,8 +22,8 @@ Upgrades compatíveis preservam state e contratos: drenar execuções, sincroniz
 ## Leitura complementar
 
 - [Testes da POC](../../tests/README.md)
-- [Etapa 05 — Instalação e atualização](../../labs/05-iacstack-runtime.md)
-- [Etapa 06 — Simulator](../../labs/06-iacstack-simulator.md)
+- [Etapa 04 — Instalação e atualização](../../labs/04-iacstack-runtime.md)
+- [Simulator manual](../../labs/apoio/iacstack-simulator.md)
 
 ---
 

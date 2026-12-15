@@ -2,7 +2,7 @@
 
 > **Ensaio histórico, fora da trilha atual.** Não execute este guia na montagem atual. Para reproduzir os comandos originais, consulte a [revisão histórica](https://github.com/DavidFerreira21/platform-engineering-poc/blob/27377a0/labs/08-crossplane-gitops.md).
 
-[← Etapa 07](07-crossplane-core.md) · [Guias das etapas](README.md)
+[← Etapa 07](07-crossplane-core.md) · [Guias das etapas](../README.md)
 
 Este exercício é opcional. A montagem padrão não depende do LabMessage.
 
@@ -16,7 +16,7 @@ Sincronizar o XR, validar seu schema, atualizar a intenção via Git, provocar d
 
 ## Por que fizemos assim
 
-A Application acompanha exclusivamente [demo/instances](../control-plane/crossplane/demo/instances/xr.yaml). A API e a Composition têm lifecycle separado. O ConfigMap composto pertence ao Crossplane, não à Application do XR.
+A Application acompanha exclusivamente [demo/instances](../../control-plane/crossplane/demo/instances/xr.yaml). A API e a Composition têm lifecycle separado. O ConfigMap composto pertence ao Crossplane, não à Application do XR.
 
 ## 1. Registrar e sincronizar
 
@@ -123,7 +123,7 @@ kubectl --context "${hub_arn:?}" -n platform-system delete configmap crossplane-
 git switch main
 ```
 
-Confirmar ausência do XR e do ConfigMap composto. A branch de ensaio pode ser preservada para evidências ou excluída após revisão. Para repetir o exercício, registrar novamente a Application canônica. Para desmontar o Core e a API, seguir o [teardown](../control-plane/crossplane/teardown.md).
+Confirmar ausência do XR e do ConfigMap composto. A branch de ensaio pode ser preservada para evidências ou excluída após revisão. Para repetir o exercício, registrar novamente a Application canônica. Para desmontar o Core e a API, seguir o [teardown](../../control-plane/crossplane/teardown.md).
 
 ## O que observar
 

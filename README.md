@@ -36,7 +36,7 @@ O **Argo CD central** do Hub instala os componentes compartilhados e sincroniza 
 
 ## Onde a POC está hoje
 
-- **Hub EKS:** primeiro sync gerenciado a partir de `main` e Simulator concluído em `Verified` no EKS. [Bootstrap](labs/01-platform-management-cluster.md) · [Evidências do Simulator](labs/06-iacstack-simulator.md#evidências-de-aceite)
+- **Hub EKS:** primeiro sync gerenciado a partir de `main` e Simulator concluído em `Verified` no EKS. [Bootstrap](labs/01-platform-management-cluster.md) · [Evidências do Simulator](labs/apoio/iacstack-simulator.md#evidências-de-aceite)
 - **UAT:** o roteiro parte da Spoke Foundation e segue para EKS de workloads, onboarding e consumo do Bridge. [Estado e próximos aceites](docs/learning-roadmap.md#estado-da-poc)
 - **Observabilidade:** topologia definida, com coleta por ambiente e consulta central. [Fluxo e critérios de aceite](docs/flows/observability.md)
 

@@ -11,7 +11,7 @@ hub_arn="$(aws --profile platform-hub --region "$region" eks describe-cluster --
 
 ## Hub e Argo CD
 
-Para exercitar o primeiro sync, use o [procedimento com ConfigMap](02-argocd-central.md). Ele não é necessário para instalar o Argo Workflows.
+Para exercitar o primeiro sync, use o [procedimento com ConfigMap](primeiro-sync-argo-cd.md). Ele não é necessário para instalar o Argo Workflows.
 
 ### Workload HTTP de teste
 
@@ -33,7 +33,7 @@ kubectl --context "${hub_arn:?}" -n default delete pod hub-network-smoke --ignor
 
 ## Argo Workflows
 
-O [manifest do exercício](../workflow-plane/argo-workflows/demo/workflow.yaml) usa a ServiceAccount criada pelo chart e um Pod BusyBox.
+O [manifest do exercício](../../workflow-plane/argo-workflows/demo/workflow.yaml) usa a ServiceAccount criada pelo chart e um Pod BusyBox.
 
 ```bash
 kubectl --context "${hub_arn:?}" -n argo-workflows get serviceaccount argo-workflow
@@ -50,11 +50,11 @@ Se falhar, consultar `kubectl --context "${hub_arn:?}" -n argo-workflows describ
 kubectl --context "${hub_arn:?}" -n argo-workflows delete workflow hub-workflow-smoke --ignore-not-found --wait=true --timeout=120s
 ```
 
-Para desmontar também o componente, seguir o [teardown do Argo Workflows](../workflow-plane/argo-workflows/teardown.md) antes de desmontar o Hub.
+Para desmontar também o componente, seguir o [teardown do Argo Workflows](../../workflow-plane/argo-workflows/teardown.md) antes de desmontar o Hub.
 
 ## IaC Stack
 
-Para exercitar plan, política, aprovação e lifecycle, use o [Simulator](06-iacstack-simulator.md). Para checar o runtime:
+Para exercitar plan, política, aprovação e lifecycle, use o [Simulator](iacstack-simulator.md). Para checar o runtime:
 
 ```bash
 kubectl --context "${hub_arn:?}" -n platform-system get deployment iacstack-controller
@@ -65,7 +65,7 @@ kubectl --context "${hub_arn:?}" -n platform-system get role,rolebinding iacstac
 
 ### API: exemplos e defaults
 
-Os [exemplos do Simulator](../control-plane/iacstack/examples/simulator/stacks.yaml) permanecem canônicos para a Etapa 06. Os [fixtures de validação](../control-plane/iacstack/examples/validation/valid.yaml) são exclusivos para dry-run; nunca sincronizar esse diretório pelo Argo CD.
+Os [exemplos do Simulator](../../control-plane/iacstack/examples/simulator/stacks.yaml) permanecem canônicos para a Etapa 06. Os [fixtures de validação](../../control-plane/iacstack/examples/validation/valid.yaml) são exclusivos para dry-run; nunca sincronizar esse diretório pelo Argo CD.
 
 ```bash
 kubectl --context "${hub_arn:?}" apply --dry-run=server -k control-plane/iacstack/examples/simulator
@@ -92,7 +92,7 @@ Esperado: rejeição do segmento `..` pela regra CEL.
 
 ## Crossplane
 
-O [exercício LabMessage](08-crossplane-gitops.md) registra a evidência histórica de reconciliação, drift e prune. Não faz parte do aceite da trilha ativa.
+O [exercício LabMessage](../historico/08-crossplane-gitops.md) registra a evidência histórica de reconciliação, drift e prune. Não faz parte do aceite da trilha ativa.
 
 ## Spoke Foundation
 

@@ -2,44 +2,45 @@
 
 [← Início](../README.md) · [Arquitetura](architecture.md) · [Guias das etapas](../labs/README.md) · [GitOps](flows/gitops.md) · [IaCStack](flows/iacstack.md) · [Observabilidade](flows/observability.md)
 
-A POC é montada em **oito fases**. Cada etapa instala um bloco ou valida um comportamento sobre os blocos já instalados. Os diretórios de implementação seguem os componentes. A numeração existente foi preservada para manter links e referências. Primeiro sync e Simulator são exercícios opcionais; Crossplane foi adiado e suas evidências são históricas; os pré-requisitos da UAT estão no guia da Spoke Foundation. As etapas futuras descrevem entregas e evidências esperadas. [Convenção dos guias](../labs/README.md#como-ler-e-reproduzir-uma-etapa)
+A POC é montada em **oito fases**. Cada etapa instala um bloco ou valida um comportamento sobre os blocos já instalados. Os diretórios de implementação seguem os componentes. Os identificadores atuais do Hub e da UAT acompanham os alvos do Make; testes e explicações vivem em Apoio. Primeiro sync e Simulator são exercícios opcionais; Crossplane foi adiado e suas evidências são históricas; os pré-requisitos da UAT estão no guia da Spoke Foundation. As etapas futuras descrevem entregas e evidências esperadas. [Convenção dos guias](../labs/README.md#como-ler-e-reproduzir-uma-etapa)
 
 ## Estado da POC
 
 | Marco | Evidência registrada | Próximo aceite |
 | --- | --- | --- |
-| Hub EKS | Workload descartável concluído e primeiro sync gerenciado a partir de `main`. [Etapa 01](../labs/01-platform-management-cluster.md#o-que-observar) · [Etapa 02](../labs/02-argocd-central.md#evidência-no-hub-eks) | Consolidar o catálogo de add-ons no EKS. |
-| IaC Stack | O Simulator terminou em `Verified` no Hub EKS. [Evidência](../labs/06-iacstack-simulator.md#evidências-de-aceite) | Conferir a prontidão da versão atual; o Simulator é opcional. |
+| Hub EKS | Workload descartável concluído e primeiro sync gerenciado a partir de `main`. [Etapa 01](../labs/01-platform-management-cluster.md#o-que-observar) · [Teste manual do Argo CD](../labs/apoio/primeiro-sync-argo-cd.md#evidência-no-hub-eks) | Consolidar o catálogo de add-ons no EKS. |
+| IaC Stack | O Simulator terminou em `Verified` no Hub EKS. [Evidência](../labs/apoio/iacstack-simulator.md#evidências-de-aceite) | Conferir a prontidão da versão atual; o Simulator é opcional. |
 | Spokes AWS e observabilidade | Na rodada de 14–15/12, a AWS listou Management, PCI e Non-PCI na UAT antes do teardown; os três foram removidos. Isso confirma que os EKS existiram, não o aceite ponta a ponta de onboarding, ESO ou observabilidade. [Raízes Terraform](../foundation/stacks/README.md) · [ADR-0010](adr/0010-observability-topology.md) | Na próxima reconstrução, registrar o aceite do Argo CD local e do consumo do Bridge antes de avançar para observabilidade. |
 
 Os quadros das fases descrevem **evidências esperadas para aceitar cada etapa**. O estado acima registra o que foi observado nas execuções documentadas.
 
-## Trilha atual: da preparação até o ESO da UAT
+## Fase 1 — Preparar o ambiente
 
-A ordem abaixo é a ordem do roteiro. Os nomes dos arquivos e os alvos do Makefile preservam os identificadores anteriores. Verificações funcionais ficam no [guia de testes manuais](../labs/testes-eks.md), fora da subida padrão.
+[Pré-requisitos](../labs/apoio/pre-requisitos.md): preparar a estação, contas, profiles e backends. Reutilizar as roles de execução preexistentes da UAT. A preparação não é um alvo numerado de instalação.
 
-| Passo | O que entra |
-| :--- | :--- |
-| **01** | [Preparar contas, entidades e ambiente local](../labs/00-prerequisites.md). Reutilizar o IAM já existente na UAT. |
-| **02** | [Bootstrap do Hub](../labs/01-platform-management-cluster.md): backend S3, rede, EKS e Argo CD gerenciado. Registrar o Hub por ARN. |
-| **03** | [Instalar o Argo Workflows](../labs/03-argo-workflows.md) pelo Argo CD. Não é preciso fazer um sync de demonstração antes. |
-| **04** | Instalar [API do IaC Stack](../labs/04-iacstack-crd.md), [controller e runtime](../labs/05-iacstack-runtime.md). Não iniciar o Simulator na subida padrão. |
-| **05** | [Subir a Spoke Foundation](../labs/09-14-uat-spoke-foundation.md) com a pipeline GitOps: VPC, quatro grupos de subnets, IAM do cluster, EKS Management e GitOps Bridge. Validar antes de criar PCI e Non-PCI. |
+## Fase 2 — Hub EKS: `make up`
 
-Neste lab descartável, o Hub e o Management da UAT mantêm a API privada e habilitam o endpoint público IPv4 com `0.0.0.0/0`. É uma exceção de laboratório para simplificar a subida e a desmontagem, não um padrão de produção. A autorização IAM e Kubernetes continua obrigatória.
+| Etapa | Instalação |
+| --- | --- |
+| **01** | [Bootstrap](../labs/01-platform-management-cluster.md): rede, EKS e Argo CD gerenciado; registrar o Hub por ARN. |
+| **02** | [Argo Workflows](../labs/02-argo-workflows.md) pelo Argo CD central. |
+| **03** | [API do IaC Stack](../labs/03-iacstack-crd.md): CRDs oficiais. |
+| **04** | [Runtime do IaC Stack](../labs/04-iacstack-runtime.md): controller e pipeline de referência. |
 
-## Continuação da UAT
+O [primeiro sync](../labs/apoio/primeiro-sync-argo-cd.md) e o [Simulator](../labs/apoio/iacstack-simulator.md) são validações manuais, não pré-requisitos do Make. Crossplane permanece fora da trilha atual.
 
-O `make uat` percorre as Etapas 13–17. O `make all` prepara também o Hub. Cada plano com mudanças exige aprovação.
+## Fase 3 — Spoke UAT: `make uat`
 
-| ID de referência | Entrega posterior |
-| :--- | :--- |
-| **15** | [EKS Non-PCI e PCI](../labs/15-uat-eks.md) em state separado, consumindo VPC e subnets da Foundation. |
-| **16** | Onboarding pelo Argo CD central, add-ons e Argo CD local no Management. |
-| **17** | Consumo por ESO dos parâmetros do GitOps Bridge. |
-| **18** | Primeiro deploy de workload Non-PCI, após provisionar o destino. |
+| Etapa | Instalação |
+| --- | --- |
+| **13** | [Spoke Foundation](../labs/13-uat-spoke-foundation.md): VPC, subnets, EKS Management e publicação do GitOps Bridge. |
+| **15** | [EKS Non-PCI e PCI](../labs/15-uat-eks.md) privados, em state separado e consumindo as subnets da Foundation. |
+| **16** | [Onboarding, Argo CD local e ESO](../labs/16-uat-management.md) no Management. |
+| **17** | [SecretStore e ExternalSecret](../labs/17-uat-bridge.md) para consumo do Bridge. |
 
-O uso do EKS PCI fica condicionado ao exercício de isolamento da Etapa 30. A consulta privada da observabilidade permanece prevista nas Etapas 26–27.
+`make all` executa as duas fases de instalação nessa ordem; cada plano com mudanças exige aprovação. Mantivemos os IDs da UAT. A antiga Etapa 14 é o [teste manual da rede e do Management](../labs/apoio/rede-management-uat.md), referenciado pela execução. A **Etapa 18**, primeiro workload Non-PCI, vem depois e ainda não entra no Make. O uso de PCI depende da validação de isolamento da Etapa 30.
+
+No lab descartável, Hub e Management da UAT mantêm API privada e a exceção de endpoint público IPv4 `0.0.0.0/0`; IAM e RBAC continuam obrigatórios. Não reutilizar essa abertura em produção. Os EKS de workload continuam privados.
 
 ## Fase 4 — Domain Infrastructure com IaC Stack (planejada)
 

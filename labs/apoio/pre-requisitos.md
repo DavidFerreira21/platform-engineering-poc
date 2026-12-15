@@ -75,13 +75,13 @@ make configure
 
 O assistente prepara o profile `platform-hub` com `aws configure sso` se necessário e usa STS para descobrir a conta de plataforma. Registra o nome e a região da sessão do Hub e solicita os IDs das contas e os permission sets de UAT e PROD. Solicita também o ARN do IAM Identity Center, o ID do grupo ADMIN do Argo CD. Se `hub.auto.tfvars` já existir, é possível preservar seus valores.
 
-O cadastro [common.yaml](../foundation/config/common.yaml) conserva os padrões de backend S3, retenção e roles. As três contas devem ser distintas e reais; os Labs 01–06 não provisionam UAT/PROD. O Hub continua em us-east-1. Configurações de outras regiões requerem adaptação da rede, AZs e backend, fora do aceite atual.
+O cadastro [common.yaml](../../foundation/config/common.yaml) conserva os padrões de backend S3, retenção e roles. As três contas devem ser distintas e reais; os Labs 01–06 não provisionam UAT/PROD. O Hub continua em us-east-1. Configurações de outras regiões requerem adaptação da rede, AZs e backend, fora do aceite atual.
 
 O ARN da instância, a região e o grupo usados pelo Argo CD ficam no `hub.auto.tfvars` local. A URL do portal e os tokens SSO ficam na configuração local da AWS CLI. O Hub descartável usa `0.0.0.0/0` por padrão para evitar alterações a cada troca de IP. A API fica acessível pela internet e exige autenticação e autorização. Para adotar esse padrão em instalações antigas, remova o override `api_public_access_cidrs` do arquivo local. Para acesso somente privado, use `api_public_access_cidrs = []` e prepare a rede de gestão.
 
 Com a sessão local cadastrada, `make profiles` prepara `platform-hub`, `entity-a-uat` e `entity-a-prod` a partir do `common.yaml`. Use `make profiles PROFILE=entity-a-uat` para preparar só UAT. Em outra máquina, cadastre a sessão uma vez com `aws configure sso-session`, usando o nome e a região do cadastro. O login da sessão pode ser compartilhado pelos três profiles. [Configuração de SSO da AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sso.html)
 
-O assistente também atualiza as fontes Git do lab e grava os IDs do Hub e da UAT nos JSONs de trust e permissão, incluindo o [JSON da trust da Execution](../foundation/iam/executor/target-trust.json). Antes de publicar, revisar:
+O assistente também atualiza as fontes Git do lab e grava os IDs do Hub e da UAT nos JSONs de trust e permissão, incluindo o [JSON da trust da Execution](../../foundation/iam/executor/target-trust.json). Antes de publicar, revisar:
 
 ```bash
 git status --short
@@ -90,17 +90,17 @@ git diff
 
 Confirmar que apenas os arquivos esperados foram alterados, que hub.auto.tfvars não está rastreado e que não há segredos ou dados corporativos. Publicar as alterações aprovadas na main do próprio repositório antes da instalação. A instalação exige checkout limpo e SHA publicado. O preflight verifica novamente a consistência das referências.
 
-Também é possível configurar manualmente `common.yaml`, o profile, os ARNs das trusts e da policy da Client, as referências Git e o `hub.auto.tfvars`. [Exemplo de tfvars](../foundation/stacks/platform-hub/hub.tfvars.example)
+Também é possível configurar manualmente `common.yaml`, o profile, os ARNs das trusts e da policy da Client, as referências Git e o `hub.auto.tfvars`. [Exemplo de tfvars](../../foundation/stacks/platform-hub/hub.tfvars.example)
 
 A instalação consulta o ARN do EKS. A imagem do runner já está fixada no catálogo do Hub.
 
 ### Preparar o acesso à UAT
 
-A Spoke Foundation reutiliza as roles Client e Execution já provisionadas na conta UAT. Elas não fazem parte da subida nem do teardown do lab. Em outra conta, preparar IAM previamente (por exemplo, via CloudFormation). Se necessário, preparar apenas o profile local com `make profiles PROFILE=entity-a-uat` e renovar a sessão SSO. [Pré-requisitos da Spoke Foundation](09-14-uat-spoke-foundation.md#pré-requisitos-para-a-spoke-foundation).
+A Spoke Foundation reutiliza as roles Client e Execution já provisionadas na conta UAT. Elas não fazem parte da subida nem do teardown do lab. Em outra conta, preparar IAM previamente (por exemplo, via CloudFormation). Se necessário, preparar apenas o profile local com `make profiles PROFILE=entity-a-uat` e renovar a sessão SSO. [Pré-requisitos da Spoke Foundation](../13-uat-spoke-foundation.md#pré-requisitos-para-a-spoke-foundation).
 
 ## 4. Preparar os buckets uma única vez
 
-Na raiz do repositório, use a sessão da Plataforma em `us-east-1`. Confira a conta no [cadastro](../foundation/config/common.yaml) e o custo de armazenamento, versões e requisições antes de autorizar a criação. Os dois buckets sobrevivem ao teardown do Hub.
+Na raiz do repositório, use a sessão da Plataforma em `us-east-1`. Confira a conta no [cadastro](../../foundation/config/common.yaml) e o custo de armazenamento, versões e requisições antes de autorizar a criação. Os dois buckets sobrevivem ao teardown do Hub.
 
 ```bash
 export AWS_PROFILE=platform-hub
@@ -120,7 +120,7 @@ aws s3api list-buckets --query 'Buckets[].Name' --output table
 | `$state_bucket` | State do Terraform do Hub na chave `platform/hub/terraform.tfstate` |
 | `$stack_bucket` | Execuções do IaCStack com state em `backend/` e artifacts em `artifacts/` |
 
-Para personalizar o primeiro nome em uma instalação nova, exporte `HUB_STATE_BUCKET` antes do bloco e mantenha o mesmo valor nas próximas sessões. O segundo nome segue o padrão do cadastro comum. Se já houver state, preserve o destino ou siga a [migração de backend](../foundation/stacks/README.md#migrar-um-hub-existente-com-state-local).
+Para personalizar o primeiro nome em uma instalação nova, exporte `HUB_STATE_BUCKET` antes do bloco e mantenha o mesmo valor nas próximas sessões. O segundo nome segue o padrão do cadastro comum. Se já houver state, preserve o destino ou siga a [migração de backend](../../foundation/stacks/README.md#migrar-um-hub-existente-com-state-local).
 
 **Se os dois buckets já estiverem preparados**, siga para a Etapa 01. Se a listagem falhar, confira a sessão e as permissões antes de prosseguir. Em `us-east-1`, repetir [CreateBucket](https://docs.aws.amazon.com/AmazonS3/latest/API/API_Error.html) para um bucket próprio pode redefinir suas ACLs.
 
@@ -167,7 +167,7 @@ EOF
 )
 ```
 
-Aplique a [retenção de sete dias](../foundation/config/iacstack-artifact-lifecycle.json) somente no bucket novo do IaCStack. As duas regras atingem apenas `artifacts/`. Nunca expire o state em `backend/`.
+Aplique a [retenção de sete dias](../../foundation/config/iacstack-artifact-lifecycle.json) somente no bucket novo do IaCStack. As duas regras atingem apenas `artifacts/`. Nunca expire o state em `backend/`.
 
 ```bash
 aws s3api put-bucket-lifecycle-configuration --bucket "$stack_bucket" \
@@ -189,4 +189,4 @@ make up-01
 
 O comando Bash de ferramentas funciona mesmo sem Make ou Python. O preflight mostra o que falta e aponta para as instruções acima. Corrigir tudo antes de provisionar. O Lab 01 verifica ferramentas e configuração antes do login, confere STS após o login e mantém o plan/apply interativo. Os Labs 02–08 verificam os recursos reais das etapas anteriores; se faltar uma dependência, a execução é interrompida, sem reinstalar ou destruir automaticamente. make status indica presença/prontidão, não certifica que os testes foram executados. Após limpeza de uma demo, sua etapa pode aparecer pendente; reinstalar somente se desejar retomar a montagem cumulativa.
 
-[Guias](README.md) · [Lab 01](01-platform-management-cluster.md)
+[Guias](../README.md) · [Lab 01](../01-platform-management-cluster.md)

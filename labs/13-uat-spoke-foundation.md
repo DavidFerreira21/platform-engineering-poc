@@ -1,6 +1,6 @@
 # Spoke Foundation da UAT via GitOps
 
-[← Runtime do IaC Stack](05-iacstack-runtime.md) · [Roteiro](../docs/learning-roadmap.md)
+[← Runtime do IaC Stack](04-iacstack-runtime.md) · [Roteiro](../docs/learning-roadmap.md)
 
 ## Objetivo
 
@@ -14,7 +14,7 @@ Conferir a cadeia IAM, sincronizar a intenção de rede e Management e aguardar 
 
 As roles `TerraformClient` e `TerraformExecution-entity-a-uat`, suas policies e trusts **já existem na conta UAT** e ficam fora da reconstrução do lab. Em outra conta, a base de IAM pode ser provisionada previamente via CloudFormation ou mecanismo equivalente. Não recriar nem editar as roles no fluxo deste guia. O primeiro Workflow confere conta, região, identidade assumida e backend antes do plan.
 
-Para um Hub novo, `make up` instala a trilha base sem os exercícios de Simulator e LabMessage. Para um Hub existente, usar a Application da pipeline do Lab 05 na mesma revisão aprovada do WorkflowTemplate e dos ConfigMaps. Drenar execuções ativas antes de atualizar o runtime; não remover CRs ou state para fazer upgrade.
+Para um Hub novo, `make up` instala a trilha base sem os exercícios de Simulator e LabMessage. Para um Hub existente, usar a Application da pipeline do Lab 04 na mesma revisão aprovada do WorkflowTemplate e dos ConfigMaps. Drenar execuções ativas antes de atualizar o runtime; não remover CRs ou state para fazer upgrade.
 
 Revisar os parâmetros:
 
@@ -63,10 +63,10 @@ O Bridge publica sete parâmetros não secretos no mesmo apply: ID da VPC, quatr
 
 ## Validação opcional
 
-Para conferir o cluster e o Bridge no EKS, use os [testes manuais da Spoke Foundation](testes-eks.md#spoke-foundation). A [Etapa 14](14-uat-network.md) verifica o Bridge antes de iniciar os clusters privados.
+Para conferir o cluster e o Bridge no EKS, use os [testes manuais da Spoke Foundation](apoio/testes-eks.md#spoke-foundation). A [Etapa 14](apoio/rede-management-uat.md) verifica o Bridge antes de iniciar os clusters privados.
 
 ## Desmontagem e limitações
 
 Desmontar primeiro os workloads dependentes, depois a Spoke Foundation, por intenções explícitas de destroy via GitOps e com planos aprovados. O destroy da fundação abrange Management, rede e parâmetros do Bridge. Não excluir Application, CR, role, state ou binding no lugar de destruir os recursos. Conservar a identidade de execução até concluir. O consumo do Bridge via ESO continua na Etapa 17.
 
-**Evidência:** a rede UAT foi exercitada e o operador relatou testes de drift. Na rodada de 14–15/12, o inventário AWS confirmou Management, PCI e Non-PCI antes do teardown e a ausência dos três depois. Esse inventário não substitui a evidência da execução aprovada nem do consumo pelo ESO. `make up` instala a base do Hub (01, 03, 04 e 05).
+**Evidência:** a rede UAT foi exercitada e o operador relatou testes de drift. Na rodada de 14–15/12, o inventário AWS confirmou Management, PCI e Non-PCI antes do teardown e a ausência dos três depois. Esse inventário não substitui a evidência da execução aprovada nem do consumo pelo ESO. `make up` instala a base do Hub (01, 02, 03 e 04).

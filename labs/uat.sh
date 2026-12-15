@@ -15,7 +15,7 @@ uat_connect() {
   management_arn="arn:aws:eks:us-east-1:$uat_account:cluster/entity-a-uat-management"
   hub -n argocd get application iacstack-pipeline -o json |
     jq -e --arg sha "$revision" '.status.sync.revisions == [$sha, $sha]' >/dev/null ||
-    { echo 'Confira a revisão da pipeline. Para atualizar, drene as execuções e siga o Lab 05.' >&2; return 1; }
+    { echo 'Confira a revisão da pipeline. Para atualizar, drene as execuções e siga o Lab 04.' >&2; return 1; }
 }
 
 uat_application() {

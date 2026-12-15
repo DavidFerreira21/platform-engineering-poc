@@ -24,7 +24,7 @@ O recurso **`IaCStack`** tem um CRD próprio versionado na Etapa 04. Na Etapa 05
 
 ### Contrato inicial
 
-A Etapa 04 publica `iacstack.io/v1alpha1` com escopo de namespace. O schema exige `spec.sourceRef.repository/path`. `sourceRef.version` tem default `latest` e `inputs` aceita um mapa opcional de strings. A Etapa 04 valida o dry-run na API do Hub e a Etapa 06 executa a solicitação do Simulator. [Schema](https://github.com/iacstack/iac-stack-controller/blob/v0.1.0-alpha.2/config/crd/iacstack.yaml) · [Exemplo](../../control-plane/iacstack/examples/simulator/stacks.yaml) · [Guia da Etapa 04](../../labs/04-iacstack-crd.md)
+A Etapa 04 publica `iacstack.io/v1alpha1` com escopo de namespace. O schema exige `spec.sourceRef.repository/path`. `sourceRef.version` tem default `latest` e `inputs` aceita um mapa opcional de strings. A Etapa 04 valida o dry-run na API do Hub e a Etapa 06 executa a solicitação do Simulator. [Schema](https://github.com/iacstack/iac-stack-controller/blob/v0.1.0-alpha.2/config/crd/iacstack.yaml) · [Exemplo](../../control-plane/iacstack/examples/simulator/stacks.yaml) · [Guia da Etapa 04](../../labs/03-iacstack-crd.md)
 
 ### Configuração por entidade e ambiente
 
@@ -194,7 +194,7 @@ O código, a pipeline CI/CD **e os manifests Kubernetes da aplicação de exempl
 ## Faseamento e pendências
 
 - **Etapa 04.** A Application `iacstack-crd` entrega o CRD pelo catálogo do Hub. A API Kubernetes valida exemplos com dados fictícios.
-- **Etapas 05–06.** As Applications do controller e da pipeline publicam os blocos. A Application do Simulator sincroniza as solicitações de teste. [Guia da Etapa 05](../../labs/05-iacstack-runtime.md) · [Simulator](../../labs/06-iacstack-simulator.md)
+- **Etapas 05–06.** As Applications do controller e da pipeline publicam os blocos. A Application do Simulator sincroniza as solicitações de teste. [Guia da Etapa 05](../../labs/04-iacstack-runtime.md) · [Simulator](../../labs/apoio/iacstack-simulator.md)
 - **Etapas 07–10.** Aceite Crossplane local, Foundation da conta de plataforma, bootstrap externo do Hub EKS e reinstalação dos mesmos blocos.
 - **Etapas 11–12.** Registro UAT, identidade temporária do executor a partir do Hub EKS e inicialização autorizada do backend.
 - **Etapa 13.** Rede UAT aplicada com a revisão dos YAMLs selecionada na stack, state segregado, lock e aprovação humana do plano imutável.

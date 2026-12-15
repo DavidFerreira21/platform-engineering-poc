@@ -2,7 +2,7 @@
 
 > **Ensaio histórico, fora da trilha atual.** Não execute este guia na montagem atual. Para reproduzir os comandos originais, consulte a [revisão histórica](https://github.com/DavidFerreira21/platform-engineering-poc/blob/27377a0/labs/07-crossplane-core.md).
 
-[← Etapa 05](05-iacstack-runtime.md) · [Spoke Foundation →](09-14-uat-spoke-foundation.md)
+[← Etapa 05](../04-iacstack-runtime.md) · [Spoke Foundation →](../13-uat-spoke-foundation.md)
 
 ## Objetivo
 
@@ -14,7 +14,7 @@ Sincronizar o chart Helm 2.4.3 e conferir a prontidão do Core durante a própri
 
 ## Por que fizemos assim
 
-O Core tem lifecycle independente das APIs e das solicitações. O chart oficial usa [values versionados](../control-plane/crossplane/helm/values.yaml), preservando os defaults já utilizados. As Capabilities e seus Providers têm lifecycle próprio. Os recursos de demonstração ficam no exercício opcional.
+O Core tem lifecycle independente das APIs e das solicitações. O chart oficial usa [values versionados](../../control-plane/crossplane/helm/values.yaml), preservando os defaults já utilizados. As Capabilities e seus Providers têm lifecycle próprio. Os recursos de demonstração ficam no exercício opcional.
 
 ## 1. Conectar e sincronizar o Core
 
@@ -52,4 +52,4 @@ O manifest mantém ignoreDifferences limitado ao campo data dos três Secrets TL
 
 ## O que observar
 
-Validação funcional opcional: [testes manuais no EKS](testes-eks.md#crossplane).
+Validação funcional opcional: [testes manuais no EKS](../apoio/testes-eks.md#crossplane).

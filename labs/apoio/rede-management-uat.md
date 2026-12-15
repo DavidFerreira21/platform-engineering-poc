@@ -1,17 +1,16 @@
-# Etapa 14 — Rede e Management da UAT
+# Teste manual — Rede e Management da UAT
 
 ## Objetivo
 
-Conferir o resultado da [Foundation](09-14-uat-spoke-foundation.md) antes de criar os EKS privados.
+Conferir o resultado da [Foundation](../13-uat-spoke-foundation.md) antes de criar os EKS privados.
 
 ## O que será feito
 
 Consultar o Bridge e conferir doze IDs distintos, três AZs por grupo e as subnets do Management.
 
-<!-- make:up -->
 ```bash
 source labs/uat.sh
-uat_connect 14
+uat_connect 13
 uat_ready entity-a-uat-spoke-foundation
 bridge="$(uat ssm get-parameters-by-path --path /platform/entity-a/uat/spoke-foundation/ --recursive --output json |
   jq -e '.Parameters | map({key: (.Name | split("/") | last), value: .Value}) | from_entries')"
@@ -38,4 +37,4 @@ A raiz seguinte lê o SSM da UAT. As subnets de database ficam reservadas, sem c
 
 ## O que observar
 
-Se uma consulta falhar, conferir a conta, os parâmetros e o plano anterior. Só avançar para a [Etapa 15](15-uat-eks.md) com os quatro grupos válidos.
+Se uma consulta falhar, conferir a conta, os parâmetros e o plano anterior. Só avançar para a [Etapa 15](../15-uat-eks.md) com os quatro grupos válidos.

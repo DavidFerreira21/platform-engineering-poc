@@ -13,7 +13,7 @@ Não abra porta, não troque CIDR e não altere um security group compartilhado.
 
 ## 1. Preparar o Hub e o runtime
 
-No WSL, siga os [pré-requisitos](00-prerequisites.md) para ferramentas, configuração
+No WSL, siga os [pré-requisitos](pre-requisitos.md) para ferramentas, configuração
 local e SSO. Faça checkout da revisão publicada no Git que o Argo e o runner
 conseguem ler. Não inclua credenciais, ARNs de acesso privado, state ou tfvars
 locais no commit. Comece com a branch limpa e sincronizada com a origem.
@@ -32,13 +32,13 @@ make up-02
 ```
 
 Os dois SHAs devem coincidir. Revise o plan da Etapa 01 antes de aplicar.
-Use a [Etapa 03](03-argo-workflows.md) em modo local sem criar ALB público.
+Use a [Etapa 03](../02-argo-workflows.md) em modo local sem criar ALB público.
 Não execute `make up`: sobe todas as etapas.
 
 ```bash
+make up-02
 make up-03
 make up-04
-make up-05
 ```
 
 A Etapa 04 instala a API (CRD); a Etapa 05 instala o controller e o runtime
@@ -67,10 +67,10 @@ kubectl --context "${hub_arn:?}" -n argo-workflows port-forward \
 ```
 
 Abra [https://localhost:2746](https://localhost:2746). Em outro terminal, gere
-o token temporário conforme a [Etapa 03](03-argo-workflows.md#3-acessar-a-interface-web).
+o token temporário conforme a [Etapa 03](argo-workflows.md#3-acessar-a-interface-web).
 Cole no login da UI com o prefixo `Bearer`. Não grave a autenticação, não inclua
 o token em comandos da demo gravada e não o use num endpoint sem verificar sua
-identidade. Para acesso público, siga a [publicação opcional da UI](03-argo-ui.md).
+identidade. Para acesso público, siga a [publicação opcional da UI](argo-workflows-alb.md).
 
 ## 3. Preparar a conta e criar a EC2
 
@@ -208,10 +208,10 @@ para remover os componentes da demo após a verificação. Se falhar, preserve
 runtime, intenção e state e investigue. Nunca apague o CR, a Application ou
 o state para substituir o destroy, nem force finalizers.
 
-Feche o port-forward. Se publicou a UI, siga o [teardown do ALB](../workflow-plane/argo-workflows/teardown.md). Se também for desmontar o Hub,
-siga os guias de [teardown do IaCStack](../control-plane/iacstack/teardown.md),
-[Argo Workflows](../workflow-plane/argo-workflows/teardown.md) e
-[Hub](../workflow-plane/argocd/hub/teardown.md) nessa ordem; o bucket/state
+Feche o port-forward. Se publicou a UI, siga o [teardown do ALB](../../workflow-plane/argo-workflows/teardown.md). Se também for desmontar o Hub,
+siga os guias de [teardown do IaCStack](../../control-plane/iacstack/teardown.md),
+[Argo Workflows](../../workflow-plane/argo-workflows/teardown.md) e
+[Hub](../../workflow-plane/argocd/hub/teardown.md) nessa ordem; o bucket/state
 não é descartado por este lab.
 
 **Aceite da demo:** os dois caminhos da política precisam ser observados na

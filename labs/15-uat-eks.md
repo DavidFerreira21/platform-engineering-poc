@@ -30,4 +30,4 @@ O segundo state consome a rede do primeiro e prepara o RBAC do Management já at
 
 ## O que observar
 
-Conferir os custos dos dois EKS e o RBAC no plano. O perfil PCI permanece sem dados e workloads até validar o isolamento. Seguir para a [Etapa 16](16-uat-management.md).
+Para conferir os grupos de sub-redes e o Management, siga a [validação manual da Foundation](apoio/rede-management-uat.md). Conferir os custos dos dois EKS e o RBAC no plano. O perfil PCI permanece sem dados e workloads até validar o isolamento. Seguir para a [Etapa 16](16-uat-management.md).
