@@ -32,7 +32,7 @@ configure_aws_profiles() {
 }
 
 resolve() {
-  local profile=/platform/profile/simulator.json slot repository path reference revision binding resolved
+  local role profile=/platform/profile/simulator.json slot repository path reference revision binding resolved
   : > /tmp/execution-result
   : > /tmp/execution-context
   slot="$(value .intent.stack)"
@@ -100,6 +100,11 @@ resolve() {
        variables:{slot:$slot, namespace:.resourceNamespace}}' "$profile")"
   fi
   binding="$(printf '%s' "$resolved" | sha256sum | cut -d ' ' -f 1)"
+  # A capability muda ao reconstruir o Hub. O ARN faz parte do plano, sem mudar o destino do state.
+  if [[ "$aws_stack" == eks ]]; then
+    role="$(jq -er .argocdRoleArn /platform/platform/platform.json)"
+    resolved="$(jq -ce --arg role "$role" '.variables.argocd_role_arn = $role' <<<"$resolved")"
+  fi
   if [[ -n "$(value '.binding // ""')" && "$(value .binding)" != "$binding" ]]; then
     block BindingChanged 'O perfil efetivo diverge do vínculo registrado para a stack.'
     return

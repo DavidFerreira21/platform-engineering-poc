@@ -1,4 +1,4 @@
-# Perfil UAT: ativar PCI somente quando houver aprovação e orçamento.
+# Clusters privados sem workloads. O apply exige aprovação no Argo Workflows.
 eks:
   publishParameterStore: true
   # null resolve uma versão em suporte padrão; fixe antes do primeiro apply se desejado.
@@ -6,5 +6,5 @@ eks:
   networking:
     apiClientCidrs: []
   clusters:
-    nonPci: false  # habilitar na Etapa 15
-    pci: false
+    nonPci: true
+    pci: true

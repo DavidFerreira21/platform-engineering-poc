@@ -71,3 +71,56 @@ result := {"decision": "RequireApproval", "reason": "Mudança AWS exige revisão
 		allowed(c)
 	}
 }
+
+addon_addresses := {
+	"aws_eks_access_entry.addons",
+	"kubernetes_namespace_v1.addon[\"argocd\"]",
+	"kubernetes_namespace_v1.addon[\"external-secrets\"]",
+	"kubernetes_role_binding_v1.addon[\"argocd\"]",
+	"kubernetes_role_binding_v1.addon[\"external-secrets\"]",
+	"kubernetes_cluster_role_v1.crds",
+	"kubernetes_cluster_role_binding_v1.crds",
+}
+
+allowed(c) if {
+	c.mode == "managed"
+	c.address in addon_addresses
+	startswith(c.address, sprintf("%s.", [c.type]))
+	not unsafe(c)
+	addon_scope(c)
+}
+
+addon_scope(c) if context.operation == "destroy"
+
+addon_scope(c) if {
+	c.type == "aws_eks_access_entry"
+	c.change.after.cluster_name == "entity-a-uat-management"
+	c.change.after.principal_arn == context.variables.argocd_role_arn
+	c.change.after.kubernetes_groups == ["platform:management-addons"]
+}
+
+addon_scope(c) if {
+	c.type == "kubernetes_namespace_v1"
+	c.change.after.metadata[0].name in {"argocd", "external-secrets"}
+}
+
+addon_scope(c) if {
+	c.type == "kubernetes_role_binding_v1"
+	c.change.after.metadata[0].namespace in {"argocd", "external-secrets"}
+	c.change.after.subject[0].name == "platform:management-addons"
+}
+
+addon_scope(c) if {
+	c.type == "kubernetes_cluster_role_binding_v1"
+	c.change.after.role_ref[0].name == "management-addon-crds"
+	c.change.after.subject[0].name == "platform:management-addons"
+}
+
+addon_scope(c) if {
+	c.type == "kubernetes_cluster_role_v1"
+	c.change.after.metadata[0].name == "management-addon-crds"
+	every rule in c.change.after.rule {
+		rule.resources in {["customresourcedefinitions"], ["namespaces"]}
+		every verb in rule.verbs { verb in {"get", "list", "watch", "create", "patch", "update"} }
+	}
+}

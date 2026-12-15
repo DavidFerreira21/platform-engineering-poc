@@ -9,7 +9,8 @@ O lab usa o **Hub EKS Auto Mode**. As etapas seguem a ordem de dependências do 
 | **03** | [Instalar Argo Workflows](03-argo-workflows.md) |
 | **04** | [API](04-iacstack-crd.md) e [runtime do IaC Stack](05-iacstack-runtime.md) |
 | **05** | [Instalar Crossplane Core](07-crossplane-core.md) |
-| **06** | [Subir a Spoke Foundation via GitOps](09-14-uat-spoke-foundation.md) e parar antes de PCI/Non-PCI |
+| **06** | [Subir a Spoke Foundation via GitOps](09-14-uat-spoke-foundation.md) e [validar a rede](14-uat-network.md) |
+| **07** | [EKS privados](15-uat-eks.md), [Argo CD local e ESO](16-uat-management.md) e [teste do Bridge](17-uat-bridge.md) |
 
 Validação funcional, incluindo primeiro sync, Simulator e LabMessage: [testes manuais no EKS](testes-eks.md). Os alvos antigos do Makefile ficam disponíveis para reprodução pontual.
 
@@ -45,7 +46,9 @@ make check-labs
 make up-01
 make up-05
 make up-all-steps
-# Aliases: make up ou make all
+# make up instala somente o Hub
+make uat  # Hub existente, na revisão publicada
+make all  # reconstrução completa, Hub e UAT
 ```
 
 O `make up` (ou `make up-all-steps`) executa os alvos históricos **01, 03, 04, 05 e 07**. `make up-02`, `make up-06` e `make up-08` são exercícios opcionais para repetir verificações, não dependências. O preflight de cada alvo verifica os componentes da trilha base, sem reinstalá-los. A Etapa 03 mantém a UI local. [`make argo-ui`](03-argo-ui.md) publica um ALB HTTPS opcional com custo. O Terraform do Hub continua exigindo aprovação interativa.

@@ -60,7 +60,9 @@ Após conferir os valores, registrar os ConfigMaps de bootstrap do repositório 
 
 <!-- make:up -->
 ```bash
+argocd_role="$(aws --profile platform-hub --region "$region" eks describe-capability --cluster-name platform-hub --capability-name argocd --query capability.roleArn --output text)"
 sed -e "s|STATE_BUCKET|${stack_bucket:?}|g" \
+    -e "s|ARGOCD_ROLE_ARN|${argocd_role:?}|g" \
     -e "s|STATE_ACCOUNT|${hub_account:?}|g" \
     -e "s|STATE_REGION|$region|g" \
     workflow-plane/argo-workflows/iacstack/artifact-repository.yaml | kubectl --context "${hub_arn:?}" apply -f -

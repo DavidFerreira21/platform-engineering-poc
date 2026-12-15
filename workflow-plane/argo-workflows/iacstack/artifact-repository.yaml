@@ -20,4 +20,4 @@ metadata:
   namespace: argo-workflows
 data:
   platform.json: |
-    {"accountId":"STATE_ACCOUNT","region":"STATE_REGION","bucket":"STATE_BUCKET"}
+    {"accountId":"STATE_ACCOUNT","region":"STATE_REGION","bucket":"STATE_BUCKET","argocdRoleArn":"ARGOCD_ROLE_ARN"}
