@@ -32,7 +32,7 @@ class ObservabilityUatTest(unittest.TestCase):
         infra = self.read(HUB_APPS / "entity-a-uat-observability.yaml")["spec"]
         self.assertEqual(infra["destination"]["namespace"], "contoso-bank-uat")
 
-    def test_processors_send_metrics_direct_and_gateway_requires_client_cert(self):
+    def test_metrics_keep_sigv4_and_internal_otlp_uses_no_certificates(self):
         pairs = {
             "management-collector": "otel-collector-config.yaml",
             "nonpci-collector": "otel-collector-config.yaml",
@@ -43,9 +43,18 @@ class ObservabilityUatTest(unittest.TestCase):
             self.assertEqual(pipes["metrics"]["exporters"], ["prometheusremotewrite/amp"])
             self.assertEqual(pipes["logs"]["exporters"], ["otlp/gateway"])
             self.assertEqual(pipes["traces"]["exporters"], ["otlp/gateway"])
-            self.assertIn("ca_file", cfg["exporters"]["otlp/gateway"]["tls"])
+            self.assertEqual(cfg["exporters"]["otlp/gateway"]["tls"], {"insecure": True})
+            self.assertEqual(cfg["exporters"]["prometheusremotewrite/amp"]["auth"],
+                             {"authenticator": "sigv4auth"})
+            collector = self.read(SPOKE / agent / "collector.yaml")
+            volumes = collector["spec"]["template"]["spec"]["volumes"]
+            self.assertNotIn("tls", {v["name"] for v in volumes})
         gateway = self.read(SPOKE / "gateway/otel-gateway-config.yaml")
-        self.assertIn("client_ca_file", gateway["receivers"]["otlp"]["protocols"]["grpc"]["tls"])
+        receiver = gateway["receivers"]["otlp"]["protocols"]["grpc"]
+        self.assertNotIn("tls", receiver)
+        self.assertNotIn("auth", receiver)
+        deployment = self.read(SPOKE / "gateway/deployment.yaml")
+        self.assertNotIn("tls", {v["name"] for v in deployment["spec"]["template"]["spec"]["volumes"]})
         self.assertEqual(gateway["service"]["pipelines"]["logs"]["exporters"], ["otlphttp/loki"])
         self.assertEqual(gateway["service"]["pipelines"]["traces"]["exporters"], ["otlp/tempo"])
 
@@ -61,23 +70,6 @@ class ObservabilityUatTest(unittest.TestCase):
         self.assertEqual(svc["spec"]["ports"][0]["port"], 4317)
         self.assertNotIn("loadBalancerClass", svc["spec"])
         self.assertNotIn("annotations", svc["metadata"])
-
-    def test_tls_bootstrap_does_not_create_keys_after_an_inventory_error(self):
-        code = r"""
-source labs/observability-tls.sh
-obs_tls_target() {
-  case "$1 $2" in
-    'management get') return 1 ;;
-    *) echo unexpected >&2; return 1 ;;
-  esac
-}
-openssl() { echo unexpected >&2; return 1; }
-obs_tls_bootstrap
-"""
-        res = subprocess.run(["bash", "-c", code], cwd=ROOT, text=True, capture_output=True)
-        self.assertNotEqual(res.returncode, 0)
-        self.assertIn("inventário mTLS", res.stderr)
-        self.assertNotIn("unexpected", res.stderr)
 
     def test_cloudformation_identity_scopes_only_management_and_nonpci(self):
         class Loader(yaml.SafeLoader):

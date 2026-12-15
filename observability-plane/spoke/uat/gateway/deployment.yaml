@@ -38,9 +38,6 @@ spec:
             httpGet: {path: /, port: health}
           volumeMounts:
             - {name: config, mountPath: /etc/otel, readOnly: true}
-            - {name: tls, mountPath: /etc/otel-tls, readOnly: true}
       volumes:
         - name: config
           configMap: {name: otel-gateway-config}
-        - name: tls
-          secret: {secretName: otel-gateway-tls, defaultMode: 288}

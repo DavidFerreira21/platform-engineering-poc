@@ -44,12 +44,9 @@ spec:
                 configMapKeyRef: {name: otel-runtime, key: gateway-endpoint}
           volumeMounts:
             - {name: config, mountPath: /etc/otel, readOnly: true}
-            - {name: tls, mountPath: /etc/otel-tls, readOnly: true}
             - {name: pod-logs, mountPath: /var/log/pods, readOnly: true}
       volumes:
         - name: config
           configMap: {name: otel-collector-config}
-        - name: tls
-          secret: {secretName: otel-agent-tls, defaultMode: 288}
         - name: pod-logs
           hostPath: {path: /var/log/pods, type: Directory}

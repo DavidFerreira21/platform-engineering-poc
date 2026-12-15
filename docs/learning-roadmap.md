@@ -86,7 +86,7 @@ Integrar a coleta e a consulta dos sinais do Hub e dos clusters do Environment. 
 
 | Etapa | Entrega | Evidência esperada |
 | :--- | :--- | :--- |
-| **26a–26c** | [Observabilidade da Spoke UAT](../labs/26a-uat-observability-infra.md) | AMP e S3 via IaC Stack, Loki/Tempo via Argo do Hub, Gateway e coletores via Argo local. O Non-PCI entrega logs e traces por NodePort privado com mTLS. Ao final do `make all`; `make observability-uat` repete só esta fase. |
+| **26a–26c** | [Observabilidade da Spoke UAT](../labs/26a-uat-observability-infra.md) | AMP e S3 via IaC Stack, Loki/Tempo via Argo do Hub, Gateway e coletores via Argo local. O Non-PCI entrega logs e traces por NodePort privado, sem certificados no lab UAT. Ao final do `make all`; `make observability-uat` repete só esta fase. |
 | **26 — Hub** | Consulta central e telemetria do Hub | Validar Collectors no Management e no Non-PCI, envio direto ao AMP e scrape do Argo CD local. Correlacionar métrica, log e trace de aplicação no Managed Grafana. Validar consulta ao AMP via IAM cross-account, a Loki/Tempo via PrivateLink e proxy autenticado. Conferir os sinais essenciais do Hub no CloudWatch. |
 | **27** | Diagnóstico, recuperação e custos | Interromper o OTel Gateway em UAT, confirmar amostras no AMP com horário posterior ao início da falha e receber alerta de um check externo ao Management EKS. Após recuperar o Gateway, medir fila, perda de logs e traces e custo. |
 | **28** | Drift Detection do IaCStack | Validar na AWS `driftCheckInterval` configurável, agendamento idempotente com jitter e verificação periódica; detectar alteração externa em stack UAT, registrar última/próxima checagem e condição/alerta **sem aplicar correção** |

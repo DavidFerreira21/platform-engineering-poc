@@ -26,7 +26,6 @@ jobs:
           bash -n labs/argocd-local.sh
           bash -n labs/spoke-apps-alb.sh
           bash -n labs/observability-uat.sh
-          bash -n labs/observability-tls.sh
           python3 -m py_compile labs/check_config.py
       - name: Validar contrato IaCStack e manifests
         run: |

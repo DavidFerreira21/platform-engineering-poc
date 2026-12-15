@@ -6,20 +6,19 @@ Entregar pelo **Argo local** o Gateway no Management e os coletores no Managemen
 
 ## O que será feito
 
-O Argo CD do Hub mantém a configuração do Argo local e habilita as métricas dele. O Argo local é dono dos manifests OTel. A identidade do operador prepara apenas permissões, entradas dos AppProjects e os Secrets temporários de mTLS; não há chaves no Git ou no Bridge.
+O Argo CD do Hub mantém a configuração do Argo local e habilita as métricas dele. O Argo local é dono dos manifests OTel. A identidade do operador prepara apenas permissões e entradas dos AppProjects.
 
-O Management usa o Service interno do Gateway. O Non-PCI usa um **NodePort privado** (TCP 30417) no nó que hospeda o Gateway, na mesma VPC. O Terraform libera somente as três sub-redes Non-PCI no security group do Management. O Gateway continua exigindo mTLS; não há ALB, NLB nem DNS novo. A etapa confirma o IP do nó no inventário de sub-redes Management e entrega o destino ao coletor via Argo. Se o nó for substituído, rode `make up-26c` novamente para atualizar o destino e reconciliar os coletores.
+O Management usa o Service interno do Gateway. O Non-PCI usa um **NodePort privado** (TCP 30417) no nó que hospeda o Gateway, na mesma VPC. O Terraform libera somente as três sub-redes Non-PCI no security group do Management. O Gateway recebe OTLP/gRPC sem TLS e sem autenticação do produtor, apenas neste lab descartável com sinais fictícios. Não há ALB, NLB, DNS novo nem certificados para distribuir. A etapa confirma o IP do nó no inventário de sub-redes Management e entrega o destino ao coletor via Argo. Se o nó for substituído, rode `make up-26c` novamente para atualizar o destino e reconciliar os coletores.
 
 ### Sincronizar ingestão
 
-O bloco primeiro prepara o Argo local e as identidades mTLS. Depois publica o Gateway e seu endpoint privado. Só então os coletores recebem os destinos e são sincronizados.
+O bloco primeiro prepara o Argo local. Depois publica o Gateway e seu endpoint privado. Só então os coletores recebem os destinos e são sincronizados.
 
 <!-- make:up -->
 ```bash
 source labs/uat.sh
 source labs/workload-private.sh
 source labs/observability-uat.sh
-source labs/observability-tls.sh
 uat_connect 26c
 uat_ready entity-a-uat-observability
 obs_context
@@ -29,7 +28,6 @@ obs_enable_management
 uat_application uat-argocd 10.17.0
 hub -n argocd wait application/uat-argocd --for='jsonpath={.status.health.status}=Healthy' --timeout=10m
 obs_local_projects
-obs_tls_bootstrap
 obs_apply_local gateway
 obs_apply_local gateway-network
 uat_management -n observability rollout status deployment/otel-gateway --timeout=3m

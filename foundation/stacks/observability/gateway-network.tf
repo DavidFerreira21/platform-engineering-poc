@@ -43,7 +43,7 @@ data "aws_subnet" "nonpci" {
 resource "aws_vpc_security_group_ingress_rule" "otel_nodeport" {
   for_each          = data.aws_subnet.nonpci
   security_group_id = data.aws_eks_cluster.management.vpc_config[0].cluster_security_group_id
-  description       = "OTLP mTLS da sub-rede Non-PCI para o Management"
+  description       = "OTLP privado da sub-rede Non-PCI para o Management"
   cidr_ipv4         = each.value.cidr_block
   ip_protocol       = "tcp"
   from_port         = 30417
