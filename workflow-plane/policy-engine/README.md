@@ -7,9 +7,11 @@ O OPA avalia o JSON do Terraform plan e o contexto resolvido pela pipeline. O Wo
 ## Organização
 
 - [engine/decision.rego](engine/decision.rego): contrato de saída, agregação, cobertura e precedência.
-- [profiles/profiles.yaml](profiles/profiles.yaml): composição dos perfis ativos: Simulator, Spoke Foundation, EKS e demo EC2.
+- [profiles/profiles.yaml](profiles/profiles.yaml): composição dos perfis ativos: Simulator, IAM, Network, EKS, ObjectStorage, Database e demo EC2.
 - [modules/common/policy.rego](modules/common/policy.rego): regras transversais obrigatórias.
-- [modules/spoke-foundation/policy.rego](modules/spoke-foundation/policy.rego) e [modules/eks/policy.rego](modules/eks/policy.rego): regras de infraestrutura ativa da UAT.
+- [modules/iam/policy.rego](modules/iam/policy.rego), [modules/network/policy.rego](modules/network/policy.rego) e [modules/eks/policy.rego](modules/eks/policy.rego): limites de cada state da UAT. IAM restringe as roles e vínculos de policy; EKS não cria as roles.
+- [modules/object-storage/policy.rego](modules/object-storage/policy.rego) e [modules/database/policy.rego](modules/database/policy.rego): bucket privado com TLS obrigatório e Aurora pequeno, privado e alcançável apenas pelas sub-redes Non-PCI consultadas no plano.
+- [modules/spoke-foundation/policy.rego](modules/spoke-foundation/policy.rego): política histórica, sem slot ativo na pipeline.
 - [modules/simulator/policy.rego](modules/simulator/policy.rego): regras do exercício local, com CIDR, identidade do ConfigMap e drift.
 - [modules/bridge/policy.rego](modules/bridge/policy.rego): cobertura explícita dos parâmetros SSM gerenciados pelo módulo Terraform, allowlist e proteção de remoção.
 - [kustomization.yaml](kustomization.yaml): pacote imutável de políticas para o Workflow.
@@ -24,21 +26,21 @@ O Platform Team adiciona os módulos ao pacote Kustomize e ao perfil ativo em YA
 
 ```yaml
 profiles:
-  spoke-foundation:
+  network:
     - common
-    - spoke_foundation
+    - network
     - bridge
   eks:
     - common
     - eks
     - bridge
-  spoke-foundation-xpto:
+  network-xpto:
     - common
-    - spoke_foundation
+    - network
     - xpto
 ```
 
-Os perfis `spoke-foundation` e `eks` exigem aprovação humana para mudanças, inclusive para parâmetros SSM. O módulo `bridge` cobre seus próprios endereços; `spoke_foundation` e `eks` cobrem a infraestrutura de seus respectivos planos. O perfil spoke-foundation-xpto é ilustrativo. O [perfil de execução confiável da UAT](../argo-workflows/iacstack/aws-spoke.json) informa `policyProfile`; o consumidor não escolhe o perfil no CRD. Perfil ausente, módulo inválido, erro OPA e mudanças sem cobertura bloqueiam a execução. Error > Deny > RequireApproval > AutoApply; NoChanges é tratado pelo engine. Destroy continua exigindo aprovação.
+Os perfis `iam`, `network`, `eks`, `object-storage` e `database` exigem aprovação humana para mudanças, inclusive para parâmetros SSM. O módulo `bridge` só cobre os nomes de metadados declarados de cada stack; senhas não entram nesse contrato. Cada módulo cobre apenas os recursos de seu próprio state. O perfil `network-xpto` é ilustrativo. O [perfil de execução confiável da UAT](../argo-workflows/iacstack/aws-spoke.json) informa `policyProfile`; o consumidor não escolhe o perfil no CRD. Perfil ausente, módulo inválido, erro OPA e mudanças sem cobertura bloqueiam a execução. Error > Deny > RequireApproval > AutoApply; NoChanges é tratado pelo engine. Destroy continua exigindo aprovação.
 
 ## Rastreabilidade
 

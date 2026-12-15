@@ -27,8 +27,9 @@ allowed(c) if {
 
 allowed(c) if {
 	c.mode == "managed"
-	some profile in {"pci", "nonpci"}
-	startswith(c.address, sprintf("module.eks.module.cluster[%s].", [json.marshal(profile)]))
+	cluster_address(c)
+	not c.type in {"aws_iam_role", "aws_iam_role_policy_attachment"}
+	managed_operation(c)
 	allowed_managed(c)
 }
 
@@ -85,6 +86,7 @@ addon_addresses := {
 allowed(c) if {
 	c.mode == "managed"
 	c.address in addon_addresses
+	managed_operation(c)
 	startswith(c.address, sprintf("%s.", [c.type]))
 	not unsafe(c)
 	addon_scope(c)
@@ -122,5 +124,87 @@ addon_scope(c) if {
 	every rule in c.change.after.rule {
 		rule.resources in {["customresourcedefinitions"], ["namespaces"]}
 		every verb in rule.verbs { verb in {"get", "list", "watch", "create", "patch", "update"} }
+	}
+}
+
+managed_operation(c) if data.policy_modules.common.creates_or_updates(c)
+managed_operation(c) if data.policy_modules.common.deletes(c)
+
+cluster_address(c) if {
+	some profile in {"pci", "nonpci"}
+	startswith(c.address, sprintf("module.eks.module.cluster[%s].", [json.marshal(profile)]))
+}
+
+cluster_address(c) if startswith(c.address, "module.management.module.cluster[\"management\"].")
+
+# O único endpoint público autorizado continua sendo o Management do lab.
+allowed(c) if {
+	c.mode == "managed"
+	c.type == "aws_eks_cluster"
+	c.address == "module.management.module.cluster[\"management\"].aws_eks_cluster.this[0]"
+	data.policy_modules.common.creates_or_updates(c)
+	endpoint := c.change.after.vpc_config[0]
+	endpoint.endpoint_private_access == true
+	endpoint.endpoint_public_access == true
+	endpoint.public_access_cidrs == ["0.0.0.0/0"]
+}
+
+bootstrap_addresses := {
+	"aws_eks_access_entry.bootstrap[0]": "aws_eks_access_entry",
+	"aws_eks_access_policy_association.bootstrap[0]": "aws_eks_access_policy_association",
+	"aws_eks_pod_identity_association.eso[0]": "aws_eks_pod_identity_association",
+}
+
+allowed(c) if {
+	c.mode == "managed"
+	c.type == bootstrap_addresses[c.address]
+	data.policy_modules.common.deletes(c)
+	c.change.before.cluster_name == "entity-a-uat-management"
+}
+
+allowed(c) if {
+	c.mode == "managed"
+	c.type == bootstrap_addresses[c.address]
+	data.policy_modules.common.creates_or_updates(c)
+	c.change.after.cluster_name == "entity-a-uat-management"
+	safe_bootstrap(c.type, c.change.after)
+}
+
+safe_bootstrap("aws_eks_access_entry", after) if {
+	after.principal_arn == context.target.roleArn
+}
+
+safe_bootstrap("aws_eks_access_policy_association", after) if {
+	after.principal_arn == context.target.roleArn
+	after.policy_arn == "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy"
+	after.access_scope[0].type == "cluster"
+}
+
+safe_bootstrap("aws_eks_pod_identity_association", after) if {
+	after.namespace == "external-secrets"
+	after.service_account == "external-secrets"
+	after.role_arn == sprintf("arn:aws:iam::%s:role/entity-a-uat-eso", [context.target.accountId])
+}
+
+unsafe(c) if {
+	endswith(c.address, ".aws_security_group_rule.cluster[\"argocd_management_api\"]")
+	c.change.after != null
+	not argocd_api_scope(c)
+}
+
+argocd_api_scope(c) if {
+	some profile in {"pci", "nonpci"}
+	c.address == sprintf("module.eks.module.cluster[%s].aws_security_group_rule.cluster[\"argocd_management_api\"]", [json.marshal(profile)])
+	rule := c.change.after
+	rule.type == "ingress"
+	rule.protocol == "tcp"
+	rule.from_port == 443
+	rule.to_port == 443
+	count(rule.cidr_blocks) > 0
+	every cidr in rule.cidr_blocks {
+		net.cidr_is_valid(cidr)
+		some private in ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"]
+		net.cidr_contains(private, cidr)
+		to_number(split(cidr, "/")[1]) >= 16
 	}
 }

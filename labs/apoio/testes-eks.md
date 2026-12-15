@@ -96,12 +96,4 @@ O [exercício LabMessage](../historico/08-crossplane-gitops.md) registra a evid�
 
 ## Spoke Foundation
 
-Não há um segundo apply de cluster nesta etapa. Depois do `Ready` da Spoke Foundation, conferir na conta UAT:
-
-```bash
-aws --profile entity-a-uat eks describe-cluster --name entity-a-uat-management --query 'cluster.{status:status,version:version,private:resourcesVpcConfig.endpointPrivateAccess,public:resourcesVpcConfig.endpointPublicAccess,cidrs:resourcesVpcConfig.publicAccessCidrs,subnets:resourcesVpcConfig.subnetIds}' --output table
-aws --profile entity-a-uat ssm get-parameters-by-path --path /platform/entity-a/uat/spoke-foundation --recursive --query 'Parameters[].Name' --output table
-```
-
-Esperado: Management `ACTIVE`, API privada habilitada e acesso público IPv4 `0.0.0.0/0`, três subnets de Management e sete parâmetros no prefixo autorizado. Confirmar identidade, custos e persistência dos parâmetros. A Etapa 15 exige um segundo plano para os workloads. Testar kubectl com a identidade IAM autorizada. O Argo CD central registra o Management por ARN e Access Entry; não depende da entrada pública do operador. PCI e Non-PCI permanecem só privados.
-
+O aceite da fundação agora segue as stacks [IAM](../13-uat-iam.md), [Network](../14-uat-network.md) e [EKS](../15-uat-eks.md). Use o [teste manual de rede e clusters](rede-management-uat.md) para conferir sub-redes e endpoints. O Argo CD central registra o Management por ARN e Access Entry; não usa o endpoint público do operador.

@@ -6,25 +6,28 @@ plan := json.unmarshal(input.document)
 context := json.unmarshal(input.context)
 changes := [c | some c in object.get(plan, "resource_changes", []); c.change.actions != ["no-op"]; startswith(c.address, "module.gitops_bridge.")]
 
-network_keys := {"vpc-id", "web-nonpci-subnet-ids", "web-pci-subnet-ids", "database-nonpci-subnet-ids", "database-pci-subnet-ids"}
+network_keys := {"vpc-id", "web-nonpci-subnet-ids", "web-pci-subnet-ids", "management-subnet-ids", "database-subnet-ids"}
 foundation_keys := {"vpc-id", "management-subnet-ids", "web-nonpci-subnet-ids", "web-pci-subnet-ids", "database-subnet-ids", "management/cluster-name", "management/cluster-endpoint"}
 eks_keys := {sprintf("%s/%s", [profile, field]) |
-	some profile in {"nonpci", "pci"}
+	some profile in {"management", "nonpci", "pci"}
 	some field in {"cluster-name", "cluster-endpoint"}
 }
 
-keys_for := {"network": network_keys, "spoke-foundation": foundation_keys, "eks": eks_keys}
-prefix := sprintf("/platform/%s/%s/%s/", [context.variables.entity, context.variables.environment, context.policyProfile])
+keys_for := {
+	"network": network_keys,
+	"spoke-foundation": foundation_keys,
+	"eks": eks_keys,
+	"iam": {"eks-cluster-role-arn", "eks-node-role-arn"},
+	"object-storage": {"bucket-name", "region"},
+	"database": {"host", "port", "database", "region", "credentials-secret-arn"},
+}
+
+bridge_prefix := object.get({"object-storage": "faturas-s3", "database": "faturas-database"}, context.policyProfile, context.policyProfile)
+prefix := sprintf("/platform/%s/%s/%s/", [context.variables.entity, context.variables.environment, bridge_prefix])
 
 valid_context if {
-	context.policyProfile in {"network", "spoke-foundation", "eks"}
-	context.target.type == "aws"
-	context.variables.entity == "entity-a"
-	context.variables.environment == "uat"
-	context.variables.account_id == context.target.accountId
-	context.variables.region == context.target.region
-	context.variables.execution_role_arn == context.target.roleArn
-	context.operation in {"apply", "destroy"}
+	some profile in object.keys(keys_for)
+	data.policy_modules.common.spoke_context(profile)
 }
 
 valid_parameter(c, snapshot) if {

@@ -64,10 +64,10 @@ As flags de Foundation e Core do registro descrevem a topologia prevista; não h
 Exemplo **ilustrativo** de Domain (identidade única):
 
 ```yaml
-# data-plane/entity-a/domains/cartoes-faturas/domain.yaml
-domain: cartoes-faturas
+# data-plane/entity-a/domains/faturas/domain.yaml
+domain: faturas
 entity: entity-a
-owners: [team-cartoes]
+owners: [team-faturas]
 environments: [uat, prod]
 policies:
   profile: standard
@@ -99,7 +99,7 @@ Existem **três personas**, não quatro equipes para as quatro camadas de owners
 
 **Dois tipos de Capabilities:** **Infrastructure Capabilities** (ofertas de recursos AWS consumidas pelo DevOps Federado) e **Application Capabilities** (padrões de runtime/build/deploy/telemetria consumidos pelos desenvolvedores; não exigem CRD próprio). Um **Golden Path / Starter Kit** combina padrões e automações para uma jornada específica. Backstage, CLI e Git são canais alternativos; Backstage não é gateway obrigatório.
 
-**Aplicação de referência da POC: Python FastAPI + Jinja2/HTML/CSS.** A Etapa 18 valida um workload HTTP mínimo no Non-PCI. Na **Fase 5 (Etapas 22–25)**, a squad entrega **Cartões e Faturas**, a aplicação de referência do banco digital fictício. O **Aurora PostgreSQL** guarda compras simuladas e fechamentos; a interface mostra a fatura na tela e oferece o PDF armazenado no bucket privado **S3**, com provisionamento futuro via IaC Stack. A esteira **GitHub Actions → ECR → atualização GitOps → Argo CD local** constrói e entrega a aplicação. A **Fase 7 (32–33)** estrutura a experiência e a **Fase 8 (34–35)** reutiliza a aplicação para comprovar o Golden Path com as três personas. [ADR-0007](adr/0007-personas-and-developer-experience.md)
+**Aplicação de referência da POC: Python FastAPI + Jinja2/HTML/CSS.** A Etapa 22 entrega um Ping HTTP mínimo no Non-PCI e Faturas no PCI pelo Argo local. Na **Fase 5 (Etapas 22–25)**, a squad entrega **Cartões e Faturas**, a aplicação de referência do banco digital fictício. O **Aurora PostgreSQL** guarda compras simuladas e fechamentos; a interface mostra a fatura na tela e oferece o PDF armazenado no bucket privado **S3**, com provisionamento via IaC Stack. A esteira **GitHub Actions → GHCR → atualização GitOps → Argo CD local** constrói e entrega a aplicação. A **Fase 7 (32–33)** estrutura a experiência e a **Fase 8 (34–35)** reutiliza a aplicação para comprovar o Golden Path com as três personas. [ADR-0007](adr/0007-personas-and-developer-experience.md)
 
 ## 4. Quatro camadas de ownership
 
@@ -130,14 +130,15 @@ platform-engineering-poc/
 │   └── entity-a/
 │       ├── core-infrastructure/         # compartilhado por ambiente
 │       │   ├── uat/
-│       │   │   ├── spoke-foundation/   # rede, EKS Management e Bridge
-│       │   │   └── eks/                # EKS PCI e Non-PCI
+│       │   │   ├── iam/                # roles de runtime
+│       │   │   ├── network/            # VPC e sub-redes
+│       │   │   └── eks/                # Management, PCI e Non-PCI
 │       │   └── prod/
 │       │       ├── management-eks/
 │       │       ├── eks-pci/
 │       │       └── eks-non-pci/
 │       └── domains/
-│           └── cartoes-faturas/
+│           └── faturas/
 │               ├── domain.yaml          # identidade única
 │               ├── uat/
 │               │   └── infrastructure/  # intenções IaCStack · DevOps Federado
@@ -150,7 +151,7 @@ platform-engineering-poc/
 
 **Repositório da aplicação de teste.** Previsto para a Fase 5 (Etapas 22–25), pertence às **Squads de Produto (Application Team)** e inclui `src/`, `tests/`, `Dockerfile`, `.github/workflows/` e `k8s/{base,overlays/uat,overlays/prod}`. O **Argo CD local** sincroniza esses manifests diretamente desse repositório.
 
-**Esta é a árvore-alvo.** A Etapa 01 provisiona o Hub EKS na conta de plataforma. A Etapa 13 usa o registro UAT para a primeira execução na AWS; a Etapa 31 prevê PROD para testar isolamento. Novos diretórios de Domain e Foundation acompanham as respectivas entregas. A [estrutura](repository-structure.md) especifica essa transição.
+**Esta é a árvore-alvo.** A Etapa 01 provisiona o Hub EKS na conta de plataforma. As Etapas 13–15 usam o registro UAT para IAM, Network e EKS; a Etapa 31 prevê PROD para testar isolamento. Novos diretórios de Domain e Foundation acompanham as respectivas entregas. A [estrutura](repository-structure.md) especifica essa transição.
 
 O monorepo demonstra autonomia via PR, revisão de paths e eventualmente CODEOWNERS. **CODEOWNERS sem regras de proteção não basta;** também são necessários RBAC Kubernetes, admission, IAM por conta e AppProjects Argo CD. Terraform state fica fora do Git.
 

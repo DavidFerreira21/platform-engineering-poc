@@ -49,3 +49,34 @@ variable "spoke_minimal" {
   type        = bool
   default     = false
 }
+
+variable "cluster_iam_role_arn" {
+  description = "Role externa da Spoke. O Hub continua criando sua própria role."
+  type        = string
+  default     = null
+}
+
+variable "node_iam_role_arn" {
+  description = "Role externa dos nós EKS Auto Mode. O Hub continua criando sua própria role."
+  type        = string
+  default     = null
+}
+
+variable "node_pools" {
+  description = "NodePools integrados do EKS Auto Mode. O pool system mantém a NodeClass default disponível."
+  type        = list(string)
+  default     = ["system", "general-purpose"]
+}
+
+variable "workload_management_cidrs" {
+  description = "Sub-redes Management autorizadas a chegar às APIs privadas PCI e Non-PCI. Hub não usa esta regra."
+  type        = list(string)
+  default     = []
+  validation {
+    condition = alltrue([
+      for cidr in var.workload_management_cidrs :
+      try(cidrnetmask(cidr) != "" && tonumber(split("/", cidr)[1]) >= 16, false)
+    ])
+    error_message = "Informe apenas CIDRs IPv4 específicos das sub-redes de gestão."
+  }
+}

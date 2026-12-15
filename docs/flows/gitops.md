@@ -40,7 +40,7 @@ O catálogo pode incluir componentes como External Secrets Operator, OTel Collec
 - **Cluster Generator:** seleciona clusters **registrados e autorizados** por labels e outras informações de destino.
 - **Matrix Generator:** pode combinar os dois para gerar uma Application por combinação aprovada de componente e cluster.
 
-A automação com ApplicationSets está prevista para a distribuição multicluster da Etapa 16. No Hub, o catálogo contém manifests de Applications separados por componente.
+Na Etapa 16, o registro dos dois destinos da UAT no Argo local é declarativo, com Secrets de cluster; o Cluster Generator do ApplicationSet só seleciona destinos depois do registro. No Hub, o catálogo contém manifests de Applications separados por componente.
 
 Perfis previstos:
 
@@ -118,7 +118,7 @@ Na Etapa 17, o GitOps Bridge publica outputs selecionados do Terraform no Parame
 | 09–13 | Aceites do Hub, UAT, identidade, state e primeiro apply de Network |
 | 14–18 | Management e Non-PCI, GitOps multicluster, Bridge e smoke test HTTP |
 | 19–21 | Contratos, perfis e primeiras ofertas de infraestrutura via IaC Stack (planejado) |
-| 22–25 | Aplicação FastAPI com Aurora/S3, GitHub Actions, ECR e Argo CD local |
+| 22–25 | Faturas no PCI e Ping no Non-PCI via Argo CD local; CI e imagens no GHCR |
 | 26–31 | Observabilidade, drift, reconciliação por políticas e isolamento |
 | 32–35 | Experience Layer e Golden Path integrado |
 

@@ -40,3 +40,45 @@ uat_wait() {
   hub -n platform-system wait "iacstack/$1" --for=condition=Ready --timeout=90m
   uat_ready "$1"
 }
+
+# Usa o contexto Management apenas neste subprocesso; não muda o kubeconfig padrão.
+uat_management() (
+  set -euo pipefail
+  local temporary
+  temporary="$(mktemp -d)"
+  trap 'rm -f "$temporary/config" "$temporary/config.tmp" && rmdir "$temporary"' EXIT
+  uat eks update-kubeconfig --name entity-a-uat-management --dry-run \
+    --kubeconfig "$temporary/config" > "$temporary/config.tmp"
+  mv "$temporary/config.tmp" "$temporary/config"
+  kubectl --kubeconfig "$temporary/config" --context "$management_arn" "$@"
+)
+
+uat_wait_bridge() {
+  local wait_for=(secretstore/uat-ssm) item
+  for item in "$@"; do wait_for+=("externalsecret/$item"); done
+  uat_management -n external-secrets wait "${wait_for[@]}" --for=condition=Ready --timeout=5m
+}
+
+# Applications de workloads existem no Argo local, não na capability do Hub.
+uat_local_application() {
+  local name="$1" repository="$2" expected="${3:-$revision}"
+  case "$name" in uat-faturas|uat-faturas-eso|uat-ping) ;; *) return 1;; esac
+  sed -e "s|repoURL: https://github.com/DavidFerreira21/platform-engineering-poc.git$|repoURL: $repository|" \
+      -e "s|targetRevision: main$|targetRevision: $revision|" \
+      "workflow-plane/argocd/management/uat/workloads/$name.yaml" | uat_management apply -f -
+  uat_management -n argocd wait "application/$name" --for="jsonpath={.status.sync.revision}=$expected" --timeout=15m
+  uat_management -n argocd wait "application/$name" --for="jsonpath={.status.sync.status}=Synced" --timeout=15m
+  uat_management -n argocd wait "application/$name" --for="jsonpath={.status.health.status}=Healthy" --timeout=15m
+}
+
+uat_local_workload_projects() {
+  local repository="$1" pci_endpoint nonpci_endpoint endpoint
+  pci_endpoint="$(uat_management -n argocd get secret entity-a-uat-pci -o jsonpath='{.data.server}' | base64 --decode)"
+  nonpci_endpoint="$(uat_management -n argocd get secret entity-a-uat-nonpci -o jsonpath='{.data.server}' | base64 --decode)"
+  for endpoint in "$pci_endpoint" "$nonpci_endpoint"; do
+    [[ "$endpoint" =~ ^https://[A-Za-z0-9.-]+[.](eks[.]amazonaws[.]com|api[.]aws)$ ]] || return 1
+  done
+  sed -e "s|GIT_REPOSITORY|$repository|g" -e "s|NONPCI_EKS_ENDPOINT|$nonpci_endpoint|g" \
+    -e "s|PCI_EKS_ENDPOINT|$pci_endpoint|g" workflow-plane/argocd/management/uat/workloads/projects.yaml |
+    uat_management apply -f -
+}

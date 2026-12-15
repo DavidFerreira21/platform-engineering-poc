@@ -57,20 +57,22 @@ Este é o fluxo AWS governado previsto para a POC, não uma obrigação de steps
 
 Cada stack define quais outputs não secretos serão publicados e um prefixo próprio. O módulo Network ou EKS fornece os outputs de infraestrutura; a raiz chama o módulo reutilizável `gitops_bridge` passando o mapa explícito de chaves relativas e valores. O módulo utiliza `aws_ssm_parameter` do provider AWS já configurado pela raiz; não possui credenciais próprias nem assume outra role.
 
-O plan inclui os parâmetros e a política OPA verifica tipo String, tier Standard, allowlist e escopo Entity/Environment/stack. A aprovação autoriza o mesmo plan da infraestrutura e do SSM. O apply cria/atualiza os parâmetros conforme as dependências Terraform; o verify normal exige convergência. O controller mantém o contrato genérico de execução. A stack EKS de workloads aguarda Spoke Foundation Ready antes de consumir parâmetros via data sources SSM. O Management usa diretamente a VPC e suas subnets no grafo da fundação.
+O plan inclui os parâmetros e a política OPA verifica tipo String, tier Standard, allowlist e escopo Entity/Environment/stack. A aprovação autoriza o mesmo plan da infraestrutura e do SSM. O apply cria/atualiza os parâmetros conforme as dependências Terraform; o verify normal exige convergência. O controller mantém o contrato genérico de execução. A stack EKS aguarda IAM e Network em Ready antes de ler as roles e a rede via data sources do SSM. Isso também vale para o Management; nenhum consumidor precisa ler o backend da outra stack.
 
 Exemplo **ilustrativo** de caminhos:
 
 ```text
-/platform/entity-a/uat/spoke-foundation/vpc-id
-/platform/entity-a/uat/spoke-foundation/management/cluster-name
-/platform/entity-a/uat/spoke-foundation/management/cluster-endpoint
-/platform/entity-a/uat/spoke-foundation/web-nonpci-subnet-ids
+/platform/entity-a/uat/network/vpc-id
+/platform/entity-a/uat/network/web-nonpci-subnet-ids
+/platform/entity-a/uat/iam/eks-node-role-arn
+/platform/entity-a/uat/eks/management/cluster-endpoint
+/platform/entity-a/uat/faturas-s3/bucket-name
+/platform/entity-a/uat/faturas-database/host
 ```
 
 Esses exemplos representam **metadados operacionais não secretos**. Não publicar state, plan binário, kubeconfig, tokens, senhas nem outputs classificados como sensíveis. Mesmo valores não secretos precisam de acesso restrito quando revelam topologia interna.
 
-Na Etapa 13, os sete parâmetros integram o state da Spoke Foundation. A raiz EKS de workloads pode publicar os metadados dos clusters que ela gerencia no próprio prefixo. Alterações externas aparecem no plan de drift; uma reconciliação autorizada restaura o valor. O destroy aprovado remove os parâmetros. Uma operação parcialmente aplicada pode deixar parte dos parâmetros visível antes de Ready; SSM não garante publicação atômica de múltiplas chaves. A Etapa 17 valida o consumo por ESO. [Módulo](../../foundation/modules/gitops-bridge/README.md)
+IAM, Network e EKS publicam em seus próprios prefixos nas Etapas 13–15. S3 e Aurora também publicam metadados em estados e prefixos separados, nos labs opcionais 20 e 21. A senha gerenciada pelo Aurora não vai para o Parameter Store. Alterações externas aparecem no plan de drift; uma reconciliação autorizada restaura o valor. O destroy aprovado remove os parâmetros. Uma operação parcialmente aplicada pode deixar parte dos parâmetros visível antes de Ready; SSM não garante publicação atômica de múltiplas chaves. A Etapa 17 valida o consumo por ESO. [Módulo](../../foundation/modules/gitops-bridge/README.md)
 
 ### 3.3 Consumo no Management EKS
 
@@ -124,7 +126,7 @@ Os três passos são independentes:
 | **Registrar e autorizar** | Automação de onboarding | Cluster conhecido pelo Argo CD apropriado, com identidade, RBAC, destino e conectividade autorizados |
 | **Configurar** | Argo CD + ApplicationSet + operadores locais | Add-ons e aplicações permitidos |
 
-**Outputs no Parameter Store não registram clusters.** A conectividade de API Kubernetes, as EKS Access Entries/IAM, as labels de classificação e os limites PCI/Non-PCI devem ser estabelecidos explicitamente.
+**Outputs no Parameter Store não registram clusters sozinhos.** Na UAT, o Lab 16 lê nome e endpoint dos destinos previstos no SSM, confere o endpoint no EKS e materializa Secrets de cluster no Argo local. A conectividade de API Kubernetes, as EKS Access Entries/IAM, as labels de classificação e os limites PCI/Non-PCI devem ser estabelecidos explicitamente.
 
 A arquitetura AWS adota a **EKS Capability for Argo CD** como Argo CD central. A Etapa 16 valida registro por ARN, Access Entries e conectividade gerenciada antes do aceite do Bridge. [ADR-0008](../adr/0008-managed-argocd-connectivity.md)
 

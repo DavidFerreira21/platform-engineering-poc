@@ -13,6 +13,13 @@ spec:
       releaseName: argocd
       valuesObject:
         createClusterRoles: false
+        configs:
+          cm:
+            resource.respectRBAC: normal
+        controller:
+          env: [{name: AWS_STS_REGIONAL_ENDPOINTS, value: regional}]
+        server:
+          env: [{name: AWS_STS_REGIONAL_ENDPOINTS, value: regional}]
         dex: {enabled: false}
         notifications: {enabled: false}
         applicationSet: {enabled: false}

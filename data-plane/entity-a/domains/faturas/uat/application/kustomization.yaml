@@ -1,0 +1,12 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: faturas
+resources:
+  - service-account.yaml
+  - bridge.yaml
+  - deployment.yaml
+  - service.yaml
+images:
+  - name: ghcr.io/davidferreira21/platform-engineering-poc-app
+    # Versão 02, validada pelo CI da aplicação.
+    digest: sha256:998c30b81a9fdbd65801130ac3e8714800a91c7f6cf18b511218602421bd13c9

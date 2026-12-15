@@ -81,6 +81,7 @@ def repository_references(root=ROOT):
     paths = [root / "control-plane/iacstack/examples/simulator/stacks.yaml"]
     paths.extend(sorted((root / "control-plane/iacstack/examples/validation").glob("*.yaml")))
     paths.extend(sorted((root / "data-plane/entity-a/core-infrastructure/uat").rglob("stack.yaml")))
+    paths.extend(sorted((root / "data-plane/entity-a/domains").glob("*/uat/infrastructure/*/stack.yaml")))
     for path in paths:
         refs = [doc["spec"]["sourceRef"]["repository"]
                 for doc in yaml.safe_load_all(path.read_text())

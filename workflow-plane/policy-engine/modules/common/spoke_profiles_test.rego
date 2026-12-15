@@ -1,0 +1,157 @@
+package policy_modules.common
+
+import rego.v1
+
+account := "123456789012"
+bucket := "entity-a-uat-123456789012-cartoes-faturas"
+bucket_arn := concat("", ["arn:aws:s3:::", bucket])
+role_arn := "arn:aws:iam::123456789012:role/TerraformExecution-entity-a-uat"
+client := "10.81.48.0/20"
+vpc := "vpc-uat"
+
+ctx(profile) := {
+	"policyProfile": profile,
+	"operation": "apply",
+	"target": {"type": "aws", "accountId": account, "region": "us-east-1", "roleArn": role_arn},
+	"variables": {"entity": "entity-a", "environment": "uat", "account_id": account, "region": "us-east-1", "execution_role_arn": role_arn},
+}
+
+managed(address, kind, after) := {
+	"mode": "managed", "type": kind, "address": address,
+	"change": {"actions": ["create"], "after": after},
+}
+
+parameter(profile, key) := managed(
+	sprintf("module.gitops_bridge.aws_ssm_parameter.this[%s]", [json.marshal(key)]),
+	"aws_ssm_parameter",
+	{"name": sprintf("/platform/entity-a/uat/%s/%s", [object.get({"object-storage": "faturas-s3", "database": "faturas-database"}, profile, profile), key]), "type": "String", "tier": "Standard"},
+)
+
+policy_input(profile, changes) := {
+	"document": json.marshal({"resource_changes": changes}),
+	"context": json.marshal(ctx(profile)),
+}
+
+bucket_block := {
+	"bucket": bucket,
+	"block_public_acls": true, "block_public_policy": true,
+	"ignore_public_acls": true, "restrict_public_buckets": true,
+}
+
+tls_statement := {
+	"Effect": "Deny", "Principal": "*", "Action": "s3:*",
+	"Resource": [bucket_arn, concat("", [bucket_arn, "/*"])],
+	"Condition": {"Bool": {"aws:SecureTransport": "false"}},
+}
+
+storage_changes := [
+	managed("module.object_storage.aws_s3_bucket.this", "aws_s3_bucket", {"bucket": bucket, "force_destroy": false}),
+	managed("module.object_storage.aws_s3_bucket_public_access_block.this", "aws_s3_bucket_public_access_block", bucket_block),
+	managed("module.object_storage.aws_s3_bucket_ownership_controls.this", "aws_s3_bucket_ownership_controls", {"bucket": bucket, "rule": [{"object_ownership": "BucketOwnerEnforced"}]}),
+	managed("module.object_storage.aws_s3_bucket_server_side_encryption_configuration.this", "aws_s3_bucket_server_side_encryption_configuration", {"bucket": bucket, "rule": [{"apply_server_side_encryption_by_default": [{"sse_algorithm": "AES256"}]}]}),
+	managed("module.object_storage.aws_s3_bucket_policy.tls_only", "aws_s3_bucket_policy", {"bucket": bucket, "policy": json.marshal({"Statement": [tls_statement]})}),
+	parameter("object-storage", "bucket-name"),
+]
+
+test_private_bucket_full_plan if {
+	data.iacstack.decision.decision == "RequireApproval" with input as policy_input("object-storage", storage_changes)
+}
+
+test_public_bucket_rejected if {
+	c := managed("module.object_storage.aws_s3_bucket_public_access_block.this", "aws_s3_bucket_public_access_block", object.union(bucket_block, {"block_public_policy": false}))
+	data.iacstack.decision.decision == "Deny" with input as policy_input("object-storage", [c])
+}
+
+test_bucket_policy_public_grant_rejected if {
+	policy := {"bucket": bucket, "policy": json.marshal({"Statement": [tls_statement, object.union(tls_statement, {"Effect": "Allow"})]})}
+	c := managed("module.object_storage.aws_s3_bucket_policy.tls_only", "aws_s3_bucket_policy", policy)
+	data.iacstack.decision.decision == "Deny" with input as policy_input("object-storage", [c])
+}
+
+test_bucket_force_destroy_rejected if {
+	c := managed("module.object_storage.aws_s3_bucket.this", "aws_s3_bucket", {"bucket": bucket, "force_destroy": true})
+	data.iacstack.decision.decision == "Deny" with input as policy_input("object-storage", [c])
+}
+
+test_network_contract_only_current_subnet_keys if {
+	data.iacstack.decision.decision == "RequireApproval" with input as policy_input("network", [parameter("network", "database-subnet-ids")])
+	data.iacstack.decision.decision == "Deny" with input as policy_input("network", [parameter("network", "database-nonpci-subnet-ids")])
+}
+
+test_bridge_never_publishes_database_password if {
+	data.iacstack.decision.decision == "RequireApproval" with input as policy_input("database", [parameter("database", "host")])
+	data.iacstack.decision.decision == "RequireApproval" with input as policy_input("database", [parameter("database", "credentials-secret-arn")])
+	data.iacstack.decision.decision == "Deny" with input as policy_input("database", [parameter("database", "password")])
+}
+
+test_eks_management_exception_still_restricted if {
+	after := {"vpc_config": [{"endpoint_private_access": true, "endpoint_public_access": true, "public_access_cidrs": ["0.0.0.0/0"]}]}
+	management := managed("module.management.module.cluster[\"management\"].aws_eks_cluster.this[0]", "aws_eks_cluster", after)
+	workload := managed("module.eks.module.cluster[\"nonpci\"].aws_eks_cluster.this[0]", "aws_eks_cluster", after)
+	data.iacstack.decision.decision == "RequireApproval" with input as policy_input("eks", [management, parameter("eks", "management/cluster-endpoint")])
+	data.iacstack.decision.decision == "Deny" with input as policy_input("eks", [workload])
+}
+
+test_eks_cannot_create_iam_role if {
+	c := managed("module.eks.module.cluster[\"nonpci\"].aws_iam_role.this[0]", "aws_iam_role", {"name": "another-role"})
+	data.iacstack.decision.decision == "Deny" with input as policy_input("eks", [c])
+}
+
+node_role := {
+	"name": "entity-a-uat-eks-node",
+	"assume_role_policy": json.marshal({"Statement": [{"Effect": "Allow", "Principal": {"Service": "ec2.amazonaws.com"}, "Action": "sts:AssumeRole"}]}),
+}
+
+node_attach := managed(
+	"aws_iam_role_policy_attachment.eks_node[\"AmazonEKSWorkerNodeMinimalPolicy\"]",
+	"aws_iam_role_policy_attachment",
+	{"role": node_role.name, "policy_arn": "arn:aws:iam::aws:policy/AmazonEKSWorkerNodeMinimalPolicy"},
+)
+
+test_iam_role_and_expected_attachment if {
+	c := managed("aws_iam_role.eks_node", "aws_iam_role", node_role)
+	data.iacstack.decision.decision == "RequireApproval" with input as policy_input("iam", [c, node_attach, parameter("iam", "eks-node-role-arn")])
+}
+
+test_iam_admin_policy_rejected if {
+	c := object.union(node_attach, {"change": {"actions": ["create"], "after": {"role": node_role.name, "policy_arn": "arn:aws:iam::aws:policy/AdministratorAccess"}}})
+	data.iacstack.decision.decision == "Deny" with input as policy_input("iam", [c])
+}
+
+test_iam_does_not_accept_inline_workload_policy if {
+	c := managed("aws_iam_role_policy.cartoes", "aws_iam_role_policy", {"name": "CartoesInvoices"})
+	data.iacstack.decision.decision == "Deny" with input as policy_input("iam", [c])
+}
+
+writer := {"identifier": "entity-a-uat-cartoes-faturas-writer", "instance_class": "db.t3.medium", "publicly_accessible": false}
+
+test_aurora_writer_must_be_small_and_private if {
+	address := "module.database.aws_rds_cluster_instance.writer"
+	good := managed(address, "aws_rds_cluster_instance", writer)
+	public := managed(address, "aws_rds_cluster_instance", object.union(writer, {"publicly_accessible": true}))
+	large := managed(address, "aws_rds_cluster_instance", object.union(writer, {"instance_class": "db.r7g.16xlarge"}))
+	data.iacstack.decision.decision == "RequireApproval" with input as policy_input("database", [good])
+	data.iacstack.decision.decision == "Deny" with input as policy_input("database", [public])
+	data.iacstack.decision.decision == "Deny" with input as policy_input("database", [large])
+}
+
+database_input_with_source(cidr, source) := {
+	"document": json.marshal({
+		"resource_changes": [managed("module.database.aws_vpc_security_group_ingress_rule.postgresql[\"0\"]", "aws_vpc_security_group_ingress_rule", {"cidr_ipv4": cidr, "ip_protocol": "tcp", "from_port": 5432, "to_port": 5432})],
+		"planned_values": {"root_module": {"resources": [
+			{"mode": "data", "address": "data.aws_subnet.pci[\"0\"]", "values": {"id": "subnet-0", "cidr_block": client, "vpc_id": vpc}},
+			{"mode": "data", "address": "data.aws_ssm_parameter.vpc", "values": {"value": vpc}},
+			{"mode": "data", "address": "data.aws_ssm_parameter.pci_subnets", "values": {"name": source, "value": "subnet-0,subnet-1,subnet-2"}},
+		]}},
+	}),
+	"context": json.marshal(ctx("database")),
+}
+
+database_input(cidr) := database_input_with_source(cidr, "/platform/entity-a/uat/network/web-pci-subnet-ids")
+
+test_database_ingress_must_match_pci_data if {
+	data.iacstack.decision.decision == "RequireApproval" with input as database_input(client)
+	data.iacstack.decision.decision == "Deny" with input as database_input("10.81.96.0/20")
+	data.iacstack.decision.decision == "Deny" with input as database_input("0.0.0.0/0")
+	data.iacstack.decision.decision == "Deny" with input as database_input_with_source(client, "/platform/entity-a/uat/network/web-nonpci-subnet-ids")
+}

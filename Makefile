@@ -1,23 +1,34 @@
 .DEFAULT_GOAL := help
 SHELL := /bin/bash
 STEPS := 01 02 03 04
-UAT_STEPS := 13 15 16 17
-TARGETS := $(addprefix up-,$(STEPS) $(UAT_STEPS))
-.PHONY: uat argo-ui help all up up-all-steps $(TARGETS) show-steps check-labs configure profiles prepare-uat-role preflight status
+UAT_STEPS := 13 14 15 16 17
+DOMAIN_STEPS := 20 21
+APP_STEPS := 22
+TARGETS := $(addprefix up-,$(STEPS) $(UAT_STEPS) $(DOMAIN_STEPS) $(APP_STEPS))
+.PHONY: uat app-infra faturas check-faturas-image argo-ui help all up up-all-steps $(TARGETS) show-steps check-labs configure profiles prepare-uat-role preflight status
 .NOTPARALLEL:
 
 help:
 	@printf "%s\n" "make argo-ui          Publica o Argo Workflows por ALB HTTPS (opcional, com custo)"
-	@printf '%s\n' 'make configure        Prepara contas, SSO e origem Git' 'make preflight        Confere ferramentas, configuração e sessão' 'make status           Consulta prontidão real dos labs' 'make up-XX            Confere dependências e instala uma etapa' 'make up               Instala o Hub: 01, 02, 03 e 04' 'make uat              Continua pelo Hub existente (13, 15, 16 e 17)' 'make all              Monta Hub e UAT com aprovação de cada plano' 'make up-all-steps     Mesmo que make up' 'make show-steps       Exibe os comandos, sem executar' 'make check-labs       Validação estática dos blocos de instalação'
+	@printf '%s\n' 'make configure        Prepara contas, SSO e origem Git' 'make preflight        Confere ferramentas, configuração e sessão' 'make status           Consulta prontidão real dos labs' 'make up-XX            Confere dependências e instala uma etapa' 'make up               Instala o Hub: 01, 02, 03 e 04' 'make uat              Continua pelo Hub existente (13 a 17)' 'make app-infra        Cria bucket e Aurora da aplicação sem instalar a aplicação' 'make faturas          Publica Faturas no PCI e Ping no Non-PCI' 'make all              Monta Hub, UAT, S3, Aurora, Faturas e Ping com aprovação por plano' 'make up-all-steps     Mesmo que make up' 'make show-steps       Exibe os comandos do Hub, UAT e Faturas' 'make check-labs       Validação estática dos blocos de instalação'
 	@printf '%s\n' 'make profiles         Cria os profiles AWS a partir de common.yaml (PROFILE=entity-a-uat para um só)'
 	@printf '%s\n' 'make prepare-uat-role Prepara as tags locais da role de execução da UAT'
 
-all: up uat
+all: check-faturas-image up uat app-infra faturas
+
+check-faturas-image:
+	@bash labs/check-faturas-image.sh
 
 up: up-all-steps
 
 uat:
 	@python3 labs/run_steps.py $(UAT_STEPS)
+
+app-infra:
+	@python3 labs/run_steps.py $(DOMAIN_STEPS)
+
+faturas:
+	@python3 labs/run_steps.py $(APP_STEPS)
 
 up-all-steps:
 	@python3 labs/run_steps.py $(STEPS)
@@ -26,10 +37,10 @@ $(TARGETS):
 	@python3 labs/run_steps.py $(@:up-%=%)
 
 show-steps:
-	@python3 labs/run_steps.py --show $(STEPS) $(UAT_STEPS)
+	@python3 labs/run_steps.py --show $(STEPS) $(UAT_STEPS) $(DOMAIN_STEPS) $(APP_STEPS)
 
 check-labs:
-	@python3 labs/run_steps.py --check $(STEPS) $(UAT_STEPS) argo-ui
+	@python3 labs/run_steps.py --check $(STEPS) $(UAT_STEPS) $(DOMAIN_STEPS) $(APP_STEPS) argo-ui
 
 preflight:
 	@bash labs/preflight.sh --tools

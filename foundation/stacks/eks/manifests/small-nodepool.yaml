@@ -1,0 +1,31 @@
+# Auto Mode UAT: o pool integrado system mantém a NodeClass default.
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: small-uat
+spec:
+  limits:
+    cpu: "4"
+    memory: 8Gi
+  disruption:
+    consolidationPolicy: WhenEmpty
+    consolidateAfter: 1m
+  template:
+    spec:
+      nodeClassRef:
+        group: eks.amazonaws.com
+        kind: NodeClass
+        name: default
+      requirements:
+        - key: node.kubernetes.io/instance-type
+          operator: In
+          values: [t3.medium, t3a.medium]
+        - key: kubernetes.io/arch
+          operator: In
+          values: [amd64]
+        - key: kubernetes.io/os
+          operator: In
+          values: [linux]
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values: [on-demand]

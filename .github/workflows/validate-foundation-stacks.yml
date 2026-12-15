@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        stack: [spoke-foundation, eks, platform-hub, iacstack-demo-ec2]
+        stack: [iam, network, eks, object-storage, database, platform-hub, iacstack-demo-ec2]
     defaults:
       run:
         working-directory: foundation/stacks/${{ matrix.stack }}
@@ -20,12 +20,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
         with:
-          terraform_version: ${{ matrix.stack == 'iacstack-demo-ec2' && '1.13.5' || '1.10.5' }}
+          terraform_version: ${{ (matrix.stack == 'iacstack-demo-ec2' || matrix.stack == 'database') && '1.13.5' || '1.10.5' }}
       - run: terraform init -backend=false
       - run: terraform validate
-      - if: matrix.stack == 'spoke-foundation' || matrix.stack == 'iacstack-demo-ec2'
-        run: terraform test
-      - if: matrix.stack == 'spoke-foundation'
+      - name: Testar a raiz sem AWS, quando houver testes
+        run: if test -d tests; then terraform test; fi
+      - if: matrix.stack == 'network'
         name: Testar módulo GitOps Bridge sem AWS
         working-directory: foundation/modules/gitops-bridge
         run: |

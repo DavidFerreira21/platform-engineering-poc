@@ -1,0 +1,88 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Identidade do Argo CD local da UAT, com uma role por destino de workload.
+
+Resources:
+  ManagementRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: entity-a-uat-argocd-local
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: pods.eks.amazonaws.com
+            Action: ['sts:AssumeRole', 'sts:TagSession']
+            Condition:
+              StringEquals:
+                aws:RequestTag/eks-cluster-arn: !Sub 'arn:${AWS::Partition}:eks:${AWS::Region}:${AWS::AccountId}:cluster/entity-a-uat-management'
+                aws:RequestTag/kubernetes-namespace: argocd
+                aws:RequestTag/kubernetes-service-account:
+                  - argocd-application-controller
+                  - argocd-server
+      Policies:
+        - PolicyName: AssumeWorkloadClusterRoles
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ['sts:AssumeRole', 'sts:TagSession']
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/entity-a-uat-argocd-pci'
+                  - !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/entity-a-uat-argocd-nonpci'
+
+  PciRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: entity-a-uat-argocd-pci
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !GetAtt ManagementRole.Arn
+            Action: ['sts:AssumeRole', 'sts:TagSession']
+
+  PciAccess:
+    Type: AWS::EKS::AccessEntry
+    Properties:
+      ClusterName: entity-a-uat-pci
+      PrincipalArn: !GetAtt PciRole.Arn
+      Type: STANDARD
+      KubernetesGroups: ['platform:faturas-gitops']
+
+  NonPciRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: entity-a-uat-argocd-nonpci
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !GetAtt ManagementRole.Arn
+            Action: ['sts:AssumeRole', 'sts:TagSession']
+
+  NonPciAccess:
+    Type: AWS::EKS::AccessEntry
+    Properties:
+      ClusterName: entity-a-uat-nonpci
+      PrincipalArn: !GetAtt NonPciRole.Arn
+      Type: STANDARD
+      KubernetesGroups: ['platform:ping-gitops']
+
+  ControllerPodIdentity:
+    Type: AWS::EKS::PodIdentityAssociation
+    Properties:
+      ClusterName: entity-a-uat-management
+      Namespace: argocd
+      ServiceAccount: argocd-application-controller
+      RoleArn: !GetAtt ManagementRole.Arn
+
+  ServerPodIdentity:
+    Type: AWS::EKS::PodIdentityAssociation
+    Properties:
+      ClusterName: entity-a-uat-management
+      Namespace: argocd
+      ServiceAccount: argocd-server
+      RoleArn: !GetAtt ManagementRole.Arn

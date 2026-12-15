@@ -9,15 +9,30 @@
   },
   "iac": "terraform",
   "stacks": {
-    "entity-a-uat-spoke-foundation": {
-      "path": "foundation/stacks/spoke-foundation",
-      "stack": "spoke-foundation",
-      "policyProfile": "spoke-foundation"
+    "entity-a-uat-iam": {
+      "path": "foundation/stacks/iam",
+      "stack": "iam",
+      "policyProfile": "iam"
+    },
+    "entity-a-uat-network": {
+      "path": "foundation/stacks/network",
+      "stack": "network",
+      "policyProfile": "network"
     },
     "entity-a-uat-eks": {
       "path": "foundation/stacks/eks",
       "stack": "eks",
       "policyProfile": "eks"
+    },
+    "entity-a-uat-object-storage": {
+      "path": "foundation/stacks/object-storage",
+      "stack": "object-storage",
+      "policyProfile": "object-storage"
+    },
+    "entity-a-uat-database": {
+      "path": "foundation/stacks/database",
+      "stack": "database",
+      "policyProfile": "database"
     }
   }
 }

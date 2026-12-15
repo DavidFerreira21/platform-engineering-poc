@@ -9,6 +9,8 @@ Estes guias são consultados quando necessário e não fazem parte de `make up`,
 | Abrir o Argo Workflows | [Acesso local e diagnóstico](argo-workflows.md) · [ALB opcional com custo](argo-workflows-alb.md) |
 | Conferir a API, runtime e relatórios | [API](iacstack-api.md) · [Runtime](iacstack-runtime.md) · [Testes manuais no EKS](testes-eks.md) |
 | Exercitar plan, OPA, aprovação e drift | [Simulator](iacstack-simulator.md) · [Demo opt-in de EC2 na AWS](iacstack-ec2-demo.md) |
-| Conferir a Spoke Foundation | [Rede e Management](rede-management-uat.md) · [Checklist da Foundation](testes-eks.md#spoke-foundation) |
+| Conferir rede e EKS da Spoke | [Rede e Management](rede-management-uat.md) · [Checklist da Foundation](testes-eks.md#spoke-foundation) |
 
 [← Trilha de execução](../README.md)
+
+[Desmontar a UAT na ordem inversa](teardown-uat.md).

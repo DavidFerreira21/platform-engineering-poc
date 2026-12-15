@@ -1,6 +1,6 @@
 # Preparação do Hub e das spokes
 
-A raiz [`spoke-foundation`](spoke-foundation/main.tf) compõe Network, EKS Management e GitOps Bridge. O módulo Configuration lê os YAMLs por entidade e ambiente. A raiz [`eks`](eks/main.tf) provisiona apenas clusters de workload, consumindo os metadados publicados da fundação. O Hub continua na raiz `platform-hub`.
+Na spoke UAT, [IAM](iam/main.tf) cria as roles de runtime, [Network](network/main.tf) provisiona a VPC e [EKS](eks/main.tf) cria os três clusters. Cada raiz tem state próprio. A antiga raiz `spoke-foundation/` permanece apenas como referência da revisão anterior. O Hub mantém sua raiz de bootstrap.
 
 ## Bootstrap manual do Hub
 
@@ -81,13 +81,12 @@ Se a última chamada falhar depois de esvaziar o bucket, repetir `aws_hub s3api 
 
 O cadastro confiável de cada destino fornece bucket, região, chave e configuração de locking ao executor. Todas as stacks do IaCStack usam um bucket central na conta da plataforma, separado do backend do Hub. As chaves e lockfiles são segregados; a configuração comum está em common.yaml. Os buckets de state usam versionamento, criptografia, bloqueio de acesso público, propriedade dos objetos pelo dono do bucket e HTTPS obrigatório. As versões armazenadas e as requisições do backend compõem o custo do bucket. Para acompanhar uso e acesso ao state, usar as métricas do CloudWatch e avaliar eventos de dados do CloudTrail e logs de acesso do S3 conforme o escopo e o custo do laboratório. [Monitoramento do S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/monitoring-overview.html) · [Preços do S3](https://aws.amazon.com/s3/pricing/)
 
-Antes do primeiro plan da [Spoke Foundation](../../labs/13-uat-spoke-foundation.md#pré-requisitos-para-a-spoke-foundation), conferir a identidade temporária e o vínculo de backend do executor. Conceder `s3:ListBucket` no prefixo necessário, `s3:GetObject` e `s3:PutObject` na chave de state e essas mesmas permissões mais `s3:DeleteObject` no arquivo `.tflock`. As permissões de infraestrutura têm escopo próprio. [Backend S3 do Terraform](https://developer.hashicorp.com/terraform/language/backend/s3) · [Contrato de execução](../../docs/flows/iacstack-execution-contract.md)
+Antes do primeiro plan da [Spoke Foundation](../../labs/13-uat-iam.md#pré-requisitos), conferir a identidade temporária e o vínculo de backend do executor. Conceder `s3:ListBucket` no prefixo necessário, `s3:GetObject` e `s3:PutObject` na chave de state e essas mesmas permissões mais `s3:DeleteObject` no arquivo `.tflock`. As permissões de infraestrutura têm escopo próprio. [Backend S3 do Terraform](https://developer.hashicorp.com/terraform/language/backend/s3) · [Contrato de execução](../../docs/flows/iacstack-execution-contract.md)
 
 ## Ordem de execução nas spokes
 
-1. Validar o registro e a identidade AWS da UAT. O IAM que permite ao runner assumir o destino antecede a stack.
-2. Aplicar **Spoke Foundation** via IaCStack/Argo Workflows: rede, IAM do cluster, Management e metadados no SSM. Há 12 subnets privadas, três para cada grupo Management, PCI, Non-PCI e Database. A subnet pública de egress, quando exigida pelo NAT zonal, é adicional.
-3. Conferir Management ativo com API privada e o prefixo `/platform/<entity>/<environment>/spoke-foundation/`. O state da fundação é separado do state `eks`.
-4. Aprovar PCI e Non-PCI na raiz EKS e o RBAC inicial do Management. Reservar o uso de PCI até validar o isolamento. A aplicação e os add-ons não são criados pela raiz Spoke Foundation.
+1. Conferir as roles preexistentes e os templates do [bootstrap IAM](../iam/executor/README.md). O [Lab 13](../../labs/13-uat-iam.md) cria somente roles de runtime; o [Lab 14](../../labs/14-uat-network.md) cria a rede.
+2. O [Lab 15](../../labs/15-uat-eks.md) usa os ARNs e IDs do Parameter Store para criar EKS Management, PCI e Non-PCI, em state separado. As Etapas 16–17 instalam o Argo CD local e o ESO e conferem o Bridge.
+3. [ObjectStorage](../../labs/20-uat-object-storage.md) e [Database](../../labs/21-uat-database.md) têm seus próprios states e são opcionais. Não implantar a aplicação nesses labs.
 
-Não apontar a nova raiz para um state de Network legado. Se houver recursos do ciclo anterior, interromper e concluir o teardown autorizado antes de reconstruir. [Guia UAT](../../labs/13-uat-spoke-foundation.md)
+O [teardown da UAT](../../labs/apoio/teardown-uat.md) segue a ordem inversa. Não sobrepor a trilha atual a uma instalação legada com recursos vivos ou mover/apagar state para contornar o teardown.

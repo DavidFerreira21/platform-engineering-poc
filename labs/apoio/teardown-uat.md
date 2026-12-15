@@ -1,0 +1,11 @@
+# Teardown da UAT
+
+Faça a desmontagem usando o Hub em execução e a mesma revisão e chaves de state da instalação. Confira conta, região, recursos e custos. Não exclua a Application, o IaCStack, as roles ou o state para tentar apagar recursos externos.
+
+1. Se houver aplicação consumidora, suspenda o deploy e remova workloads e volumes por seu fluxo autorizado. Remova o consumo do Bridge e os add-ons da UAT que dependem dos clusters, sem desativar o executor no Hub. Se o Lab 22 foi executado, remova no Argo local as entregas de Faturas, ESO e Ping após suspender o sync, e só então remova a stack `entity-a-uat-faturas-identity` na UAT. Depois de retirar os registros de PCI e Non-PCI do Argo local, remova também a stack de bootstrap `entity-a-uat-argocd-local-identity`, antes dos EKS. Não destrua as roles Client, Execution e ESO de bootstrap.
+2. Para as ofertas opcionais, peça destroy explícito de `entity-a-uat-database` e `entity-a-uat-object-storage`. Confirme qual política de snapshot do Aurora se aplica. O bucket **não esvazia automaticamente**; só remova dados fictícios após autorização e conferência do conteúdo.
+3. Peça destroy da stack `entity-a-uat-eks`, aguarde, então destrua Network e, por último, IAM. Revise e aprove separadamente cada plano de destroy no Argo Workflows. Se houver erro parcial, use o mesmo state e corrija antes de continuar.
+4. Confirme ausência dos EKS, do banco, do bucket opcional e da rede que o lab criou. Confirme que os parâmetros SSM gerenciados foram removidos. Preserve Client, Execution, ESO de bootstrap e os buckets de state.
+5. Somente depois siga o [teardown do Hub](../../workflow-plane/argocd/hub/teardown.md).
+
+Se o ambiente foi criado antes do split, use o catálogo e a pipeline **da revisão antiga**. A trilha nova não migra nem destrói silenciosamente o state de `spoke-foundation`.

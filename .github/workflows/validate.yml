@@ -21,6 +21,9 @@ jobs:
           make check-labs
           bash -n labs/hub.sh
           bash -n labs/preflight.sh
+          bash -n labs/uat.sh
+          bash -n labs/workload-private.sh
+          bash -n labs/argocd-local.sh
           python3 -m py_compile labs/check_config.py
       - name: Validar contrato IaCStack e manifests
         run: |

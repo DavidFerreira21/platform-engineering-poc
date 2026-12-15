@@ -2,7 +2,7 @@
 
 Este procedimento desmonta o Hub construído na Etapa 01, preservando o bucket de state. Não é um destroy genérico das spokes nem dos recursos das Etapas 03–35. Se etapas posteriores foram executadas, concluir seus procedimentos de limpeza antes de remover a base, incluindo o [teardown do Argo Workflows](../../argo-workflows/teardown.md) da Etapa 02. A capability usa `RETAIN`: excluir a capability não equivale a excluir os workloads que ela gerencia.
 
-Após limpar as stacks da Spoke enquanto o Hub ainda está ativo, seguir o [teardown IaCStack](../../../control-plane/iacstack/teardown.md) (Simulator opcional, 04 e 03), o [teardown Argo Workflows](../../argo-workflows/teardown.md) (02) e finalmente este procedimento (01). O [teardown Crossplane](../../../control-plane/crossplane/teardown.md) é necessário somente se o ensaio histórico tiver sido instalado. Pular somente componentes nunca instalados.
+Após limpar as [stacks da Spoke](../../../labs/apoio/teardown-uat.md) enquanto o Hub ainda está ativo, seguir o [teardown IaCStack](../../../control-plane/iacstack/teardown.md) (Simulator opcional, 04 e 03), o [teardown Argo Workflows](../../argo-workflows/teardown.md) (02) e finalmente este procedimento (01). O [teardown Crossplane](../../../control-plane/crossplane/teardown.md) é necessário somente se o ensaio histórico tiver sido instalado. Pular somente componentes nunca instalados.
 
 ## 1. Conectar e inventariar
 
