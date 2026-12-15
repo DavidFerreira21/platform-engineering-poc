@@ -23,6 +23,7 @@ class LabMakeTest(unittest.TestCase):
             "python3 labs/run_steps.py 13 14 15 16 17",
             "python3 labs/run_steps.py 20 21",
             "python3 labs/run_steps.py 22",
+            "python3 labs/run_steps.py 26a 26b 26c",
         ])
 
     def test_browser_exposure_is_explicit_and_kept_out_of_make_all(self):
@@ -42,10 +43,11 @@ class LabMakeTest(unittest.TestCase):
                                     capture_output=True, text=True)
             self.assertNotEqual(result.returncode, 0)
 
-    def test_observability_uses_separate_target_and_declared_dependencies(self):
+    def test_observability_runs_with_all_and_can_be_retried(self):
         self.assertEqual(make("-n", "observability-uat").strip(),
                          "python3 labs/run_steps.py 26a 26b 26c")
-        self.assertNotIn("26a", make("-n", "all"))
+        self.assertEqual(make("-n", "all").splitlines()[-1],
+                         make("-n", "observability-uat").strip())
         self.assertEqual(make("-n", "up-26c").strip(), "python3 labs/run_steps.py 26c")
 
     def test_optional_argo_ui_and_syntax_validation(self):
