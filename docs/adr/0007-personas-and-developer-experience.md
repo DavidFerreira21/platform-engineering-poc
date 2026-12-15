@@ -47,7 +47,7 @@ platform-engineering-poc/
     └── entity-a/
         ├── core-infrastructure/        # Platform Team
         └── domains/
-            └── rastreamento-encomendas/
+            └── cartoes-faturas/
                 ├── domain.yaml        # identidade lógica/owner
                 ├── uat/infrastructure/ # Federated DevOps
                 └── prod/infrastructure/# Federated DevOps
@@ -58,7 +58,7 @@ Em produção, a infraestrutura por Domain **pode residir em repositórios separ
 **Repositório separado da aplicação de teste — Domain Applications**
 
 ```text
-rastreamento-encomendas-app/                          # nome ilustrativo, ainda não criado
+cartoes-faturas-app/                          # nome ilustrativo, ainda não criado
 ├── src/
 ├── tests/
 ├── Dockerfile
@@ -84,9 +84,11 @@ O Developer pode consumir os padrões por **Backstage, CLI ou Git/Template**. **
 
 ## Decisão 5 — Aplicação de referência e caminho de entrega
 
-A POC tem como produto principal **a plataforma**, não a aplicação. O cenário de **Rastreamento de Encomendas** continua intencionalmente pequeno: uma interface registra o código de uma encomenda, a API grava o recebimento e a tela consulta o histórico.
+A POC tem como produto principal **a plataforma**, não a aplicação. O caso didático é um **banco digital fictício**. A primeira aplicação, **Cartões e Faturas**, registra compras simuladas para dois cartões pré-cadastrados, mostra a fatura aberta e permite fechar o ciclo manualmente. A tela exibe a fatura fechada e o histórico; um botão baixa o PDF. O fechamento abre o próximo mês simulado e não altera faturas anteriores. Não há pagamento real nem entrada de número real de cartão, validade ou CVV.
 
-A **stack escolhida** é **Python + FastAPI** para API/backend HTTP, **Jinja2 + HTML/CSS** para a interface server-side, e um contêiner entregue no EKS Non-PCI. **Não utilizar Django, Flask em paralelo, SPA JavaScript ou múltiplos serviços** sem necessidade. A API grava código/timestamp no **Aurora PostgreSQL** da Capability `Database` e um JSON de evidência no bucket **S3** da Capability `ObjectStorage`. Logs operacionais serão observados pela stack de telemetria, não pelo S3.
+A **stack escolhida** é **Python + FastAPI** para API/backend HTTP, **Jinja2 + HTML/CSS** para a interface server-side, e um contêiner entregue no EKS Non-PCI. **Não utilizar Django, Flask em paralelo, SPA JavaScript ou múltiplos serviços** sem necessidade. O **Aurora PostgreSQL** (`Database`) guarda compras e fechamentos, e o bucket privado **S3** (`ObjectStorage`) guarda os PDFs de faturas. A telemetria não inclui dados de cartão.
+
+**Extensão opcional:** um Bankline somente de consulta pode ler o resumo e a última fatura pela API de Cartões e Faturas. Terá deploy independente e não acessará o banco da outra aplicação. Fica fora do primeiro Golden Path.
 
 **CI/CD padronizado, com ownership da squad:**
 - **Application Team:** código, testes, Dockerfile, arquivo de configuração da aplicação e manifests Kubernetes (no repositório separado da squad); decide a versão e solicita a promoção.
