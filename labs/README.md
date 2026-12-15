@@ -31,11 +31,9 @@ Na raiz do repositório, execute os blocos de cada etapa no mesmo terminal. O pr
 
 ## Instalação rápida com Makefile
 
-Sem parâmetros, o lab usa a release oficial fixada na POC. Para instalar
-uma candidata num Hub limpo, use `make up ECR=1 VERSION=v0.1.0-alpha.3`.
-Confira [staging no ECR, instalação e aceite da candidata](iacstack-candidate.md).
+O lab usa a release oficial do IaCStack e o [runner da POC publicado no GHCR](../workflow-plane/argocd/hub/catalog/iacstack/iacstack-pipeline.yaml).
 
-Pré-requisitos: Bash, Python 3 com PyYAML, jq, Git, Make, AWS CLI v2, Terraform, kubectl e Docker com buildx. Preparar o profile platform-hub, cadastro das contas, referências Git e o arquivo local hub.auto.tfvars via make configure ou manualmente conforme o guia de pré-requisitos. Usar checkout limpo da main publicada, sem migração de backend pendente. Verificar os custos e as permissões antes de iniciar. A execução requer terminal interativo para SSO e aprovação do Terraform.
+Pré-requisitos: Bash, Python 3 com PyYAML, jq, Git, Make, AWS CLI v2, Terraform e kubectl. Preparar o profile platform-hub, cadastro das contas, referências Git e o arquivo local hub.auto.tfvars via make configure ou manualmente conforme o guia de pré-requisitos. Usar checkout limpo da main publicada, sem migração de backend pendente. Verificar os custos e as permissões antes de iniciar. A execução requer terminal interativo para SSO e aprovação do Terraform.
 
 ```bash
 make help

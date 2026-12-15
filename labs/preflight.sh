@@ -2,7 +2,6 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 source labs/hub.sh
-source labs/iacstack-release-mode.sh
 
 ok() { printf '[OK] %s\n' "$*"; }
 fail() { printf '[ERRO] %s\n' "$*" >&2; return 1; }
@@ -13,7 +12,7 @@ tools() {
      ! grep -q '^ID=ubuntu$' /etc/os-release 2>/dev/null; then
     printf '[AVISO] Ambiente de referência: Ubuntu no WSL2. Outros Linux não foram homologados.\n'
   fi
-  for tool in aws terraform kubectl jq make git python3 docker curl unzip gpg; do
+  for tool in aws terraform kubectl jq make git python3 curl unzip gpg; do
     if command -v "$tool" >/dev/null; then ok "$tool"; else
       printf '[ERRO] Falta %s. %s\n' "$tool" "$guide" >&2; errors=1
     fi
@@ -32,14 +31,6 @@ tools() {
   if command -v kubectl >/dev/null && ! kubectl version --client >/dev/null; then
     printf '[ERRO] kubectl não executável. %s\n' "$guide" >&2; errors=1
   fi
-  if command -v docker >/dev/null; then
-    if ! docker info >/dev/null 2>&1; then
-      printf '[ERRO] Docker indisponível. Inicie Docker Desktop e habilite a integração WSL.\n' >&2; errors=1
-    fi
-    if ! docker buildx version >/dev/null 2>&1; then
-      printf '[ERRO] Docker Buildx indisponível. %s\n' "$guide" >&2; errors=1
-    fi
-  fi
   (( errors == 0 )) || return 1
 }
 
@@ -53,7 +44,7 @@ config() {
   temporary="$(mktemp -d)" || return 1
   if ! cp "$root/variables.tf" "$temporary/variables.tf"; then rm -rf "$temporary"; return 1; fi
   if ! result="$(terraform -chdir="$temporary" console -var-file="$PWD/$root/hub.auto.tfvars" <<'HCL'
-var.identity_center == null ? false : (var.region == "us-east-1" && var.account_id == null && length(lookup(var.identity_center.groups, "ADMIN", toset([]))) > 0 && can(regex("^arn:aws:sso:::instance/(ssoins|ins)-[a-zA-Z0-9]+$", var.identity_center.instance_arn)) && length(trimspace(var.identity_center.region)) > 0 && alltrue([for role, ids in var.identity_center.groups : contains(["ADMIN", "EDITOR", "VIEWER"], role) && length(ids) > 0 && alltrue([for id in ids : length(trimspace(id)) > 0])]) && alltrue([for cidr in var.api_public_access_cidrs : can(cidrnetmask(cidr)) && cidr != "0.0.0.0/0"]))
+var.identity_center == null ? false : (var.region == "us-east-1" && var.account_id == null && length(lookup(var.identity_center.groups, "ADMIN", toset([]))) > 0 && can(regex("^arn:aws:sso:::instance/(ssoins|ins)-[a-zA-Z0-9]+$", var.identity_center.instance_arn)) && length(trimspace(var.identity_center.region)) > 0 && alltrue([for role, ids in var.identity_center.groups : contains(["ADMIN", "EDITOR", "VIEWER"], role) && length(ids) > 0 && alltrue([for id in ids : length(trimspace(id)) > 0])]) && alltrue([for cidr in var.api_public_access_cidrs : can(cidrnetmask(cidr))]))
 HCL
 )"; then rm -rf "$temporary"; return 1; fi
   rm -rf "$temporary"
@@ -99,25 +90,15 @@ lab_ready() {
     02) app lab02-gitops-demo && hub -n platform-system get configmap lab02-gitops-demo >/dev/null ;;
     03) app argo-workflows && established workflows.argoproj.io && established workflowtemplates.argoproj.io &&
         hub -n argo-workflows get serviceaccount argo-workflow >/dev/null ;;
-    04)
-        if [[ "${ECR:-0}" == 1 ]]; then
-          rc_expected >/dev/null && established iacstacks.iacstack.io && established iacstackapprovals.iacstack.io
-        else
-          rc_assert_official && app iacstack-crd && established iacstacks.iacstack.io && established iacstackapprovals.iacstack.io
-        fi ;;
-    05) app iacstack-pipeline &&
-        { if [[ "${ECR:-0}" == 1 ]]; then
-            local expected
-            expected="$(rc_expected)" &&
-            hub -n platform-system get deployment iacstack-controller -o json |
-              jq -e --arg image "$expected" '.metadata.annotations["meta.helm.sh/release-name"] == "iacstack-controller" and .spec.template.spec.containers[0].image == $image' >/dev/null
-          else
-            rc_assert_official && app iacstack-controller &&
-            hub -n platform-system get deployment iacstack-controller -o json |
-              jq -e '.spec.template.spec.containers[0].image == "ghcr.io/iacstack/iacstack-controller:v0.1.0"' >/dev/null
-          fi; } &&
+    04) hub_check_iacstack_owner && app iacstack-crd &&
+        established iacstacks.iacstack.io && established iacstackapprovals.iacstack.io ;;
+    05) hub_check_iacstack_owner && app iacstack-pipeline && app iacstack-controller &&
+        hub -n platform-system get deployment iacstack-controller -o json |
+          jq -e '.spec.template.spec.containers[0].image == "ghcr.io/iacstack/iacstack-controller:v0.1.0"' >/dev/null &&
         healthy_deployment platform-system iacstack-controller &&
-        hub -n argo-workflows get workflowtemplate iacstack >/dev/null &&
+        hub -n argo-workflows get workflowtemplate iacstack -o json |
+          jq -e '[.spec.templates[] | select(.container and .name != "opa") | .container.image] |
+            unique | length == 1 and (.[0] | test("^ghcr[.]io/davidferreira21/platform-engineering-poc-iacstack-runner@sha256:[a-f0-9]{64}$"))' >/dev/null &&
         hub -n argo-workflows get serviceaccount iacstack-executor >/dev/null &&
         hub -n argo-workflows get configmap iacstack-common iacstack-platform iacstack-artifact-repository >/dev/null ;;
     06) app iacstack-simulator-runtime && app iacstack-simulator synced &&

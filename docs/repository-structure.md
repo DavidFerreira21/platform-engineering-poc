@@ -39,7 +39,7 @@ O repositório mantém os valores em `foundation/config/`. As stacks com configu
 
 - `control-plane/iacstack/` reúne os valores do chart oficial, a referência ao CRD da mesma release, os exemplos e as proteções de execução da POC. O código Go fica no repositório oficial do IaC Stack Controller. O Argo CD sincroniza a API e o controller em Applications independentes. Os recursos auxiliares do Simulator ficam em `examples/simulator/runtime/`, separados das solicitações. [Integração da POC](../control-plane/iacstack/README.md).
 - `workflow-plane/argo-workflows/iacstack/` contém o WorkflowTemplate de referência, scripts e perfil do Simulator. Integrações alternativas podem cadastrar seus próprios templates sem alterar o núcleo do controller. O runner e o Policy Engine são blocos do Workflow Plane. [Execution Contract](flows/iacstack-execution-contract.md) · [Policy Engine](../workflow-plane/policy-engine/README.md).
-- `foundation/stacks/simulator/` cria o ConfigMap do ensaio local. A Etapa 01 prepara primeiro o bucket S3 dedicado a state. A raiz `platform-hub` compõe rede, EKS e Argo CD com backend S3. Na UAT, o primeiro apply aprovado usa a raiz `spoke-foundation`, que compõe rede, Management EKS e Bridge. [Roadmap](learning-roadmap.md).
+- `foundation/stacks/simulator/` cria o ConfigMap do ensaio local. A Etapa 00 prepara os buckets S3 do Hub e do IaCStack via AWS CLI. A raiz `platform-hub` compõe rede, EKS e Argo CD com backend S3. Na UAT, o primeiro apply aprovado usa a raiz `spoke-foundation`, que compõe rede, Management EKS e Bridge. [Roadmap](learning-roadmap.md).
 
 ### Três personas e a fronteira entre repositórios
 

@@ -3,7 +3,8 @@
 # azs        = ["us-east-1a", "us-east-1b", "us-east-1c"]
 # kubernetes_version = "VERSAO_EM_SUPORTE_PADRAO"
 # api_client_cidrs   = []
-# api_public_access_cidrs = ["203.0.113.10/32"] # Substitua pelo IP público do operador.
+# Hub descartável: o padrão 0.0.0.0/0 mantém a autenticação e dispensa ajustes de IP.
+# api_public_access_cidrs = [] # Apenas acesso privado.
 # admin_role_arn     = "ARN_IAM_DA_ROLE_ADMINISTRATIVA_DO_EKS"
 
 # Para habilitar a capability Argo CD, informe a instância e o grupo autorizados.

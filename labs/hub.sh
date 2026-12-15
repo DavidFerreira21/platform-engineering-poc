@@ -32,8 +32,8 @@ hub_check_account() {
 # Fixar fontes Git na revisão publicada do checkout, sem alterar versões Helm.
 # Atualizações deliberadas são feitas reaplicando a Application na nova revisão.
 hub_release_revision() {
-  local revision remote branch="${POC_LAB_BRANCH:-main}"
-  case "$branch" in main|demo/iacstack-ec2) ;; *) printf 'Branch de laboratório não suportada.\n' >&2; return 1 ;; esac
+  local revision remote branch="${POC_LAB_BRANCH:-$(git branch --show-current)}"
+  case "$branch" in main|demo/iacstack-ec2|refactor/iacstack-ghcr) ;; *) printf 'Branch de laboratório não suportada.\n' >&2; return 1 ;; esac
   revision="$(git rev-parse HEAD)" || return
   remote="$(git ls-remote --exit-code origin "refs/heads/$branch" | cut -f1)" || return
   if [[ "$revision" != "$remote" ]] || [[ -n "$(git status --porcelain)" ]]; then
@@ -41,4 +41,14 @@ hub_release_revision() {
     return 1
   fi
   printf '%s\n' "$revision"
+}
+
+# Não adotar uma instalação legada que ainda pertence ao Helm.
+hub_check_iacstack_owner() {
+  local marker
+  marker="$(hub -n platform-system get configmap iacstack-candidate --ignore-not-found -o name)" || return 1
+  if [[ -n "$marker" ]]; then
+    printf 'Instalação legada via Helm detectada. Revise o ownership antes de instalar pelo Argo CD.\n' >&2
+    return 1
+  fi
 }

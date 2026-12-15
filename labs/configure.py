@@ -2,7 +2,6 @@
 """Configuração interativa local da POC. Não cria recursos ou publica commits."""
 import argparse
 import configparser
-import ipaddress
 import json
 import os
 from pathlib import Path
@@ -184,16 +183,6 @@ def repository_changes(root, origin):
     return changes
 
 
-def valid_cidr(value):
-    if value == "":
-        return True
-    try:
-        cidrs = [ipaddress.IPv4Network(v.strip(), strict=True) for v in value.split(",")]
-        return all(network.prefixlen > 0 for network in cidrs)
-    except ValueError:
-        return False
-
-
 def local_inputs():
     arn = ask("ARN da instância IAM Identity Center",
               validate=lambda v: bool(re.fullmatch(r"arn:aws:sso:::instance/(ssoins|ins)-[A-Za-z0-9]+", v)))
@@ -201,8 +190,6 @@ def local_inputs():
                  lambda v: bool(re.fullmatch(r"[a-z]{2}-[a-z]+-[0-9]+", v)))
     group = ask("ID do grupo ADMIN autorizado no Argo CD",
                 validate=lambda v: bool(re.fullmatch(r"(?:[0-9a-fA-F]{10}-)?[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", v)))
-    cidrs = ask("CIDRs IPv4 autorizados, separados por vírgula (vazio: acesso privado)",
-                "", valid_cidr)
     quote = json.dumps
     return (
         "# Arquivo local, ignorado pelo Git. Gerado por make configure.\n"
@@ -211,7 +198,6 @@ def local_inputs():
         f"  region = {quote(region)}\n"
         f"  groups = {{ ADMIN = [{quote(group)}] }}\n"
         "}\n"
-        f"api_public_access_cidrs = {quote([v.strip() for v in cidrs.split(',') if v.strip()])}\n"
     )
 
 

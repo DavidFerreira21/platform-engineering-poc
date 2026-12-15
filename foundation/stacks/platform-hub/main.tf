@@ -15,7 +15,7 @@ provider "aws" {
 
 check "platform_registration" {
   assert {
-    condition = var.region == local.terraformstack_common.platform.aws.region && (var.account_id == null || var.account_id == local.terraformstack_common.platform.aws.accountId)
+    condition     = var.region == local.terraformstack_common.platform.aws.region && (var.account_id == null || var.account_id == local.terraformstack_common.platform.aws.accountId)
     error_message = "Conta ou região diverge do cadastro common.yaml."
   }
 }
@@ -63,13 +63,14 @@ module "eks" {
     pci        = false
   }
 
-  vpc_id                  = module.network.vpc_id
-  subnets                 = module.network.subnets
-  private_endpoint        = true
-  kubernetes_version      = local.kubernetes_version
-  api_client_cidrs        = var.api_client_cidrs
-  api_public_access_cidrs = var.api_public_access_cidrs
-  admin_role_arn          = local.admin_role_arn
+  vpc_id                        = module.network.vpc_id
+  subnets                       = module.network.subnets
+  private_endpoint              = true
+  kubernetes_version            = local.kubernetes_version
+  api_client_cidrs              = var.api_client_cidrs
+  api_public_access_cidrs       = var.api_public_access_cidrs
+  allow_open_public_api_for_lab = true
+  admin_role_arn                = local.admin_role_arn
 }
 
 module "argocd" {

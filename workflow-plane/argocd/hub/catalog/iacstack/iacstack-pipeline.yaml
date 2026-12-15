@@ -11,7 +11,7 @@ spec:
       path: workflow-plane/argo-workflows/iacstack
       kustomize:
         images:
-          - iacstack-runner=RUNNER_IMAGE
+          - iacstack-runner=ghcr.io/davidferreira21/platform-engineering-poc-iacstack-runner@sha256:290b8236231158278423420e0b7c9ce32b66d3a8d3f2052add601289e7a2ad43
     - repoURL: https://github.com/DavidFerreira21/platform-engineering-poc.git
       targetRevision: main
       path: foundation/config

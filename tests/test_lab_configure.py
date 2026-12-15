@@ -5,6 +5,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import yaml
 
@@ -12,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(ROOT / "labs"))
 from check_config import github_url, repository_references, validate_common
-from configure import build_common, repository_changes, update_client_policy, update_target_trust, valid_cidr
+from configure import build_common, repository_changes, update_client_policy, update_target_trust, local_inputs
 
 
 class ConfigureTests(unittest.TestCase):
@@ -91,12 +92,11 @@ class ConfigureTests(unittest.TestCase):
                          f"arn:aws:iam::{account}:role/TerraformExecution-entity-a-uat")
         self.assertEqual(update_client_policy(updated_policy, account), updated_policy)
 
-    def test_cidr(self):
-        self.assertTrue(valid_cidr(""))
-        self.assertTrue(valid_cidr("203.0.113.10/32"))
-        self.assertFalse(valid_cidr("0.0.0.0/0"))
-        self.assertFalse(valid_cidr("203.0.113.10/24"))
-        self.assertFalse(valid_cidr("::/0"))
+    def test_hub_uses_terraform_network_defaults(self):
+        with patch("configure.ask", side_effect=["instance", "us-east-1", "group"]):
+            values = local_inputs()
+        self.assertIn("identity_center", values)
+        self.assertNotIn("api_public_access_cidrs", values)
 
 
 if __name__ == "__main__":

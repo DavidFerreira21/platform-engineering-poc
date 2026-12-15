@@ -3,7 +3,7 @@
 Este é um caminho alternativo após o runtime da Etapa 05. Não execute a Etapa 06
 (Simulator) para esta demo: ela usa ConfigMaps e outra política. Use **um Hub
 descartável na conta de plataforma**, não uma conta de produção nem uma spoke.
-A criação inicia uma EC2 real (com volume), e Hub, ECR, S3 e eventual NLB têm
+A criação inicia uma EC2 real (com volume), e Hub, S3 e eventual NLB têm
 custo. Nenhum comando abaixo deve ser executado em uma conta que não seja a
 sandbox que você conferiu.
 

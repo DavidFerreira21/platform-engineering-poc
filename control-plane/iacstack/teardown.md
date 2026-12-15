@@ -61,7 +61,7 @@ hub -n argo-workflows get workflows,pvc
 hub -n argocd get applications
 ```
 
-**Modo ECR:** se existir `configmap/iacstack-candidate` em `platform-system`, o
+**Instalação legada via Helm.** se existir `configmap/iacstack-candidate` em `platform-system`, o
 controller foi instalado pelo Helm, não pela Application do Argo CD. Depois de
 confirmar que não há consumidores ou execuções ativas, desinstale só a release
 candidata e remova o overlay local:
@@ -85,7 +85,7 @@ hub -n platform-system get configmaps,serviceaccounts,roles,rolebindings,leases
 hub -n argo-workflows get configmaps,serviceaccounts,roles,rolebindings
 ```
 
-Revisar resíduos do runtime, incluindo ConfigMaps imutáveis antigos e a Lease gerada pelo controller. Excluir apenas objetos comprovadamente pertencentes ao runtime e sem consumidores. Após remover a pipeline, excluir os ConfigMaps de bootstrap iacstack-artifact-repository e iacstack-platform se não houver outros consumidores. Preservar Argo Workflows, os AppProjects, a API IaCStack, ECR e ambos os buckets. Prosseguir para a Etapa 04.
+Revisar resíduos do runtime, incluindo ConfigMaps imutáveis antigos e a Lease gerada pelo controller. Excluir apenas objetos comprovadamente pertencentes ao runtime e sem consumidores. Após remover a pipeline, excluir os ConfigMaps de bootstrap iacstack-artifact-repository e iacstack-platform se não houver outros consumidores. Preservar Argo Workflows, os AppProjects, a API IaCStack e ambos os buckets. Prosseguir para a Etapa 04.
 
 ## Etapa 04 — Remover a API
 
@@ -122,7 +122,7 @@ O CRD ainda deve existir e a listagem de instâncias deve continuar vazia. Se n�
 ### 3. Excluir explicitamente o CRD
 
 Somente após aprovar a remoção da API e confirmar novamente a ausência de instâncias.
-Se o Hub está em modo ECR, confirme também que não existem instâncias de aprovação
+Se o Hub usa a instalação legada via Helm, confirme também que não existem instâncias de aprovação
 e remova a API de aprovação da candidata:
 
 ```bash

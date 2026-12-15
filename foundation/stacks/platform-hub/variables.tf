@@ -51,7 +51,7 @@ variable "identity_center" {
 }
 
 variable "api_public_access_cidrs" {
-  description = "CIDRs autorizados a acessar a API do Hub pela internet. Uma lista vazia desabilita o endpoint público."
+  description = "O Hub descartável aceita IPv4 público para evitar ajustes a cada troca de IP. Use [] para acesso apenas privado."
   type        = list(string)
-  default     = []
+  default     = ["0.0.0.0/0"]
 }
