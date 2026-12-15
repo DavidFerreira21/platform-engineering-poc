@@ -10,7 +10,7 @@ source labs/workload-private.sh
 source labs/observability-uat.sh
 uat_connect 26c
 obs_context
-obs_nlb_endpoint
+obs_nodeport_endpoint
 hub -n argocd get applications uat-loki uat-tempo entity-a-uat-observability
 uat_management -n argocd get applications uat-otel-gateway uat-otel-gateway-network \
   uat-otel-management-collector uat-otel-nonpci-collector
@@ -18,7 +18,7 @@ uat_management -n observability get deployment,daemonset,statefulset,service
 uat_workload_kubectl nonpci -n observability get daemonset,service
 ```
 
-O hostname do Gateway deve corresponder a um NLB **interno** na mesma VPC. Os backends de leitura e o Service de ingestão do Collector são ClusterIP. As identidades dos Collectors escrevem no AMP; não podem ler os buckets. Os backends escrevem apenas no próprio bucket.
+O IP do NodePort deve pertencer a uma sub-rede privada do Management na VPC UAT. Se o Gateway tiver mudado de nó, repita a Etapa 26c e confira o novo endereço do coletor. Os backends de leitura e o Service de ingestão do Collector são ClusterIP. As identidades dos Collectors escrevem no AMP; não podem ler os buckets. Os backends escrevem apenas no próprio bucket.
 
 ## 2. Gerar e consultar sinais do Non-PCI
 
@@ -57,7 +57,7 @@ Para o AMP, use o [endpoint de consulta Prometheus com SigV4](https://docs.aws.a
 
 ## 3. Desmontar na ordem inversa
 
-1. Remova os Jobs de aceite se ainda existirem. No Argo local, retorne pela trilha: retire as Applications dos dois coletores e depois das configurações de runtime. Remova também a Application `uat-otel-gateway-network` com exclusão em cascata revisada. Confira que o Service e o **NLB interno** sumiram no EKS e no ELBv2 UAT. Retire `uat-otel-gateway`. Não force finalizers.
+1. Remova os Jobs de aceite se ainda existirem. No Argo local, retorne pela trilha: retire as Applications dos dois coletores e depois das configurações de runtime. Remova também a Application `uat-otel-gateway-network` com exclusão em cascata revisada. Confira que o Service NodePort sumiu. Não há balanceador de ingestão para remover. Retire `uat-otel-gateway`. Não force finalizers.
 2. No Argo do Hub, remova as Applications de Loki e Tempo após parar a ingestão. Confirme que não há mais workloads nem consumidores dos buckets. Revise eventual persistência e o bootstrap de identidades `entity-a-uat-observability-identity`; retire as Pod Identity Associations antes do EKS. Os Secrets mTLS temporários ficam apenas nos namespaces do lab.
-3. Com a pipeline do Hub ainda ativa, confira os dois buckets de **telemetria** antes de qualquer remoção de dados. O destroy não esvazia buckets automaticamente. Só faça limpeza do conteúdo do próprio ensaio após revisar o que será apagado. Peça o destroy explícito de `entity-a-uat-observability` no IaCStack e aprove o plano de destruição. Esse passo remove AMP, buckets vazios e parâmetros SSM sem tocar Faturas ou state do Terraform.
+3. Com a pipeline do Hub ainda ativa, confira os dois buckets de **telemetria** antes de qualquer remoção de dados. O destroy não esvazia buckets automaticamente. Só faça limpeza do conteúdo do próprio ensaio após revisar o que será apagado. Peça o destroy explícito de `entity-a-uat-observability` no IaCStack e aprove o plano de destruição. Esse passo remove AMP, buckets vazios, regras do NodePort e parâmetros SSM sem tocar Faturas ou state do Terraform.
 4. Só siga com [o teardown UAT](teardown-uat.md) depois de confirmar que não há dependências de observabilidade no VPC/EKS. Grafana, PrivateLink do Hub e telemetria de PCI não fazem parte desta etapa.

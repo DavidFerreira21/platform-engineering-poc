@@ -49,19 +49,18 @@ class ObservabilityUatTest(unittest.TestCase):
         self.assertEqual(gateway["service"]["pipelines"]["logs"]["exporters"], ["otlphttp/loki"])
         self.assertEqual(gateway["service"]["pipelines"]["traces"]["exporters"], ["otlp/tempo"])
 
-    def test_network_chart_fails_without_verified_inputs_and_never_defaults_public(self):
-        args = ["helm", "template", "otel-test", str(SPOKE / "gateway-network"), "-n", "observability"]
-        bad = subprocess.run(args, text=True, capture_output=True)
-        self.assertNotEqual(bad.returncode, 0)
-        public = subprocess.run(args + ["--set", "managementSubnets={subnet-1,subnet-2,subnet-3}",
-            "--set", "nonPciCidrs={0.0.0.0/0,10.81.64.0/20,10.81.80.0/20}"], text=True, capture_output=True)
-        self.assertNotEqual(public.returncode, 0)
-        out = subprocess.check_output(args + ["--set", "managementSubnets={subnet-1,subnet-2,subnet-3}",
-            "--set", "nonPciCidrs={10.81.48.0/20,10.81.64.0/20,10.81.80.0/20}"], text=True)
+    def test_nodeport_is_private_and_has_no_load_balancer(self):
+        out = subprocess.check_output(
+            ["helm", "template", "otel-test", str(SPOKE / "gateway-network"), "-n", "observability"],
+            text=True,
+        )
         svc = yaml.safe_load(out)
+        self.assertEqual(svc["spec"]["type"], "NodePort")
+        self.assertEqual(svc["spec"]["externalTrafficPolicy"], "Local")
+        self.assertEqual(svc["spec"]["ports"][0]["nodePort"], 30417)
         self.assertEqual(svc["spec"]["ports"][0]["port"], 4317)
-        self.assertEqual(svc["metadata"]["annotations"]["service.beta.kubernetes.io/aws-load-balancer-scheme"], "internal")
-        self.assertNotIn("0.0.0.0/0", svc["spec"]["loadBalancerSourceRanges"])
+        self.assertNotIn("loadBalancerClass", svc["spec"])
+        self.assertNotIn("annotations", svc["metadata"])
 
     def test_tls_bootstrap_does_not_create_keys_after_an_inventory_error(self):
         code = r"""

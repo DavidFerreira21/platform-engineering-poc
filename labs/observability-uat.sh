@@ -68,7 +68,6 @@ obs_apply_local() {
   local rendered
   rendered="$(sed -e "s|GIT_REPOSITORY|$obs_repository|g" -e "s|GIT_REVISION|$revision|g" "$manifest")" || return
   case "$unit" in
-    gateway-network) values="$(obs_subnet_values)" || return ;;
     management-runtime) values="$(jq -nc --arg url "$obs_remote_write" '{ampRemoteWriteUrl:$url}')" || return ;;
     nonpci-runtime) values="$(jq -nc --arg url "$obs_remote_write" --arg gateway "${obs_gateway:?}" '{ampRemoteWriteUrl:$url,gatewayEndpoint:$gateway}')" || return ;;
   esac
@@ -77,6 +76,21 @@ obs_apply_local() {
 source = yaml.safe_load(sys.argv[1])
 source["spec"]["source"]["helm"] = {"valuesObject": json.loads(sys.argv[2])}
 print(json.dumps(source))' "$rendered" "$values" |
+      uat_management apply -f - || return
+  elif [[ "$unit" == nonpci-collector ]]; then
+    # Alterar o destino aciona rollout pelo Argo; o processo lê o ConfigMap no start.
+    python3 -c 'import sys, json, yaml
+source = yaml.safe_load(sys.argv[1])
+source["spec"]["source"]["kustomize"] = {
+    "patches": [{
+        "target": {"kind": "DaemonSet", "name": "otel-collector"},
+        "patch": json.dumps({"apiVersion": "apps/v1", "kind": "DaemonSet",
+                             "metadata": {"name": "otel-collector"},
+                             "spec": {"template": {"metadata": {"annotations": {
+                                 "observability.platform.io/gateway-endpoint": sys.argv[2]}}}}})
+    }],
+}
+print(json.dumps(source))' "$rendered" "${obs_gateway:?}" |
       uat_management apply -f - || return
   else
     printf '%s\n' "$rendered" | uat_management apply -f - || return
@@ -102,33 +116,26 @@ obs_subnet_group() {
     sort_by(.AvailabilityZone) | map({id:.SubnetId, cidr:.CidrBlock})' <<< "$inventory"
 }
 
-obs_subnet_values() {
-  local vpc mgmt clients
+obs_nodeport_endpoint() {
+  local vpc mgmt node ip port
   vpc="$(uat ssm get-parameter --name /platform/entity-a/uat/network/vpc-id --query Parameter.Value --output text)" || return
   [[ "$vpc" =~ ^vpc-[a-f0-9]+$ ]] || return 1
   mgmt="$(obs_subnet_group management "$vpc")" || return
-  clients="$(obs_subnet_group web-nonpci "$vpc")" || return
-  jq -ncer --argjson mgmt "$mgmt" --argjson clients "$clients" '
-    select(all($clients[]; (.cidr|type)=="string" and (.cidr|endswith("/0")|not))) |
-    {managementSubnets:($mgmt|map(.id)),nonPciCidrs:($clients|map(.cidr))}'
-}
-
-obs_nlb_endpoint() {
-  local host vpc
-  local attempt
-  host="$(uat_management -n observability get svc otel-gateway-private -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')" || return
-  [[ "$host" =~ ^[a-zA-Z0-9-]+[.]elb[.]us-east-1[.]amazonaws[.]com$ ||
-     "$host" =~ ^[a-zA-Z0-9-]+[.]us-east-1[.]elb[.]amazonaws[.]com$ ]] || return 1
-  vpc="$(uat ssm get-parameter --name /platform/entity-a/uat/network/vpc-id --query Parameter.Value --output text)" || return
-  for attempt in {1..18}; do
-    if uat elbv2 describe-load-balancers --output json |
-      jq -e --arg host "$host" --arg vpc "$vpc" '
-        any(.LoadBalancers[]; .DNSName==$host and .VpcId==$vpc and .Scheme=="internal" and .Type=="network" and .State.Code=="active")' >/dev/null; then
-      printf '%s:4317\n' "$host"
-      return 0
-    fi
-    sleep 5
-  done
-  echo 'NLB privado do Gateway ainda não está ativo na VPC UAT.' >&2
-  return 1
+  port="$(uat_management -n observability get svc otel-gateway-nodeport -o json |
+    jq -er 'select(.spec.type=="NodePort" and .spec.externalTrafficPolicy=="Local") |
+      .spec.ports[] | select(.name=="otlp-grpc" and .nodePort==30417) | .nodePort')" || return
+  node="$(uat_management -n observability get pods -l app.kubernetes.io/name=otel-gateway -o json |
+    jq -er '[.items[] | select(.metadata.deletionTimestamp==null and
+      any(.status.conditions[]?; .type=="Ready" and .status=="True")) | .spec.nodeName]
+      | sort | first')" || return
+  ip="$(uat_management get node "$node" -o json |
+    jq -er 'select(any(.status.conditions[]?; .type=="Ready" and .status=="True")) |
+      [.status.addresses[] | select(.type=="InternalIP") | .address] | first')" || return
+  python3 -c 'import ipaddress, json, sys
+ip = ipaddress.IPv4Address(sys.argv[1])
+subnets = [ipaddress.IPv4Network(s["cidr"]) for s in json.loads(sys.argv[2])]
+if not any(ip in subnet and subnet.subnet_of(private) for subnet in subnets
+           for private in map(ipaddress.IPv4Network, ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"))):
+    sys.exit("O nó do Gateway não usa um IP das sub-redes privadas Management.")
+print(f"{ip}:{sys.argv[3]}")' "$ip" "$mgmt" "$port"
 }

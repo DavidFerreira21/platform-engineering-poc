@@ -2,6 +2,7 @@
 
 A intenção `contoso-bank-uat/entity-a-uat-observability` é sincronizada pelo Argo CD do Hub e executada no IaC Stack central. O perfil `observability` resolve a conta UAT; OPA exige aprovação humana e não autoriza essa raiz em PRD. O state usa `backend/entity-a/uat/observability/terraform.tfstate` no bucket central, no escopo já autorizado de TerraformClient.
 
+- Três regras TCP 30417 no security group primário do EKS Management liberam o OTLP com mTLS somente para as sub-redes Non-PCI da UAT verificadas no Bridge. Nenhum load balancer é criado.
 - Um [workspace AMP](https://docs.aws.amazon.com/prometheus/latest/userguide/AMP-workspace.html) recebe métricas via [remote write](https://docs.aws.amazon.com/prometheus/latest/userguide/AMP-APIReference-RemoteWrite.html).
 - Loki e Tempo usam buckets privados distintos, com bloqueio público, HTTPS obrigatório e SSE-S3. A raiz não gera chaves AWS nem instala workloads ou identidades de runtime.
 - O [GitOps Bridge](../../modules/gitops-bridge/README.md) publica cinco parâmetros String Standard não secretos em `/platform/entity-a/uat/observability/`: `amp-workspace-id`, `amp-remote-write-url`, `loki-bucket-name`, `tempo-bucket-name` e `region`.

@@ -5,6 +5,81 @@ import rego.v1
 import data.policy_modules.common
 
 context := json.unmarshal(input.context)
+plan := json.unmarshal(input.document)
+known := {r.address: r.values | some r in plan.planned_values.root_module.resources; r.mode == "data"}
+
+network_prefix := sprintf("/platform/%s/%s/network", [context.variables.entity, context.variables.environment])
+
+network_data := {
+	"data.aws_ssm_parameter.vpc": "aws_ssm_parameter",
+	"data.aws_ssm_parameter.nonpci": "aws_ssm_parameter",
+	"data.aws_eks_cluster.management": "aws_eks_cluster",
+}
+
+allowed(c) if {
+	c.mode == "data"
+	c.type == network_data[c.address]
+	c.change.actions == ["read"]
+}
+
+allowed(c) if {
+	c.mode == "data"
+	c.type == "aws_subnet"
+	c.change.actions == ["read"]
+	some index in {"0", "1", "2"}
+	c.address == sprintf("data.aws_subnet.nonpci[%s]", [json.marshal(index)])
+}
+
+nodeport(c, index) if {
+	c.mode == "managed"
+	c.type == "aws_vpc_security_group_ingress_rule"
+	index in {"0", "1", "2"}
+	c.address == sprintf("aws_vpc_security_group_ingress_rule.otel_nodeport[%s]", [json.marshal(index)])
+}
+
+nodeport_rule(rule) if {
+	rule.ip_protocol == "tcp"
+	rule.from_port == 30417
+	rule.to_port == 30417
+	object.get(rule, "cidr_ipv6", null) in {null, ""}
+	object.get(rule, "prefix_list_id", null) in {null, ""}
+	object.get(rule, "referenced_security_group_id", null) in {null, ""}
+	data.policy_modules.network.private_cidr(rule.cidr_ipv4)
+}
+
+allowed(c) if {
+	some index in {"0", "1", "2"}
+	nodeport(c, index)
+	common.deletes(c)
+	nodeport_rule(c.change.before)
+}
+
+allowed(c) if {
+	some index in {"0", "1", "2"}
+	nodeport(c, index)
+	common.creates_or_updates(c)
+	rule := c.change.after
+	nodeport_rule(rule)
+	vpc := known["data.aws_ssm_parameter.vpc"]
+	vpc.name == sprintf("%s/vpc-id", [network_prefix])
+	ssm := known["data.aws_ssm_parameter.nonpci"]
+	ssm.name == sprintf("%s/web-nonpci-subnet-ids", [network_prefix])
+	ids := split(ssm.value, ",")
+	count(ids) == 3
+	count({id | some id in ids}) == 3
+	subnet := known[sprintf("data.aws_subnet.nonpci[%s]", [json.marshal(index)])]
+	subnet.id == ids[to_number(index)]
+	subnet.vpc_id == vpc.value
+	subnet.owner_id == context.target.accountId
+	subnet.tags.Tier == "web-nonpci"
+	subnet.map_public_ip_on_launch == false
+	subnet.cidr_block == rule.cidr_ipv4
+	management := known["data.aws_eks_cluster.management"]
+	management.name == sprintf("%s-%s-management", [context.variables.entity, context.variables.environment])
+	management.vpc_config[0].vpc_id == vpc.value
+	management.vpc_config[0].cluster_security_group_id == rule.security_group_id
+}
+
 bucket_name(component) := sprintf("%s-%s-%s-observability-%s", [context.variables.entity, context.variables.environment, context.target.accountId, component])
 bucket_arn(bucket) := sprintf("arn:aws:s3:::%s", [bucket])
 amp_alias := sprintf("%s-%s-observability", [context.variables.entity, context.variables.environment])

@@ -8,7 +8,7 @@ Entregar pelo **Argo local** o Gateway no Management e os coletores no Managemen
 
 O Argo CD do Hub mantém a configuração do Argo local e habilita as métricas dele. O Argo local é dono dos manifests OTel. A identidade do operador prepara apenas permissões, entradas dos AppProjects e os Secrets temporários de mTLS; não há chaves no Git ou no Bridge.
 
-O Management usa o Service interno do Gateway. O Non-PCI usa um **NLB privado** do EKS Auto Mode, criado por uma Application Helm do Argo local com sub-redes e CIDRs verificados. O TCP preserva o TLS até o Gateway, que exige um certificado de cliente. O endpoint do AMP sai do SSM, e o endereço do NLB vem do Service verificado no ELBv2. Ambos entram nos ConfigMaps dos coletores via Argo. O NLB gera custo enquanto existir.
+O Management usa o Service interno do Gateway. O Non-PCI usa um **NodePort privado** (TCP 30417) no nó que hospeda o Gateway, na mesma VPC. O Terraform libera somente as três sub-redes Non-PCI no security group do Management. O Gateway continua exigindo mTLS; não há ALB, NLB nem DNS novo. A etapa confirma o IP do nó no inventário de sub-redes Management e entrega o destino ao coletor via Argo. Se o nó for substituído, rode `make up-26c` novamente para atualizar o destino e reconciliar os coletores.
 
 ### Sincronizar ingestão
 
@@ -31,12 +31,9 @@ hub -n argocd wait application/uat-argocd --for='jsonpath={.status.health.status
 obs_local_projects
 obs_tls_bootstrap
 obs_apply_local gateway
-if ! obs_apply_local gateway-network; then
-  echo 'O endpoint privado não ficou pronto. Confira os eventos do Service e o erro ELBv2 antes de retomar a 26c.' >&2
-  uat_management -n observability describe service otel-gateway-private >&2 || true
-  exit 1
-fi
-obs_gateway="$(obs_nlb_endpoint)"
+obs_apply_local gateway-network
+uat_management -n observability rollout status deployment/otel-gateway --timeout=3m
+obs_gateway="$(obs_nodeport_endpoint)"
 obs_apply_local management-runtime
 obs_apply_local nonpci-runtime
 obs_apply_local management-collector

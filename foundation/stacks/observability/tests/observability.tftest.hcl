@@ -5,6 +5,35 @@ mock_provider "aws" {
       dns_suffix = "amazonaws.com"
     }
   }
+
+  mock_data "aws_eks_cluster" {
+    defaults = {
+      vpc_config = [{
+        vpc_id                    = "vpc-0123456789abcdef0"
+        cluster_security_group_id = "sg-0123456789abcdef0"
+      }]
+    }
+  }
+
+  mock_data "aws_subnet" {
+    defaults = {
+      vpc_id                  = "vpc-0123456789abcdef0"
+      owner_id                = "111122223333"
+      map_public_ip_on_launch = false
+      cidr_block              = "10.81.48.0/20"
+      tags                    = { Tier = "web-nonpci" }
+    }
+  }
+}
+
+override_data {
+  target = data.aws_ssm_parameter.vpc
+  values = { value = "vpc-0123456789abcdef0" }
+}
+
+override_data {
+  target = data.aws_ssm_parameter.nonpci
+  values = { value = "subnet-0123456789abcdef0,subnet-0123456789abcdef1,subnet-0123456789abcdef2" }
 }
 
 variables {
@@ -16,6 +45,14 @@ variables {
 
 run "separate_private_storage_and_bridge" {
   command = plan
+
+  assert {
+    condition = length(aws_vpc_security_group_ingress_rule.otel_nodeport) == 3 && alltrue([
+      for rule in aws_vpc_security_group_ingress_rule.otel_nodeport :
+      rule.ip_protocol == "tcp" && rule.from_port == 30417 && rule.to_port == 30417 && rule.security_group_id == "sg-0123456789abcdef0"
+    ])
+    error_message = "Somente o TCP 30417 deve ser liberado no security group Management."
+  }
 
   assert {
     condition = tomap(output.bucket_names) == tomap({

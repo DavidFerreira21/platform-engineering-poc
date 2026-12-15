@@ -8,7 +8,7 @@ Criar na conta UAT um workspace **Amazon Managed Service for Prometheus (AMP)** 
 
 O Argo CD do Hub sincroniza o IaCStack no namespace `contoso-bank-uat`. O Terraform roda pela pipeline central, com state próprio, OPA e plano sujeito a aprovação. O GitOps Bridge publica no SSM o ID e endpoint do AMP, os nomes dos buckets e a região. Nenhuma credencial passa pelo Bridge.
 
-Conclua antes a trilha da UAT. O `make all` executa esta etapa depois da aplicação. O workspace, a ingestão e o armazenamento podem gerar custos. Revise conta, região e plano.
+Conclua antes a trilha da UAT. O `make all` executa esta etapa depois da aplicação. A mesma stack limita o NodePort do Gateway às sub-redes Non-PCI da UAT. O workspace, a ingestão e o armazenamento podem gerar custos. Revise conta, região e plano.
 
 ### Provisionar
 

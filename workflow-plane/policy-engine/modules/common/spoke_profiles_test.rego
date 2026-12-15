@@ -170,3 +170,26 @@ test_observability_approved_and_strict if {
 	foreign := managed("module.telemetry_storage[\"tempo\"].aws_s3_bucket.this", "aws_s3_bucket", {"bucket": bucket, "force_destroy": false})
 	data.iacstack.decision.decision == "Deny" with input as policy_input("observability", [amp, foreign])
 }
+
+observability_nodeport_input(cidr, group, port) := {
+	"context": json.marshal(ctx("observability")),
+	"document": json.marshal({
+		"resource_changes": [managed("aws_vpc_security_group_ingress_rule.otel_nodeport[\"0\"]", "aws_vpc_security_group_ingress_rule", {
+			"cidr_ipv4": cidr, "security_group_id": group, "from_port": port, "to_port": port, "ip_protocol": "tcp",
+		})],
+		"planned_values": {"root_module": {"resources": [
+			{"mode": "data", "address": "data.aws_ssm_parameter.vpc", "values": {"name": "/platform/entity-a/uat/network/vpc-id", "value": vpc}},
+			{"mode": "data", "address": "data.aws_ssm_parameter.nonpci", "values": {"name": "/platform/entity-a/uat/network/web-nonpci-subnet-ids", "value": "subnet-first,subnet-second,subnet-third"}},
+			{"mode": "data", "address": "data.aws_subnet.nonpci[\"0\"]", "values": {"id": "subnet-first", "vpc_id": vpc, "owner_id": account, "cidr_block": client, "map_public_ip_on_launch": false, "tags": {"Tier": "web-nonpci"}}},
+			{"mode": "data", "address": "data.aws_eks_cluster.management", "values": {"name": "entity-a-uat-management", "vpc_config": [{"vpc_id": vpc, "cluster_security_group_id": "sg-management"}]}},
+		]}},
+	}),
+}
+
+test_observability_nodeport_only_management_and_nonpci if {
+	data.iacstack.decision.decision == "RequireApproval" with input as observability_nodeport_input(client, "sg-management", 30417)
+	data.iacstack.decision.decision == "Deny" with input as observability_nodeport_input("0.0.0.0/0", "sg-management", 30417)
+	data.iacstack.decision.decision == "Deny" with input as observability_nodeport_input("10.81.96.0/20", "sg-management", 30417)
+	data.iacstack.decision.decision == "Deny" with input as observability_nodeport_input(client, "sg-other", 30417)
+	data.iacstack.decision.decision == "Deny" with input as observability_nodeport_input(client, "sg-management", 22)
+}

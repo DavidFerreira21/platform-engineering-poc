@@ -1,33 +1,14 @@
-{{- if ne (len .Values.managementSubnets) 3 -}}
-{{- fail "informe as três sub-redes do Management" -}}
-{{- end -}}
-{{- if ne (len .Values.nonPciCidrs) 3 -}}
-{{- fail "informe os três CIDRs Non-PCI" -}}
-{{- end -}}
-{{- range .Values.nonPciCidrs -}}
-{{- if not (regexMatch "^(10[.]|172[.](1[6-9]|2[0-9]|3[01])[.]|192[.]168[.])[0-9.]+/([12][0-9]|3[0-2])$" .) -}}
-{{- fail "origem precisa ser um CIDR RFC1918 restrito" -}}
-{{- end -}}
-{{- end -}}
 apiVersion: v1
 kind: Service
 metadata:
-  name: otel-gateway-private
+  name: otel-gateway-nodeport
   namespace: {{ .Release.Namespace }}
-  annotations:
-    service.beta.kubernetes.io/aws-load-balancer-scheme: internal
-    service.beta.kubernetes.io/aws-load-balancer-nlb-target-type: ip
-    service.beta.kubernetes.io/aws-load-balancer-subnets: {{ required "sub-redes Management são obrigatórias" .Values.managementSubnets | join "," | quote }}
 spec:
-  type: LoadBalancer
-  loadBalancerClass: eks.amazonaws.com/nlb
+  type: NodePort
+  externalTrafficPolicy: Local
   ipFamilyPolicy: SingleStack
   ipFamilies: [IPv4]
-  loadBalancerSourceRanges:
-    {{- range required "CIDRs Non-PCI são obrigatórios" .Values.nonPciCidrs }}
-    - {{ . | quote }}
-    {{- end }}
   selector:
     app.kubernetes.io/name: otel-gateway
   ports:
-    - {name: otlp-grpc, port: 4317, targetPort: otlp, protocol: TCP}
+    - {name: otlp-grpc, port: 4317, targetPort: otlp, nodePort: 30417, protocol: TCP}
