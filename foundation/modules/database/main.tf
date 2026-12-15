@@ -19,7 +19,7 @@ resource "aws_security_group" "this" {
 resource "aws_vpc_security_group_ingress_rule" "postgresql" {
   for_each          = var.client_subnet_cidrs
   security_group_id = aws_security_group.this.id
-  description       = "PostgreSQL a partir da sub-rede Non-PCI"
+  description       = "PostgreSQL a partir da sub-rede cliente autorizada"
   cidr_ipv4         = each.value
   ip_protocol       = "tcp"
   from_port         = 5432

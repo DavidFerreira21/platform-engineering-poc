@@ -186,41 +186,15 @@ safe_bootstrap("aws_eks_pod_identity_association", after) if {
 	after.role_arn == sprintf("arn:aws:iam::%s:role/entity-a-uat-eso", [context.target.accountId])
 }
 
-faturas_access_address := "aws_eks_access_entry.faturas_gitops[0]"
-
-faturas_access_scope(entry) if {
-	entry.cluster_name == "entity-a-uat-nonpci"
-	entry.principal_arn == context.variables.argocd_role_arn
-	entry.kubernetes_groups == ["platform:faturas-gitops"]
-}
-
-allowed(c) if {
-	c.mode == "managed"
-	c.type == "aws_eks_access_entry"
-	c.address == faturas_access_address
-	context.operation == "apply"
-	data.policy_modules.common.creates_or_updates(c)
-	not unsafe(c)
-	faturas_access_scope(c.change.after)
-}
-
-allowed(c) if {
-	c.mode == "managed"
-	c.type == "aws_eks_access_entry"
-	c.address == faturas_access_address
-	context.operation == "destroy"
-	data.policy_modules.common.deletes(c)
-	faturas_access_scope(c.change.before)
-}
-
 unsafe(c) if {
-	endswith(c.address, ".aws_security_group_rule.cluster[\"faturas_management_api\"]")
+	endswith(c.address, ".aws_security_group_rule.cluster[\"argocd_management_api\"]")
 	c.change.after != null
-	not faturas_api_scope(c)
+	not argocd_api_scope(c)
 }
 
-faturas_api_scope(c) if {
-	c.address == "module.eks.module.cluster[\"nonpci\"].aws_security_group_rule.cluster[\"faturas_management_api\"]"
+argocd_api_scope(c) if {
+	some profile in {"pci", "nonpci"}
+	c.address == sprintf("module.eks.module.cluster[%s].aws_security_group_rule.cluster[\"argocd_management_api\"]", [json.marshal(profile)])
 	rule := c.change.after
 	rule.type == "ingress"
 	rule.protocol == "tcp"

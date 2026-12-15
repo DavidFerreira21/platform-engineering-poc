@@ -47,14 +47,14 @@ module "cluster" {
         cidr_blocks = var.api_client_cidrs
       }
     },
-    each.key != "nonpci" || length(var.nonpci_management_cidrs) == 0 ? {} : {
-      faturas_management_api = {
+    !contains(["pci", "nonpci"], each.key) || length(var.workload_management_cidrs) == 0 ? {} : {
+      argocd_management_api = {
         description = "HTTPS somente das sub-redes Management da UAT"
         protocol    = "tcp"
         from_port   = 443
         to_port     = 443
         type        = "ingress"
-        cidr_blocks = var.nonpci_management_cidrs
+        cidr_blocks = var.workload_management_cidrs
       }
     },
   )

@@ -86,7 +86,7 @@ O Developer pode consumir os padrões por **Backstage, CLI ou Git/Template**. **
 
 A POC tem como produto principal **a plataforma**, não a aplicação. O caso didático é um **banco digital fictício**. A primeira aplicação, **Cartões e Faturas**, registra compras simuladas para dois cartões pré-cadastrados, mostra a fatura aberta e permite fechar o ciclo manualmente. A tela exibe a fatura fechada e o histórico; um botão baixa o PDF. O fechamento abre o próximo mês simulado e não altera faturas anteriores. Não há pagamento real nem entrada de número real de cartão, validade ou CVV.
 
-A **stack escolhida** é **Python + FastAPI** para API/backend HTTP, **Jinja2 + HTML/CSS** para a interface server-side, e um contêiner entregue no EKS Non-PCI. **Não utilizar Django, Flask em paralelo, SPA JavaScript ou múltiplos serviços** sem necessidade. O **Aurora PostgreSQL** (`Database`) guarda compras e fechamentos, e o bucket privado **S3** (`ObjectStorage`) guarda os PDFs de faturas. A telemetria não inclui dados de cartão.
+A **stack escolhida** é **Python + FastAPI** para API/backend HTTP, **Jinja2 + HTML/CSS** para a interface server-side, e um contêiner entregue no EKS PCI do cenário didático. **Não utilizar Django, Flask em paralelo, SPA JavaScript ou múltiplos serviços** sem necessidade. O **Aurora PostgreSQL** (`Database`) guarda compras e fechamentos, e o bucket privado **S3** (`ObjectStorage`) guarda os PDFs de faturas. A telemetria não inclui dados de cartão.
 
 **Extensão opcional:** um Bankline somente de consulta pode ler o resumo e a última fatura pela API de Cartões e Faturas. Terá deploy independente e não acessará o banco da outra aplicação. Fica fora do primeiro Golden Path.
 

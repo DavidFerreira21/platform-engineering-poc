@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Testes locais do assistente, sem credenciais, AWS ou Git remoto."""
 import json
+import subprocess
 from pathlib import Path
 import sys
 import tempfile
@@ -71,6 +72,77 @@ class ConfigureTests(unittest.TestCase):
             "arn:aws:ssm:us-east-1:UAT_ACCOUNT:parameter" + key for key in keys
         })
         self.assertEqual(len(keys), 20)
+
+    def test_argo_registration_rejects_stale_ssm_before_any_apply(self):
+        fixture = r"""
+set -euo pipefail
+source labs/argocd-local.sh
+uat_account=111122223333
+uat() {
+  local target=nonpci
+  case " $* " in *"/pci/"*|*" entity-a-uat-pci "*) target=pci;; esac
+  case "$1 $2" in
+    'ssm get-parameter')
+      if [[ "$4" == */cluster-name ]]; then
+        echo "entity-a-uat-$target"
+      elif [[ "${STALE:-}" == yes && "$target" == nonpci ]]; then
+        echo "https://stale.eks.amazonaws.com"
+      else
+        echo "https://$target.eks.amazonaws.com"
+      fi
+      ;;
+    'eks describe-cluster')
+      jq -n --arg target "$target" '{cluster:{
+        arn:("arn:aws:eks:us-east-1:111122223333:cluster/entity-a-uat-" + $target),
+        endpoint:("https://" + $target + ".eks.amazonaws.com"),status:"ACTIVE",
+        certificateAuthority:{data:"dGVzdA=="},
+        resourcesVpcConfig:{endpointPrivateAccess:true,endpointPublicAccess:false}
+      }}'
+      ;;
+    *) return 1;;
+  esac
+}
+uat_management() { cat; }
+uat_argocd_local_clusters
+"""
+        good = subprocess.run(["bash", "-c", fixture], cwd=ROOT, text=True, capture_output=True, check=True)
+        secrets = {obj["metadata"]["name"]: obj for obj in json.loads(good.stdout)["items"]}
+        self.assertEqual(set(secrets), {"entity-a-uat-pci", "entity-a-uat-nonpci"})
+        for tier, namespace, cluster_resources in (("pci", "faturas", "true"), ("nonpci", "ping", "false")):
+            obj = secrets[f"entity-a-uat-{tier}"]
+            self.assertEqual(obj["metadata"]["labels"]["argocd.argoproj.io/secret-type"], "cluster")
+            data = obj["stringData"]
+            self.assertEqual((data["namespaces"], data["project"], data["clusterResources"]), (namespace, f"{namespace}-uat", cluster_resources))
+            config = json.loads(data["config"])
+            self.assertFalse(config["tlsClientConfig"]["insecure"])
+            self.assertEqual(config["awsAuthConfig"]["roleARN"], f"arn:aws:iam::111122223333:role/entity-a-uat-argocd-{tier}")
+            self.assertNotIn("bearerToken", config)
+        stale = subprocess.run(["bash", "-c", "STALE=yes\n" + fixture], cwd=ROOT, text=True, capture_output=True)
+        self.assertNotEqual(stale.returncode, 0)
+        self.assertEqual(stale.stdout, "")
+        self.assertIn("Bridge diverge", stale.stderr)
+
+    def test_local_argo_owns_workload_destinations(self):
+        workload = ROOT / "workflow-plane/argocd/management/uat/workloads"
+        projects = {doc["metadata"]["name"]: doc for doc in yaml.safe_load_all((workload / "projects.yaml").read_text())}
+        for app, project, target, namespace in (
+            ("uat-faturas", "faturas-uat", "entity-a-uat-pci", "faturas"),
+            ("uat-faturas-eso", "faturas-uat", "entity-a-uat-pci", "faturas"),
+            ("uat-ping", "ping-uat", "entity-a-uat-nonpci", "ping"),
+        ):
+            with self.subTest(app=app):
+                spec = yaml.safe_load((workload / f"{app}.yaml").read_text())["spec"]
+                self.assertEqual(spec["project"], project)
+                self.assertEqual(spec["destination"], {"name": target, "namespace": namespace})
+                expected_server = "PCI_EKS_ENDPOINT" if project == "faturas-uat" else "NONPCI_EKS_ENDPOINT"
+                self.assertEqual(projects[project]["spec"]["destinations"], [{"server": expected_server, "namespace": namespace}])
+                self.assertFalse((ROOT / f"workflow-plane/argocd/hub/catalog/spoke-uat/{app}.yaml").exists())
+        ping = ROOT / "data-plane/entity-a/domains/ping/uat/application"
+        spec = yaml.safe_load((ping / "service.yaml").read_text())["spec"]
+        self.assertEqual(spec["type"], "ClusterIP")
+        pod = yaml.safe_load((ping / "deployment.yaml").read_text())["spec"]["template"]["spec"]
+        self.assertFalse(pod["automountServiceAccountToken"])
+        self.assertNotIn("env", pod["containers"][0])
 
     def test_faturas_reads_bridge_metadata_but_no_password(self):
         root = ROOT / "data-plane/entity-a/domains/faturas/uat/application"

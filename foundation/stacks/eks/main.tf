@@ -127,33 +127,33 @@ data "aws_ssm_parameter" "eks_node_role" {
   name  = "/platform/${var.entity}/${var.environment}/iam/eks-node-role-arn"
 }
 
-data "aws_subnet" "faturas_management" {
-  for_each = local.uat_lab && local.config.clusters.nonPci ? toset(local.network_subnets.management) : toset([])
+data "aws_subnet" "workload_management" {
+  for_each = local.uat_lab && (local.config.clusters.nonPci || local.config.clusters.pci) ? toset(local.network_subnets.management) : toset([])
   id       = each.key
 
   lifecycle {
     postcondition {
       condition     = self.vpc_id == local.network_vpc_id && self.tags["Tier"] == "management"
-      error_message = "A API Non-PCI só aceita as sub-redes Management da VPC registrada."
+      error_message = "As APIs de workload só aceitam as sub-redes Management da VPC registrada."
     }
   }
 }
 
 module "eks" {
-  source                  = "../../modules/eks"
-  name                    = local.name
-  api_client_cidrs        = var.api_client_cidrs != null ? var.api_client_cidrs : try(local.config.networking.apiClientCidrs, [])
-  nonpci_management_cidrs = [for subnet in data.aws_subnet.faturas_management : subnet.cidr_block]
-  clusters                = { management = false, nonPci = local.config.clusters.nonPci, pci = local.config.clusters.pci }
-  private_endpoint        = local.config.networking.privateEndpoint
-  kubernetes_version      = local.version
-  admin_role_arn          = local.admin_role_arn
-  spoke_minimal           = true
-  vpc_id                  = local.network_vpc_id
-  subnets                 = local.network_subnets
-  cluster_iam_role_arn    = local.cluster_role_arn
-  node_iam_role_arn       = local.node_role_arn
-  node_pools              = local.node_pools
+  source                    = "../../modules/eks"
+  name                      = local.name
+  api_client_cidrs          = var.api_client_cidrs != null ? var.api_client_cidrs : try(local.config.networking.apiClientCidrs, [])
+  workload_management_cidrs = [for subnet in data.aws_subnet.workload_management : subnet.cidr_block]
+  clusters                  = { management = false, nonPci = local.config.clusters.nonPci, pci = local.config.clusters.pci }
+  private_endpoint          = local.config.networking.privateEndpoint
+  kubernetes_version        = local.version
+  admin_role_arn            = local.admin_role_arn
+  spoke_minimal             = true
+  vpc_id                    = local.network_vpc_id
+  subnets                   = local.network_subnets
+  cluster_iam_role_arn      = local.cluster_role_arn
+  node_iam_role_arn         = local.node_role_arn
+  node_pools                = local.node_pools
 }
 locals {
   all_clusters = merge(module.management.clusters, module.eks.clusters)

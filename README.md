@@ -38,7 +38,7 @@ O **Argo CD central** do Hub instala os componentes compartilhados e sincroniza 
 
 ## Execução completa
 
-[`make all`](labs/README.md) verifica a imagem pública e monta Hub, UAT, S3, Aurora e [Faturas no Non-PCI](labs/22-uat-faturas.md). O bootstrap do Hub é o mesmo da trilha inicial. Cada apply Terraform exige revisão e aprovação. O Aurora e a infraestrutura AWS têm custo.
+[`make all`](labs/README.md) verifica a imagem pública e monta Hub, UAT, S3, Aurora e [Faturas no PCI e Ping no Non-PCI](labs/22-uat-faturas.md). O bootstrap do Hub é o mesmo da trilha inicial. Cada apply Terraform exige revisão e aprovação. O Aurora e a infraestrutura AWS têm custo.
 
 ## Onde a POC está hoje
 

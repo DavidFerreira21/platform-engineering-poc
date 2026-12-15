@@ -44,7 +44,7 @@ locals {
   name             = "${var.entity}-${var.environment}-cartoes-faturas"
   network_prefix   = "/platform/${var.entity}/${var.environment}/network"
   database_subnets = split(",", nonsensitive(data.aws_ssm_parameter.database_subnets.value))
-  nonpci_subnets   = split(",", nonsensitive(data.aws_ssm_parameter.nonpci_subnets.value))
+  pci_subnets      = split(",", nonsensitive(data.aws_ssm_parameter.pci_subnets.value))
 }
 
 data "aws_ssm_parameter" "vpc" {
@@ -55,18 +55,18 @@ data "aws_ssm_parameter" "database_subnets" {
   name = "${local.network_prefix}/database-subnet-ids"
 }
 
-data "aws_ssm_parameter" "nonpci_subnets" {
-  name = "${local.network_prefix}/web-nonpci-subnet-ids"
+data "aws_ssm_parameter" "pci_subnets" {
+  name = "${local.network_prefix}/web-pci-subnet-ids"
 }
 
-data "aws_subnet" "nonpci" {
-  for_each = { for index, id in local.nonpci_subnets : tostring(index) => id }
+data "aws_subnet" "pci" {
+  for_each = { for index, id in local.pci_subnets : tostring(index) => id }
   id       = each.value
 
   lifecycle {
     postcondition {
       condition     = self.vpc_id == nonsensitive(data.aws_ssm_parameter.vpc.value)
-      error_message = "A sub-rede Non-PCI publicada não pertence à VPC do ambiente."
+      error_message = "A sub-rede PCI publicada não pertence à VPC do ambiente."
     }
   }
 }
@@ -77,7 +77,7 @@ module "database" {
   vpc_id              = nonsensitive(data.aws_ssm_parameter.vpc.value)
   database_subnet_ids = local.database_subnets
   client_subnet_cidrs = {
-    for index, subnet in data.aws_subnet.nonpci : index => subnet.cidr_block
+    for index, subnet in data.aws_subnet.pci : index => subnet.cidr_block
   }
 }
 

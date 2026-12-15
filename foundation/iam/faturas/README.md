@@ -1,6 +1,6 @@
 # Pod Identity de Faturas — UAT
 
-A Etapa 22 usa o profile administrativo já autorizado da **conta UAT** para aplicar `entity-a-uat-faturas-identity`. A stack cria somente duas roles de runtime e a associação de cada uma ao seu ServiceAccount no `entity-a-uat-nonpci`. Não altera Hub, bootstrap das outras stacks ou permissões de `TerraformExecution`. Não é necessário criar chaves AWS.
+A Etapa 22 usa o profile administrativo já autorizado da **conta UAT** para aplicar `entity-a-uat-faturas-identity`. A stack cria somente duas roles de runtime e a associação de cada uma ao seu ServiceAccount no `entity-a-uat-pci`. Não altera Hub, bootstrap das outras stacks ou permissões de `TerraformExecution`. Não é necessário criar chaves AWS.
 
 | ServiceAccount | Permissão |
 | --- | --- |

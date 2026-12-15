@@ -33,13 +33,13 @@ O [primeiro sync](../labs/apoio/primeiro-sync-argo-cd.md) e o [Simulator](../lab
 
 | Etapa | Instalação |
 | --- | --- |
-| **13** | [IAM de runtime](../labs/13-uat-iam.md): roles EKS e da aplicação; Client, Execution e ESO de bootstrap ficam fora da stack. |
+| **13** | [IAM de runtime](../labs/13-uat-iam.md): roles de serviço e nodes EKS; Client, Execution e ESO de bootstrap ficam fora da stack. |
 | **14** | [Rede](../labs/14-uat-network.md): VPC e 12 subnets privadas; publicação no Bridge. |
 | **15** | [EKS Management, Non-PCI e PCI](../labs/15-uat-eks.md): state próprio; consome roles e sub-redes pelo SSM. |
-| **16** | [Onboarding, Argo CD local e ESO](../labs/16-uat-management.md) no Management. |
+| **16** | [Onboarding, Argo CD local e ESO](../labs/16-uat-management.md) no Management e registro automático dos destinos PCI/Non-PCI. |
 | **17** | [SecretStore e ExternalSecret](../labs/17-uat-bridge.md) para consumo do Bridge. |
 
-`make all` executa Hub e UAT nessa ordem e segue pelos labs 20, 21 e 22. Cada plano com mudanças exige aprovação. A validação detalhada continua no [guia manual](../labs/apoio/rede-management-uat.md), fora do Make. A **Etapa 18**, primeiro workload Non-PCI e seu NodePool pequeno, vem depois e ainda não entra no Make. O uso de PCI depende da validação de isolamento da Etapa 30.
+`make all` executa Hub e UAT nessa ordem e segue pelos labs 20, 21 e 22. Cada plano com mudanças exige aprovação. A validação detalhada continua no [guia manual](../labs/apoio/rede-management-uat.md), fora do Make. O Ping HTTP, antes previsto para a Etapa 18, entra na Etapa 22 com o NodePool pequeno. O nome PCI aqui identifica o destino de teste; a validação de isolamento fica na Etapa 30.
 
 No lab descartável, Hub e Management da UAT mantêm API privada e a exceção de endpoint público IPv4 `0.0.0.0/0`; IAM e RBAC continuam obrigatórios. Não reutilizar essa abertura em produção. Os EKS de workload continuam privados.
 
@@ -61,20 +61,20 @@ Construir uma aplicação **mínima e funcional** para um banco digital fictíci
 
 **Stack escolhida:** **Python + FastAPI** para a API e **Jinja2 + HTML/CSS** para a interface. O **Aurora PostgreSQL** (`Database`) guarda as compras e a composição das faturas fechadas. O bucket privado **S3** (`ObjectStorage`) guarda o PDF de cada fechamento. Não há integração de pagamento nem entrada de número real de cartão, validade ou CVV.
 
-**Demo de aceite:** registrar R$ 30 e R$ 20 no cartão A e R$ 99 no B. Fechar o ciclo simulado do A: a tela e o PDF mostram R$ 50. Uma nova compra de R$ 10 no A aparece só no mês simulado seguinte; o fechamento anterior permanece em R$ 50. O avanço é manual, sem depender do calendário real. O smoke test HTTP da Etapa 18 continua independente da aplicação e das Capabilities.
+**Demo de aceite:** registrar R$ 30 e R$ 20 no cartão A e R$ 99 no B. Fechar o ciclo simulado do A: a tela e o PDF mostram R$ 50. Uma nova compra de R$ 10 no A aparece só no mês simulado seguinte; o fechamento anterior permanece em R$ 50. O avanço é manual, sem depender do calendário real. O Ping HTTP da Etapa 22 continua independente da aplicação e das Capabilities.
 
 | Etapa | Entrega | Evidência esperada |
 | :--- | :--- | :--- |
-| **22** | [Faturas no EKS Non-PCI](../labs/22-uat-faturas.md) | A imagem pública 02 está no GHCR. O Argo CD gerenciado sincroniza Kustomize, o ESO do Non-PCI consome metadados do Bridge e o app usa Pod Identity. Aceite AWS pendente. |
+| **22** | [Faturas no PCI e Ping no Non-PCI](../labs/22-uat-faturas.md) | A imagem pública 02 está no GHCR. O Argo local entrega Faturas no PCI e Ping no Non-PCI. O ESO do PCI consome o Bridge e o app usa Pod Identity. Aceite AWS pendente. |
 | **23** | Integração da aplicação com Capabilities | Aurora guarda compras e fechamentos; a aplicação gera e baixa o PDF do bucket privado S3; conferir segregação por cartão, IAM mínimo e conectividade, sem credenciais fixas |
 | **24** | CI da aplicação: GitHub Actions e GHCR | CI e imagem verificados no repositório da aplicação. O GHCR publica com tags sequenciais e `latest`; o CD deverá fixar o digest. |
-| **25** | CD GitOps: promoção e deploy no EKS Non-PCI | CI propõe atualização de digest no manifesto/overlay versionado; após revisão, Argo CD local sincroniza a nova imagem; confirmar rollout e funcionamento da tela |
+| **25** | CD GitOps: promoção e deploy no EKS PCI | CI propõe atualização de digest no manifesto/overlay versionado; após revisão, Argo CD local sincroniza a nova imagem; confirmar rollout e funcionamento da tela |
 
 **Responsabilidades:** Platform Team mantém workflow/template reutilizável, RBAC e guardrails; a squad é owner do código, da versão e do release da aplicação; DevOps Federado é owner das solicitações de Capabilities. A pipeline **não faz `kubectl apply` imperativo**. Conforme o recorte do lab, código e CI ficam no repo da aplicação; a intenção de CD fica nesta POC. O deploy pode usar Helm ou Kustomize com defaults mantidos pela plataforma; não criar agora um CRD `Application` próprio.
 
-**Conexão do CD:** a imagem é pública e o ESO do Non-PCI materializa apenas metadados do domínio Faturas. O SDK do app usa Pod Identity para ler a credencial exata no Secrets Manager; o Secret no Management não é compartilhado com outros clusters.
+**Conexão do CD:** a imagem é pública e o ESO do PCI materializa apenas metadados do domínio Faturas. O SDK do app usa Pod Identity para ler a credencial exata no Secrets Manager; o Secret no Management não é compartilhado com outros clusters.
 
-**Marco da fase:** uma alteração de código gera uma imagem versionada no GHCR e chega ao Non-PCI via GitOps, usando Aurora e S3 reais. O objetivo aqui é implementar e validar a entrega; **a experiência self-service das três personas será demonstrada na Fase 8**, sem criar outra pipeline.
+**Marco da fase:** uma alteração de código gera uma imagem versionada no GHCR e chega ao PCI via GitOps, usando Aurora e S3 reais. O objetivo aqui é implementar e validar a entrega; **a experiência self-service das três personas será demonstrada na Fase 8**, sem criar outra pipeline.
 
 ## Fase 6 — Observabilidade, operação e governança
 
@@ -86,7 +86,7 @@ Integrar a coleta e a consulta dos sinais do Hub e dos clusters do Environment. 
 | **27** | Diagnóstico, recuperação e custos | Interromper o OTel Gateway em UAT, confirmar amostras no AMP com horário posterior ao início da falha e receber alerta de um check externo ao Management EKS. Após recuperar o Gateway, medir fila, perda de logs e traces e custo. |
 | **28** | Drift Detection do IaCStack | Validar na AWS `driftCheckInterval` configurável, agendamento idempotente com jitter e verificação periódica; detectar alteração externa em stack UAT, registrar última/próxima checagem e condição/alerta **sem aplicar correção** |
 | **29** | Reconciliação, destroy e políticas | Ampliar as regras OPA da Etapa 13 e comprovar **Auto Apply / Require Approval / Deny** com três planos de teste e evidências da etapa alcançada; testar drift, `plan -destroy` explícito, destroy on deletion com finalizer, proteção de dependências, aprovação humana e bloqueio de ações sensíveis |
-| **30** | EKS PCI e isolamento PCI/Non-PCI em UAT | Reutilizar o EKS PCI já provisionado e registrar com perfil restrito, aplicar add-ons autorizados e testar negações entre PCI e Non-PCI, incluindo escrita e consulta de telemetria. Sem PCI real, declarar somente validação lógica, não isolamento operacional |
+| **30** | EKS PCI e isolamento PCI/Non-PCI em UAT | Reutilizar o EKS PCI já provisionado e conferir o registro restrito, aplicar add-ons autorizados e testar negações entre PCI e Non-PCI, incluindo escrita e consulta de telemetria. Sem PCI real, declarar somente validação lógica, não isolamento operacional |
 | **31** | Registro de PROD e isolamento por Environment | Registrar conta PROD distinta, validar identity/mapping/negações e políticas UAT/PROD. Após provisionamento autorizado, validar segregação de workspaces, armazenamento e consulta, e testar continuidade da telemetria PROD durante falha em UAT. |
 
 **Lifecycle de destruição na Etapa 29.** Validar na AWS o destroy explícito e o destroy na exclusão com finalizer. O Simulator já exercita os dois caminhos com plano salvo, proteção de dependências e aprovação humana. A exclusão padrão retém o recurso. A validação AWS inclui a política de retenção/orphan e usa o controller e a pipeline aprovados no Hub. [Dependências e destruição](flows/iacstack.md#5-dependências-e-destruição)
@@ -115,7 +115,7 @@ Reutilizar a aplicação Cartões e Faturas e a pipeline construída na Fase 5. 
 | Etapa | Entrega | Evidência esperada |
 | :--- | :--- | :--- |
 | **34** | Primeiro Domain e solicitações de Capabilities via GitOps | Registrar `Domain`, ownership e Environments permitidos; DevOps Federado solicita `ObjectStorage` e `Database` por PR e acompanha o status dos objetos IaCStack no Hub |
-| **35** | Entrega integrada da aplicação pelo Golden Path | Squad altera FastAPI, CI testa e publica imagem no GHCR, PR atualiza GitOps, Argo CD local promove e aplica no Non-PCI; a interface registra compras e exibe a fatura fechada do Aurora, permite baixar o PDF do S3 e emite telemetria |
+| **35** | Entrega integrada da aplicação pelo Golden Path | Squad altera FastAPI, CI testa e publica imagem no GHCR, PR atualiza GitOps, Argo CD local promove e aplica no PCI; a interface registra compras e exibe a fatura fechada do Aurora, permite baixar o PDF do S3 e emite telemetria |
 
 **Marco da fase:** fluxo completo demonstrado com responsabilidades separadas, contratos versionados, governança, infraestrutura de domínio, CI/CD, GitOps e observabilidade.
 

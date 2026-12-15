@@ -28,22 +28,22 @@ override_data {
 }
 
 override_data {
-  target = data.aws_ssm_parameter.nonpci_subnets
+  target = data.aws_ssm_parameter.pci_subnets
   values = { value = "subnet-004,subnet-005,subnet-006" }
 }
 
 override_data {
-  target = data.aws_subnet.nonpci["0"]
+  target = data.aws_subnet.pci["0"]
   values = { vpc_id = "vpc-001", cidr_block = "10.20.16.0/24" }
 }
 
 override_data {
-  target = data.aws_subnet.nonpci["1"]
+  target = data.aws_subnet.pci["1"]
   values = { vpc_id = "vpc-001", cidr_block = "10.20.17.0/24" }
 }
 
 override_data {
-  target = data.aws_subnet.nonpci["2"]
+  target = data.aws_subnet.pci["2"]
   values = { vpc_id = "vpc-001", cidr_block = "10.20.18.0/24" }
 }
 

@@ -21,7 +21,6 @@ uat_connect() {
 uat_application() {
   local name="$1"
   sed -e "s|HUB_EKS_ARN|$hub_arn|g" -e "s|MANAGEMENT_EKS_ARN|$management_arn|g" \
-      -e "s|NONPCI_EKS_ARN|${faturas_nonpci_cluster_arn:-NONPCI_EKS_ARN}|g" \
       -e "s|targetRevision: main$|targetRevision: $revision|" \
       "workflow-plane/argocd/hub/catalog/spoke-uat/$name.yaml" | hub apply -f -
   hub -n argocd wait "application/$name" --for="jsonpath={.status.sync.revision}=${2:-$revision}" --timeout=15m
@@ -58,4 +57,28 @@ uat_wait_bridge() {
   local wait_for=(secretstore/uat-ssm) item
   for item in "$@"; do wait_for+=("externalsecret/$item"); done
   uat_management -n external-secrets wait "${wait_for[@]}" --for=condition=Ready --timeout=5m
+}
+
+# Applications de workloads existem no Argo local, não na capability do Hub.
+uat_local_application() {
+  local name="$1" repository="$2" expected="${3:-$revision}"
+  case "$name" in uat-faturas|uat-faturas-eso|uat-ping) ;; *) return 1;; esac
+  sed -e "s|repoURL: https://github.com/DavidFerreira21/platform-engineering-poc.git$|repoURL: $repository|" \
+      -e "s|targetRevision: main$|targetRevision: $revision|" \
+      "workflow-plane/argocd/management/uat/workloads/$name.yaml" | uat_management apply -f -
+  uat_management -n argocd wait "application/$name" --for="jsonpath={.status.sync.revision}=$expected" --timeout=15m
+  uat_management -n argocd wait "application/$name" --for="jsonpath={.status.sync.status}=Synced" --timeout=15m
+  uat_management -n argocd wait "application/$name" --for="jsonpath={.status.health.status}=Healthy" --timeout=15m
+}
+
+uat_local_workload_projects() {
+  local repository="$1" pci_endpoint nonpci_endpoint endpoint
+  pci_endpoint="$(uat_management -n argocd get secret entity-a-uat-pci -o jsonpath='{.data.server}' | base64 --decode)"
+  nonpci_endpoint="$(uat_management -n argocd get secret entity-a-uat-nonpci -o jsonpath='{.data.server}' | base64 --decode)"
+  for endpoint in "$pci_endpoint" "$nonpci_endpoint"; do
+    [[ "$endpoint" =~ ^https://[A-Za-z0-9.-]+[.](eks[.]amazonaws[.]com|api[.]aws)$ ]] || return 1
+  done
+  sed -e "s|GIT_REPOSITORY|$repository|g" -e "s|NONPCI_EKS_ENDPOINT|$nonpci_endpoint|g" \
+    -e "s|PCI_EKS_ENDPOINT|$pci_endpoint|g" workflow-plane/argocd/management/uat/workloads/projects.yaml |
+    uat_management apply -f -
 }

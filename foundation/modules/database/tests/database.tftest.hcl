@@ -26,7 +26,7 @@ run "private_disposable_aurora" {
 
   assert {
     condition     = length(aws_db_subnet_group.this.subnet_ids) == 3 && length(aws_vpc_security_group_ingress_rule.postgresql) == 3
-    error_message = "Aurora deve usar as três sub-redes de banco e permitir apenas os três CIDRs Non-PCI fornecidos."
+    error_message = "Aurora deve usar as três sub-redes de banco e permitir apenas os três CIDRs fornecidos."
   }
 
   assert {
@@ -34,7 +34,7 @@ run "private_disposable_aurora" {
       for key, rule in aws_vpc_security_group_ingress_rule.postgresql :
       rule.cidr_ipv4 == var.client_subnet_cidrs[key] && rule.ip_protocol == "tcp" && rule.from_port == 5432 && rule.to_port == 5432
     ])
-    error_message = "Cada regra deve refletir seu CIDR Non-PCI na porta TCP 5432."
+    error_message = "Cada regra deve refletir seu CIDR na porta TCP 5432."
   }
 
   assert {

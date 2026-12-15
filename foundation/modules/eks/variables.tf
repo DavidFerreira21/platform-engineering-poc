@@ -68,13 +68,13 @@ variable "node_pools" {
   default     = ["system", "general-purpose"]
 }
 
-variable "nonpci_management_cidrs" {
-  description = "Sub-redes Management autorizadas a chegar à API privada Non-PCI. Hub e PCI não usam esta regra."
+variable "workload_management_cidrs" {
+  description = "Sub-redes Management autorizadas a chegar às APIs privadas PCI e Non-PCI. Hub não usa esta regra."
   type        = list(string)
   default     = []
   validation {
     condition = alltrue([
-      for cidr in var.nonpci_management_cidrs :
+      for cidr in var.workload_management_cidrs :
       try(cidrnetmask(cidr) != "" && tonumber(split("/", cidr)[1]) >= 16, false)
     ])
     error_message = "Informe apenas CIDRs IPv4 específicos das sub-redes de gestão."

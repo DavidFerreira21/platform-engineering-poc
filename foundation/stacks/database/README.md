@@ -2,7 +2,7 @@
 
 Provisiona somente Aurora PostgreSQL da aplicação Cartões e Faturas na UAT, com state próprio. Não instala nada no EKS.
 
-Consome pelo Bridge de Network os parâmetros `vpc-id`, `database-subnet-ids` e `web-nonpci-subnet-ids`. Os IDs das sub-redes Non-PCI são resolvidos para CIDRs antes do plan. O Security Group permite PostgreSQL na porta 5432 apenas desses CIDRs, com validação de pertencimento à VPC.
+Consome pelo Bridge de Network os parâmetros `vpc-id`, `database-subnet-ids` e `web-pci-subnet-ids`. Os IDs das sub-redes PCI são resolvidos para CIDRs antes do plan. O Security Group permite PostgreSQL na porta 5432 apenas desses CIDRs, com validação de pertencimento à VPC.
 
 Publica apenas `host`, `port`, `database`, `region` e `credentials-secret-arn` como Strings no caminho `/platform/entity-a/uat/faturas-database/`. Credenciais, DSN e configuração do ServiceAccount ficam fora do Bridge e da raiz.
 

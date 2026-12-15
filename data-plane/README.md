@@ -18,7 +18,7 @@ O **AWS Runtime** engloba Core Infrastructure (recursos compartilhados) e Domain
 - **Federated DevOps Team:** ponte entre plataforma e squad; responsável por propor e gerenciar Capabilities de **Domain Infrastructure** (Database, ObjectStorage, Messaging e upgrades) via manifests no monorepo.
 - **Application Team:** código e ciclo de **Domain Applications** num repositório próprio; consome Golden Paths/Starter Kits sem precisar conhecer os motores internos.
 
-**Aplicação de demonstração.** O smoke test HTTP do Non-PCI entra na Etapa 18. Nas Etapas 22 a 25, a squad prepara o CD de **Cartões e Faturas**, do banco digital fictício. O app e seu CI com GHCR já existem no repositório separado. Compras simuladas e faturas fechadas ficam no Aurora PostgreSQL; os PDFs ficam em um bucket privado S3. O Golden Path reutiliza essa aplicação nas Etapas 34 e 35 com a solicitação federada de Capabilities, CI em GitHub Actions, Argo CD local e telemetria. [ADR-0007](../docs/adr/0007-personas-and-developer-experience.md)
+**Aplicação de demonstração.** O Ping HTTP do Non-PCI entra na Etapa 22 junto com a entrega de Faturas no PCI. Nas Etapas 22 a 25, a squad prepara o CD de **Cartões e Faturas**, do banco digital fictício. O app e seu CI com GHCR já existem no repositório separado. Compras simuladas e faturas fechadas ficam no Aurora PostgreSQL; os PDFs ficam em um bucket privado S3. O Golden Path reutiliza essa aplicação nas Etapas 34 e 35 com a solicitação federada de Capabilities, CI em GitHub Actions, Argo CD local e telemetria. [ADR-0007](../docs/adr/0007-personas-and-developer-experience.md)
 
 ## Organização atual e extensão planejada
 

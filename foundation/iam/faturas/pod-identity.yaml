@@ -1,5 +1,5 @@
 AWSTemplateFormatVersion: '2010-09-09'
-Description: Identidades de runtime da demonstração Faturas no EKS Non-PCI da UAT.
+Description: Identidades de runtime da demonstração Faturas no EKS PCI da UAT.
 Parameters:
   AuroraManagedSecretName:
     Type: String
@@ -21,7 +21,7 @@ Resources:
             Action: ['sts:AssumeRole', 'sts:TagSession']
             Condition:
               StringEquals:
-                aws:RequestTag/eks-cluster-arn: !Sub 'arn:${AWS::Partition}:eks:${AWS::Region}:${AWS::AccountId}:cluster/entity-a-uat-nonpci'
+                aws:RequestTag/eks-cluster-arn: !Sub 'arn:${AWS::Partition}:eks:${AWS::Region}:${AWS::AccountId}:cluster/entity-a-uat-pci'
                 aws:RequestTag/kubernetes-namespace: faturas
                 aws:RequestTag/kubernetes-service-account: faturas
       Policies:
@@ -64,7 +64,7 @@ Resources:
             Action: ['sts:AssumeRole', 'sts:TagSession']
             Condition:
               StringEquals:
-                aws:RequestTag/eks-cluster-arn: !Sub 'arn:${AWS::Partition}:eks:${AWS::Region}:${AWS::AccountId}:cluster/entity-a-uat-nonpci'
+                aws:RequestTag/eks-cluster-arn: !Sub 'arn:${AWS::Partition}:eks:${AWS::Region}:${AWS::AccountId}:cluster/entity-a-uat-pci'
                 aws:RequestTag/kubernetes-namespace: faturas
                 aws:RequestTag/kubernetes-service-account: external-secrets
       Policies:
@@ -87,7 +87,7 @@ Resources:
   ApplicationPodIdentity:
     Type: AWS::EKS::PodIdentityAssociation
     Properties:
-      ClusterName: entity-a-uat-nonpci
+      ClusterName: entity-a-uat-pci
       Namespace: faturas
       ServiceAccount: faturas
       RoleArn: !GetAtt ApplicationRole.Arn
@@ -95,7 +95,7 @@ Resources:
   ExternalSecretsPodIdentity:
     Type: AWS::EKS::PodIdentityAssociation
     Properties:
-      ClusterName: entity-a-uat-nonpci
+      ClusterName: entity-a-uat-pci
       Namespace: faturas
       ServiceAccount: external-secrets
       RoleArn: !GetAtt ExternalSecretsRole.Arn

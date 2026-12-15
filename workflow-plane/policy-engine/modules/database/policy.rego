@@ -92,16 +92,18 @@ result := {"decision": "RequireApproval", "reason": "Database exige revisão hum
 
 valid_source(c) if c.type != "aws_vpc_security_group_ingress_rule"
 
-# Confere exatamente a sub-rede Non-PCI consultada no próprio plano;
-# CIDR privado por si só não distingue Non-PCI de PCI ou outra VPC.
+# Confere exatamente a sub-rede PCI consultada no próprio plano;
+# CIDR privado por si só não distingue PCI de Non-PCI ou outra VPC.
 valid_source(c) if {
 	c.type == "aws_vpc_security_group_ingress_rule"
 	some index in {"0", "1", "2"}
 	c.address == sprintf("module.database.aws_vpc_security_group_ingress_rule.postgresql[%s]", [json.marshal(index)])
-	subnet := known[sprintf("data.aws_subnet.nonpci[%s]", [json.marshal(index)])]
+	subnet := known[sprintf("data.aws_subnet.pci[%s]", [json.marshal(index)])]
 	subnet.cidr_block == c.change.after.cidr_ipv4
 	subnet.vpc_id == known["data.aws_ssm_parameter.vpc"].value
-	ids := split(known["data.aws_ssm_parameter.nonpci_subnets"].value, ",")
+	ssm := known["data.aws_ssm_parameter.pci_subnets"]
+	ssm.name == sprintf("/platform/%s/%s/network/web-pci-subnet-ids", [context.variables.entity, context.variables.environment])
+	ids := split(ssm.value, ",")
 	count(ids) == 3
 	subnet.id == ids[to_number(index)]
 }

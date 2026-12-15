@@ -1,22 +1,21 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: uat-faturas
+  name: uat-ping
   namespace: argocd
 spec:
-  project: faturas-uat
+  project: ping-uat
   source:
     repoURL: https://github.com/DavidFerreira21/platform-engineering-poc.git
     targetRevision: main
-    path: data-plane/entity-a/domains/faturas/uat/application
+    path: data-plane/entity-a/domains/ping/uat/application
   destination:
-    server: NONPCI_EKS_ARN
-    namespace: faturas
+    name: entity-a-uat-nonpci
+    namespace: ping
   syncPolicy:
     automated:
       enabled: true
       selfHeal: true
       prune: false
-    syncOptions: [ServerSideApply=true]
     retry:
       limit: 5

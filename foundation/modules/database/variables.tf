@@ -19,7 +19,7 @@ variable "database_subnet_ids" {
 }
 
 variable "client_subnet_cidrs" {
-  description = "CIDRs IPv4 das sub-redes Non-PCI da mesma VPC, indexados pela posição no Bridge."
+  description = "CIDRs IPv4 das sub-redes consumidoras autorizadas da mesma VPC, indexados pela posição no Bridge."
   type        = map(string)
 
   validation {
@@ -27,6 +27,6 @@ variable "client_subnet_cidrs" {
       for cidr in values(var.client_subnet_cidrs) :
       can(cidrnetmask(cidr)) && try(tonumber(split("/", cidr)[1]) > 0, false)
     ])
-    error_message = "Use CIDRs IPv4 específicos das sub-redes Non-PCI; 0.0.0.0/0 não é permitido."
+    error_message = "Use CIDRs IPv4 específicos das sub-redes consumidoras autorizadas; 0.0.0.0/0 não é permitido."
   }
 }

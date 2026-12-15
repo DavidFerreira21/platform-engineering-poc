@@ -135,20 +135,23 @@ test_aurora_writer_must_be_small_and_private if {
 	data.iacstack.decision.decision == "Deny" with input as policy_input("database", [large])
 }
 
-database_input(cidr) := {
+database_input_with_source(cidr, source) := {
 	"document": json.marshal({
 		"resource_changes": [managed("module.database.aws_vpc_security_group_ingress_rule.postgresql[\"0\"]", "aws_vpc_security_group_ingress_rule", {"cidr_ipv4": cidr, "ip_protocol": "tcp", "from_port": 5432, "to_port": 5432})],
 		"planned_values": {"root_module": {"resources": [
-			{"mode": "data", "address": "data.aws_subnet.nonpci[\"0\"]", "values": {"id": "subnet-0", "cidr_block": client, "vpc_id": vpc}},
+			{"mode": "data", "address": "data.aws_subnet.pci[\"0\"]", "values": {"id": "subnet-0", "cidr_block": client, "vpc_id": vpc}},
 			{"mode": "data", "address": "data.aws_ssm_parameter.vpc", "values": {"value": vpc}},
-			{"mode": "data", "address": "data.aws_ssm_parameter.nonpci_subnets", "values": {"value": "subnet-0,subnet-1,subnet-2"}},
+			{"mode": "data", "address": "data.aws_ssm_parameter.pci_subnets", "values": {"name": source, "value": "subnet-0,subnet-1,subnet-2"}},
 		]}},
 	}),
 	"context": json.marshal(ctx("database")),
 }
 
-test_database_ingress_must_match_nonpci_data if {
+database_input(cidr) := database_input_with_source(cidr, "/platform/entity-a/uat/network/web-pci-subnet-ids")
+
+test_database_ingress_must_match_pci_data if {
 	data.iacstack.decision.decision == "RequireApproval" with input as database_input(client)
 	data.iacstack.decision.decision == "Deny" with input as database_input("10.81.96.0/20")
 	data.iacstack.decision.decision == "Deny" with input as database_input("0.0.0.0/0")
+	data.iacstack.decision.decision == "Deny" with input as database_input_with_source(client, "/platform/entity-a/uat/network/web-nonpci-subnet-ids")
 }

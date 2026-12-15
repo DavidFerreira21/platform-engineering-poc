@@ -25,53 +25,42 @@ test_no_cluster_admin_binding if {
     result.decision == "Deny" with input as {"document":json.marshal({"resource_changes":[binding]}),"context":fixture_context}
 }
 
-fixture_argocd_role := "arn:aws:iam::111111111111:role/platform-hub-argocd-fixture"
-
-fixture_faturas_context := json.marshal(object.union(json.unmarshal(fixture_context), {
-    "variables": object.union(json.unmarshal(fixture_context).variables, {"argocd_role_arn": fixture_argocd_role})
-}))
-
-fixture_faturas_entry := {
-    "mode": "managed",
-    "type": "aws_eks_access_entry",
-    "address": "aws_eks_access_entry.faturas_gitops[0]",
-    "change": {"actions": ["create"], "after": {
-        "cluster_name": "entity-a-uat-nonpci",
-        "principal_arn": fixture_argocd_role,
-        "kubernetes_groups": ["platform:faturas-gitops"],
-    }},
-}
-
-fixture_faturas_api_ingress := {
+fixture_local_argocd_ingress := {
     "mode": "managed",
     "type": "aws_security_group_rule",
-    "address": "module.eks.module.cluster[\"nonpci\"].aws_security_group_rule.cluster[\"faturas_management_api\"]",
+    "address": "module.eks.module.cluster[\"nonpci\"].aws_security_group_rule.cluster[\"argocd_management_api\"]",
     "change": {"actions": ["create"], "after": {
         "type": "ingress", "protocol": "tcp", "from_port": 443, "to_port": 443,
         "cidr_blocks": ["10.80.1.0/24", "10.80.2.0/24", "10.80.3.0/24"],
     }},
 }
 
-test_faturas_private_api_and_access_entry_allowed if {
+test_local_argocd_privately_reaches_both_workload_apis if {
+    pci := object.union(fixture_local_argocd_ingress, {"address": replace(fixture_local_argocd_ingress.address, "nonpci", "pci")})
     result.decision == "RequireApproval" with input as {
-        "document": json.marshal({"resource_changes": [fixture_faturas_entry, fixture_faturas_api_ingress]}),
-        "context": fixture_faturas_context,
+        "document": json.marshal({"resource_changes": [fixture_local_argocd_ingress, pci]}),
+        "context": fixture_context,
     }
 }
 
-test_faturas_api_not_in_pci if {
-    change := object.union(fixture_faturas_api_ingress, {"address": replace(fixture_faturas_api_ingress.address, "nonpci", "pci")})
-    result.decision == "Deny" with input as {"document": json.marshal({"resource_changes": [change]}), "context": fixture_faturas_context}
+test_local_argocd_api_not_internet if {
+    after := object.union(fixture_local_argocd_ingress.change.after, {"cidr_blocks": ["0.0.0.0/0"]})
+    change := object.union(fixture_local_argocd_ingress, {"change": {"actions": ["create"], "after": after}})
+    result.decision == "Deny" with input as {
+        "document": json.marshal({"resource_changes": [change]}),
+        "context": fixture_context,
+    }
 }
 
-test_faturas_api_not_internet if {
-    after := object.union(fixture_faturas_api_ingress.change.after, {"cidr_blocks": ["0.0.0.0/0"]})
-    change := object.union(fixture_faturas_api_ingress, {"change": {"actions": ["create"], "after": after}})
-    result.decision == "Deny" with input as {"document": json.marshal({"resource_changes": [change]}), "context": fixture_faturas_context}
-}
-
-test_faturas_group_not_cluster_admin if {
-    after := object.union(fixture_faturas_entry.change.after, {"kubernetes_groups": ["system:masters"]})
-    change := object.union(fixture_faturas_entry, {"change": {"actions": ["create"], "after": after}})
-    result.decision == "Deny" with input as {"document": json.marshal({"resource_changes": [change]}), "context": fixture_faturas_context}
+test_direct_hub_workload_access_is_no_longer_allowed if {
+    entry := {
+        "mode": "managed",
+        "type": "aws_eks_access_entry",
+        "address": "aws_eks_access_entry.faturas_gitops[0]",
+        "change": {"actions": ["create"], "after": {"cluster_name": "entity-a-uat-nonpci"}},
+    }
+    result.decision == "Deny" with input as {
+        "document": json.marshal({"resource_changes": [entry]}),
+        "context": fixture_context,
+    }
 }

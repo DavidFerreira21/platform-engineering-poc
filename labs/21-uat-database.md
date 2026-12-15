@@ -8,7 +8,7 @@ Provisionar um Aurora PostgreSQL privado para a aplicação fictícia Cartões e
 
 ## O que será feito
 
-O Argo CD central sincroniza a intenção de Database no Hub. O IaC Stack executa Terraform na conta UAT com state próprio e aprovação humana. A [intenção](../data-plane/entity-a/domains/faturas/uat/infrastructure/database/stack.yaml) aponta para uma raiz que lê a VPC e as sub-redes publicadas pela stack Network. Um único writer `db.t3.medium` roda nas sub-redes privadas de banco. O Security Group aceita PostgreSQL apenas dos CIDRs Non-PCI daquele ambiente.
+O Argo CD central sincroniza a intenção de Database no Hub. O IaC Stack executa Terraform na conta UAT com state próprio e aprovação humana. A [intenção](../data-plane/entity-a/domains/faturas/uat/infrastructure/database/stack.yaml) aponta para uma raiz que lê a VPC e as sub-redes publicadas pela stack Network. Um único writer `db.t3.medium` roda nas sub-redes privadas de banco. O Security Group aceita PostgreSQL apenas dos CIDRs PCI daquele ambiente.
 
 **Esta etapa tem custo.** Verifique a tarifa provisionada do writer, do armazenamento, do I/O e do Secrets Manager antes de aprovar. O tamanho pedido não muda automaticamente para uma classe mais cara. A [matriz da AWS](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Concepts.DBInstanceClass.SupportAurora.html) inclui `db.t3.medium` para Aurora PostgreSQL 17.4 ou superior. Na conta/região de destino, confirme se Aurora PostgreSQL 17.11 com `db.t3.medium` está disponível; se não estiver, não aprove o plano até revisar a combinação.
 

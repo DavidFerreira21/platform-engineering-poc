@@ -31,7 +31,7 @@ A stack **Network** prepara uma VPC com quatro grupos de três sub-redes privada
 | Grupo privado | Destino | Recorte atual |
 | :--- | :--- | :--- |
 | Management | EKS Auto Mode de gestão | Cluster criado pela stack EKS. Argo CD local e ESO entram depois; observabilidade é uma fase futura. |
-| Non-PCI | EKS de workloads Non-PCI | Cluster privado criado pela stack EKS. Aplicações e CD ficam para etapas posteriores. |
+| Non-PCI | EKS de workloads Non-PCI | Cluster privado criado pela stack EKS; recebe Ping pelo Argo local. |
 | PCI | EKS de workloads PCI | Cluster privado criado pela stack EKS; uso e prova de isolamento ficam para depois. |
 | Database | Banco gerenciado, como Aurora PostgreSQL | Sub-redes sem rota padrão; a etapa opcional 21 cria Aurora com um writer. |
 
@@ -50,7 +50,7 @@ O Parameter Store guarda IDs e listas de sub-redes em `network/`, ARNs das roles
 | Origem → destino | Caminho e autorização | Precisa de rota entre VPCs? |
 | :--- | :--- | :--- |
 | Argo CD gerenciado → API do EKS UAT | Registro por **ARN**, Access Entry para a role da Capability e RBAC com escopo no destino. A AWS fornece o transporte gerenciado. | **Não.** Esse transporte não atende Pods, acesso humano nem telemetria. |
-| Argo CD local → EKS Non-PCI/PCI | HTTPS à API privada na própria spoke. Autorizar a origem no security group do destino e a identidade no cluster; testar cada destino. | **Não.** Precisa de acesso **dentro** da VPC da spoke. |
+| Argo CD local → EKS Non-PCI/PCI | HTTPS à API privada na própria spoke. A stack EKS autoriza HTTPS dos CIDRs Management. As Access Entries e o RBAC restringem a identidade do Argo local ao destino e ao namespace autorizados. | **Não.** Precisa de acesso **dentro** da VPC da spoke. |
 | Executor no Hub → APIs AWS da UAT | Pod Identity → STS → cadeia de roles da UAT → APIs regionais de EC2, EKS e SSM. | **Não.** Precisa alcançar as APIs AWS, não a API Kubernetes do cluster de destino. |
 | Operador → EKS Management UAT | API pública da exceção de lab, com sessão IAM e autorização de acesso ao cluster. | **Não.** Não cria rota privada entre contas. |
 | Managed Grafana → Loki/Tempo | Workspace ligado à VPC do Hub → interface endpoint → PrivateLink → endpoint service e NLB interno na spoke → proxy HTTPS autenticado → backends do Management. | **Não há roteamento entre VPCs.** Existe conectividade privada ao serviço publicado. |

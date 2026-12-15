@@ -126,7 +126,7 @@ Os três passos são independentes:
 | **Registrar e autorizar** | Automação de onboarding | Cluster conhecido pelo Argo CD apropriado, com identidade, RBAC, destino e conectividade autorizados |
 | **Configurar** | Argo CD + ApplicationSet + operadores locais | Add-ons e aplicações permitidos |
 
-**Outputs no Parameter Store não registram clusters.** A conectividade de API Kubernetes, as EKS Access Entries/IAM, as labels de classificação e os limites PCI/Non-PCI devem ser estabelecidos explicitamente.
+**Outputs no Parameter Store não registram clusters sozinhos.** Na UAT, o Lab 16 lê nome e endpoint dos destinos previstos no SSM, confere o endpoint no EKS e materializa Secrets de cluster no Argo local. A conectividade de API Kubernetes, as EKS Access Entries/IAM, as labels de classificação e os limites PCI/Non-PCI devem ser estabelecidos explicitamente.
 
 A arquitetura AWS adota a **EKS Capability for Argo CD** como Argo CD central. A Etapa 16 valida registro por ARN, Access Entries e conectividade gerenciada antes do aceite do Bridge. [ADR-0008](../adr/0008-managed-argocd-connectivity.md)
 

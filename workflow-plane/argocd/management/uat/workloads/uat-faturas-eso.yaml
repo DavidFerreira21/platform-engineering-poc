@@ -23,7 +23,7 @@ spec:
         crds:
           conversion: {enabled: false}
   destination:
-    server: NONPCI_EKS_ARN
+    name: entity-a-uat-pci
     namespace: faturas
   syncPolicy:
     automated:
