@@ -1,8 +1,22 @@
 {
   "Version": "2012-10-17",
-  "Statement": [{
-    "Effect": "Allow",
-    "Action": "ssm:GetParameter",
-    "Resource": "arn:aws:ssm:us-east-1:UAT_ACCOUNT:parameter/platform/entity-a/uat/spoke-foundation/vpc-id"
-  }]
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "ssm:GetParameter",
+      "Resource": [
+        "arn:aws:ssm:us-east-1:UAT_ACCOUNT:parameter/platform/entity-a/uat/spoke-foundation/vpc-id",
+        "arn:aws:ssm:us-east-1:UAT_ACCOUNT:parameter/platform/entity-a/uat/spoke-foundation/management-subnet-ids",
+        "arn:aws:ssm:us-east-1:UAT_ACCOUNT:parameter/platform/entity-a/uat/spoke-foundation/web-pci-subnet-ids",
+        "arn:aws:ssm:us-east-1:UAT_ACCOUNT:parameter/platform/entity-a/uat/spoke-foundation/web-nonpci-subnet-ids",
+        "arn:aws:ssm:us-east-1:UAT_ACCOUNT:parameter/platform/entity-a/uat/spoke-foundation/database-subnet-ids",
+        "arn:aws:ssm:us-east-1:UAT_ACCOUNT:parameter/platform/entity-a/uat/spoke-foundation/management/cluster-name",
+        "arn:aws:ssm:us-east-1:UAT_ACCOUNT:parameter/platform/entity-a/uat/spoke-foundation/management/cluster-endpoint",
+        "arn:aws:ssm:us-east-1:UAT_ACCOUNT:parameter/platform/entity-a/uat/eks/pci/cluster-name",
+        "arn:aws:ssm:us-east-1:UAT_ACCOUNT:parameter/platform/entity-a/uat/eks/pci/cluster-endpoint",
+        "arn:aws:ssm:us-east-1:UAT_ACCOUNT:parameter/platform/entity-a/uat/eks/nonpci/cluster-name",
+        "arn:aws:ssm:us-east-1:UAT_ACCOUNT:parameter/platform/entity-a/uat/eks/nonpci/cluster-endpoint"
+      ]
+    }
+  ]
 }

@@ -2,7 +2,7 @@
 
 [← Arquitetura](../architecture.md) · [GitOps Flow](gitops.md) · [IaCStack Flow](iacstack.md) · [Roadmap](../learning-roadmap.md) · [Padrões em avaliação](../../README.md#padrões-em-avaliação)
 
-O Simulator termina com a verificação do ConfigMap local. Na Etapa 13, a Spoke Foundation seleciona seus outputs e instanciam o módulo Terraform compartilhado [GitOps Bridge](../../foundation/modules/gitops-bridge/README.md), que gerencia os parâmetros SSM no mesmo state da stack. A Etapa 17 valida o consumo por External Secrets Operator (ESO) no Management EKS. O diagrama mostra a topologia-alvo.
+O Simulator termina com a verificação do ConfigMap local. Na Etapa 13, a Spoke Foundation seleciona seus outputs e instancia o módulo Terraform compartilhado [GitOps Bridge](../../foundation/modules/gitops-bridge/README.md), que gerencia os parâmetros SSM no mesmo state da stack. A Etapa 17 valida o consumo por External Secrets Operator (ESO) no Management EKS. O diagrama mostra a topologia-alvo.
 
 ![GitOps Bridge — provisionamento, publicação de outputs e consumo no Environment](./gitops-bridge-flow.png)
 
@@ -84,7 +84,14 @@ Parameter Store (conta do Environment)
   → consumidor LOCAL explicitamente configurado
 ```
 
-O `SecretStore` aponta para o Parameter Store da conta e região corretas. A identidade do operador pode utilizar mecanismos AWS suportados, como **EKS Pod Identity / IRSA e/ou AssumeRole**, sujeitos ao desenho de segurança adotado.
+Na [Etapa 17](../../labs/17-uat-bridge.md), o SecretStore `uat-ssm` usa a Pod Identity do ESO no Management. A [policy da UAT](../../foundation/iam/executor/uat-eso-policy.json) permite GetParameter apenas para os onze caminhos declarados. Os dois ExternalSecrets atualizam Secrets no namespace `external-secrets` a cada hora.
+
+| Secret | Origem no SSM | Conteúdo |
+| --- | --- | --- |
+| [uat-vpc](../../workflow-plane/argocd/management/uat/bridge/vpc.yaml) | `spoke-foundation/` | ID da VPC, quatro listas de subnets, nome e endpoint do Management |
+| [uat-eks](../../workflow-plane/argocd/management/uat/bridge/eks.yaml) | `eks/` | Nome e endpoint de PCI e Non-PCI |
+
+As listas de IDs preservam a separação por vírgulas. A barra nas chaves relativas vira hífen no Secret, como em `pci-cluster-name`. O consumo dos metadados não concede acesso às APIs dos clusters.
 
 O ESO reconcilia periodicamente o `ExternalSecret` com o provedor e atualiza o `Secret` de destino segundo a configuração. **Não implica atualização automática de um Helm value ou de uma ApplicationSet**: o consumidor precisa ler o Secret ou receber os metadados por um caminho declarativo suportado.
 

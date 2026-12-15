@@ -13,8 +13,16 @@ uat_connect() {
   expected="$(python3 -c 'import yaml; c=yaml.safe_load(open("foundation/config/common.yaml"))["entities"]["entity-a"]["environments"]["uat"]; print(c["accountId"], c["region"])')"
   [[ "$uat_account us-east-1" == "$expected" ]] || { echo 'Conta ou região UAT incorreta.' >&2; return 1; }
   management_arn="arn:aws:eks:us-east-1:$uat_account:cluster/entity-a-uat-management"
+  # Os add-ons têm revisão própria. A infraestrutura continua fixada no SHA publicado pela sua Application.
+  if [[ "$1" == 16 || "$1" == 17 ]]; then
+    infra_revision="$(hub -n argocd get application entity-a-uat-eks -o json | jq -er '
+      select(.status.sync.status == "Synced" and .spec.source.targetRevision == .status.sync.revision)
+      | .status.sync.revision | select(test("^[a-f0-9]{40}$"))')"
+  else
+    infra_revision="$revision"
+  fi
   hub -n argocd get application iacstack-pipeline -o json |
-    jq -e --arg sha "$revision" '.status.sync.revisions == [$sha, $sha]' >/dev/null ||
+    jq -e --arg sha "$infra_revision" '.status.sync.revisions == [$sha, $sha]' >/dev/null ||
     { echo 'Confira a revisão da pipeline. Para atualizar, drene as execuções e siga o Lab 05.' >&2; return 1; }
 }
 
@@ -28,7 +36,7 @@ uat_application() {
 }
 
 uat_ready() {
-  hub -n platform-system get iacstack "$1" -o json | jq -e --arg sha "$revision" '
+  hub -n platform-system get iacstack "$1" -o json | jq -e --arg sha "$infra_revision" '
     .metadata.annotations["iacstack.io/revision"] == $sha and
     .status.observedGeneration == .metadata.generation and .status.resolvedSource.reference == $sha and
     any(.status.conditions[]?; .type == "Ready" and .status == "True")' >/dev/null

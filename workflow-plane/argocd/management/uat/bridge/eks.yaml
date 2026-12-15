@@ -1,0 +1,26 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: uat-eks
+  namespace: external-secrets
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    name: uat-ssm
+    kind: SecretStore
+  target:
+    name: uat-eks
+    creationPolicy: Owner
+  data:
+    - secretKey: pci-cluster-name
+      remoteRef:
+        key: /platform/entity-a/uat/eks/pci/cluster-name
+    - secretKey: pci-cluster-endpoint
+      remoteRef:
+        key: /platform/entity-a/uat/eks/pci/cluster-endpoint
+    - secretKey: nonpci-cluster-name
+      remoteRef:
+        key: /platform/entity-a/uat/eks/nonpci/cluster-name
+    - secretKey: nonpci-cluster-endpoint
+      remoteRef:
+        key: /platform/entity-a/uat/eks/nonpci/cluster-endpoint

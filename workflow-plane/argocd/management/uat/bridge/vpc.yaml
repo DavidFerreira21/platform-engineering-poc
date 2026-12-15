@@ -26,3 +26,21 @@ spec:
     - secretKey: vpc-id
       remoteRef:
         key: /platform/entity-a/uat/spoke-foundation/vpc-id
+    - secretKey: management-subnet-ids
+      remoteRef:
+        key: /platform/entity-a/uat/spoke-foundation/management-subnet-ids
+    - secretKey: web-pci-subnet-ids
+      remoteRef:
+        key: /platform/entity-a/uat/spoke-foundation/web-pci-subnet-ids
+    - secretKey: web-nonpci-subnet-ids
+      remoteRef:
+        key: /platform/entity-a/uat/spoke-foundation/web-nonpci-subnet-ids
+    - secretKey: database-subnet-ids
+      remoteRef:
+        key: /platform/entity-a/uat/spoke-foundation/database-subnet-ids
+    - secretKey: management-cluster-name
+      remoteRef:
+        key: /platform/entity-a/uat/spoke-foundation/management/cluster-name
+    - secretKey: management-cluster-endpoint
+      remoteRef:
+        key: /platform/entity-a/uat/spoke-foundation/management/cluster-endpoint

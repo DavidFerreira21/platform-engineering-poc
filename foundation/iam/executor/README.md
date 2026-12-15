@@ -27,7 +27,7 @@ Em 14/12/2026, o bootstrap da UAT criou as três roles abaixo. Elas sobrevivem a
 | --- | --- |
 | TerraformClient | Assume somente TerraformExecution-entity-a-uat, com propagação de tags. |
 | TerraformExecution-entity-a-uat | PowerUserAccess e o complemento [UatEksRoles](uat-eks-policy.json) para ler a própria tag, consultar a role do ESO durante CreatePodIdentityAssociation, gerenciar as roles do módulo EKS e passar as roles previstas. PowerUserAccess é ampla e exclusiva deste lab. |
-| entity-a-uat-eso | Pod Identity do Management, namespace e ServiceAccount external-secrets. Lê somente o ID da VPC no SSM. |
+| entity-a-uat-eso | Pod Identity do Management, namespace e ServiceAccount external-secrets. Lê os [11 parâmetros do Bridge](uat-eso-policy.json) com `ssm:GetParameter`. A policy inline mantém o nome histórico `ReadVpcId`. |
 
 Para uma conta nova e autorizada, conferir os IDs nos JSONs de trust, preparar as tags com `make prepare-uat-role` e revisar o ARN administrativo. Os comandos abaixo partem da raiz. Não repetir em roles existentes. Não usar a policy administrativa irrestrita.
 
