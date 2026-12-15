@@ -25,6 +25,8 @@ jobs:
           bash -n labs/workload-private.sh
           bash -n labs/argocd-local.sh
           bash -n labs/spoke-apps-alb.sh
+          bash -n labs/observability-uat.sh
+          bash -n labs/observability-tls.sh
           python3 -m py_compile labs/check_config.py
       - name: Validar contrato IaCStack e manifests
         run: |
@@ -35,6 +37,7 @@ jobs:
           python3 -B -m unittest discover -s tests -p 'test_contoso*.py'
           python3 -B -m unittest discover -s tests -p 'test_spoke_alb.py'
           python3 -B -m unittest discover -s tests -p 'test_bridge_values.py'
+          python3 -B -m unittest discover -s tests -p 'test_observability_uat.py'
       - name: Instalar Terraform para validar o Simulator
         uses: hashicorp/setup-terraform@v3
         with:

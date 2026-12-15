@@ -6,6 +6,8 @@ A cadência do lab é subir, testar e desmontar. Depois do teste web, retire os 
 
 No Hub, as solicitações desta revisão ficam em `contoso-bank-uat`. Confira o inventário com `hub -n contoso-bank-uat get iacstacks`. Isso não muda o cluster de destino AWS nem as chaves de state.
 
+Se executou `make observability-uat`, remova o NLB privado, os backends e os recursos de telemetria conforme o [teardown de observabilidade](observability-uat.md#3-desmontar-na-ordem-inversa) **antes de destruir os EKS ou a rede**.
+
 0. Se usou [`make apps-ui`](spoke-apps-alb.md#desmontar), mantenha Hub, Management, PCI e Non-PCI ativos e remova primeiro as duas Applications de publicação e os Ingresses. Aguarde a remoção dos ALBs no ELBv2 da UAT antes de destruir EKS, sub-redes ou VPC; não remova finalizers à força. O certificado ACM não é apagado automaticamente.
 1. Se houver aplicação consumidora, suspenda o deploy e remova workloads e volumes por seu fluxo autorizado. Remova o consumo do Bridge e os add-ons da UAT que dependem dos clusters, sem desativar o executor no Hub. Se o Lab 22 foi executado, remova no Argo local as entregas de Faturas, ESO e Ping após suspender o sync, e só então remova a stack `entity-a-uat-faturas-identity` na UAT. Depois de retirar os registros de PCI e Non-PCI do Argo local, remova também a stack de bootstrap `entity-a-uat-argocd-local-identity`, antes dos EKS. Não destrua as roles Client, Execution e ESO de bootstrap.
 2. Se as ofertas foram instaladas, peça destroy explícito de `entity-a-uat-database` e `entity-a-uat-object-storage`. Confirme qual política de snapshot do Aurora se aplica. O bucket **não esvazia automaticamente**; só remova dados fictícios após autorização e conferência do conteúdo.

@@ -9,6 +9,7 @@ configMapGenerator:
       - simulator.rego=modules/simulator/policy.rego
       - iam.rego=modules/iam/policy.rego
       - object-storage.rego=modules/object-storage/policy.rego
+      - observability.rego=modules/observability/policy.rego
       - database.rego=modules/database/policy.rego
       - network.rego=modules/network/policy.rego
       - spoke-foundation.rego=modules/spoke-foundation/policy.rego

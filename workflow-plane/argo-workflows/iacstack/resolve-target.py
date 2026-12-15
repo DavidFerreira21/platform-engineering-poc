@@ -26,6 +26,8 @@ def resolve(common, platform, entity, environment, stack, logical_entity=None, s
     for item in (entity, environment, stack, settings["prefix"]):
         if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", item):
             raise ValueError("Segmento de destino inválido")
+    if stack == "observability" and (entity, environment) != ("entity-a", "uat"):
+        raise ValueError("Observabilidade disponível apenas na Spoke UAT cadastrada")
     if entity == "simulator" and environment == "simulator":
         if stack not in {"simulator-network", "simulator-dependent"}:
             raise ValueError("Slot não autorizado")
@@ -42,7 +44,7 @@ def resolve(common, platform, entity, environment, stack, logical_entity=None, s
         target_account = str(entry["accountId"])
         if not re.fullmatch(r"[0-9]{12}", target_account):
             raise ValueError("Conta de destino inválida")
-        if stack not in {"iam", "network", "eks", "object-storage", "database"} and (entity, environment, stack) != ("platform", "hub", "iacstack-demo-ec2"):
+        if stack not in {"iam", "network", "eks", "object-storage", "database", "observability"} and (entity, environment, stack) != ("platform", "hub", "iacstack-demo-ec2"):
             raise ValueError("Raiz AWS não cadastrada")
         role = tf["execution"]["roleNamePattern"].format(entity=entity, environment=environment)
         if not re.fullmatch(r"[A-Za-z0-9+=,.@_-]{1,64}", role):

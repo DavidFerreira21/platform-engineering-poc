@@ -1,0 +1,4 @@
+apiVersion: v2
+name: otel-collector-runtime
+version: 0.1.0
+type: application

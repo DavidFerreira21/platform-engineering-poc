@@ -49,3 +49,5 @@ Execute os blocos marcados `<!-- make:up -->` na ordem do guia, no mesmo termina
 - [Teardown](../workflow-plane/argocd/hub/teardown.md): desmontagem planejada, na ordem inversa.
 - [Roteiro](../docs/learning-roadmap.md) e [arquitetura](../docs/architecture.md).
 - [Crossplane (histórico)](historico/07-crossplane-core.md): fora da trilha atual.
+
+**Observabilidade opcional da UAT:** [26a](26a-uat-observability-infra.md) AMP e buckets → [26b](26b-uat-observability-backends.md) Loki e Tempo → [26c](26c-uat-observability-otel.md) Gateway e coletores, via `make observability-uat`. Não roda em `make all`.

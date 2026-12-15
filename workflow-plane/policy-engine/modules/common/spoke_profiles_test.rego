@@ -160,3 +160,13 @@ test_bridge_keeps_public_lb_subnets_in_network_only if {
 	data.iacstack.decision.decision == "RequireApproval" with input as policy_input("network", [parameter("network", "public-lb-subnet-ids")])
 	data.iacstack.decision.decision == "Deny" with input as policy_input("iam", [parameter("iam", "public-lb-subnet-ids")])
 }
+
+test_observability_approved_and_strict if {
+	amp := managed("aws_prometheus_workspace.this", "aws_prometheus_workspace", {"alias": "entity-a-uat-observability"})
+	loki := managed("module.telemetry_storage[\"loki\"].aws_s3_bucket.this", "aws_s3_bucket", {"bucket": "entity-a-uat-123456789012-observability-loki", "force_destroy": false})
+	tempo := managed("module.telemetry_storage[\"tempo\"].aws_s3_bucket.this", "aws_s3_bucket", {"bucket": "entity-a-uat-123456789012-observability-tempo", "force_destroy": false})
+	data.iacstack.decision.decision == "RequireApproval" with input as policy_input("observability", [amp, loki, tempo, parameter("observability", "amp-remote-write-url")])
+	data.iacstack.decision.decision == "Deny" with input as policy_input("observability", [amp, parameter("observability", "credentials")])
+	foreign := managed("module.telemetry_storage[\"tempo\"].aws_s3_bucket.this", "aws_s3_bucket", {"bucket": bucket, "force_destroy": false})
+	data.iacstack.decision.decision == "Deny" with input as policy_input("observability", [amp, foreign])
+}

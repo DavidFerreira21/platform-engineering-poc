@@ -4,7 +4,7 @@
 
 ## Topologia-alvo
 
-Este diretório registra a topologia. Os manifests dos add-ons e o Terraform dos serviços AWS de observabilidade entram nas etapas de implantação. O primeiro aceite integrado está previsto para Management e Non-PCI em UAT nas Etapas 26–27.
+A trilha opcional [`make observability-uat`](../labs/26a-uat-observability-infra.md) entrega o desenho da **Spoke**: Terraform para AMP e dois buckets, Loki/Tempo no Management via Argo do Hub, e Gateway/Collectors via Argo local. Management e Non-PCI entram primeiro, sem PCI. O Grafana central, PrivateLink de leitura e CloudWatch do Hub ficam na etapa seguinte; o aceite AWS desta revisão é separado.
 
 A conta da Plataforma oferece consulta central com **Amazon Managed Grafana** e usa **CloudWatch** para os sinais essenciais do Hub. Cada conta UAT ou PROD tem seus próprios destinos de armazenamento. Os EKS Management, PCI e Non-PCI coletam a telemetria local com OpenTelemetry. A ativação do perfil PCI depende da validação da fronteira de isolamento.
 

@@ -1,0 +1,31 @@
+# Etapa 26b — Loki e Tempo no Management da UAT
+
+## Objetivo
+
+Instalar os backends de logs e traces no Management EKS, pelo **Argo CD do Hub**, sem Grafana nem endpoints públicos.
+
+## O que será feito
+
+Os charts oficiais instalam Loki e Tempo em modo monolítico para o lab. O operador prepara o namespace, o RBAC e as Pod Identities dedicadas na conta UAT, seguindo o mesmo bootstrap usado nos outros labs. Essa credencial não é carregada pela pipeline Terraform. O Argo entrega os workloads e recebe por valores Helm somente os nomes dos buckets que o Bridge publicou.
+
+### Sincronizar os backends
+
+O bloco confere o AMP e os buckets, prepara as identidades e espera as duas Applications ficarem saudáveis.
+
+<!-- make:up -->
+```bash
+source labs/uat.sh
+source labs/workload-private.sh
+source labs/observability-uat.sh
+uat_connect 26b
+uat_ready entity-a-uat-observability
+obs_context
+obs_enable_management
+obs_install_identities
+obs_hub_backend uat-loki
+obs_hub_backend uat-tempo
+```
+
+## Resultado esperado
+
+Loki e Tempo estão `Synced` e `Healthy` no Argo CD do Hub. Seus Services ficam privados no Management; siga para [Gateway e coletores](26c-uat-observability-otel.md).

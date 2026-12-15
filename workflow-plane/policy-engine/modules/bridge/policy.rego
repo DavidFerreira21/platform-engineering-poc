@@ -19,6 +19,7 @@ keys_for := {
 	"eks": eks_keys,
 	"iam": {"eks-cluster-role-arn", "eks-node-role-arn"},
 	"object-storage": {"bucket-name", "region"},
+	"observability": {"amp-workspace-id", "amp-remote-write-url", "loki-bucket-name", "tempo-bucket-name", "region"},
 	"database": {"host", "port", "database", "region", "credentials-secret-arn"},
 }
 

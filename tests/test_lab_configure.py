@@ -48,7 +48,7 @@ class ConfigureTests(unittest.TestCase):
         root = ROOT / "data-plane/entity-a/core-infrastructure/uat"
         registered = {path for path, kind, _ in repository_references(ROOT) if kind == "repository"}
         self.assertEqual(registered.intersection(root.rglob("stack.yaml")),
-                         {root / slot / "stack.yaml" for slot in ("iam", "network", "eks")})
+                         {root / slot / "stack.yaml" for slot in ("iam", "network", "eks", "observability")})
 
     def test_domain_stacks_are_included_in_git_configuration(self):
         root = ROOT / "data-plane/entity-a/domains/faturas/uat/infrastructure"

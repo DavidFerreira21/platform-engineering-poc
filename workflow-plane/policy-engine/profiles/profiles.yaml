@@ -17,6 +17,10 @@ profiles:
     - common
     - object_storage
     - bridge
+  observability:
+    - common
+    - observability
+    - bridge
   database:
     - common
     - database

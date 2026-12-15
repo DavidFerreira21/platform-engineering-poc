@@ -2,7 +2,7 @@
 
 [← Arquitetura](../architecture.md) · [ADR-0010](../adr/0010-observability-topology.md) · [Observability Plane](../../observability-plane/README.md) · [Padrões em avaliação](../../README.md#três-fluxos-centrais-da-poc)
 
-O fluxo descreve a **topologia-alvo da POC**. O IaCStack já expõe sinais operacionais no ensaio inicial do Simulator. A coleta, os backends e a consulta central entram nas Etapas 26–27, começando por Management e Non-PCI em UAT. O diagrama mostra uma conta de Environment por vez. UAT e PROD seguem o mesmo modelo com recursos e permissões próprios.
+O fluxo descreve a **topologia-alvo da POC**. A [trilha da Spoke](../../labs/26a-uat-observability-infra.md) prepara a parte UAT, sem Grafana no Hub nesta mudança. O Argo CD do Hub entrega Loki e Tempo no Management e a intenção Terraform de AMP/S3; o Argo CD local entrega Gateway e coletores. O Não PCI usa um NLB interno com mTLS para ingestão; esse NLB não é a PrivateLink de leitura do Grafana. O IaCStack já expõe sinais operacionais no ensaio inicial do Simulator. A coleta, os backends e a consulta central entram nas Etapas 26–27, começando por Management e Non-PCI em UAT. O diagrama mostra uma conta de Environment por vez. UAT e PROD seguem o mesmo modelo com recursos e permissões próprios.
 
 ![Topologia-alvo com Grafana na conta da Plataforma, Collectors por EKS, AMP por ambiente e Loki e Tempo no Management EKS](observability-flow.png)
 
@@ -29,7 +29,7 @@ No Management EKS, por exemplo, o Argo CD local expõe métricas Prometheus de s
 
 | Recurso | Responsabilidade |
 | :--- | :--- |
-| Collectors, Gateway, Loki e Tempo | Platform Team define configuração e distribuição de add-ons por perfil via Argo CD central. |
+| Collectors, Gateway, Loki e Tempo | O Platform Team define os perfis; o Argo do Hub entrega Loki e Tempo no Management, e o Argo local entrega Gateway e Collectors. |
 | AMP, S3, conectividade privada, Grafana e IAM | Platform Team provisiona os recursos AWS declarativamente por Terraform e concede acessos por origem e destino. |
 | Instrumentação da aplicação | A squad instrumenta código e configura a exportação no próprio repositório. Argo CD local entrega os manifests nos clusters autorizados. |
 | Alertas e dashboards | A plataforma mantém o baseline de coleta, saúde e falhas de ingestão. As squads definem os sinais da aplicação e os limites operacionais do seu Domain. |

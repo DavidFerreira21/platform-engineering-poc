@@ -42,6 +42,12 @@ class LabMakeTest(unittest.TestCase):
                                     capture_output=True, text=True)
             self.assertNotEqual(result.returncode, 0)
 
+    def test_observability_uses_separate_target_and_declared_dependencies(self):
+        self.assertEqual(make("-n", "observability-uat").strip(),
+                         "python3 labs/run_steps.py 26a 26b 26c")
+        self.assertNotIn("26a", make("-n", "all"))
+        self.assertEqual(make("-n", "up-26c").strip(), "python3 labs/run_steps.py 26c")
+
     def test_optional_argo_ui_and_syntax_validation(self):
         self.assertEqual(make("-n", "argo-ui").strip(), "python3 labs/run_steps.py argo-ui")
         make("check-labs")

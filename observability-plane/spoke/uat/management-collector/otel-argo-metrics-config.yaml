@@ -1,0 +1,36 @@
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+  sigv4auth:
+    service: aps
+    region: us-east-1
+receivers:
+  prometheus:
+    config:
+      scrape_configs:
+        - job_name: spoke-argocd-application-controller
+          scrape_interval: 30s
+          static_configs:
+            - targets: [argocd-application-controller-metrics.argocd.svc.cluster.local:8082]
+              labels: {cluster: entity-a-uat-management, environment: uat}
+exporters:
+  prometheusremotewrite/amp:
+    endpoint: ${env:AMP_REMOTE_WRITE_URL}
+    auth:
+      authenticator: sigv4auth
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 190
+  resource/cluster:
+    attributes:
+      - {key: k8s.cluster.name, value: entity-a-uat-management, action: upsert}
+      - {key: deployment.environment.name, value: uat, action: upsert}
+  batch: {}
+service:
+  extensions: [health_check, sigv4auth]
+  pipelines:
+    metrics:
+      receivers: [prometheus]
+      processors: [memory_limiter, resource/cluster, batch]
+      exporters: [prometheusremotewrite/amp]

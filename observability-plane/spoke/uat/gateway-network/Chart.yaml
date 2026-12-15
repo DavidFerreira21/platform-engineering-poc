@@ -1,0 +1,4 @@
+apiVersion: v2
+name: otel-gateway-network
+version: 0.1.0
+type: application

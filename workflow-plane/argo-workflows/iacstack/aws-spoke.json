@@ -33,6 +33,11 @@
       "path": "foundation/stacks/database",
       "stack": "database",
       "policyProfile": "database"
+    },
+    "entity-a-uat-observability": {
+      "path": "foundation/stacks/observability",
+      "stack": "observability",
+      "policyProfile": "observability"
     }
   },
   "terraformContext": {

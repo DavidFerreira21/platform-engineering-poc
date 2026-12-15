@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        stack: [iam, network, eks, object-storage, database, platform-hub, iacstack-demo-ec2]
+        stack: [iam, network, eks, object-storage, observability, database, platform-hub, iacstack-demo-ec2]
     defaults:
       run:
         working-directory: foundation/stacks/${{ matrix.stack }}
