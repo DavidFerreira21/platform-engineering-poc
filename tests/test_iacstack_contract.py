@@ -128,7 +128,7 @@ class IaCStackContractTest(unittest.TestCase):
         self.assertEqual({item["metadata"]["name"] for item in manifests}, set(profile["stacks"]))
         self.assertEqual(profile["context"], {"entity": "contoso-bank", "environment": "uat"})
         self.assertEqual(profile["terraformContext"], {"entity": "entity-a", "environment": "uat"})
-        self.assertEqual({item["stack"] for item in profile["stacks"].values()}, {"iam", "network", "eks", "object-storage", "database"})
+        self.assertEqual({item["stack"] for item in profile["stacks"].values()}, {"iam", "network", "eks", "object-storage", "database", "observability"})
         for manifest in manifests:
             name = manifest["metadata"]["name"]
             with self.subTest(stack=name):
@@ -172,8 +172,11 @@ class IaCStackContractTest(unittest.TestCase):
         workload = module.resolve(common, platform, "entity-a", "uat", "eks")
         self.assertNotEqual(workload["backend"]["key"], uat["backend"]["key"])
         backend_roots = {module.resolve(common, platform, "entity-a", "uat", slot)["backend"]["key"]
-                         for slot in ("iam", "network", "eks", "object-storage", "database")}
-        self.assertEqual(len(backend_roots), 5)
+                         for slot in ("iam", "network", "eks", "object-storage", "database", "observability")}
+        self.assertEqual(len(backend_roots), 6)
+        self.assertIn("backend/entity-a/uat/observability/terraform.tfstate", backend_roots)
+        with self.assertRaisesRegex(ValueError, "apenas na Spoke UAT"):
+            module.resolve(common, platform, "entity-a", "prod", "observability")
         with self.assertRaises(ValueError):
             module.resolve(common, platform, "entity-a", "uat", "spoke-foundation")
         self.assertTrue(uat["target"]["roleArn"].endswith(":role/TerraformExecution-entity-a-uat"))

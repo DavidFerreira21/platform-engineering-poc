@@ -106,7 +106,7 @@ lab_ready() {
 }
 before() {
   local step="$1" previous
-  [[ "$step" =~ ^(0[1-4]|1[3-7]|2[012]|primeiro-sync|simulator)$ ]] || { fail 'Etapa inválida'; return 1; }
+  [[ "$step" =~ ^(0[1-4]|1[3-7]|2[012]|26[abc]|primeiro-sync|simulator)$ ]] || { fail 'Etapa inválida'; return 1; }
   tools || return 1
   config || return 1
   hub_release_revision >/dev/null || return 1
@@ -117,7 +117,7 @@ before() {
     02|primeiro-sync) ;;
     03) dependencies+=(02) ;;
     04) dependencies+=(02 03) ;;
-    simulator|1[3-7]|2[012]) dependencies+=(02 03 04) ;;
+    simulator|1[3-7]|2[012]|26[abc]) dependencies+=(02 03 04) ;;
   esac
   for previous in "${dependencies[@]}"; do
     if lab_ready "$previous"; then ok "Lab $previous instalado"; else
@@ -148,5 +148,5 @@ case "${1:---tools}" in
   --identity) identity ;;
   --before) before "${2:?Informe a etapa}" ;;
   --status) status ;;
-  *) fail 'Uso: bash labs/preflight.sh --tools | --config | --identity | --before 01..04, 13..17, 20..22, primeiro-sync ou simulator | --status' ;;
+  *) fail 'Uso: bash labs/preflight.sh --tools | --config | --identity | --before 01..04, 13..17, 20..22, 26a..26c, primeiro-sync ou simulator | --status' ;;
 esac

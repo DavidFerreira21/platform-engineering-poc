@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: otel-runtime
+  namespace: {{ .Release.Namespace }}
+data:
+  amp-remote-write-url: {{ required "URL do AMP obrigatória" .Values.ampRemoteWriteUrl | quote }}
+  {{- if .Values.gatewayEndpoint }}
+  gateway-endpoint: {{ .Values.gatewayEndpoint | quote }}
+  {{- end }}

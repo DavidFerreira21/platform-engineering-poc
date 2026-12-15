@@ -17,6 +17,7 @@ spec:
           cm:
             resource.respectRBAC: normal
         controller:
+          metrics: {enabled: true}
           env: [{name: AWS_STS_REGIONAL_ENDPOINTS, value: regional}]
         server:
           env: [{name: AWS_STS_REGIONAL_ENDPOINTS, value: regional}]

@@ -1,0 +1,21 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: uat-otel-nonpci-collector
+  namespace: argocd
+spec:
+  project: ping-uat
+  source:
+    repoURL: GIT_REPOSITORY
+    targetRevision: GIT_REVISION
+    path: observability-plane/spoke/uat/nonpci-collector
+  destination:
+    name: entity-a-uat-nonpci
+    namespace: observability
+  syncPolicy:
+    automated:
+      enabled: true
+      selfHeal: true
+      prune: false
+    retry:
+      limit: 5
