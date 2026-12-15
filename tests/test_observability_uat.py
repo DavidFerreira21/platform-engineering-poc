@@ -63,6 +63,23 @@ class ObservabilityUatTest(unittest.TestCase):
         self.assertEqual(svc["metadata"]["annotations"]["service.beta.kubernetes.io/aws-load-balancer-scheme"], "internal")
         self.assertNotIn("0.0.0.0/0", svc["spec"]["loadBalancerSourceRanges"])
 
+    def test_tls_bootstrap_does_not_create_keys_after_an_inventory_error(self):
+        code = r"""
+source labs/observability-tls.sh
+obs_tls_target() {
+  case "$1 $2" in
+    'management get') return 1 ;;
+    *) echo unexpected >&2; return 1 ;;
+  esac
+}
+openssl() { echo unexpected >&2; return 1; }
+obs_tls_bootstrap
+"""
+        res = subprocess.run(["bash", "-c", code], cwd=ROOT, text=True, capture_output=True)
+        self.assertNotEqual(res.returncode, 0)
+        self.assertIn("inventário mTLS", res.stderr)
+        self.assertNotIn("unexpected", res.stderr)
+
     def test_cloudformation_identity_scopes_only_management_and_nonpci(self):
         class Loader(yaml.SafeLoader):
             pass

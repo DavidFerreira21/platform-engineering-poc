@@ -13,11 +13,13 @@ obs_tls_bootstrap() (
   set +x
   set -euo pipefail
   command -v openssl >/dev/null
-  local dir cluster secret ca current expected="" exists=0 slot
+  local dir cluster secret ca current present expected="" exists=0 slot
   local -a slots=(management/otel-gateway-tls management/otel-agent-tls nonpci/otel-agent-tls)
   for slot in "${slots[@]}"; do
     cluster="${slot%%/*}"; secret="${slot#*/}"
-    if [[ -n "$(obs_tls_target "$cluster" get secret "$secret" --ignore-not-found -o name)" ]]; then
+    present="$(obs_tls_target "$cluster" get secret "$secret" --ignore-not-found -o name)" ||
+      { echo 'Falha ao verificar o inventário mTLS. Nenhuma chave nova foi criada.' >&2; exit 1; }
+    if [[ -n "$present" ]]; then
       ((exists+=1))
       current="$(obs_tls_target "$cluster" get secret "$secret" -o jsonpath='{.data.ca\.crt}' | base64 -d |
         openssl x509 -noout -fingerprint -sha256)"
