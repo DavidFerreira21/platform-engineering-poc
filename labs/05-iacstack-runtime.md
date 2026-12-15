@@ -153,6 +153,12 @@ Não troque o Deployment enquanto houver workflows ativos, inclusive gates de ap
 
 O chart usa um selector de Deployment diferente, que o Kubernetes não deixa alterar em um objeto existente. Em um **Hub descartável sem IaCStacks nem execuções ativas**, desabilite o auto-sync da Application legada, confira que ela não tem finalizer de cascata e remova apenas essa Application sem cascata e o Deployment antigo. Então rode os Labs 04 e 05. Não apague o CRD, o namespace nem o state para trocar o controller. Em um Hub com stacks existentes, o make bloqueia por segurança: planeje migração e rollback antes de trocar a Application.
 
+## Acompanhar plan e apply no Argo Workflows
+
+No nó `plan`, abrir **Logs → main** para acompanhar o refresh e ler o plano completo com os valores sensíveis ocultos. O artifact `plan-review` preserva a revisão. Após a aprovação, o nó `apply` repete o refresh para conferir o plano. Só depois da verificação e do claim começa a aplicação. Acompanhar ações, tempo decorrido e resumo no mesmo log, com atualização automática da tela habilitada.
+
+O log público omite IDs, chaves de índices, outputs e diagnósticos brutos. Em caso de erro, o arquivo `apply.log` fica no artifact privado do workspace para investigação autorizada. A execução usa `pipefail` para propagar falhas mesmo quando o filtro de progresso termina com sucesso.
+
 ## Abrir relatórios do workflow no Argo
 
 A Foundation associa a ServiceAccount `argo-workflows-server` a uma role

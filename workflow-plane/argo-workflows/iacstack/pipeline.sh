@@ -213,31 +213,6 @@ verify_integrity() {
   cmp -s "$workspace/integrity.json" /tmp/current-integrity.json
 }
 
-plan_progress() {
-  LC_ALL=C awk '
-    /: (Refreshing state|Reading)\.\.\./ {
-      match($0, /: (Refreshing state|Reading)\.\.\./)
-      address = substr($0, 1, RSTART - 1)
-      action = substr($0, RSTART + 2, RLENGTH - 2)
-      # Omitir chaves de for_each e tudo que vem depois da ação, inclusive IDs.
-      gsub(/\["([^"\\]|\\.)*"\]/, "[?]", address)
-      if (address !~ /^[a-zA-Z0-9_.?\[\]-]+$/) {
-        address = "(endereço omitido)"
-      }
-      print address ": " action
-      fflush()
-    }
-    /Error acquiring the state lock/ && !lock++ {
-      print "Erro no plan: não foi possível obter o lock do state."
-      fflush()
-    }
-    /Error:/ && !diagnostic++ {
-      print "O Terraform/OpenTofu reportou um erro durante o plan. Detalhes brutos foram omitidos."
-      fflush()
-    }
-  '
-}
-
 plan() {
   local result=0 path="$1"
   local args=(-input=false -no-color -detailed-exitcode -lock-timeout=30s
@@ -249,7 +224,7 @@ plan() {
     local -a statuses
     # Publicar somente progresso conhecido e diagnósticos com texto fixo.
     # stdout fica reservado ao código de saída lido pelo chamador.
-    if "$IAC_BIN" -chdir="$root" plan "${args[@]}" 2>&1 | plan_progress >&2; then
+    if "$IAC_BIN" -chdir="$root" plan "${args[@]}" 2>&1 | python3 /platform/scripts/progress.py >&2; then
       result=0
     else
       statuses=("${PIPESTATUS[@]}")
@@ -394,7 +369,8 @@ case "$1" in
       echo "Hash do plano salvo diverge." >&2
       exit 1
     fi
-    plan "$workspace/revalidate.bin" >/dev/null
+    echo "Revalidando o plano aprovado e atualizando o estado dos recursos..."
+    plan "$workspace/revalidate.bin" review >/dev/null
     signature "$approved" > /tmp/approved.signature
     signature "$workspace/revalidate.bin" > /tmp/current.signature
     if ! cmp -s /tmp/approved.signature /tmp/current.signature; then
@@ -407,7 +383,9 @@ case "$1" in
       printf '%s\n' Cancelled > "$workspace/apply-status"
       exit 0
     }
-    if ! "$IAC_BIN" -chdir="$root" apply -input=false -no-color -lock-timeout=30s "$approved" > "$workspace/apply.log" 2>&1; then
+    echo "Aplicando o plano aprovado..."
+    if ! "$IAC_BIN" -chdir="$root" apply -input=false -no-color -lock-timeout=30s "$approved" 2>&1 |
+      tee "$workspace/apply.log" | python3 /platform/scripts/progress.py; then
       echo "$IAC_BIN apply falhou. Consulte os logs e os artifacts autorizados da execução." >&2
       exit 1
     fi
