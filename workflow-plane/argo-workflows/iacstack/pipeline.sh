@@ -420,8 +420,17 @@ case "$1" in
       printf '%s\n' Cancelled > "$workspace/apply-status"
       exit 0
     }
-    if ! "$IAC_BIN" -chdir="$root" apply -input=false -no-color -lock-timeout=30s "$approved" > "$workspace/apply.log" 2>&1; then
-      echo "$IAC_BIN apply falhou. Consulte os logs e os artifacts autorizados da execução." >&2
+    echo 'Executando o plano aprovado; o log exibe somente eventos resumidos.'
+    if "$IAC_BIN" -chdir="$root" apply -input=false -no-color -lock-timeout=30s "$approved" 2>&1 |
+      tee "$workspace/apply.log" | python3 /platform/scripts/apply-progress.py; then
+      :
+    else
+      statuses=("${PIPESTATUS[@]}")
+      if [[ "${statuses[0]}" != 0 ]]; then
+        echo "$IAC_BIN apply falhou. Consulte os artifacts autorizados da execução." >&2
+      else
+        echo 'Houve falha no registro do apply. Confira o state e os artifacts antes de qualquer nova tentativa.' >&2
+      fi
       exit 1
     fi
     printf '%s\n' Applied > "$workspace/apply-status"

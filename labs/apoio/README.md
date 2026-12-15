@@ -16,3 +16,5 @@ Estes guias são consultados quando necessário e não fazem parte de `make up`,
 [Desmontar a UAT na ordem inversa](teardown-uat.md).
 
 - [Publicação HTTPS de Faturas e Ping por ALB](spoke-apps-alb.md) (opcional, com custo).
+
+- [Conferir valores do GitOps Bridge](bridge-values.md): compare SSM e os metadados materializados no Management sem imprimir valores.
