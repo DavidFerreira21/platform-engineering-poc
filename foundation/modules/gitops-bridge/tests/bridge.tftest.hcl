@@ -3,7 +3,7 @@ mock_provider "aws" {}
 variables {
   prefix = "/platform/entity-a/uat/network"
   parameters = {
-    "vpc-id"               = "vpc-1234"
+    "vpc-id"                = "vpc-1234"
     "web-nonpci-subnet-ids" = "subnet-a,subnet-b,subnet-c"
   }
 }

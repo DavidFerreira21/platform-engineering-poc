@@ -92,4 +92,4 @@ kubectl --context "${hub_arn:?}" -n argocd delete application lab02-gitops-demo 
 kubectl --context "${hub_arn:?}" -n platform-system delete configmap lab02-gitops-demo --ignore-not-found --wait=true --timeout=120s
 ```
 
-Para desmontar também o Hub, seguir o [teardown](../../workflow-plane/argocd/hub/teardown.md). Para continuar, registrar as Applications de cada componente conforme o [ciclo das Applications no Hub](../../workflow-plane/argocd/hub/README.md#ciclo-das-applications). A [Etapa 03](../02-argo-workflows.md) acompanha a instalação e o aceite do primeiro add-on.
+Para desmontar também o Hub, seguir o [teardown](../../workflow-plane/argocd/hub/teardown.md). Para continuar, registrar as Applications de cada componente conforme o [ciclo das Applications no Hub](../../workflow-plane/argocd/hub/README.md#ciclo-das-applications). A [Etapa 02](../02-argo-workflows.md) acompanha a instalação e o aceite do primeiro add-on.

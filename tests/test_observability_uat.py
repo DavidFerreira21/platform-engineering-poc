@@ -32,6 +32,59 @@ class ObservabilityUatTest(unittest.TestCase):
         infra = self.read(HUB_APPS / "entity-a-uat-observability.yaml")["spec"]
         self.assertEqual(infra["destination"]["namespace"], "contoso-bank-uat")
 
+    def test_nonpci_project_keeps_observability_on_workload_lab_reruns(self):
+        paths = ROOT / "workflow-plane/argocd/management/uat/workloads/projects.yaml"
+        projects = {p["metadata"]["name"]: p["spec"]
+                    for p in yaml.safe_load_all(paths.read_text())}
+        self.assertEqual(projects["ping-uat"]["destinations"], [
+            {"server": "NONPCI_EKS_ENDPOINT", "namespace": "ping"},
+            {"server": "NONPCI_EKS_ENDPOINT", "namespace": "observability"},
+        ])
+        self.assertEqual(projects["faturas-uat"]["destinations"], [
+            {"server": "PCI_EKS_ENDPOINT", "namespace": "faturas"},
+        ])
+        registration = (ROOT / "labs/argocd-local.sh").read_text()
+        self.assertIn("nonpci) ns=ping,observability; cluster_resources=false", registration)
+        self.assertIn("pci) ns=faturas; cluster_resources=true", registration)
+        helper = (ROOT / "labs/observability-uat.sh").read_text()
+        self.assertIn("uat_argocd_local_clusters || return", helper)
+        self.assertIn('uat_local_workload_projects "$obs_repository"', helper)
+
+    def test_runtime_changes_roll_all_otel_collectors(self):
+        amp = "https://aps.example.com/api/v1/remote_write"
+        gateway = "10.80.10.12:30417"
+        for target, expected in (("management", {"DaemonSet", "Deployment"}),
+                                 ("nonpci", {"DaemonSet"})):
+            bash = r"""
+source labs/observability-uat.sh
+obs_repository=https://example.com/fake.git
+revision=0123456
+obs_remote_write="$1"
+obs_gateway="$2"
+uat_management() { if [[ "$1" == apply ]]; then cat; fi; }
+obs_apply_local "$3-collector"
+"""
+            result = subprocess.check_output(
+                ["bash", "-euo", "pipefail", "-c", bash, "_", amp, gateway, target],
+                cwd=ROOT, text=True,
+            )
+            patches = json.loads(result)["spec"]["source"]["kustomize"]["patches"]
+            self.assertEqual({patch["target"]["kind"] for patch in patches}, expected)
+            for patch in patches:
+                spec = json.loads(patch["patch"])["spec"]["template"]["metadata"]
+                self.assertEqual(spec["annotations"]["observability.platform.io/amp-remote-write-url"], amp)
+                self.assertEqual(spec["annotations"].get("observability.platform.io/gateway-endpoint"),
+                                 gateway if target == "nonpci" else None)
+
+    def test_infra_waits_for_eks_and_preserves_reverse_teardown(self):
+        core = ROOT / "data-plane/entity-a/core-infrastructure/uat"
+        obs = self.read(core / "observability/stack.yaml")
+        eks = self.read(core / "eks/stack.yaml")
+        self.assertEqual(obs["metadata"]["namespace"], eks["metadata"]["namespace"])
+        self.assertEqual(obs["spec"]["dependsOn"], [{"name": eks["metadata"]["name"]}])
+        self.assertIn({"name": "entity-a-uat-network"}, eks["spec"]["dependsOn"])
+
+
     def test_metrics_keep_sigv4_and_internal_otlp_uses_no_certificates(self):
         pairs = {
             "management-collector": "otel-collector-config.yaml",

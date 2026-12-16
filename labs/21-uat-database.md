@@ -53,7 +53,7 @@ uat ssm describe-parameters \
   --query 'Parameters[].Name'
 ```
 
-A conexão da aplicação deverá usar TLS com validação de CA/hostname, usuário dedicado e entrega de credenciais no CD. Este lab sincroniza só metadados; não instala a aplicação, não injeta credenciais nem abre acesso entre contas.
+A aplicação do [Lab 22](22-uat-faturas.md) usa TLS com validação de CA e hostname. No recorte descartável, a Pod Identity permite ler apenas o secret administrativo gerenciado pelo Aurora; o usuário dedicado de aplicação fica para uma evolução. Este lab sincroniza só metadados: não instala a aplicação, não injeta credenciais no deploy e não abre acesso entre contas.
 
 ## Desmontagem
 

@@ -19,9 +19,12 @@ uat_argocd_local_clusters() (
   for profile in pci nonpci; do
     case "$profile" in
       pci) ns=faturas; cluster_resources=true ;;
-      nonpci) ns=ping; cluster_resources=false ;;
+      nonpci) ns=ping,observability; cluster_resources=false ;;
     esac
-    project="$ns-uat"
+    case "$profile" in
+      pci) project=faturas-uat ;;
+      nonpci) project=ping-uat ;;
+    esac
     prefix="/platform/entity-a/uat/eks/$profile"
     name="$(uat ssm get-parameter --name "$prefix/cluster-name" --query Parameter.Value --output text)" || exit 1
     endpoint="$(uat ssm get-parameter --name "$prefix/cluster-endpoint" --query Parameter.Value --output text)" || exit 1

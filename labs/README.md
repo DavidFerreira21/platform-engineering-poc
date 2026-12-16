@@ -50,4 +50,4 @@ Execute os blocos marcados `<!-- make:up -->` na ordem do guia, no mesmo termina
 - [Roteiro](../docs/learning-roadmap.md) e [arquitetura](../docs/architecture.md).
 - [Crossplane (histórico)](historico/07-crossplane-core.md): fora da trilha atual.
 
-**Observabilidade da UAT (incluída no `make all`):** [26a](26a-uat-observability-infra.md) AMP e buckets → [26b](26b-uat-observability-backends.md) Loki e Tempo → [26c](26c-uat-observability-otel.md) Gateway e coletores, Use `make observability-uat` para retomar apenas essa fase.
+**Observabilidade da UAT (incluída no `make all`):** [26a](26a-uat-observability-infra.md) AMP e buckets → [26b](26b-uat-observability-backends.md) Loki e Tempo → [26c](26c-uat-observability-otel.md) Gateway e coletores. Use `make observability-uat` para retomar apenas essa fase.

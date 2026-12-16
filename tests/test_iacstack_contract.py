@@ -140,7 +140,7 @@ class IaCStackContractTest(unittest.TestCase):
                 self.assertEqual(manifest["spec"]["reconciliation"]["retryPolicy"]["strategy"], "None")
                 slot = profile["stacks"][name]["stack"]
                 self.assertEqual(profile["stacks"][name]["policyProfile"], slot)
-                deps = {"eks": ["iam", "network"], "object-storage": ["iam"], "database": ["network"]}
+                deps = {"eks": ["iam", "network"], "object-storage": ["iam"], "database": ["network"], "observability": ["eks"]}
                 self.assertEqual(manifest["spec"].get("dependsOn", []),
                                  [{"name": f"entity-a-uat-{dep}"} for dep in deps.get(slot, [])])
 

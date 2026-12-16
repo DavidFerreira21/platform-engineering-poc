@@ -46,19 +46,14 @@ obs_hub_backend() {
 }
 
 obs_local_projects() {
-  # Esse cadastro preserva o projeto de Ping e só concede a ele o namespace
-  # adicional permitido no mesmo Non-PCI; PCI não é modificado.
-  local endpoint
-  uat_workload_kubectl nonpci apply -f observability-plane/uat/bootstrap/nonpci-rbac.yaml || return
+  # Reaplicamos os mesmos projetos e cadastro dos Labs 16 e 22 e preservamos
+  # o bootstrap Non-PCI para quem segue esta fase a partir da revisão anterior.
+  uat_workload_kubectl nonpci apply -f workflow-plane/argocd/nonpci/bootstrap/rbac.yaml \
+    -f observability-plane/uat/bootstrap/nonpci-rbac.yaml || return
   sed "s|GIT_REPOSITORY|$obs_repository|g" workflow-plane/argocd/management/uat/observability/project.yaml |
     uat_management apply -f - || return
-  endpoint="$(uat_management -n argocd get secret entity-a-uat-nonpci -o jsonpath='{.data.server}' | base64 -d)" || return
-  [[ "$endpoint" =~ ^https://[A-Za-z0-9.-]+[.](eks[.]amazonaws[.]com|api[.]aws)$ ]] || return 1
-  local patch
-  patch="$(jq -nc --arg endpoint "$endpoint"     '{spec:{destinations:[{server:$endpoint,namespace:"ping"},{server:$endpoint,namespace:"observability"}]}}')" || return
-  uat_management -n argocd patch appproject ping-uat --type=merge --patch "$patch" || return
-  patch="$(jq -nc '{data:{namespaces:("ping,observability"|@base64)}}')" || return
-  uat_management -n argocd patch secret entity-a-uat-nonpci --type=merge --patch "$patch"
+  uat_argocd_local_clusters || return
+  uat_local_workload_projects "$obs_repository"
 }
 
 obs_apply_local() {
@@ -77,20 +72,31 @@ source = yaml.safe_load(sys.argv[1])
 source["spec"]["source"]["helm"] = {"valuesObject": json.loads(sys.argv[2])}
 print(json.dumps(source))' "$rendered" "$values" |
       uat_management apply -f - || return
-  elif [[ "$unit" == nonpci-collector ]]; then
-    # Alterar o destino aciona rollout pelo Argo; o processo lê o ConfigMap no start.
+  elif [[ "$unit" == management-collector || "$unit" == nonpci-collector ]]; then
+    # Variáveis de ConfigMap são lidas no start. Mudanças de AMP em qualquer
+    # coletor (ou de Gateway no Non-PCI) precisam recriar os Pods.
+    local gateway=""
+    if [[ "$unit" == nonpci-collector ]]; then
+      gateway="${obs_gateway:?}"
+    fi
     python3 -c 'import sys, json, yaml
 source = yaml.safe_load(sys.argv[1])
+amp, gateway = sys.argv[2:]
+annotations = {"observability.platform.io/amp-remote-write-url": amp}
+targets = [("DaemonSet", "otel-collector")]
+if gateway:
+    annotations["observability.platform.io/gateway-endpoint"] = gateway
+else:
+    targets.append(("Deployment", "otel-argo-metrics"))
 source["spec"]["source"]["kustomize"] = {
     "patches": [{
-        "target": {"kind": "DaemonSet", "name": "otel-collector"},
-        "patch": json.dumps({"apiVersion": "apps/v1", "kind": "DaemonSet",
-                             "metadata": {"name": "otel-collector"},
-                             "spec": {"template": {"metadata": {"annotations": {
-                                 "observability.platform.io/gateway-endpoint": sys.argv[2]}}}}})
-    }],
+        "target": {"kind": kind, "name": name},
+        "patch": json.dumps({"apiVersion": "apps/v1", "kind": kind,
+                             "metadata": {"name": name},
+                             "spec": {"template": {"metadata": {"annotations": annotations}}}}),
+    } for kind, name in targets],
 }
-print(json.dumps(source))' "$rendered" "${obs_gateway:?}" |
+print(json.dumps(source))' "$rendered" "$obs_remote_write" "$gateway" |
       uat_management apply -f - || return
   else
     printf '%s\n' "$rendered" | uat_management apply -f - || return
