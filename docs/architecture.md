@@ -22,7 +22,7 @@ A **Entity** reúne a operação organizacional. Um **Environment** (UAT/PROD) �
 
 ![Diagrama de arquitetura de referência com Hub, contas AWS UAT/PROD, quatro camadas e três personas](arquitetura%20Plataform.png)
 
-[Abrir diagrama em tamanho completo](arquitetura%20Plataform.png). A figura mostra a topologia-alvo; “Entidade A” corresponde ao ID técnico `entity-a`, chamado Contoso Bank na trilha atual. PROD/PRD e observabilidade distribuída não estão ativos neste recorte.
+[Abrir diagrama em tamanho completo](arquitetura%20Plataform.png). A figura mostra a topologia-alvo de ambientes e ainda não detalha a API de aplicações do ADR-0012; “Entidade A” corresponde ao ID técnico `entity-a`, chamado Contoso Bank na trilha atual. PROD/PRD e observabilidade distribuída não estão ativos neste recorte.
 
 A topologia-alvo abrange o Hub EKS, as spokes, as Capabilities AWS, o GitOps Bridge e o plano de observabilidade. O estado dos aceites, as dependências entre etapas e as evidências ficam no roteiro. [Estado da POC](learning-roadmap.md#estado-da-poc)
 
@@ -110,7 +110,7 @@ Existem **três personas**, não quatro equipes para as quatro camadas de owners
 | **Domain Infrastructure** | DevOps Federado (solicita/gerencia intenção no Git) | DevOps Federado sob guardrails da plataforma; IaC Stack central coordena | Database e ObjectStorage via perfis Terraform da trilha UAT; Messaging em planejamento |
 | **Domain Applications** | Application Team | Squad mantém código e manifests no repo da aplicação; GitHub Actions CI/CD + Argo CD local | Código, testes, build/scan/publicação, manifests de aplicação, Deployments/Services/HPA e runtime autorizado |
 
-Um recurso externo tem **um único owner de reconciliação**. Terraform administra Foundation/EKS e também entrega S3 e Aurora de Domain Infrastructure na UAT nesta fase, com execução via IaC Stack. Core futuro pode conter Capability compartilhada, desde que tenha owner explícito e não seja excluída pela remoção de um Domain consumidor.
+Cada objeto tem **um único responsável pelo seu estado desejado**. Na arquitetura-alvo, Terraform gerencia os recursos AWS e Crossplane gerencia os objetos Kubernetes compostos pela API de microsserviços. Argo CD sincroniza as declarações e os componentes GitOps sob sua responsabilidade, mas não os mesmos objetos gerados pelo Crossplane. Terraform administra Foundation/EKS e também entrega S3 e Aurora de Domain Infrastructure na UAT nesta fase, com execução via IaC Stack. Core futuro pode conter Capability compartilhada, desde que tenha owner explícito e não seja excluída pela remoção de um Domain consumidor.
 
 ## 5. Organização do monorepo
 
@@ -218,6 +218,8 @@ repositorio-da-aplicacao/k8s/overlays/<env>/ (Git da squad)
 ```
 
 O código, as pipelines GitHub Actions **e os manifests Kubernetes da aplicação** ficarão **juntos no repositório separado da squad** (não neste monorepo). A pipeline publica imagem e propõe mudanças GitOps; o Argo CD local aplica os manifests aprovados. **Manifests de Infrastructure Capabilities** continuam no monorepo sob gestão do DevOps Federado. Nenhum recurso Kubernetes deve ser sincronizado por ambos os Argo CDs. O controle PCI requer avaliação das permissões de acesso e eventual segregação do GitOps local.
+
+**Evolução decidida, ainda não implantada:** depois da revisão no Git, o Argo CD local sincroniza o pedido de microsserviço. O Crossplane reconcilia os recursos Kubernetes aprovados para a aplicação no destino autorizado. O namespace e seus controles podem fazer parte de um contrato de onboarding separado do pedido de microsserviço. O CI, o provisionamento AWS e os metadados do Bridge mantêm seus responsáveis. Até a validação, o deploy de referência segue com Kustomize no Lab 22. [ADR-0012](adr/0012-crossplane-application-api.md).
 
 ## 8. Segurança, exclusão, drift e falhas
 

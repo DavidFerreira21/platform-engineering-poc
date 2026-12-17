@@ -12,7 +12,7 @@ Nesta POC, construímos uma plataforma interna para testar padrões de **Engenha
 
 O desenho mostra a **topologia-alvo**. O Hub EKS concentra o Control Plane e o Workflow Plane. UAT e PROD têm contas AWS separadas, com infraestrutura compartilhada e destinos autorizados para workloads. A observabilidade mantém coleta e armazenamento por ambiente e centraliza a consulta na conta da plataforma.
 
-O **Platform Team** mantém a base e os contratos. O **DevOps Federado** gerencia a infraestrutura dos Domains por meio desses contratos. As **squads** são donas do código, do CI e da entrega das aplicações. No recorte do lab, o código e o CI de Faturas ficam em repo separado; o CD de referência fica nesta POC. A figura mostra a topologia-alvo, não uma evidência de deploy em PROD. [Diagrama em tamanho completo](docs/arquitetura%20Plataform.png) · [Arquitetura detalhada](docs/architecture.md) · [Personas e responsabilidades](docs/adr/0007-personas-and-developer-experience.md)
+O **Platform Team** mantém a base e os contratos. O **DevOps Federado** gerencia a infraestrutura dos Domains por meio desses contratos. As **squads** são donas do código, do CI e da entrega das aplicações. No recorte do lab, o código e o CI de Faturas ficam em repo separado; o CD de referência fica nesta POC. A figura mostra a topologia-alvo de ambientes, não comprova deploy em PROD nem representa a API de aplicações proposta no ADR-0012. [Diagrama em tamanho completo](docs/arquitetura%20Plataform.png) · [Arquitetura detalhada](docs/architecture.md) · [Personas e responsabilidades](docs/adr/0007-personas-and-developer-experience.md)
 
 ## Três fluxos centrais da POC
 
@@ -34,7 +34,7 @@ Cada raiz Terraform escolhe os **metadados não secretos** que publica. As raíz
 
 O **Argo CD central** do Hub instala os componentes compartilhados e sincroniza as intenções de infraestrutura. O **Argo CD local** no Management da Spoke entrega aplicações aos clusters autorizados a partir dos repositórios das squads. Cada recurso Kubernetes tem um responsável pela sincronização; o GitOps local não é um segundo executor de infraestrutura. [Fluxo GitOps](docs/flows/gitops.md)
 
-> **Escopo atual:** o provisionamento da trilha é Terraform via IaC Stack. Crossplane fica para uma evolução futura, fora do bootstrap, dos labs ativos e do fluxo demonstrado.
+> **Arquitetura-alvo:** Terraform via IaC Stack provisiona os recursos AWS, inclusive EKS. Dentro dos clusters, o Crossplane vai reconciliar a API de microsserviços e os recursos Kubernetes que ela compõe, como namespaces, Deployments e Services. O Argo CD sincroniza as declarações no Git; não gerencia os mesmos objetos gerados pelo Crossplane. O Lab 22 e o `make all` mantêm a implementação de referência atual até a validação da nova API. [Divisão de responsabilidades](docs/adr/0012-crossplane-application-api.md)
 
 ## Execução completa
 

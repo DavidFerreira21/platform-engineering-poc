@@ -2,7 +2,7 @@
 
 [← Início](../../README.md) · [Arquitetura](../architecture.md) · [Estado da POC](../learning-roadmap.md#estado-da-poc)
 
-Os ADRs registram as **decisões arquiteturais vigentes** e, quando necessário, propostas históricas identificadas como adiadas ou em reavaliação. Decisões substituídas também podem ser consultadas no histórico Git. O [ADR-0011](0011-iacstack-central-first.md) prevalece sobre referências antigas ao Crossplane como parte da trilha ativa. Nenhum ADR comprova implantação de recursos.
+Os ADRs registram as **decisões arquiteturais vigentes** e, quando necessário, propostas históricas identificadas como adiadas ou em reavaliação. Decisões substituídas também podem ser consultadas no histórico Git. O [ADR-0011](0011-iacstack-central-first.md) mantém a trilha AWS centralizada; o [ADR-0012](0012-crossplane-application-api.md) registra Crossplane na arquitetura-alvo de aplicações, sem alterar a trilha ativa. Nenhum ADR comprova implantação de recursos.
 
 | Decisão | Tema |
 | :--- | :--- |
@@ -15,7 +15,8 @@ Os ADRs registram as **decisões arquiteturais vigentes** e, quando necessário,
 | [**0008**](0008-managed-argocd-connectivity.md) | Argo CD central gerenciado e acesso GitOps entre VPCs isoladas |
 | [**0009**](0009-iacstack-runtime.md) | Runtime Go, integrações Argo selecionáveis, autorização opcional, exclusividade por CR e emissão de telemetria |
 | [**0010**](0010-observability-topology.md) | Topologia-alvo de observabilidade: coleta local nos EKS, AMP e backends por Environment, consulta central e isolamento |
-| [**0011**](0011-iacstack-central-first.md) | IaC Stack e Terraform centralizados no Hub; Crossplane adiado |
+| [**0011**](0011-iacstack-central-first.md) | IaC Stack e Terraform centralizados no Hub |
+| [**0012**](0012-crossplane-application-api.md) | Terraform para recursos AWS; Crossplane para a API e os recursos Kubernetes de aplicações |
 
 Diagrama visual: [Arquitetura de referência com as três personas](../arquitetura%20Plataform.png).
 
