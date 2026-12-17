@@ -1,6 +1,6 @@
 # ADR-0011 — IaC Stack central na trilha atual
 
-**Status:** aceito para a fase atual da POC.
+**Status:** aceito para a trilha AWS. O [ADR-0012](0012-crossplane-application-api.md) atualiza o escopo-alvo de aplicações; os labs ativos permanecem como estão.
 
 **Contexto.** O laboratório pode demonstrar provisionamento por API, GitOps e governança com o IaC Stack no Hub. Operar outro motor em paralelo ou repetir controller e executor por Spoke aumentaria a manutenção sem ser necessário para provar o fluxo atual.
 

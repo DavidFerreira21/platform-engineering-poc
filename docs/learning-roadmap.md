@@ -2,7 +2,7 @@
 
 [← Início](../README.md) · [Arquitetura](architecture.md) · [Guias das etapas](../labs/README.md) · [GitOps](flows/gitops.md) · [IaCStack](flows/iacstack.md) · [Observabilidade](flows/observability.md)
 
-A POC é montada em **oito fases**. A trilha numerada monta a infraestrutura; verificações exploratórias ficam no material de apoio. Os diretórios de implementação seguem os componentes. Os identificadores atuais do Hub e da UAT acompanham os alvos do Make; testes e explicações vivem em Apoio. Primeiro sync e Simulator são exercícios opcionais; Crossplane foi adiado e suas evidências são históricas; os pré-requisitos da UAT estão no guia de IAM. As etapas futuras descrevem entregas e evidências esperadas. [Convenção dos guias](../labs/README.md#como-ler-e-reproduzir-uma-etapa)
+A POC é montada em **oito fases**. A trilha numerada monta a infraestrutura; verificações exploratórias ficam no material de apoio. Os diretórios de implementação seguem os componentes. Os identificadores atuais do Hub e da UAT acompanham os alvos do Make; testes e explicações vivem em Apoio. Primeiro sync e Simulator são exercícios opcionais; as experiências anteriores com Crossplane são históricas, e a API de aplicações decidida no ADR-0012 ainda precisa ser implementada; os pré-requisitos da UAT estão no guia de IAM. As etapas futuras descrevem entregas e evidências esperadas. [Convenção dos guias](../labs/README.md#como-ler-e-reproduzir-uma-etapa)
 
 ## Estado da POC
 
@@ -27,7 +27,7 @@ Os quadros das fases descrevem **evidências esperadas para aceitar cada etapa**
 | **03** | [API do IaC Stack](../labs/03-iacstack-crd.md): CRDs oficiais. |
 | **04** | [Runtime do IaC Stack](../labs/04-iacstack-runtime.md): controller e pipeline de referência. |
 
-O [primeiro sync](../labs/apoio/primeiro-sync-argo-cd.md) e o [Simulator](../labs/apoio/iacstack-simulator.md) são validações manuais, não pré-requisitos do Make. Crossplane permanece fora da trilha atual.
+O [primeiro sync](../labs/apoio/primeiro-sync-argo-cd.md) e o [Simulator](../labs/apoio/iacstack-simulator.md) são validações manuais, não pré-requisitos do Make. A API de aplicações com Crossplane não é pré-requisito do bootstrap.
 
 ## Fase 3 — Spoke UAT: `make uat`
 
@@ -138,6 +138,6 @@ Reutilizar a aplicação Cartões e Faturas e a pipeline construída na Fase 5. 
 
 **Bankline (futuro):** aplicação de consulta com deploy independente. Exibe o resumo do cartão e a última fatura pela API de Cartões e Faturas, sem acesso direto ao banco da outra aplicação. Pode demonstrar o contrato entre serviços e um trace distribuído, sem ser pré-requisito do primeiro Golden Path.
 
-EKS Auto Mode e EKS Capability for Argo CD entram nas Etapas 01–02 e são exercitados nas spokes nas Etapas 15–16; validar custo e disponibilidade. Avaliar posteriormente Crossplane, portal Backstage, um contrato abstrato de aplicação e automação de criação de contas. [Decisão de escopo](adr/0011-iacstack-central-first.md).
+EKS Auto Mode e EKS Capability for Argo CD entram nas Etapas 01–02 e são exercitados nas spokes nas Etapas 15–16; validar custo e disponibilidade. A API de aplicações com Crossplane integra a arquitetura-alvo, sem alterar a trilha ativa até sua validação. O primeiro aceite deve demonstrar a criação de um microsserviço em UAT declarada em Git, confirmar status, funcionamento e reconciliação dos objetos da aplicação, sem criar outra infraestrutura AWS. Portal Backstage e automação de criação de contas continuam como evoluções opcionais. [Decisão de escopo](adr/0012-crossplane-application-api.md).
 
 [Arquitetura](architecture.md) · [GitOps](flows/gitops.md) · [IaCStack](flows/iacstack.md) · [GitOps Bridge](flows/gitops-bridge.md) · [Guia das etapas](../labs/README.md)
