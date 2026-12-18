@@ -11,7 +11,7 @@ A POC é montada em **oito fases**. A trilha numerada monta a infraestrutura; ve
 | Hub EKS | Workload descartável concluído e primeiro sync gerenciado a partir de `main`. [Etapa 01](../labs/01-platform-management-cluster.md#o-que-observar) · [Teste manual do Argo CD](../labs/apoio/primeiro-sync-argo-cd.md#evidência-no-hub-eks) | Consolidar o catálogo de add-ons no EKS. |
 | IaC Stack | O Simulator terminou em `Verified` no Hub EKS. [Evidência](../labs/apoio/iacstack-simulator.md#evidências-de-aceite) | Conferir a prontidão da versão atual; o Simulator é opcional. |
 | Spoke UAT: rede e clusters | Uma rodada anterior mostrou Management, PCI e Non-PCI na AWS antes do teardown. Não é evidência do aceite do onboarding nem do ESO na revisão atual. [Rede e clusters](../labs/apoio/rede-management-uat.md) | Confirmar onboarding, sync nos destinos autorizados e consumo do Bridge ([16](../labs/16-uat-management.md)–[17](../labs/17-uat-bridge.md)). |
-| Faturas e Ping | Código e CI de Faturas no repositório da aplicação; o Lab 22 especifica a entrega com Helm e Argo CD local. Ainda sem aceite dessa entrega ponta a ponta na AWS. | Reproduzir S3/Aurora (20–21) e validar o fluxo Faturas e Ping do [Lab 22](../labs/22-uat-faturas.md). |
+| Faturas e Ping | Charts de Faturas e Ping renderizados e validados sem AWS. O [teste Kind](https://github.com/DavidFerreira21/platform-engineering-poc/actions/runs/50391875545/job/155471714033) confirmou o deploy do Ping pelo Argo CD, a resposta HTTP, a correção de drift e a remoção com preservação do namespace. A integração de Faturas com Aurora e S3 ainda não foi validada ponta a ponta na AWS. | Reproduzir S3/Aurora (20–21) e validar o fluxo Faturas e Ping do [Lab 22](../labs/22-uat-faturas.md). |
 | Observabilidade | Código da Spoke disponível nas etapas 26a–26c. Consulta central no Hub e validações de isolamento seguem no desenho-alvo. | Consultar métrica, log e trace de teste em UAT conforme [critérios de aceite](flows/observability.md#critérios-de-aceite). |
 
 Os quadros das fases descrevem **evidências esperadas para aceitar cada etapa**. O estado acima registra o que foi observado nas execuções documentadas.
@@ -29,7 +29,7 @@ Os quadros das fases descrevem **evidências esperadas para aceitar cada etapa**
 | **03** | [API do IaC Stack](../labs/03-iacstack-crd.md): CRDs oficiais. |
 | **04** | [Runtime do IaC Stack](../labs/04-iacstack-runtime.md): controller e pipeline de referência. |
 
-O [primeiro sync](../labs/apoio/primeiro-sync-argo-cd.md) e o [Simulator](../labs/apoio/iacstack-simulator.md) são validações manuais, não pré-requisitos do Make. A API de aplicações com Crossplane não é pré-requisito do bootstrap.
+O [primeiro sync](../labs/apoio/primeiro-sync-argo-cd.md) e o [Simulator](../labs/apoio/iacstack-simulator.md) são validações manuais, não pré-requisitos do Make. Crossplane não faz parte do bootstrap nem da entrega ativa de aplicações.
 
 ## Fase 3 — Spoke UAT: `make uat`
 
@@ -72,7 +72,7 @@ Construir uma aplicação **mínima e funcional** para um banco digital fictíci
 | **22** | [Faturas no PCI e Ping no Non-PCI](../labs/22-uat-faturas.md) | A imagem pública 02 está no GHCR. O Argo local renderiza os charts Helm e reconcilia Faturas no EKS PCI e Ping no EKS Non-PCI. O ESO do PCI consome o Bridge e o app usa Pod Identity. Aceite AWS pendente. |
 | **23** | Integração da aplicação com Capabilities | Aurora guarda compras e fechamentos; a aplicação gera e baixa o PDF do bucket privado S3; conferir segregação por cartão, IAM mínimo e conectividade, sem credenciais fixas |
 | **24** | CI da aplicação: GitHub Actions e GHCR | CI e imagem verificados no repositório da aplicação. O GHCR publica tags sequenciais e `latest`; o Lab 22 já fixa o digest. Automatizar a proposta de atualização fica para a Etapa 25. |
-| **25** | CD GitOps: promoção e deploy no EKS PCI | CI propõe atualização de digest no manifesto/overlay versionado; após revisão, Argo CD local sincroniza a nova imagem; confirmar rollout e funcionamento da tela |
+| **25** | CD GitOps: promoção e deploy no EKS PCI | CI propõe atualização de digest nos valores Helm versionados; após revisão, Argo CD local renderiza e aplica a nova revisão; confirmar rollout e funcionamento da tela |
 
 **Responsabilidades:** Platform Team mantém workflow/template reutilizável, RBAC e guardrails; a squad é owner do código, da versão e do release da aplicação; DevOps Federado é owner das solicitações de Capabilities. A pipeline **não faz `kubectl apply` imperativo**. Conforme o recorte do lab, código e CI ficam no repo da aplicação; a intenção de CD fica nesta POC. Helm define o empacotamento da aplicação; o Argo CD local aplica e reconcilia os manifests nos destinos autorizados.
 
@@ -131,7 +131,7 @@ Reutilizar a aplicação Cartões e Faturas e a pipeline construída na Fase 5. 
 - **Construção incremental:** cada etapa deve **criar/integrar**, executar uma verificação objetiva e preservar as capacidades necessárias às etapas posteriores. O guia não é um curso exaustivo de cada ferramenta.
 - **Contratos e ownership:** `Entity`, `Environment` e `Domain` são registros lógicos em Git; `IaCStack` é o contrato ativo de provisionamento Terraform para Foundation/Entity Core e será reutilizado nas ofertas futuras de Domain. [ADRs](adr/README.md).
 - **Um reconciliador por recurso:** Argo CD central mantém add-ons da plataforma e entrega CRs de infraestrutura; IaC Stack coordena a execução governada de Terraform; Argo CD local entrega Domain Applications.
-- **CI separado de CD:** GitHub Actions testa, constrói, verifica e publica a imagem; Git registra o digest desejado; Argo CD local efetua o deploy. O workflow da aplicação pertence ao repositório da squad, não a este monorepo.
+- **CI separado de CD:** GitHub Actions testa, constrói, verifica e publica a imagem; Git registra o digest desejado nos valores Helm; Argo CD local efetua o deploy. O workflow da aplicação pertence ao repositório da squad, não a este monorepo.
 - **Segurança na etapa de origem:** IAM/STS, RBAC, validação de destino, state/plan protegido, custos e política de deleção são requisitos das operações correspondentes — não ficam pendentes até a Fase 6.
 - **Arquitetura lógica versus implementação:** o Hub EKS e as integrações cross-account exigem testes de identidade e conectividade. UAT, PROD, PCI e Non-PCI são escopos distintos; não afirmar validação real de recursos não criados.
 - **Custos e limpeza:** Aurora, EKS e outros serviços AWS têm custo; confirmar autorização e teardown antes de provisionar. Remover um CR `IaCStack` não implica `destroy` automático.

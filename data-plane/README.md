@@ -10,7 +10,7 @@ Em cada conta UAT/PROD, a topologia prevê **Management EKS**, **EKS PCI** e **E
 
 O **AWS Runtime** engloba Core Infrastructure (recursos compartilhados) e Domain Infrastructure (recursos de cada domínio). **Terraform**, orquestrado pelo **IaC Stack central** após o bootstrap do Hub, cria Foundation e Entity Core, como rede, dependências e EKS. As primeiras ofertas de Domain Infrastructure (S3 e Aurora) entram no `make all` nesse mesmo fluxo, com permissões e state segregados. Cada recurso externo tem um único responsável pelo seu lifecycle.
 
-**Domain Applications:** o código e o GitHub Actions de Faturas ficam no repo da aplicação. Na POC o Argo CD local lê os overlays de referência deste monorepo e entrega Faturas no PCI e Ping no Non-PCI. No modelo-alvo, o **Application Team** é também owner dos manifests de entrega.
+**Domain Applications:** o código e o GitHub Actions de Faturas ficam no repo da aplicação. No Lab 22, o Argo CD do Management lê os charts e valores Helm deste monorepo e entrega Faturas no PCI e Ping no Non-PCI. A revisão Git da Application fixa o estado desejado; o Hub não aplica esses workloads diretamente. No modelo-alvo, o **Application Team** é também owner dos manifests de entrega.
 
 ## Personas e consumo da infraestrutura
 

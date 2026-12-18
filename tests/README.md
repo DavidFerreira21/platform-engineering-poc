@@ -10,6 +10,10 @@ A suíte atual cobre contratos Kubernetes, schemas, controller IaCStack, runner,
 
 `make check-labs` valida os blocos que o Make executa. `make show-steps` mostra esses comandos sem executá-los. `python3 tests/check_docs.py` confere links e âncoras. Os exercícios manuais ficam em [labs/apoio](../labs/apoio/README.md).
 
+## Entrega de aplicações (Lab 22)
+
+`test_lab22_helm.py` valida a renderização dos charts de Faturas e Ping, seus destinos e a trava contra sobreposição com uma entrega anterior. O [teste Kind no GitHub Actions](../.github/workflows/validate.yml) usa o Argo CD para sincronizar o chart real de Ping, checar `/healthz`, corrigir drift e remover a aplicação sem apagar o namespace ou objetos alheios. Kind não comprova ESO, Pod Identity, Aurora ou S3 na AWS. O aceite dessas dependências está no [Lab 22](../labs/22-uat-faturas.md).
+
 ## Regressão do IaC Stack Controller
 
 Os testes Go e envtest do controller ficam no [repositório oficial](https://github.com/iacstack/iac-stack-controller). Nesta POC, os testes validam o schema oficial, o chart OCI, os aliases, a resolução da fonte e o WorkflowTemplate. A suíte Kind instala a mesma release do catálogo e não acessa AWS.

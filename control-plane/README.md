@@ -11,7 +11,7 @@ O **Kubernetes API Server** é a API da plataforma para produtos técnicos Kuber
 | `Database` | Oferta futura: **Aurora PostgreSQL**, dependente de conta UAT autorizada, VPC e controle de custo |
 | `Messaging`, `ComputeInstance` | Capabilities posteriores |
 
-O Argo CD central sincroniza os CRs `IaCStack` com a API do Hub. O controller coordena os Workflows de Foundation e Entity Core. A pipeline resolve e valida destino e IAM pelo cadastro de entidade e ambiente. O Argo CD local mantém objetos Kubernetes de aplicações nos destinos autorizados.
+O Argo CD central sincroniza os CRs `IaCStack` com a API do Hub. O controller coordena os Workflows de Foundation e Entity Core. A pipeline resolve e valida destino e IAM pelo cadastro de entidade e ambiente. No [Lab 22](../labs/22-uat-faturas.md), os charts e valores ficam no Git. O Argo CD do Management renderiza o Helm e mantém os objetos Kubernetes das aplicações nos destinos autorizados; isso não passa pela API de infraestrutura deste Control Plane.
 
 ## IaCStack
 

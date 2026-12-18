@@ -12,13 +12,13 @@ A arquitetura conserva as **quatro camadas**: **Foundation → Entity Core Infra
 
 | Persona | Foco | Conhecimento esperado da plataforma | Responsabilidades |
 | :--- | :--- | :--- | :--- |
-| **Platform Team** | **Construir e operar a plataforma como produto** | Profundo: Kubernetes API, Control/Workflow/Observability Planes, Crossplane, Terraform, Argo, contratos, segurança | Contratos, catálogo de Capabilities, módulos/Compositions, guardrails, DX/Golden Paths, foundations, Core compartilhado e governança |
+| **Platform Team** | **Construir e operar a plataforma como produto** | Profundo: Kubernetes API, Control/Workflow/Observability Planes, Terraform, Argo CD, Helm, contratos, segurança | Contratos, catálogo de Capabilities, módulos Terraform, charts de referência, guardrails, DX/Golden Paths, foundations, Core compartilhado e governança |
 | **Federated DevOps Team** | **Ponte técnica entre plataforma e squad** | Maior que o desenvolvimento: catálogo, contratos, ambientes, mudanças de infraestrutura, operação e políticas | Propor, configurar, evoluir e acompanhar o lifecycle de **Domain Infrastructure** (Database, ObjectStorage, Messaging etc.) por manifests Git; solicitar à plataforma Capabilities ausentes |
 | **Application Team / Developers** | **Construir e evoluir o produto de negócio** | Padrões de consumo da plataforma e interface dos Starter Kits; não precisa conhecer motores internos | Código, testes, build, imagens, configuração de deploy, manifests de aplicação, CI/CD e evolução de **Domain Applications** |
 
 O DevOps Federado não implementa, por padrão, módulos Terraform, XRDs ou Controllers da plataforma, nem possui credenciais administrativas irrestritas na AWS. Ele **consome e administra a intenção** dos produtos de infraestrutura aprovados; a plataforma implementa e governa seus motores. Colaboração e solicitações de evolução são permitidas.
 
-O Application Team não deve ser obrigado a aprender ou manter internals de Crossplane, IaCStack/Run ou Argo Workflows para publicar uma aplicação.
+O Application Team não deve ser obrigado a aprender ou manter detalhes internos do IaC Stack ou do Argo Workflows para publicar uma aplicação.
 
 ## Decisão 2 — Matriz de responsabilidade por camada
 
@@ -77,7 +77,7 @@ Os manifests de **infraestrutura/Capability**, criados e mantidos pelo DevOps Fe
 ## Decisão 4 — Catálogo com dois níveis de consumo
 
 - **Infrastructure Capability:** produtos técnicos como `Database`, `ObjectStorage`, `Messaging`, expostos como contratos especializados para o **Federated DevOps Team**, que gerencia alterações e versões.
-- **Application Capability:** padrões reutilizáveis de runtime, build/deploy, telemetria, deployment, segurança e operação consumidos pela **Application Team**. **Não implica criar um XRD Crossplane para cada recurso de aplicação**.
+- **Application Capability:** padrões reutilizáveis de runtime, build/deploy, telemetria, deployment, segurança e operação consumidos pela **Application Team**. **Não exige um CRD próprio**. Um chart Helm e seus valores podem entregar a configuração de referência, como no Lab 22.
 - **Golden Path / Starter Kit:** experiência guiada que combina templates, convenções, automações e Application Capabilities para entregar um tipo de aplicação com baixo esforço e padrões padronizados.
 
 O Developer pode consumir os padrões por **Backstage, CLI ou Git/Template**. **Backstage não é um gateway obrigatório** e não deve inventar API paralela aos contratos estabelecidos.
@@ -95,12 +95,12 @@ A **stack escolhida** é **Python + FastAPI** para API/backend HTTP, **Jinja2 + 
 - **Platform Team:** template/Workflow de CI, ambiente de publicação no **GitHub Container Registry (GHCR)**, publicação com as permissões do workflow da aplicação, charts Helm e valores padrão, políticas e Argo CD local já preparado.
 - **DevOps Federado:** solicita e evolui Capabilities AWS de domínio, **não** é intermediário obrigatório para cada deploy de nova imagem.
 - **Pipeline GitHub Actions:** testa, constrói, verifica segurança e publica uma imagem versionada por digest; propõe uma mudança no Git com o digest desejado, sem deploy imperativo por `kubectl apply`.
-- **Argo CD local:** entrega a revisão GitOps aprovada nos destinos Kubernetes autorizados. No recorte atual, o código e o CI ficam no repo da aplicação; o CD de referência fica no monorepo da POC.
+- **Argo CD local:** renderiza os charts Helm e entrega a revisão GitOps aprovada nos destinos Kubernetes autorizados. No recorte atual, o código e o CI ficam no repo da aplicação; o CD de referência fica no monorepo da POC.
 
 **Entregas em momentos diferentes do roadmap:**
 
 1. **Etapa 22 — smoke test técnico:** sincronizar Ping no EKS Non-PCI pelo Argo local, sem exigir banco, bucket ou credencial AWS.
-2. **Etapas 22–25 — primeira aplicação e CI/CD:** construir a interface/API, conectar Aurora e S3, publicar imagem no GHCR e efetuar deploy pelo Argo CD local. A etapa entrega **software funcional e sua esteira**, não Developer Experience final.
+2. **Etapas 22–25 — primeira aplicação e CI/CD:** construir a interface/API, conectar Aurora e S3, publicar imagem no GHCR e efetuar deploy com Helm e Argo CD local. A etapa entrega **software funcional e sua esteira**, não Developer Experience final.
 3. **Etapas 32–33 — Experience Layer:** estruturar contratos, ownership, permissões e Starter Kit consumível por Git/CLI; Backstage não é obrigatório.
 4. **Etapas 34–35 — Golden Path:** DevOps Federado solicita Capabilities do Domain, e a squad reutiliza a aplicação e pipeline existentes para demonstrar o percurso completo. Não criar um segundo app nem uma segunda esteira.
 

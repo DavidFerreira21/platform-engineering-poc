@@ -79,7 +79,7 @@ Cada **Environment** da Entity possui, na topologia-alvo, três clusters: **Mana
 
 O Argo CD **central** instala e mantém a configuração-base do **Argo CD local** no Management Cluster, quando esse modelo for autorizado. O Argo CD **local** gerencia as Applications das squads nos clusters PCI e Non-PCI permitidos, além de extensões locais não conflitantes e expressamente autorizadas.
 
-A squad mantém **código, testes, pipeline CI/CD e manifests Kubernetes em repositório próprio**, separado do monorepo da POC. O CI publica uma imagem e propõe uma mudança declarativa de versão. Após revisão, o Argo CD local sincroniza a aplicação; a pipeline não realiza deployment imperativo como caminho padrão.
+A squad mantém **código, testes e CI** no repositório da aplicação. No Lab 22, os charts e os valores de referência ficam neste monorepo. O modelo federado prevê que a squad possa manter também sua configuração de deploy. Na promoção, um PR altera o digest em `values.yaml`; o Argo CD local aplica a revisão autorizada. A pipeline não faz deploy direto no cluster.
 
 No Lab 22, o Argo CD local usa Helm para renderizar os manifests; quem aplica e mantém o estado desejado dos workloads é o Argo CD, sem `helm install` separado. A mesma aplicação não é reconciliada por um segundo controlador. A validação ponta a ponta na AWS é um aceite separado. [Argo CD com Helm](https://argo-cd.readthedocs.io/en/stable/user-guide/helm/).
 
@@ -120,7 +120,7 @@ As raízes Terraform publicam os metadados no Parameter Store. O Lab 16 usa meta
 | 13–15 | IAM, Network e EKS da UAT sob o namespace `contoso-bank-uat` no Hub |
 | 16–17 | Onboarding do Management, registro PCI/Non-PCI pelo Argo local e consumo do Bridge |
 | 19–21 | Contratos, perfis e ofertas S3/Aurora via IaC Stack; aceite AWS separado |
-| 22–25 | Faturas no PCI e Ping no Non-PCI via Argo CD local; CI e imagens no GHCR |
+| 22–25 | Faturas no PCI e Ping no Non-PCI via Helm e Argo CD local; CI e imagens no GHCR |
 | 26–31 | Observabilidade, drift, reconciliação por políticas e isolamento |
 | 32–35 | Experience Layer e Golden Path integrado |
 
