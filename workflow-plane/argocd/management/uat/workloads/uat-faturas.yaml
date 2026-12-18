@@ -9,6 +9,8 @@ spec:
     repoURL: https://github.com/DavidFerreira21/platform-engineering-poc.git
     targetRevision: main
     path: data-plane/entity-a/domains/faturas/uat/application
+    directory:
+      include: '{microservice.yaml,bridge.yaml}'
   destination:
     name: entity-a-uat-pci
     namespace: faturas

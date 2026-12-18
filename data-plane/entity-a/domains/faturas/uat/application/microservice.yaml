@@ -1,0 +1,7 @@
+apiVersion: apps.platform.example/v1alpha1
+kind: Microservice
+metadata:
+  name: faturas
+  namespace: faturas
+spec:
+  image: ghcr.io/davidferreira21/platform-engineering-poc-app@sha256:998c30b81a9fdbd65801130ac3e8714800a91c7f6cf18b511218602421bd13c9
