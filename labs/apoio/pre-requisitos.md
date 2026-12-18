@@ -64,7 +64,7 @@ sudo apt install -y kubectl
 kubectl version --client
 ```
 
-**Helm 3** é necessário na estação para o [Lab 22](../22-uat-faturas.md) e, por consequência, para `make all`. Siga as [instruções oficiais do Helm](https://helm.sh/docs/intro/install/) e confira com `helm version`. O chart instala o runtime do Crossplane; os microsserviços usam a API Kubernetes, não charts de aplicação.
+**Helm** permite validar e renderizar localmente os charts de aplicação do [Lab 22](../22-uat-faturas.md). Siga as [instruções oficiais](https://helm.sh/docs/intro/install/) e confira com `helm version`. No deploy, quem renderiza é o Argo CD do Management; não instale os mesmos workloads diretamente por Helm.
 
 ## 2. Preparar o repositório para reprodução
 

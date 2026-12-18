@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Testa o pull anônimo do digest declarado no pedido Crossplane.
+# Testa o pull anônimo do digest declarado no chart Helm.
 set -euo pipefail
 registry_repo="davidferreira21/platform-engineering-poc-app"
 release="$(python3 - <<'PY'
 import yaml
 from pathlib import Path
-path = Path("data-plane/entity-a/domains/faturas/uat/application/microservice.yaml")
-image = yaml.safe_load(path.read_text())["spec"]["image"]
+path = Path("data-plane/entity-a/domains/faturas/uat/application/chart/values.yaml")
+image = yaml.safe_load(path.read_text())["image"]
 expected = "ghcr.io/davidferreira21/platform-engineering-poc-app"
 repository, sep, digest = image.partition("@")
 if repository != expected or not sep:

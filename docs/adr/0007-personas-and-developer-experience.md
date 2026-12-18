@@ -72,7 +72,7 @@ cartoes-faturas-app/                          # nome ilustrativo, ainda não cri
 
 Os manifests de **infraestrutura/Capability**, criados e mantidos pelo DevOps Federado, **permanecem separados** do código e dos manifests de Deployments/Services/HPA mantidos pelo time de desenvolvimento.
 
-**Argo CD central** sincroniza Capabilities do Domain Infrastructure com a API do Hub, onde o IaC Stack central aciona Terraform via Argo Workflows para provisionar serviços AWS. O **Argo CD local** do Management EKS sincroniza pedidos `Microservice` nos clusters PCI/Non-PCI autorizados; Crossplane reconcilia os objetos Kubernetes no destino. A referência do Lab 22 mantém os pedidos neste monorepo; o código e o CI ficam no repositório separado. A pipeline GitHub Actions realiza build, testes, scans e publicação, seguindo revisões/policies para atualização declarativa da imagem. Não fazer deploy imperativo por padrão.
+**Argo CD central** sincroniza Capabilities do Domain Infrastructure com a API do Hub, onde o IaC Stack central aciona Terraform via Argo Workflows para provisionar serviços AWS. O **Argo CD local** do Management EKS usa Helm para renderizar e sincronizar os objetos Kubernetes nos clusters PCI/Non-PCI autorizados. A referência do Lab 22 mantém os charts e os valores neste monorepo; o código e o CI ficam no repositório separado. A pipeline GitHub Actions realiza build, testes, scans e publicação, seguindo revisões/policies para atualização declarativa da imagem. Não fazer deploy imperativo por padrão.
 
 ## Decisão 4 — Catálogo com dois níveis de consumo
 
@@ -92,7 +92,7 @@ A **stack escolhida** é **Python + FastAPI** para API/backend HTTP, **Jinja2 + 
 
 **CI/CD padronizado, com ownership da squad:**
 - **Application Team:** código, testes, Dockerfile, arquivo de configuração da aplicação e manifests Kubernetes (no repositório separado da squad); decide a versão e solicita a promoção.
-- **Platform Team:** template/Workflow de CI, ambiente de publicação no **GitHub Container Registry (GHCR)**, publicação com as permissões do workflow da aplicação, Composition e defaults do contrato `Microservice`, políticas e Argo CD local já preparado.
+- **Platform Team:** template/Workflow de CI, ambiente de publicação no **GitHub Container Registry (GHCR)**, publicação com as permissões do workflow da aplicação, charts Helm e valores padrão, políticas e Argo CD local já preparado.
 - **DevOps Federado:** solicita e evolui Capabilities AWS de domínio, **não** é intermediário obrigatório para cada deploy de nova imagem.
 - **Pipeline GitHub Actions:** testa, constrói, verifica segurança e publica uma imagem versionada por digest; propõe uma mudança no Git com o digest desejado, sem deploy imperativo por `kubectl apply`.
 - **Argo CD local:** entrega a revisão GitOps aprovada nos destinos Kubernetes autorizados. No recorte atual, o código e o CI ficam no repo da aplicação; o CD de referência fica no monorepo da POC.

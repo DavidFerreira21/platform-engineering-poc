@@ -6,7 +6,7 @@ A Etapa 01 provisiona o Hub EKS com a capability Argo CD. Um teste manual valida
 
 ![Fluxo GitOps: Platform Add-ons, IaCStack e Domain Applications](./gitops-flow.png)
 
-[Visualizar o diagrama em tamanho completo](./gitops-flow.png). A figura não detalha a reconciliação de aplicações com Crossplane, descrita no [ADR-0012](../adr/0012-crossplane-application-api.md).
+[Visualizar o diagrama em tamanho completo](./gitops-flow.png). O [Lab 22](../../labs/22-uat-faturas.md) detalha como Helm entra na entrega pelo Argo CD local.
 
 ## 1. Objetivo e princípio
 
@@ -18,7 +18,7 @@ O quadro resume três fluxos de sincronização; o GitOps Bridge conecta infraes
 | --- | --- | --- | --- |
 | **Platform GitOps** | Catálogo de add-ons e Applications | Argo CD central | Componentes Kubernetes da plataforma |
 | **Infrastructure GitOps — Terraform** | CR `IaCStack` | IaC Stack Controller → Argo Workflows → Terraform Executor | ConfigMap no Simulator. Foundation, rede, IAM e EKS no alvo AWS |
-| **Domain GitOps** | Pedido `Microservice` em Git | Argo CD local sincroniza o pedido; Crossplane reconcilia os objetos | Aplicações nos clusters PCI/Non-PCI autorizados |
+| **Domain GitOps** | Chart Helm e valores versionados no Git | Argo CD local renderiza o Helm, aplica e reconcilia os workloads | Aplicações nos clusters PCI/Non-PCI autorizados |
 
 > **Importante:** o diagrama é **lógico**, não prova de conectividade entre VPCs/landing zones nem de recursos AWS já implantados. O Argo CD central sincroniza a intenção, não executa Terraform.
 
@@ -81,7 +81,7 @@ O Argo CD **central** instala e mantém a configuração-base do **Argo CD local
 
 A squad mantém **código, testes, pipeline CI/CD e manifests Kubernetes em repositório próprio**, separado do monorepo da POC. O CI publica uma imagem e propõe uma mudança declarativa de versão. Após revisão, o Argo CD local sincroniza a aplicação; a pipeline não realiza deployment imperativo como caminho padrão.
 
-No Lab 22, o Argo CD local sincroniza a declaração de microsserviço e Crossplane reconcilia os objetos Kubernetes gerados pela composição em cada destino. A mesma aplicação não é entregue em paralelo por manifests diretos e pela composição. A validação ponta a ponta na AWS é um aceite separado. [ADR-0012](../adr/0012-crossplane-application-api.md).
+No Lab 22, o Argo CD local usa Helm para renderizar os manifests; quem aplica e mantém o estado desejado dos workloads é o Argo CD, sem `helm install` separado. A mesma aplicação não é reconciliada por um segundo controlador. A validação ponta a ponta na AWS é um aceite separado. [Argo CD com Helm](https://argo-cd.readthedocs.io/en/stable/user-guide/helm/).
 
 **Nenhum recurso Kubernetes pode ser administrado por dois reconciliadores simultaneamente.** Os limites são aplicados por AppProjects, RBAC, admission policies, permissões de repositório e identidades. Em particular, Argo CD local não administra os add-ons corporativos cujo owner é o Argo central.
 
@@ -150,7 +150,7 @@ Os exemplos abaixo mostram **formas diferentes de resolver problemas parecidos**
 
 **[RELEX Solutions — Where State Meets Sync (PlatformCon 2026)](https://2026.platformcon.com/sessions/where-state-meets-sync-scaling-platforms-without-the-hype).** A RELEX apresentou a evolução de uma plataforma AKS em que infraestrutura e releases Helm eram acoplados ao Terraform. A empresa passou a gerenciar infraestrutura com Terraform Cloud e aplicações com Argo CD, dando a cada camada seu próprio ciclo de vida. **Inspiração na POC:** separar o provisionamento da infraestrutura da entrega GitOps de componentes e aplicações, sem começar obrigatoriamente por um portal.
 
-**[Quince — Scaling Across Continents with Crossplane](https://tech.quince.com/from-whiteboard-to-production-scaling-quince-across-continents-with-crossplane-41dfb51d37a2).** A equipe descreveu a divisão da plataforma entre **Foundation em Terraform** — redes, EKS e IAM compartilhado — e **recursos específicos das aplicações em Crossplane**, como S3, filas e bancos. **Inspiração na POC:** distinguir Foundation/Entity Core de Domain Infrastructure, dando a cada camada um ownership explícito. O case usa motores diferentes para recursos AWS. Nesta POC, a AWS permanece com Terraform via IaC Stack; o Crossplane fica reservado aos recursos Kubernetes de aplicações.
+**[Quince — Scaling Across Continents with Crossplane](https://tech.quince.com/from-whiteboard-to-production-scaling-quince-across-continents-with-crossplane-41dfb51d37a2).** A equipe descreveu a divisão da plataforma entre **Foundation em Terraform** — redes, EKS e IAM compartilhado — e **recursos específicos das aplicações em Crossplane**, como S3, filas e bancos. **Inspiração na POC:** distinguir Foundation/Entity Core de Domain Infrastructure, dando a cada camada um ownership explícito. O case usa motores diferentes para recursos AWS. Nesta POC, a AWS permanece com Terraform via IaC Stack; as aplicações são entregues por Helm e Argo CD, com Crossplane fora da trilha ativa.
 
 **[AWS EKS Blueprints — Multi-Cluster Hub & Spoke](https://aws-ia.github.io/terraform-aws-eks-blueprints/patterns/gitops/gitops-multi-cluster-hub-spoke-argocd/).** O exemplo da AWS provisiona clusters EKS e utiliza um Argo CD no Hub para descobrir destinos e distribuir add-ons por ApplicationSets. **Inspiração na POC:** governança central e instalação declarativa de Platform Addons em Management, PCI e Non-PCI, preservando a autonomia do Argo CD local para aplicações.
 

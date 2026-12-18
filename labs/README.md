@@ -29,10 +29,10 @@ Na raiz do repositório, siga os [pré-requisitos](apoio/pre-requisitos.md). Os 
 | --- | --- |
 | `make up-20` | [Bucket privado da Cartões e Faturas](20-uat-object-storage.md) |
 | `make up-21` | [Aurora PostgreSQL da Cartões e Faturas](21-uat-database.md) |
-| `make up-22` ou `make faturas` | [Pedidos `Microservice`: Faturas no PCI e Ping no Non-PCI com Argo CD e Crossplane](22-uat-faturas.md) |
+| `make up-22` ou `make faturas` | [Helm e Argo CD: Faturas no PCI e Ping no Non-PCI](22-uat-faturas.md) |
 | `make apps-ui` (opcional) | [Abrir Faturas e Ping no navegador por ALB](apoio/spoke-apps-alb.md) |
 
-`make app-infra` executa 20–21 sem implantar o app. As três etapas entram no `make all`. No Lab 22, Helm instala o Crossplane nos destinos de workloads; a entrega de aplicação usa o contrato `Microservice`, não charts de aplicação. O Aurora cobra enquanto está ativo; aprove os planos apenas na conta UAT descartável.
+`make app-infra` executa 20–21 sem implantar o app. As três etapas entram no `make all`. No Lab 22, o Argo CD local entrega os charts Helm de aplicação. Crossplane fica fora da montagem atual. O Aurora cobra enquanto está ativo; aprove os planos apenas na conta UAT descartável.
 
 ## Como ler e reproduzir uma etapa
 

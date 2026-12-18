@@ -16,6 +16,7 @@ spec:
         configs:
           cm:
             resource.respectRBAC: normal
+            application.resourceTrackingMethod: annotation
         controller:
           metrics: {enabled: true}
           env: [{name: AWS_STS_REGIONAL_ENDPOINTS, value: regional}]

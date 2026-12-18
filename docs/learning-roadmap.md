@@ -2,7 +2,7 @@
 
 [← Início](../README.md) · [Arquitetura](architecture.md) · [Guias das etapas](../labs/README.md) · [GitOps](flows/gitops.md) · [IaCStack](flows/iacstack.md) · [Observabilidade](flows/observability.md)
 
-A POC é montada em **oito fases**. A trilha numerada monta a infraestrutura; verificações exploratórias ficam no material de apoio. Os diretórios de implementação seguem os componentes. Os identificadores atuais do Hub e da UAT acompanham os alvos do Make; testes e explicações vivem em Apoio. Primeiro sync e Simulator são exercícios opcionais; as experiências anteriores com Crossplane são históricas, e a API de aplicações do ADR-0012 entra no Lab 22, com aceite AWS ainda pendente; os pré-requisitos da UAT estão no guia de IAM. As etapas futuras descrevem entregas e evidências esperadas. [Convenção dos guias](../labs/README.md#como-ler-e-reproduzir-uma-etapa)
+A POC é montada em **oito fases**. A trilha numerada monta a infraestrutura; verificações exploratórias ficam no material de apoio. Os diretórios de implementação seguem os componentes. Os identificadores atuais do Hub e da UAT acompanham os alvos do Make; testes e explicações vivem em Apoio. Primeiro sync e Simulator são exercícios opcionais; as experiências anteriores com Crossplane são históricas, e o Lab 22 usa Helm e Argo CD local, com aceite AWS ainda pendente; os pré-requisitos da UAT estão no guia de IAM. As etapas futuras descrevem entregas e evidências esperadas. [Convenção dos guias](../labs/README.md#como-ler-e-reproduzir-uma-etapa)
 
 ## Estado da POC
 
@@ -11,7 +11,7 @@ A POC é montada em **oito fases**. A trilha numerada monta a infraestrutura; ve
 | Hub EKS | Workload descartável concluído e primeiro sync gerenciado a partir de `main`. [Etapa 01](../labs/01-platform-management-cluster.md#o-que-observar) · [Teste manual do Argo CD](../labs/apoio/primeiro-sync-argo-cd.md#evidência-no-hub-eks) | Consolidar o catálogo de add-ons no EKS. |
 | IaC Stack | O Simulator terminou em `Verified` no Hub EKS. [Evidência](../labs/apoio/iacstack-simulator.md#evidências-de-aceite) | Conferir a prontidão da versão atual; o Simulator é opcional. |
 | Spoke UAT: rede e clusters | Uma rodada anterior mostrou Management, PCI e Non-PCI na AWS antes do teardown. Não é evidência do aceite do onboarding nem do ESO na revisão atual. [Rede e clusters](../labs/apoio/rede-management-uat.md) | Confirmar onboarding, sync nos destinos autorizados e consumo do Bridge ([16](../labs/16-uat-management.md)–[17](../labs/17-uat-bridge.md)). |
-| Faturas e Ping | Código e CI de Faturas no repositório da aplicação; o Lab 22 especifica a entrega com Crossplane. Ainda sem aceite dessa entrega ponta a ponta na AWS. | Reproduzir S3/Aurora (20–21) e validar o fluxo Faturas e Ping do [Lab 22](../labs/22-uat-faturas.md). |
+| Faturas e Ping | Código e CI de Faturas no repositório da aplicação; o Lab 22 especifica a entrega com Helm e Argo CD local. Ainda sem aceite dessa entrega ponta a ponta na AWS. | Reproduzir S3/Aurora (20–21) e validar o fluxo Faturas e Ping do [Lab 22](../labs/22-uat-faturas.md). |
 | Observabilidade | Código da Spoke disponível nas etapas 26a–26c. Consulta central no Hub e validações de isolamento seguem no desenho-alvo. | Consultar métrica, log e trace de teste em UAT conforme [critérios de aceite](flows/observability.md#critérios-de-aceite). |
 
 Os quadros das fases descrevem **evidências esperadas para aceitar cada etapa**. O estado acima registra o que foi observado nas execuções documentadas.
@@ -61,7 +61,7 @@ O código das primeiras ofertas já está na trilha UAT, com stacks e perfis sep
 
 ## Fase 5 — Primeira aplicação e esteira CI/CD
 
-Construir uma aplicação **mínima e funcional** para um banco digital fictício. **Cartões e Faturas** permite escolher entre dois cartões de teste, registrar compras simuladas, consultar o ciclo aberto e fechar uma fatura manualmente. A fatura fechada fica visível na tela, com histórico e opção de baixar o PDF. O código, os testes e a pipeline CI ficam no **repositório da aplicação**. O Lab 22 mantém as solicitações `Microservice` de referência neste monorepo. O Argo CD local sincroniza as solicitações; o Crossplane reconcilia os objetos Kubernetes. No modelo-alvo, a squad também é responsável pelo deployment, conforme o [ADR-0007](adr/0007-personas-and-developer-experience.md).
+Construir uma aplicação **mínima e funcional** para um banco digital fictício. **Cartões e Faturas** permite escolher entre dois cartões de teste, registrar compras simuladas, consultar o ciclo aberto e fechar uma fatura manualmente. A fatura fechada fica visível na tela, com histórico e opção de baixar o PDF. O código, os testes e a pipeline CI ficam no **repositório da aplicação**. O Lab 22 mantém os charts e valores de referência neste monorepo. O Argo CD local usa Helm para renderizar e reconciliar os objetos Kubernetes. No modelo-alvo, a squad também é responsável pelo deployment, conforme o [ADR-0007](adr/0007-personas-and-developer-experience.md).
 
 **Stack escolhida:** **Python + FastAPI** para a API e **Jinja2 + HTML/CSS** para a interface. O **Aurora PostgreSQL** (`Database`) guarda as compras e a composição das faturas fechadas. O bucket privado **S3** (`ObjectStorage`) guarda o PDF de cada fechamento. Não há integração de pagamento nem entrada de número real de cartão, validade ou CVV.
 
@@ -69,12 +69,12 @@ Construir uma aplicação **mínima e funcional** para um banco digital fictíci
 
 | Etapa | Entrega | Evidência esperada |
 | :--- | :--- | :--- |
-| **22** | [Faturas no PCI e Ping no Non-PCI](../labs/22-uat-faturas.md) | A imagem pública 02 está no GHCR. O Argo local sincroniza os pedidos de Faturas e Ping e o Crossplane reconcilia os recursos nos EKS PCI e Non-PCI. O ESO do PCI consome o Bridge e o app usa Pod Identity. Aceite AWS pendente. |
+| **22** | [Faturas no PCI e Ping no Non-PCI](../labs/22-uat-faturas.md) | A imagem pública 02 está no GHCR. O Argo local renderiza os charts Helm e reconcilia Faturas no EKS PCI e Ping no EKS Non-PCI. O ESO do PCI consome o Bridge e o app usa Pod Identity. Aceite AWS pendente. |
 | **23** | Integração da aplicação com Capabilities | Aurora guarda compras e fechamentos; a aplicação gera e baixa o PDF do bucket privado S3; conferir segregação por cartão, IAM mínimo e conectividade, sem credenciais fixas |
 | **24** | CI da aplicação: GitHub Actions e GHCR | CI e imagem verificados no repositório da aplicação. O GHCR publica tags sequenciais e `latest`; o Lab 22 já fixa o digest. Automatizar a proposta de atualização fica para a Etapa 25. |
 | **25** | CD GitOps: promoção e deploy no EKS PCI | CI propõe atualização de digest no manifesto/overlay versionado; após revisão, Argo CD local sincroniza a nova imagem; confirmar rollout e funcionamento da tela |
 
-**Responsabilidades:** Platform Team mantém workflow/template reutilizável, RBAC e guardrails; a squad é owner do código, da versão e do release da aplicação; DevOps Federado é owner das solicitações de Capabilities. A pipeline **não faz `kubectl apply` imperativo**. Conforme o recorte do lab, código e CI ficam no repo da aplicação; a intenção de CD fica nesta POC. A oferta é uma API Kubernetes `Microservice` definida por XRD e Composition. Não há chart Helm por microsserviço; o chart oficial pode instalar o próprio Crossplane.
+**Responsabilidades:** Platform Team mantém workflow/template reutilizável, RBAC e guardrails; a squad é owner do código, da versão e do release da aplicação; DevOps Federado é owner das solicitações de Capabilities. A pipeline **não faz `kubectl apply` imperativo**. Conforme o recorte do lab, código e CI ficam no repo da aplicação; a intenção de CD fica nesta POC. Helm define o empacotamento da aplicação; o Argo CD local aplica e reconcilia os manifests nos destinos autorizados.
 
 **Publicação opcional:** [`make apps-ui`](../labs/apoio/spoke-apps-alb.md) cria os dois ALBs HTTPS após a Etapa 22, fora do `make all`.
 
@@ -140,6 +140,6 @@ Reutilizar a aplicação Cartões e Faturas e a pipeline construída na Fase 5. 
 
 **Bankline (futuro):** aplicação de consulta com deploy independente. Exibe o resumo do cartão e a última fatura pela API de Cartões e Faturas, sem acesso direto ao banco da outra aplicação. Pode demonstrar o contrato entre serviços e um trace distribuído, sem ser pré-requisito do primeiro Golden Path.
 
-EKS Auto Mode e EKS Capability for Argo CD entram nas Etapas 01–02 e são exercitados nas spokes nas Etapas 15–16; validar custo e disponibilidade. A API de aplicações com Crossplane integra a arquitetura-alvo, sem alterar a trilha ativa até sua validação. O primeiro aceite deve demonstrar a criação de um microsserviço em UAT declarada em Git, confirmar status, funcionamento e reconciliação dos objetos da aplicação, sem criar outra infraestrutura AWS. Portal Backstage e automação de criação de contas continuam como evoluções opcionais. [Decisão de escopo](adr/0012-crossplane-application-api.md).
+EKS Auto Mode e EKS Capability for Argo CD entram nas Etapas 01–02 e são exercitados nas spokes nas Etapas 15–16; validar custo e disponibilidade. Uma API de aplicações com Crossplane é uma evolução a avaliar, fora da trilha ativa. Qualquer experimento deve manter a intenção no Git, evitar dois proprietários de um workload e preservar a separação entre o Hub e as APIs dos clusters PCI/Non-PCI. Portal Backstage e automação de criação de contas continuam como evoluções opcionais. [Decisão de escopo](adr/0012-crossplane-application-api.md).
 
 [Arquitetura](architecture.md) · [GitOps](flows/gitops.md) · [IaCStack](flows/iacstack.md) · [GitOps Bridge](flows/gitops-bridge.md) · [Guia das etapas](../labs/README.md)

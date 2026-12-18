@@ -10,8 +10,8 @@ metadata:
   namespace: ping
 rules:
   - apiGroups: [""]
-    resources: [services, configmaps]
-    verbs: [get, list, watch]
+    resources: [services]
+    verbs: [get, list, watch, create, patch, update, delete]
   - apiGroups: [""]
     resources: [pods, endpoints, events]
     verbs: [get, list, watch]
@@ -20,9 +20,6 @@ rules:
     verbs: [get, list, watch, create, patch, update, delete]
   - apiGroups: [apps]
     resources: [deployments]
-    verbs: [get, list, watch]
-  - apiGroups: [apps.platform.example]
-    resources: [microservices]
     verbs: [get, list, watch, create, patch, update, delete]
   - apiGroups: [apps]
     resources: [replicasets, daemonsets, controllerrevisions]

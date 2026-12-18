@@ -31,8 +31,8 @@ Os IaCStacks da UAT ficam em `contoso-bank-uat` no Hub, não nos clusters desta 
 | Grupo privado | Destino | Recorte atual |
 | :--- | :--- | :--- |
 | Management | EKS Auto Mode de gestão | Cluster criado pela stack EKS. Argo CD local e ESO entram no onboarding; a ingestão de observabilidade da Spoke está na trilha 26a–26c, com aceite AWS pendente. |
-| Non-PCI | EKS de workloads Non-PCI | Cluster privado criado pela stack EKS; recebe o pedido de Ping pelo Argo local; Crossplane reconcilia o workload. |
-| PCI | EKS de workloads PCI | Cluster privado criado pela stack EKS; recebe o pedido de Faturas pelo Argo local; Crossplane reconcilia o workload. A prova de isolamento fica para a Etapa 30. |
+| Non-PCI | EKS de workloads Non-PCI | Cluster privado criado pela stack EKS; recebe Ping via Helm e Argo CD local. |
+| PCI | EKS de workloads PCI | Cluster privado criado pela stack EKS; recebe Faturas via Helm e Argo CD local. A prova de isolamento fica para a Etapa 30. |
 | Database | Banco gerenciado, como Aurora PostgreSQL | Sub-redes sem rota padrão; a Etapa 21 integra o Aurora com um writer à trilha `make all`. |
 
 No perfil atual, o NAT Gateway **zonal** usa uma sub-rede pública adicional de egress na primeira AZ. Ela **não** entra na conta das doze privadas. A UAT acrescenta **três sub-redes públicas de ALB**, uma por AZ, com rota ao Internet Gateway; elas não atribuem IP público a nodes ou pods e não alteram a subnet do NAT. São 16 no total: 12 privadas, 1 egress de NAT e 3 de ALB. Management, Non-PCI e PCI têm saída via NAT e rota ao endpoint Gateway do S3. Database mantém rotas locais, sem rota padrão de saída. A separação em sub-redes organiza o placement, mas não comprova isolamento PCI: rotas, security groups e autorizações devem ser testados.

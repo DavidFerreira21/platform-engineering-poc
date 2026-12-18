@@ -1,6 +1,6 @@
 # ✅ Testes
 
-A suíte atual cobre contratos Kubernetes, schemas, controller IaCStack, runner, políticas, configuração Terraform e documentação. Os aceites reais das integrações AWS seguem os respectivos labs; As evidências antigas de Crossplane para recursos AWS são históricas; elas não validam a API `Microservice` do Lab 22.
+A suíte atual cobre contratos Kubernetes, schemas, controller IaCStack, runner, políticas, configuração Terraform e documentação. Os aceites reais das integrações AWS seguem os respectivos labs. A entrega do Lab 22 passa por validações da renderização Helm e da configuração GitOps sem exigir AWS. As evidências anteriores de Crossplane são históricas e não validam essa entrega.
 
 - **Padrão:** testes locais, mocks e verificações estáticas sem recursos AWS reais.
 - **Integração AWS:** habilitada apenas quando houver configuração e autorização específicas.

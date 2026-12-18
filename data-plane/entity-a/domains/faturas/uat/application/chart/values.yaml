@@ -1,0 +1,4 @@
+image: ghcr.io/davidferreira21/platform-engineering-poc-app@sha256:998c30b81a9fdbd65801130ac3e8714800a91c7f6cf18b511218602421bd13c9
+nodeSelector:
+  kubernetes.io/arch: amd64
+  karpenter.sh/nodepool: small-uat

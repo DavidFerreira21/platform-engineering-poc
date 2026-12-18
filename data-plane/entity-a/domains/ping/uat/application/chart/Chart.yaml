@@ -1,0 +1,5 @@
+apiVersion: v2
+name: ping
+description: Contoso Bank UAT - ping
+type: application
+version: 0.1.0
