@@ -219,7 +219,7 @@ repositorio-da-aplicacao/k8s/overlays/<env>/ (Git da squad)
 
 O código, as pipelines GitHub Actions **e os manifests Kubernetes da aplicação** ficarão **juntos no repositório separado da squad** (não neste monorepo). A pipeline publica imagem e propõe mudanças GitOps; o Argo CD local aplica os manifests aprovados. **Manifests de Infrastructure Capabilities** continuam no monorepo sob gestão do DevOps Federado. Nenhum recurso Kubernetes deve ser sincronizado por ambos os Argo CDs. O controle PCI requer avaliação das permissões de acesso e eventual segregação do GitOps local.
 
-**Evolução decidida, ainda não implantada:** depois da revisão no Git, o Argo CD local sincroniza o pedido de microsserviço. O Crossplane reconcilia os recursos Kubernetes aprovados para a aplicação no destino autorizado. O namespace e seus controles podem fazer parte de um contrato de onboarding separado do pedido de microsserviço. O CI, o provisionamento AWS e os metadados do Bridge mantêm seus responsáveis. Até a validação, o deploy de referência segue com Kustomize no Lab 22. [ADR-0012](adr/0012-crossplane-application-api.md).
+**Lab 22: API de aplicações.** O Argo CD local sincroniza o pedido `Microservice` no destino autorizado. O Crossplane reconcilia os objetos Kubernetes gerados. Namespaces e controles compartilhados ficam no onboarding. CI, provisionamento AWS e GitOps Bridge mantêm seus responsáveis. O aceite AWS ainda precisa conferir prontidão e integração da aplicação. [ADR-0012](adr/0012-crossplane-application-api.md).
 
 ## 8. Segurança, exclusão, drift e falhas
 

@@ -26,7 +26,7 @@ O Application Team não deve ser obrigado a aprender ou manter internals de Cros
 | :--- | :--- | :--- | :--- |
 | **Foundation** | Platform Team | Plataforma e propostas sob governança | Terraform + workflows/policies de Foundation |
 | **Entity Core Infrastructure** | Platform Team (infra compartilhada) | Federated DevOps pode solicitar mudanças, não criar EKS arbitrariamente | Terraform e gates centrais; cluster upgrade/provisioning de EKS sob controle da plataforma |
-| **Domain Infrastructure** | Federated DevOps Team (intenção e lifecycle da infraestrutura do Domain) | DevOps Federado a partir da necessidade da squad | Manifests de Capability (Crossplane central) para Database, ObjectStorage, Messaging; infraestrutura técnica, não código de aplicação |
+| **Domain Infrastructure** | Federated DevOps Team (intenção e lifecycle da infraestrutura do Domain) | DevOps Federado a partir da necessidade da squad | Intenções IaCStack e Terraform para Database e ObjectStorage; Messaging planejado; infraestrutura técnica, não código de aplicação |
 | **Domain Applications** | Application Team | Desenvolvedores e responsáveis pelo produto | Código/manifests no repositório da aplicação, GitHub Actions CI/CD e Argo CD local para deploy |
 
 **Exemplo:** para adicionar/atualizar banco, bucket ou recurso de mensageria do Domain, o DevOps Federado altera o contrato correspondente e acompanha status/upgrade. Para upgrade do **EKS compartilhado**, o DevOps Federado pode propor ou coordenar a demanda, mas **não possui ownership do cluster**; a mudança é governada pelo Platform Team.
@@ -72,7 +72,7 @@ cartoes-faturas-app/                          # nome ilustrativo, ainda não cri
 
 Os manifests de **infraestrutura/Capability**, criados e mantidos pelo DevOps Federado, **permanecem separados** do código e dos manifests de Deployments/Services/HPA mantidos pelo time de desenvolvimento.
 
-**Argo CD central** sincroniza Capabilities do Domain Infrastructure com a API do Hub, onde o IaC Stack central aciona Terraform via Argo Workflows para provisionar serviços AWS. Crossplane permanece fora da trilha ativa. **Argo CD local** do Management EKS observa manifests GitOps da aplicação, no repositório separado, e entrega aos clusters PCI/Non-PCI autorizados. A pipeline GitHub Actions realiza build, testes, scans e publicação, seguindo revisões/policies para atualização declarativa da imagem. Não fazer deploy imperativo por padrão.
+**Argo CD central** sincroniza Capabilities do Domain Infrastructure com a API do Hub, onde o IaC Stack central aciona Terraform via Argo Workflows para provisionar serviços AWS. O **Argo CD local** do Management EKS sincroniza pedidos `Microservice` nos clusters PCI/Non-PCI autorizados; Crossplane reconcilia os objetos Kubernetes no destino. A referência do Lab 22 mantém os pedidos neste monorepo; o código e o CI ficam no repositório separado. A pipeline GitHub Actions realiza build, testes, scans e publicação, seguindo revisões/policies para atualização declarativa da imagem. Não fazer deploy imperativo por padrão.
 
 ## Decisão 4 — Catálogo com dois níveis de consumo
 
@@ -92,7 +92,7 @@ A **stack escolhida** é **Python + FastAPI** para API/backend HTTP, **Jinja2 + 
 
 **CI/CD padronizado, com ownership da squad:**
 - **Application Team:** código, testes, Dockerfile, arquivo de configuração da aplicação e manifests Kubernetes (no repositório separado da squad); decide a versão e solicita a promoção.
-- **Platform Team:** template/Workflow de CI, ambiente de publicação no **GitHub Container Registry (GHCR)**, publicação com as permissões do workflow da aplicação, defaults Helm/Kustomize, políticas e Argo CD local já preparado.
+- **Platform Team:** template/Workflow de CI, ambiente de publicação no **GitHub Container Registry (GHCR)**, publicação com as permissões do workflow da aplicação, Composition e defaults do contrato `Microservice`, políticas e Argo CD local já preparado.
 - **DevOps Federado:** solicita e evolui Capabilities AWS de domínio, **não** é intermediário obrigatório para cada deploy de nova imagem.
 - **Pipeline GitHub Actions:** testa, constrói, verifica segurança e publica uma imagem versionada por digest; propõe uma mudança no Git com o digest desejado, sem deploy imperativo por `kubectl apply`.
 - **Argo CD local:** entrega a revisão GitOps aprovada nos destinos Kubernetes autorizados. No recorte atual, o código e o CI ficam no repo da aplicação; o CD de referência fica no monorepo da POC.

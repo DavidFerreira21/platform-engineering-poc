@@ -1,4 +1,0 @@
-# A release oficial 0.1.0 observa apenas um namespace. Este override
-# preserva a integração governada de values.yaml em uma instalação separada.
-controller:
-  stackNamespace: contoso-bank-uat

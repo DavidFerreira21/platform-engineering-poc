@@ -1,9 +1,0 @@
-
-/.terraform/
-
-/backend_override.tf
-/*.tfbackend
-/terraform.tfstate*
-
-/hub.tfvars
-/hub.auto.tfvars
