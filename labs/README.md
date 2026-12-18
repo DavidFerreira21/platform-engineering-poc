@@ -29,11 +29,10 @@ Na raiz do repositório, siga os [pré-requisitos](apoio/pre-requisitos.md). Os 
 | --- | --- |
 | `make up-20` | [Bucket privado da Cartões e Faturas](20-uat-object-storage.md) |
 | `make up-21` | [Aurora PostgreSQL da Cartões e Faturas](21-uat-database.md) |
-
-| `make up-22` ou `make faturas` | [Faturas no PCI e Ping no Non-PCI pelo Argo local](22-uat-faturas.md) |
+| `make up-22` ou `make faturas` | [Pedidos `Microservice`: Faturas no PCI e Ping no Non-PCI com Argo CD e Crossplane](22-uat-faturas.md) |
 | `make apps-ui` (opcional) | [Abrir Faturas e Ping no navegador por ALB](apoio/spoke-apps-alb.md) |
 
-`make app-infra` executa 20–21 sem implantar o app. As três etapas entram no `make all`. O Aurora cobra enquanto está ativo; aprove os planos apenas na conta UAT descartável.
+`make app-infra` executa 20–21 sem implantar o app. As três etapas entram no `make all`. No Lab 22, Helm instala o Crossplane nos destinos de workloads; a entrega de aplicação usa o contrato `Microservice`, não charts de aplicação. O Aurora cobra enquanto está ativo; aprove os planos apenas na conta UAT descartável.
 
 ## Como ler e reproduzir uma etapa
 
@@ -48,6 +47,6 @@ Execute os blocos marcados `<!-- make:up -->` na ordem do guia, no mesmo termina
 - [Índice de apoio](apoio/README.md): pré-requisitos, primeiro sync, testes manuais, Simulator e diagnóstico.
 - [Teardown](../workflow-plane/argocd/hub/teardown.md): desmontagem planejada, na ordem inversa.
 - [Roteiro](../docs/learning-roadmap.md) e [arquitetura](../docs/architecture.md).
-- [Crossplane (histórico)](historico/07-crossplane-core.md): fora da trilha atual.
+- [Experimento de Crossplane para AWS (histórico)](historico/07-crossplane-core.md): fora da trilha atual.
 
 **Observabilidade da UAT (incluída no `make all`):** [26a](26a-uat-observability-infra.md) AMP e buckets → [26b](26b-uat-observability-backends.md) Loki e Tempo → [26c](26c-uat-observability-otel.md) Gateway e coletores. Use `make observability-uat` para retomar apenas essa fase.
