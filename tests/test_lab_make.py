@@ -20,13 +20,14 @@ class LabMakeTest(unittest.TestCase):
         self.assertEqual(make("-n", "all").splitlines(), [
             "bash labs/check-faturas-image.sh",
             "python3 labs/run_steps.py 01 02 03 04",
+            "python3 labs/run_steps.py argo-ui",
             "python3 labs/run_steps.py 13 14 15 16 17",
             "python3 labs/run_steps.py 20 21",
             "python3 labs/run_steps.py 22",
             "python3 labs/run_steps.py 26a 26b 26c",
         ])
 
-    def test_browser_exposure_is_explicit_and_kept_out_of_make_all(self):
+    def test_spoke_browser_exposure_is_explicit_and_kept_out_of_make_all(self):
         self.assertEqual(make("-n", "apps-ui").strip(), "python3 labs/run_steps.py apps-ui")
         self.assertNotIn("apps-ui", make("-n", "all"))
 
@@ -54,14 +55,17 @@ class LabMakeTest(unittest.TestCase):
                          make("-n", "observability-uat").strip())
         self.assertEqual(make("-n", "up-26c").strip(), "python3 labs/run_steps.py 26c")
 
-    def test_optional_argo_ui_and_syntax_validation(self):
+    def test_argo_ui_and_syntax_validation(self):
         self.assertEqual(make("-n", "argo-ui").strip(), "python3 labs/run_steps.py argo-ui")
         make("check-labs")
         steps = make("show-steps")
         for guide in ("01-platform-management-cluster.md", "02-argo-workflows.md",
                       "03-iacstack-crd.md", "04-iacstack-runtime.md"):
             self.assertIn(guide, steps)
-        self.assertNotIn("apoio/", steps)
+        ui = steps.index("apoio/argo-workflows-alb.md")
+        self.assertLess(steps.index("# Etapa 04"), ui)
+        self.assertLess(ui, steps.index("# Etapa 13"))
+        self.assertNotIn("apoio/spoke-apps-alb.md", steps)
 
 
 if __name__ == "__main__":
