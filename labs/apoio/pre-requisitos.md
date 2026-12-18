@@ -64,6 +64,8 @@ sudo apt install -y kubectl
 kubectl version --client
 ```
 
+**Helm 3** é necessário na estação para o [Lab 22](../22-uat-faturas.md) e, por consequência, para `make all`. Siga as [instruções oficiais do Helm](https://helm.sh/docs/intro/install/) e confira com `helm version`. O chart instala o runtime do Crossplane; os microsserviços usam a API Kubernetes, não charts de aplicação.
+
 ## 2. Preparar o repositório para reprodução
 
 O Argo CD e o IaCStack precisam ler a mesma revisão Git publicada. Para reproduzir a POC em outras contas, criar um fork do repositório pelo GitHub e cloná-lo. O origin deve apontar para a origem própria, não para o upstream. Usar main. O fork deve ser acessível ao Argo CD e ao executor; autenticação de repositórios privados ainda não faz parte destas etapas.
