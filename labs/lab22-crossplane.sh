@@ -26,14 +26,21 @@ uat_crossplane_guard() {
     return 1
   fi
   inventory="$(uat_workload_kubectl "$tier" -n "$domain" get "${expected[@]}" --ignore-not-found -o json)" || return 1
-  jq -e '.items | length == 0' <<< "$inventory" >/dev/null && return 0
+  [[ -z "$inventory" ]] && return 0
+  # kubectl pode devolver um objeto ou uma List, conforme a cardinalidade.
+  inventory="$(jq -ce '
+    if .kind == "List" then (.items | select(type == "array"))
+    elif (.apiVersion | type) == "string" and (.kind | type) == "string" then [.]
+    else error("inventário de workloads inesperado") end
+  ' <<< "$inventory")" || return 1
+  jq -e 'length == 0' <<< "$inventory" >/dev/null && return 0
 
   uid="$(uat_workload_kubectl "$tier" -n "$domain" get "$LAB22_XR/$domain" -o jsonpath='{.metadata.uid}')" || {
     echo 'Objetos do caminho anterior existem. Use a revisão anterior para desmontar antes de migrar.' >&2
     return 1
   }
   [[ -n "$uid" ]] && jq -e --arg uid "$uid" --arg domain "$domain" '
-    all(.items[];
+    all(.[];
       (.metadata.annotations["argocd.argoproj.io/tracking-id"] == null) and
       any(.metadata.ownerReferences[]?; .apiVersion == "apps.platform.example/v1alpha1" and
         .kind == "Microservice" and .name == $domain and .uid == $uid and .controller == true)
