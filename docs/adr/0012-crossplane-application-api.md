@@ -1,6 +1,6 @@
 # ADR-0012 — Terraform na AWS, Crossplane na API de aplicações
 
-**Status:** aceito para a arquitetura-alvo; implementação e validação pendentes. O Lab 22 e o Make mantêm o caminho de referência atual.
+**Status:** aceito para o caminho ativo do [Lab 22](../../labs/22-uat-faturas.md). O aceite AWS da composição e seus workloads é separado.
 
 ## Contexto
 
@@ -21,9 +21,9 @@ O Crossplane não cria nem gerencia o EKS na AWS, o banco ou o bucket. O pedido 
 
 ## Escopo e validação
 
-Um `Microservice` namespaced pode compor recursos dentro do próprio namespace. Como `Namespace` é um objeto de escopo de cluster, sua criação exige uma fronteira separada, com acesso restrito; a API acessível às squads não ganha permissões de cluster só por precisar de um namespace. A colocação do Crossplane e o mecanismo de entrega a clusters autorizados permanecem decisões de implementação. Não alterar o isolamento PCI/Non-PCI.
+Um `Microservice` namespaced pode compor recursos dentro do próprio namespace. Como `Namespace` é um objeto de escopo de cluster, sua criação exige uma fronteira separada, com acesso restrito; a API acessível às squads não ganha permissões de cluster só por precisar de um namespace. No Lab 22, Crossplane roda nos clusters de workloads PCI e Non-PCI, com a API instalada em cada destino. Argo CD local no Management sincroniza as solicitações nos destinos autorizados. O chart oficial instala o Crossplane; a aplicação usa XRD e Composition, sem chart Helm próprio. Não alterar o isolamento PCI/Non-PCI.
 
-Antes de migrar o deploy de referência, validar em UAT: revisão do pedido em Git, sincronização pelo Argo CD, criação dos recursos pelo Crossplane, acesso às dependências sem ler o state Terraform, status observável e correção de drift. Antes de migrar, documentar a adoção de objetos e validar exclusão e retenção. Namespace compartilhado pertence ao onboarding: excluir um microsserviço não pode remover esse namespace, seus outros workloads ou recursos AWS. Não adotar objetos ainda gerenciados pelo Argo CD sem uma migração explícita de ownership.
+Validar em UAT antes de concluir o aceite: revisão do pedido em Git, sincronização pelo Argo CD, criação dos recursos pelo Crossplane, acesso às dependências sem ler o state Terraform, status observável e correção de drift. Se houver um ambiente do lab antigo, não adotar objetos por acidente: planejar a migração ou reconstruir a partir de um ambiente limpo e validar exclusão e retenção. Namespace compartilhado pertence ao onboarding: excluir um microsserviço não pode remover esse namespace, seus outros workloads ou recursos AWS. Não adotar objetos ainda gerenciados pelo Argo CD sem uma migração explícita de ownership.
 
 Esta decisão complementa o [ADR-0011](0011-iacstack-central-first.md). Nenhum cluster ou recurso é alterado por este ADR.
 

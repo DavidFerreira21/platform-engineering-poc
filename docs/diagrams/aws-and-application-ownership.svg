@@ -18,7 +18,7 @@ text{font-family:system-ui,-apple-system,sans-serif;fill:#f2f7ff}.subtitle,.body
 <text x="323" y="239" font-size="20" font-weight="700">Hub • conta de plataforma</text><text x="323" y="266" font-size="16" class="body">Argo CD central → IaC Stack → Argo Workflows</text><text x="323" y="289" font-size="16" class="body">Terraform: plan, política, aprovação quando exigida e apply</text>
 <path class="line" d="M752 258H786"/>
 <rect class="box" x="792" y="204" width="345" height="109" rx="12"/>
-<text x="812" y="239" font-size="20" font-weight="700">Recursos AWS</text><text x="812" y="266" font-size="16" class="body">IAM, VPC, EKS, S3 e Aurora</text><text x="812" y="289" font-size="16" class="body">Ownership: Terraform</text>
+<text x="812" y="239" font-size="20" font-weight="700">Recursos AWS</text><text x="812" y="266" font-size="16" class="body">IAM, VPC, EKS, S3 e Aurora</text><text x="812" y="289" font-size="16" class="body">Ownership: Terraform (trilha principal)</text>
 <text x="63" y="342" font-size="15" class="body">Bootstrap do Hub: Terraform externo. Depois, a execução é coordenada pelo Hub.</text>
 
 <rect x="63" y="378" width="1074" height="71" rx="12" fill="#1b3246" stroke="#488685"/>
@@ -39,7 +39,7 @@ text{font-family:system-ui,-apple-system,sans-serif;fill:#f2f7ff}.subtitle,.body
 <rect class="box" x="862" y="524" width="275" height="104" rx="12"/>
 <text x="884" y="558" font-size="20" font-weight="700">EKS PCI / Non-PCI</text><text x="884" y="585" font-size="16" class="body">Deployment, Service e afins</text><text x="884" y="607" font-size="16" class="body">Ownership: Crossplane</text>
 <text x="63" y="654" font-size="15" class="body">Namespace e políticas compartilhadas: onboarding separado. Argo CD não sincroniza os objetos compostos.</text>
-<text x="63" y="677" font-size="15" class="body">O desenho indica responsabilidades lógicas e destinos dos objetos, não a localização do controller.</text>
+<text x="63" y="677" font-size="15" class="body">Crossplane roda nos EKS de workloads; o Argo CD local roda no Management da Spoke.</text>
 <text x="42" y="735" font-size="16" class="body">Topologia: Hub central → Spoke UAT com Management, PCI e Non-PCI. Produção é parte do desenho-alvo.</text>
 <text x="42" y="760" font-size="16" class="body">Desenho de referência: consulte o roteiro para distinguir implementação, checagem local e aceite AWS.</text>
 </svg>
