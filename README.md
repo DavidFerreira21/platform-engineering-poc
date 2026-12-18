@@ -18,11 +18,11 @@ Nesta POC, construímos uma plataforma interna para testar padrões de **Engenha
 
 [Infraestrutura AWS: contas, VPCs, sub-redes e conectividade](docs/infrastructure/README.md) · [Arquitetura lógica e responsabilidades](docs/architecture.md)
 
-![Fluxos da arquitetura: Terraform para AWS e Crossplane para objetos de aplicação no Kubernetes](docs/diagrams/aws-and-application-ownership.svg)
+![Arquitetura de referência da POC com Hub EKS, contas UAT e PROD, três personas e quatro camadas de ownership](docs/arquitetura%20Plataform.png)
 
 O desenho mostra a **topologia-alvo**. O Hub EKS concentra o Control Plane e o Workflow Plane. UAT e PROD têm contas AWS separadas, com infraestrutura compartilhada e destinos autorizados para workloads. A observabilidade mantém coleta e armazenamento por ambiente e centraliza a consulta na conta da plataforma.
 
-O **Platform Team** mantém a base e os contratos. O **DevOps Federado** gerencia a infraestrutura dos Domains por meio desses contratos. As **squads** são donas do código, do CI e da entrega das aplicações. No recorte do lab, o código e o CI de Faturas ficam em repo separado; o CD de referência fica nesta POC. Os desenhos não comprovam deploy em PROD. [Diagrama de fluxos](docs/diagrams/aws-and-application-ownership.svg) · [Topologia de contas e clusters](docs/arquitetura%20Plataform.png) · [Arquitetura detalhada](docs/architecture.md) · [Personas e responsabilidades](docs/adr/0007-personas-and-developer-experience.md)
+O **Platform Team** mantém a base e os contratos. O **DevOps Federado** gerencia a infraestrutura dos Domains por meio desses contratos. As **squads** são donas do código, do CI e da entrega das aplicações. No recorte do lab, o código e o CI de Faturas ficam em repo separado; o CD de referência fica nesta POC. Os desenhos não comprovam deploy em PROD. [Topologia de contas e clusters](docs/arquitetura%20Plataform.png) · [Arquitetura detalhada](docs/architecture.md) · [Personas e responsabilidades](docs/adr/0007-personas-and-developer-experience.md)
 
 ## Três fluxos centrais da POC
 
