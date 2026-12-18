@@ -4,9 +4,9 @@
 
 A Etapa 01 provisiona o Hub EKS com a capability Argo CD. Um teste manual valida o primeiro sync no próprio Hub. O Argo CD autogerenciado dos Management EKS atende à entrega de workloads nos destinos locais autorizados. [Roadmap](../learning-roadmap.md) · [ADR-0008](../adr/0008-managed-argocd-connectivity.md)
 
-![Fluxo GitOps de aplicações, do repositório até os objetos reconciliados](../diagrams/application-gitops-crossplane.svg)
+![Fluxo GitOps: Platform Add-ons, IaCStack e Domain Applications](./gitops-flow.png)
 
-[Visão geral de Terraform e aplicações](../diagrams/aws-and-application-ownership.svg) · [Diagrama anterior: Platform Add-ons e IaCStack](./gitops-flow.png)
+[Visualizar o diagrama em tamanho completo](./gitops-flow.png). A figura não detalha a reconciliação de aplicações com Crossplane, descrita no [ADR-0012](../adr/0012-crossplane-application-api.md).
 
 ## 1. Objetivo e princípio
 
