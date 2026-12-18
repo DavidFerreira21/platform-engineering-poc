@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 785" role="img" aria-labelledby="title desc">
+<title id="title">Arquitetura da POC: Terraform na AWS, Crossplane no Kubernetes</title>
+<desc id="desc">Dois fluxos complementares: o Hub coordena Terraform para provisionar a AWS; Argo CD entrega o pedido de microsserviço e Crossplane reconcilia os objetos Kubernetes. GitOps Bridge passa metadados sem transferir ownership.</desc>
+<defs><marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#adc7e9"/></marker><style>
+text{font-family:system-ui,-apple-system,sans-serif;fill:#f2f7ff}.subtitle,.body{fill:#c2d2e8}.eyebrow{font-weight:700;letter-spacing:1.5px}.box{fill:#132946;stroke:#35516d}.line{fill:none;stroke:#adc7e9;stroke-width:2.2;marker-end:url(#arr)}
+</style></defs>
+<rect width="1200" height="785" rx="24" fill="#09182c"/>
+<text x="42" y="49" font-size="15" class="eyebrow" fill="#80b3ff">PLATFORM ENGINEERING POC • ARQUITETURA</text>
+<text x="42" y="91" font-size="34" font-weight="750">Terraform na AWS, Crossplane no Kubernetes</text>
+<text x="42" y="121" font-size="18" class="subtitle">Um responsável por cada recurso. O GitOps sincroniza a intenção, não executa tudo.</text>
+
+<rect x="40" y="151" width="1120" height="209" rx="18" fill="#10233d" stroke="#416b9c"/>
+<text x="62" y="184" font-size="15" class="eyebrow" fill="#80b3ff">01 • INFRAESTRUTURA AWS</text>
+<rect class="box" x="63" y="204" width="195" height="109" rx="12"/>
+<text x="83" y="239" font-size="20" font-weight="700">Git</text><text x="83" y="266" font-size="16" class="body">Intenção IaCStack</text><text x="83" y="289" font-size="16" class="body">por entidade e ambiente</text>
+<path class="line" d="M263 258H296"/>
+<rect class="box" x="302" y="204" width="445" height="109" rx="12"/>
+<text x="323" y="239" font-size="20" font-weight="700">Hub • conta de plataforma</text><text x="323" y="266" font-size="16" class="body">Argo CD central → IaC Stack → Argo Workflows</text><text x="323" y="289" font-size="16" class="body">Terraform: plan, política, aprovação quando exigida e apply</text>
+<path class="line" d="M752 258H786"/>
+<rect class="box" x="792" y="204" width="345" height="109" rx="12"/>
+<text x="812" y="239" font-size="20" font-weight="700">Recursos AWS</text><text x="812" y="266" font-size="16" class="body">IAM, VPC, EKS, S3 e Aurora</text><text x="812" y="289" font-size="16" class="body">Ownership: Terraform</text>
+<text x="63" y="342" font-size="15" class="body">Bootstrap do Hub: Terraform externo. Depois, a execução é coordenada pelo Hub.</text>
+
+<rect x="63" y="378" width="1074" height="71" rx="12" fill="#1b3246" stroke="#488685"/>
+<text x="83" y="406" font-size="18" font-weight="700">GitOps Bridge • Terraform → SSM Parameter Store → ESO → Kubernetes</text>
+<text x="83" y="430" font-size="16" class="body">Passa referências não secretas. Não concede acesso, não publica o state e não transfere ownership.</text>
+
+<rect x="40" y="469" width="1120" height="228" rx="18" fill="#10273c" stroke="#428a86"/>
+<text x="62" y="503" font-size="15" class="eyebrow" fill="#7ce4cc">02 • APLICAÇÕES KUBERNETES • UAT</text>
+<rect class="box" x="63" y="524" width="238" height="104" rx="12"/>
+<text x="82" y="558" font-size="20" font-weight="700">Git • squad</text><text x="82" y="585" font-size="16" class="body">Pedido Microservice</text><text x="82" y="607" font-size="16" class="body">com imagem gerada no CI</text>
+<path class="line" d="M306 575H336"/>
+<rect class="box" x="342" y="524" width="211" height="104" rx="12"/>
+<text x="363" y="558" font-size="20" font-weight="700">Argo CD local</text><text x="363" y="585" font-size="16" class="body">Sincroniza o pedido</text><text x="363" y="607" font-size="16" class="body">no destino autorizado</text>
+<path class="line" d="M558 575H585"/>
+<rect x="591" y="524" width="234" height="104" rx="12" fill="#164239" stroke="#69c2a6"/>
+<text x="613" y="558" font-size="20" font-weight="700">Crossplane</text><text x="613" y="585" font-size="16" class="body">XRD + Composition</text><text x="613" y="607" font-size="16" class="body">Reconcilia pela API</text>
+<path class="line" d="M830 575H856"/>
+<rect class="box" x="862" y="524" width="275" height="104" rx="12"/>
+<text x="884" y="558" font-size="20" font-weight="700">EKS PCI / Non-PCI</text><text x="884" y="585" font-size="16" class="body">Deployment, Service e afins</text><text x="884" y="607" font-size="16" class="body">Ownership: Crossplane</text>
+<text x="63" y="654" font-size="15" class="body">Namespace e políticas compartilhadas: onboarding separado. Argo CD não sincroniza os objetos compostos.</text>
+<text x="63" y="677" font-size="15" class="body">O desenho indica responsabilidades lógicas e destinos dos objetos, não a localização do controller.</text>
+<text x="42" y="735" font-size="16" class="body">Topologia: Hub central → Spoke UAT com Management, PCI e Non-PCI. Produção é parte do desenho-alvo.</text>
+<text x="42" y="760" font-size="16" class="body">Desenho de referência: consulte o roteiro para distinguir implementação, checagem local e aceite AWS.</text>
+</svg>
