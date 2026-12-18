@@ -1,10 +1,7 @@
-# Faturas UAT — aplicação
+# Faturas UAT — pedido da aplicação
 
-Manifests Kustomize para o EKS **PCI**, no namespace preparado `faturas`. Não há Ingress, LoadBalancer nem acesso público ao serviço.
+O Argo CD local sincroniza `microservice.yaml` no EKS PCI, no namespace `faturas` preparado no onboarding. O Crossplane reconcilia o Deployment, o Service ClusterIP e o ServiceAccount `faturas`. O pedido fixa o digest usado pelo servidor e pelo init container.
 
-- `bridge.yaml`: o ESO no PCI lê os seis valores permitidos no Parameter Store e materializa `faturas-runtime`. Ele contém **metadados**, inclusive o ARN da credencial (identificador, não senha); não lê Secrets Manager.
-- `deployment.yaml`: usa o ServiceAccount `faturas` com EKS Pod Identity. O próprio app usa o SDK para acessar o bucket e ler a credencial exata no Secrets Manager, e conecta ao PostgreSQL com TLS. O init container prepara o schema de forma idempotente; o servidor continua com uma réplica.
-- `service.yaml`: ClusterIP HTTP; use acesso privado autorizado para testar. A liveness `/health` não depende da infraestrutura, e a readiness `/ready` verifica banco e bucket.
-- `kustomization.yaml`: fixa a mesma imagem versionada no servidor e no init container. O pacote no GitHub Container Registry é público e não usa Secret de pull.
+O ESO é instalado e sincronizado pelo Argo separadamente. `bridge.yaml` lê somente os metadados do Parameter Store e materializa `faturas-runtime`. O app usa EKS Pod Identity para acessar o bucket privado e ler a credencial exata do Aurora no Secrets Manager. A conexão PostgreSQL usa TLS; não imprima o Secret.
 
-Não faça backup ou dump do Secret na saída do lab. Para conferir a entrega offline: `kubectl kustomize data-plane/entity-a/domains/faturas/uat/application`.
+[Subir e validar no Lab 22](../../../../../../labs/22-uat-faturas.md).

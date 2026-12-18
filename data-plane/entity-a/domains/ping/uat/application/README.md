@@ -1,5 +1,5 @@
-# Ping UAT — Non-PCI
+# Ping UAT — pedido da aplicação
 
-Aplicação de exemplo no namespace `ping`: `GET /healthz` responde `pong`. Sem banco, bucket, identidade AWS ou exposição pública. O Argo CD da Spoke sincroniza esses manifests no EKS Non-PCI.
+O Argo CD local sincroniza `microservice.yaml` no EKS Non-PCI. O Crossplane reconcilia Deployment e Service ClusterIP. O namespace e o NodePool vêm do onboarding. O Ping não usa banco, bucket nem identidade AWS; `GET /healthz` retorna `pong`.
 
-O cluster precisa do NodePool `small-uat` e do namespace `ping`. Para ver os manifests sem acessar o cluster: `kubectl kustomize data-plane/entity-a/domains/ping/uat/application`.
+[Subir e validar no Lab 22](../../../../../../labs/22-uat-faturas.md).

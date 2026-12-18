@@ -1,0 +1,31 @@
+apiVersion: apiextensions.crossplane.io/v2
+kind: CompositeResourceDefinition
+metadata:
+  name: microservices.apps.platform.example
+spec:
+  group: apps.platform.example
+  scope: Namespaced
+  names:
+    kind: Microservice
+    plural: microservices
+  enforcedCompositionRef:
+    name: lab22-microservice
+  versions:
+    - name: v1alpha1
+      served: true
+      referenceable: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          x-kubernetes-validations:
+            - rule: "self.metadata.name == 'ping'"
+              message: Este perfil tem um unico microsservico de referencia.
+          properties:
+            spec:
+              type: object
+              required: [image]
+              properties:
+                image:
+                  type: string
+                  pattern: '^docker[.]io/library/busybox:1[.]37[.]0$'
+          required: [spec]

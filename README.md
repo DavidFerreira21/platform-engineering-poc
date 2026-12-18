@@ -4,15 +4,25 @@ Nesta POC, construímos uma plataforma interna para testar padrões de **Engenha
 
 [Laboratórios](labs/README.md) · [Mapa das pastas](docs/repository-structure.md) · [Roadmap](docs/learning-roadmap.md) · [Testes](tests/README.md)
 
+## Onde a POC está hoje
+
+| Estado | O que já sabemos |
+| --- | --- |
+| **Observado na AWS** | Hub EKS com primeiro sync do Argo CD e Simulator em `Verified`. Em uma rodada anterior da Spoke UAT, existiram os três EKS (Management, PCI e Non-PCI) e a rede necessária; o ambiente descartável foi desmontado. |
+| **Próximo aceite em UAT** | Confirmar onboarding do Argo local, acesso aos destinos e consumo do Bridge via ESO na trilha atual (Labs 16–17). Depois, S3 e Aurora (20–21), Faturas e Ping via Crossplane (22) e ingestão de observabilidade (26a–26c). |
+| **Desenho-alvo** | Consulta central de observabilidade, validação de isolamento PCI e conta de produção. A existência de guias ou código não comprova um apply nem um teste ponta a ponta. |
+
+É uma POC em evolução, não um ambiente permanente nem uma arquitetura validada em produção. [Evidências e próximos aceites](docs/learning-roadmap.md#estado-da-poc).
+
 ## Arquitetura
 
 [Infraestrutura AWS: contas, VPCs, sub-redes e conectividade](docs/infrastructure/README.md) · [Arquitetura lógica e responsabilidades](docs/architecture.md)
 
-![Arquitetura de referência da POC com Hub EKS, contas UAT e PROD, três personas e quatro camadas de ownership](docs/arquitetura%20Plataform.png)
+![Fluxos da arquitetura: Terraform para AWS e Crossplane para objetos de aplicação no Kubernetes](docs/diagrams/aws-and-application-ownership.svg)
 
 O desenho mostra a **topologia-alvo**. O Hub EKS concentra o Control Plane e o Workflow Plane. UAT e PROD têm contas AWS separadas, com infraestrutura compartilhada e destinos autorizados para workloads. A observabilidade mantém coleta e armazenamento por ambiente e centraliza a consulta na conta da plataforma.
 
-O **Platform Team** mantém a base e os contratos. O **DevOps Federado** gerencia a infraestrutura dos Domains por meio desses contratos. As **squads** são donas do código, do CI e da entrega das aplicações. No recorte do lab, o código e o CI de Faturas ficam em repo separado; o CD de referência fica nesta POC. A figura mostra a topologia-alvo de ambientes, não comprova deploy em PROD nem representa a API de aplicações proposta no ADR-0012. [Diagrama em tamanho completo](docs/arquitetura%20Plataform.png) · [Arquitetura detalhada](docs/architecture.md) · [Personas e responsabilidades](docs/adr/0007-personas-and-developer-experience.md)
+O **Platform Team** mantém a base e os contratos. O **DevOps Federado** gerencia a infraestrutura dos Domains por meio desses contratos. As **squads** são donas do código, do CI e da entrega das aplicações. No recorte do lab, o código e o CI de Faturas ficam em repo separado; o CD de referência fica nesta POC. Os desenhos não comprovam deploy em PROD. [Diagrama de fluxos](docs/diagrams/aws-and-application-ownership.svg) · [Topologia de contas e clusters](docs/arquitetura%20Plataform.png) · [Arquitetura detalhada](docs/architecture.md) · [Personas e responsabilidades](docs/adr/0007-personas-and-developer-experience.md)
 
 ## Três fluxos centrais da POC
 
@@ -32,19 +42,13 @@ Cada raiz Terraform escolhe os **metadados não secretos** que publica. As raíz
 
 ### 3. GitOps da plataforma e das aplicações
 
-O **Argo CD central** do Hub instala os componentes compartilhados e sincroniza as intenções de infraestrutura. O **Argo CD local** no Management da Spoke entrega aplicações aos clusters autorizados a partir dos repositórios das squads. Cada recurso Kubernetes tem um responsável pela sincronização; o GitOps local não é um segundo executor de infraestrutura. [Fluxo GitOps](docs/flows/gitops.md)
+O **Argo CD central** do Hub instala os componentes compartilhados e sincroniza as intenções de infraestrutura. O **Argo CD local** no Management da Spoke sincroniza as solicitações de microsserviço nos clusters autorizados. No Lab 22, as solicitações de referência ficam neste monorepo; o código e o CI de Faturas ficam no repositório da aplicação. Cada recurso Kubernetes tem um responsável pela sincronização; o GitOps local não é um segundo executor de infraestrutura. [Fluxo GitOps](docs/flows/gitops.md)
 
-> **Arquitetura-alvo:** Terraform via IaC Stack provisiona os recursos AWS, inclusive EKS. Dentro dos clusters, o Crossplane vai reconciliar a API de microsserviços e os recursos Kubernetes que ela compõe, como namespaces, Deployments e Services. O Argo CD sincroniza as declarações no Git; não gerencia os mesmos objetos gerados pelo Crossplane. O Lab 22 e o `make all` mantêm a implementação de referência atual até a validação da nova API. [Divisão de responsabilidades](docs/adr/0012-crossplane-application-api.md)
+> **Divisão escolhida:** Terraform via IaC Stack provisiona os recursos AWS, inclusive EKS. No [Lab 22](labs/22-uat-faturas.md), Crossplane reconcilia os objetos Kubernetes de Faturas e Ping a partir dos pedidos `Microservice`. O Argo CD sincroniza o pedido, não os objetos compostos. Namespaces compartilhados pertencem ao onboarding. O bootstrap de Pod Identity de Faturas preserva a exceção existente, via helper de CloudFormation do Lab 22; o Crossplane não assume esses recursos AWS. O caminho anterior de manifests diretos não é mantido como segunda opção ativa para essas aplicações. [ADR-0012](docs/adr/0012-crossplane-application-api.md)
 
 ## Execução completa
 
-[`make all`](labs/README.md) verifica a imagem pública e monta Hub, UAT, S3, Aurora e [Faturas no PCI e Ping no Non-PCI](labs/22-uat-faturas.md), seguidos da [observabilidade da Spoke UAT](labs/26a-uat-observability-infra.md). O bootstrap do Hub é o mesmo da trilha inicial. Cada apply Terraform exige revisão e aprovação. O Aurora e a infraestrutura AWS têm custo. Os serviços K8s são privados por padrão; [`make apps-ui`](labs/apoio/spoke-apps-alb.md) publica Faturas e Ping por dois ALBs HTTPS da UAT, com acesso IPv4 público e custo separado. É uma exceção para o lab descartável: subir, testar e desmontar, sem dados reais. O backend S3 do Terraform continua separado do ciclo da infraestrutura.
-
-## Onde a POC está hoje
-
-- **Hub EKS:** primeiro sync gerenciado a partir de `main` e Simulator concluído em `Verified` no EKS. [Bootstrap](labs/01-platform-management-cluster.md) · [Evidências do Simulator](labs/apoio/iacstack-simulator.md#evidências-de-aceite)
-- **UAT:** o roteiro separa IAM, Network e EKS, depois faz onboarding e consumo do Bridge. [Estado e próximos aceites](docs/learning-roadmap.md#estado-da-poc)
-- **Observabilidade:** topologia definida, com coleta por ambiente e consulta central. [Fluxo e critérios de aceite](docs/flows/observability.md)
+[`make all`](labs/README.md) verifica a imagem pública e monta Hub, UAT, S3, Aurora e [Faturas no PCI e Ping no Non-PCI](labs/22-uat-faturas.md), seguidos da [observabilidade da Spoke UAT](labs/26a-uat-observability-infra.md). A estação precisa de [Helm 3](labs/apoio/pre-requisitos.md#1-preparar-wsl2-e-ferramentas) para o Lab 22. O bootstrap do Hub é o mesmo da trilha inicial. Cada apply Terraform exige revisão e aprovação. O Aurora e a infraestrutura AWS têm custo. Os serviços K8s são privados por padrão; [`make apps-ui`](labs/apoio/spoke-apps-alb.md) publica Faturas e Ping por dois ALBs HTTPS da UAT, com acesso IPv4 público e custo separado. É uma exceção para o lab descartável: subir, testar e desmontar, sem dados reais. O backend S3 do Terraform continua separado do ciclo da infraestrutura.
 
 ## Acompanhar ou reproduzir
 

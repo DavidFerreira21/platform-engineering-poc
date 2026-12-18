@@ -4,21 +4,21 @@
 
 A Etapa 01 provisiona o Hub EKS com a capability Argo CD. Um teste manual valida o primeiro sync no próprio Hub. O Argo CD autogerenciado dos Management EKS atende à entrega de workloads nos destinos locais autorizados. [Roadmap](../learning-roadmap.md) · [ADR-0008](../adr/0008-managed-argocd-connectivity.md)
 
-![Fluxo GitOps: Platform Add-ons, IaCStack e Domain Applications](./gitops-flow.png)
+![Fluxo GitOps de aplicações, do repositório até os objetos reconciliados](../diagrams/application-gitops-crossplane.svg)
 
-[Visualizar o diagrama em tamanho completo](./gitops-flow.png)
+[Visão geral de Terraform e aplicações](../diagrams/aws-and-application-ownership.svg) · [Diagrama anterior: Platform Add-ons e IaCStack](./gitops-flow.png)
 
 ## 1. Objetivo e princípio
 
 O **Git é a fonte de verdade das configurações desejadas**. Argo CD sincroniza manifests com as APIs Kubernetes; cada controller especializado é responsável por transformar a intenção em recursos e acompanhar seu estado. O desenho separa **como a intenção é entregue** de **como a infraestrutura ou a aplicação é reconciliada**.
 
-O GitOps abrange quatro fluxos complementares:
+O quadro resume três fluxos de sincronização; o GitOps Bridge conecta infraestrutura e aplicações.
 
 | Fluxo | Entrada declarativa | Responsável pela execução/reconciliação | Resultado |
 | --- | --- | --- | --- |
 | **Platform GitOps** | Catálogo de add-ons e Applications | Argo CD central | Componentes Kubernetes da plataforma |
 | **Infrastructure GitOps — Terraform** | CR `IaCStack` | IaC Stack Controller → Argo Workflows → Terraform Executor | ConfigMap no Simulator. Foundation, rede, IAM e EKS no alvo AWS |
-| **Domain GitOps** | Manifests de aplicações no repositório da squad | Argo CD local | Aplicações nos clusters PCI/Non-PCI autorizados |
+| **Domain GitOps** | Pedido `Microservice` em Git | Argo CD local sincroniza o pedido; Crossplane reconcilia os objetos | Aplicações nos clusters PCI/Non-PCI autorizados |
 
 > **Importante:** o diagrama é **lógico**, não prova de conectividade entre VPCs/landing zones nem de recursos AWS já implantados. O Argo CD central sincroniza a intenção, não executa Terraform.
 
@@ -81,7 +81,7 @@ O Argo CD **central** instala e mantém a configuração-base do **Argo CD local
 
 A squad mantém **código, testes, pipeline CI/CD e manifests Kubernetes em repositório próprio**, separado do monorepo da POC. O CI publica uma imagem e propõe uma mudança declarativa de versão. Após revisão, o Argo CD local sincroniza a aplicação; a pipeline não realiza deployment imperativo como caminho padrão.
 
-No modelo-alvo, o Argo CD local sincroniza a declaração de microsserviço, e Crossplane reconcilia os objetos Kubernetes que a composição gera. A mesma aplicação não é entregue em paralelo pelos manifests diretos e pela composição. O Lab 22 preserva a entrega direta até a validação. [ADR-0012](../adr/0012-crossplane-application-api.md).
+No Lab 22, o Argo CD local sincroniza a declaração de microsserviço e Crossplane reconcilia os objetos Kubernetes gerados pela composição em cada destino. A mesma aplicação não é entregue em paralelo por manifests diretos e pela composição. A validação ponta a ponta na AWS é um aceite separado. [ADR-0012](../adr/0012-crossplane-application-api.md).
 
 **Nenhum recurso Kubernetes pode ser administrado por dois reconciliadores simultaneamente.** Os limites são aplicados por AppProjects, RBAC, admission policies, permissões de repositório e identidades. Em particular, Argo CD local não administra os add-ons corporativos cujo owner é o Argo central.
 

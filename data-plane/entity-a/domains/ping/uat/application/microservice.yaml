@@ -1,0 +1,7 @@
+apiVersion: apps.platform.example/v1alpha1
+kind: Microservice
+metadata:
+  name: ping
+  namespace: ping
+spec:
+  image: docker.io/library/busybox:1.37.0

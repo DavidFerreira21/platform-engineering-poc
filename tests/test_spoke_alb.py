@@ -41,7 +41,9 @@ class SpokeAlbTest(unittest.TestCase):
             self.assertEqual(json.loads(ingress["metadata"]["annotations"]["alb.ingress.kubernetes.io/listen-ports"]), [{"HTTPS": 443}])
             self.assertEqual(ingress["spec"]["ingressClassName"], f"{domain}-lab-ui")
             self.assertEqual(ingress["spec"]["rules"][0]["http"]["paths"][0]["backend"]["service"]["name"], domain)
-            svc = yaml.safe_load((BASE / domain / "uat/application/service.yaml").read_text())
+            composition = yaml.safe_load((ROOT / f"control-plane/crossplane/lab22/{tier}/composition.yaml").read_text())
+            specs = composition["spec"]["pipeline"][0]["input"]["resources"]
+            svc = next(x["base"] for x in specs if x["base"]["kind"] == "Service")
             self.assertEqual(svc["spec"]["type"], "ClusterIP")
             result = self.bash(f"""spoke_alb_class_manifest {domain} 'arn:aws:acm:us-east-1:111122223333:certificate/fixture'                                   '["subnet-1","subnet-2","subnet-3"]' '["8.8.8.8/32"]'""")
             params, klass = json.loads(result.stdout)["items"]

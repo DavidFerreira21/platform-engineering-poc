@@ -23,6 +23,8 @@ jobs:
           bash -n labs/preflight.sh
           bash -n labs/uat.sh
           bash -n labs/workload-private.sh
+          bash -n labs/lab22-crossplane.sh
+          bash -n tests/run_lab22_crossplane_kind.sh
           bash -n labs/argocd-local.sh
           bash -n labs/spoke-apps-alb.sh
           bash -n labs/observability-uat.sh
@@ -35,6 +37,7 @@ jobs:
           python3 -B -m unittest discover -s tests -p 'test_lab_make.py'
           python3 -B -m unittest discover -s tests -p 'test_contoso*.py'
           python3 -B -m unittest discover -s tests -p 'test_spoke_alb.py'
+          python3 -B -m unittest discover -s tests -p 'test_lab22_crossplane.py'
           python3 -B -m unittest discover -s tests -p 'test_bridge_values.py'
           python3 -B -m unittest discover -s tests -p 'test_observability_uat.py'
       - name: Instalar Terraform para validar o Simulator
@@ -66,3 +69,15 @@ jobs:
           assert target["region"] and target["accountId"]
           assert common["terraform"]["backend"]["use_lockfile"]
           PY
+
+  lab22-crossplane-kind:
+    name: Lab 22 Crossplane on Kind
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: helm/kind-action@v1.12.0
+        with:
+          cluster_name: lab22
+      - name: Validate native composition lifecycle without AWS
+        run: bash tests/run_lab22_crossplane_kind.sh kind-lab22
