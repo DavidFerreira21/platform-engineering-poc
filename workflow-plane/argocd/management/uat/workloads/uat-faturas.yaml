@@ -8,9 +8,9 @@ spec:
   source:
     repoURL: https://github.com/DavidFerreira21/platform-engineering-poc.git
     targetRevision: main
-    path: data-plane/entity-a/domains/faturas/uat/application
-    directory:
-      include: '{microservice.yaml,bridge.yaml}'
+    path: data-plane/entity-a/domains/faturas/uat/application/chart
+    helm:
+      valueFiles: [values.yaml]
   destination:
     name: entity-a-uat-pci
     namespace: faturas
@@ -19,6 +19,6 @@ spec:
       enabled: true
       selfHeal: true
       prune: false
-    syncOptions: [ServerSideApply=true]
+    syncOptions: [ServerSideApply=true, FailOnSharedResource=true]
     retry:
       limit: 5

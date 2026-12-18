@@ -8,9 +8,9 @@ spec:
   source:
     repoURL: https://github.com/DavidFerreira21/platform-engineering-poc.git
     targetRevision: main
-    path: data-plane/entity-a/domains/ping/uat/application
-    directory:
-      include: 'microservice.yaml'
+    path: data-plane/entity-a/domains/ping/uat/application/chart
+    helm:
+      valueFiles: [values.yaml]
   destination:
     name: entity-a-uat-nonpci
     namespace: ping
@@ -19,5 +19,6 @@ spec:
       enabled: true
       selfHeal: true
       prune: false
+    syncOptions: [ServerSideApply=true, FailOnSharedResource=true]
     retry:
       limit: 5

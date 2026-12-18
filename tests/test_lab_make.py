@@ -34,9 +34,11 @@ class LabMakeTest(unittest.TestCase):
         self.assertEqual(make("-n", "app-infra").strip(), "python3 labs/run_steps.py 20 21")
         self.assertEqual(make("-n", "faturas").strip(), "python3 labs/run_steps.py 22")
 
-    def test_crossplane_only_in_lab22_and_not_in_the_hub_bootstrap(self):
+    def test_helm_runs_through_argocd_and_crossplane_is_not_in_active_recipe(self):
         steps = make("show-steps")
-        self.assertEqual(steps.count("uat_crossplane_install "), 2)
+        self.assertEqual(steps.count("uat_helm_guard "), 2)
+        self.assertNotIn("helm install", steps)
+        self.assertNotIn("uat_crossplane_", steps)
         self.assertNotIn("crossplane", steps.split("# Etapa 22")[0].lower())
         self.assertNotIn("crossplane", (ROOT /
             "workflow-plane/argocd/hub/bootstrap/namespaces.yaml").read_text().lower())

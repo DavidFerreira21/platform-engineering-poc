@@ -19,6 +19,6 @@ O Control Plane publica o CRD `IaCStack` na Etapa 03. Na Etapa 04, instala o con
 
 A Etapa 13 aplica a stack IAM da UAT; Network e EKS seguem nas Etapas 14–15, com plano governado e aprovação humana. As Etapas 28 e 29 validam drift e reconciliação por políticas na AWS. [Roadmap](../docs/learning-roadmap.md) · [ADR-0006](../docs/adr/0006-terraformrun-and-application-ci.md)
 
-Crossplane permanece como evolução futura e não faz parte da instalação ativa. [Decisão](../docs/adr/0011-iacstack-central-first.md)
+Crossplane permanece como evolução futura e não faz parte da instalação ativa. [Proposta adiada](../docs/adr/0012-crossplane-application-api.md)
 
 [← Início](../README.md) · [Arquitetura](../docs/architecture.md)

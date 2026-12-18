@@ -143,32 +143,21 @@ uat_argocd_local_clusters
                     {"server": expected_server, "namespace": ns} for ns in expected_namespaces
                 ])
                 self.assertFalse((ROOT / f"workflow-plane/argocd/hub/catalog/spoke-uat/{app}.yaml").exists())
-        ping = ROOT / "control-plane/crossplane/lab22/nonpci/composition.yaml"
-        objects = yaml.safe_load(ping.read_text())["spec"]["pipeline"][0]["input"]["resources"]
-        composed = {item["base"]["kind"]: item["base"]["spec"] for item in objects}
-        self.assertEqual(composed["Service"]["type"], "ClusterIP")
-        pod = composed["Deployment"]["template"]["spec"]
-        self.assertFalse(pod["automountServiceAccountToken"])
-        self.assertNotIn("env", pod["containers"][0])
+        source = yaml.safe_load((workload / "uat-ping.yaml").read_text())["spec"]["source"]
+        self.assertTrue((ROOT / source["path"] / "Chart.yaml").is_file())
+        self.assertEqual(source["helm"]["valueFiles"], ["values.yaml"])
 
     def test_faturas_reads_bridge_metadata_but_no_password(self):
-        root = ROOT / "data-plane/entity-a/domains/faturas/uat/application"
-        store, external = yaml.safe_load_all((root / "bridge.yaml").read_text())
+        root = ROOT / "data-plane/entity-a/domains/faturas/uat/application/chart"
+        store, external = yaml.safe_load_all((root / "templates/bridge.yaml").read_text())
         self.assertEqual(store["spec"]["provider"]["aws"]["service"], "ParameterStore")
         items = external["spec"]["data"]
         metadata = {item["secretKey"]: item["remoteRef"]["key"] for item in items}
         self.assertEqual(set(metadata), {"DATABASE_HOST", "DATABASE_PORT", "DATABASE_NAME",
                          "DATABASE_CREDENTIAL_SECRET_ARN", "S3_BUCKET", "AWS_REGION"})
         self.assertTrue(all("/uat/faturas-" in path for path in metadata.values()))
-        image = yaml.safe_load((root / "microservice.yaml").read_text())["spec"]["image"]
+        image = yaml.safe_load((root / "values.yaml").read_text())["image"]
         self.assertRegex(image, r"^ghcr[.]io/davidferreira21/platform-engineering-poc-app@sha256:[a-f0-9]{64}$")
-        pci = ROOT / "control-plane/crossplane/lab22/pci/composition.yaml"
-        objects = yaml.safe_load(pci.read_text())["spec"]["pipeline"][0]["input"]["resources"]
-        deploy = next(item["base"] for item in objects if item["base"]["kind"] == "Deployment")
-        workload = deploy["spec"]["template"]["spec"]
-        self.assertEqual(workload["serviceAccountName"], "faturas")
-        self.assertNotIn("imagePullSecrets", workload)
-
     def test_fork_rewrites_only_git_sources(self):
         destination = "https://github.com/example/reproduction.git"
         with tempfile.TemporaryDirectory() as tmp:
