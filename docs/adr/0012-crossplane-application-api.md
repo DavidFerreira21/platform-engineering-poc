@@ -17,7 +17,7 @@ A POC quer permitir que a squad declare um microsserviço na API do Kubernetes s
 | Testar código, construir e publicar a imagem | CI no repositório da aplicação |
 | Disponibilizar metadados não secretos da AWS à aplicação | GitOps Bridge existente: Terraform publica em SSM e ESO disponibiliza no Kubernetes |
 
-O Crossplane não cria nem gerencia o EKS na AWS, o banco ou o bucket. O bootstrap existente da identidade da aplicação permanece separado; esta mudança não transfere roles ou associações AWS entre ferramentas. O pedido de microsserviço consome as referências aprovadas; se faltar infraestrutura, a evolução entra no fluxo Terraform. O Argo CD sincroniza o pedido e as definições GitOps; objetos gerados pela composição não devem ser aplicados diretamente pelo Argo CD.
+O Crossplane não cria nem gerencia o EKS na AWS, o banco ou o bucket. O bootstrap existente de IAM e Pod Identity da aplicação permanece separado, via helper de CloudFormation do Lab 22. Esta exceção já existente não transfere roles ou associações AWS ao Crossplane. O pedido de microsserviço consome as referências aprovadas; se faltar infraestrutura, a evolução entra no fluxo Terraform. O Argo CD sincroniza o pedido e as definições GitOps; objetos gerados pela composição não devem ser aplicados diretamente pelo Argo CD.
 
 ## Escopo e validação
 
