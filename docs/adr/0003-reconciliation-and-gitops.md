@@ -12,7 +12,7 @@
 
 **Telemetria.** O IaCStack já expõe logs JSON, Events e métricas nativas e por CR, sem dependência de backends. O desenho AWS prevê um Collector em cada EKS do Environment e envio direto ao AMP. Logs e traces seguem para o Gateway no Management EKS e a visualização é centralizada no Managed Grafana. A telemetria essencial do IaCStack no Hub segue para CloudWatch. [ADR-0010](0010-observability-topology.md)
 
-**Consequências:** Crossplane não monitora Git, apenas a API. Credenciais IAM precisam de associação autorizada por Environment e validação de Domain. O Argo CD local pode precisar de segregação de acesso PCI. Terraform só converge quando é executado; indisponibilidade do Hub interrompe reconciliação das Capabilities centrais, não necessariamente os workloads.
+**Consequências da trilha vigente:** Helm não é um reconciliador separado; o Argo CD local controla os workloads do Lab 22. Credenciais IAM precisam de associação autorizada por Environment e validação de Domain. O Argo CD local pode precisar de segregação de acesso PCI. Terraform só converge quando é executado; indisponibilidade do Hub interrompe reconciliação das Capabilities centrais, não necessariamente os workloads.
 
 ## Applications e sincronização no Hub
 

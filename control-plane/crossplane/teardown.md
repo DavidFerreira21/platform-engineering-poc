@@ -1,4 +1,6 @@
-# Teardown — Crossplane (Etapas 07–08)
+# Teardown histórico — Crossplane (Etapas 07–08)
+
+> Somente para ambientes que executaram os ensaios históricos no Hub. O Lab 22 ativo usa Helm e Argo CD e não requer este procedimento. Para o antigo protótipo de apps com Crossplane, use o procedimento da revisão que o instalou.
 
 Executar com o Hub, o Argo CD e o Crossplane ainda disponíveis. Não remover o Core enquanto houver XRs, Providers ou recursos externos de outras etapas.
 

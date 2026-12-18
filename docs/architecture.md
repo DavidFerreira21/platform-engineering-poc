@@ -22,7 +22,7 @@ A **Entity** reúne a operação organizacional. Um **Environment** (UAT/PROD) �
 
 ![Diagrama de arquitetura de referência com Hub, contas AWS UAT/PROD, quatro camadas e três personas](arquitetura%20Plataform.png)
 
-[Abrir diagrama em tamanho completo](arquitetura%20Plataform.png). A figura mostra a topologia-alvo e não detalha a API de aplicações descrita no ADR-0012. No desenho de topologia, “Entidade A” corresponde ao ID técnico `entity-a`, chamado Contoso Bank na trilha atual. PROD/PRD e observabilidade distribuída não estão ativos neste recorte.
+[Abrir diagrama em tamanho completo](arquitetura%20Plataform.png). O desenho resume as fronteiras do Argo CD; a [entrega com Helm](../labs/22-uat-faturas.md) está detalhada no Lab 22. No desenho de topologia, “Entidade A” corresponde ao ID técnico `entity-a`, chamado Contoso Bank na trilha atual. PROD/PRD e observabilidade distribuída não estão ativos neste recorte.
 
 A topologia-alvo abrange o Hub EKS, as spokes, as Capabilities AWS, o GitOps Bridge e o plano de observabilidade. O estado dos aceites, as dependências entre etapas e as evidências ficam no roteiro. [Estado da POC](learning-roadmap.md#estado-da-poc)
 
@@ -208,16 +208,16 @@ flowchart LR
 
 A trilha usa o mesmo contrato central que entrega Foundation e Entity Core. A intenção identifica `entity` e `environment`; a esteira resolve conta, região, role e state autorizado. As ofertas `ObjectStorage` e `Database` estão nos Labs 20–21; a homologação ponta a ponta na AWS permanece separada. [Fluxo do IaCStack](flows/iacstack.md) · [Decisão de escopo](adr/0011-iacstack-central-first.md)
 
-### Domain Applications: GitHub Actions + GitOps local
+### Domain Applications: GitHub Actions → Helm → Argo CD local
 
 ```text
-repositorio-da-aplicacao/k8s/overlays/<env>/ (Git da squad)
-  → Argo CD no Management EKS daquele Environment
-  → EKS PCI ou Non-PCI permitido
-  → Namespaces / quotas / policies / Deployments / Services
+Repositório da squad: código + CI → imagem publicada no GHCR
+Git da POC no Lab 22: chart + values.yaml → Argo CD do Management
+  → Helm renderiza Deployment, Service e demais objetos do chart
+  → Argo CD aplica e reconcilia no EKS PCI ou Non-PCI autorizado
 ```
 
-O código, as pipelines GitHub Actions **e os manifests Kubernetes da aplicação** ficarão **juntos no repositório separado da squad** (não neste monorepo). A pipeline publica imagem e propõe mudanças GitOps; o Argo CD local aplica os manifests aprovados. **Manifests de Infrastructure Capabilities** continuam no monorepo sob gestão do DevOps Federado. Nenhum recurso Kubernetes deve ser sincronizado por ambos os Argo CDs. O controle PCI requer avaliação das permissões de acesso e eventual segregação do GitOps local.
+No Lab 22, o código e o CI de Faturas já estão no repositório da aplicação; os charts, os valores e as Applications de referência ficam no monorepo. No modelo federado futuro, a squad pode manter sua configuração de entrega no próprio repositório. O CI publica a imagem; a promoção propõe um novo digest no Git. Nem o CI nem o Hub aplicam esses workloads diretamente. **Infrastructure Capabilities** continuam no monorepo sob gestão federada, executadas por IaC Stack e Terraform. Namespaces e controles compartilhados são do onboarding, não dos charts das aplicações.
 
 **Lab 22: aplicações com Helm.** O Argo CD local renderiza os charts a partir do Git e sincroniza Faturas no PCI e Ping no Non-PCI. Namespaces e controles compartilhados ficam no onboarding. CI, provisionamento AWS e GitOps Bridge mantêm seus responsáveis. O aceite AWS ainda precisa conferir prontidão e integração. Crossplane é uma [evolução futura](adr/0012-crossplane-application-api.md), não uma dependência deste fluxo.
 
