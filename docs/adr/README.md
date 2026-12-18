@@ -18,6 +18,6 @@ Os ADRs registram as **decisões arquiteturais vigentes** e, quando necessário,
 | [**0011**](0011-iacstack-central-first.md) | IaC Stack e Terraform centralizados no Hub |
 | [**0012**](0012-crossplane-application-api.md) | Terraform para recursos AWS; Crossplane para a API e os recursos Kubernetes de aplicações |
 
-Diagramas: [Ownership entre Terraform, GitOps e Crossplane](../diagrams/aws-and-application-ownership.svg) · [Topologia e personas](../arquitetura%20Plataform.png).
+Diagrama visual: [Arquitetura de referência com as três personas](../arquitetura%20Plataform.png).
 
 Documento principal: [Arquitetura](../architecture.md) · [Estrutura](../repository-structure.md) · [Roadmap](../learning-roadmap.md)
