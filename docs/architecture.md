@@ -20,9 +20,9 @@ A **Entity** reúne a operação organizacional. Um **Environment** (UAT/PROD) �
 
 **Fluxos técnicos.** [GitOps Flow](flows/gitops.md) · [IaCStack Flow](flows/iacstack.md) · [GitOps Bridge Flow](flows/gitops-bridge.md) · [Fluxo de observabilidade](flows/observability.md).
 
-![Divisão de ownership entre Terraform, Argo CD e Crossplane](arquitetura%20Plataform.png)
+![Divisão de ownership entre Terraform, Argo CD e Crossplane](diagrams/aws-and-application-ownership.svg)
 
-[Fluxo GitOps detalhado](flows/gitops.md) · [Topologia de contas e clusters em tamanho completo](arquitetura%20Plataform.png). No desenho de topologia, “Entidade A” corresponde ao ID técnico `entity-a`, chamado Contoso Bank na trilha atual. PROD/PRD e observabilidade distribuída não estão ativos neste recorte.
+[Abrir o diagrama de fluxos](diagrams/aws-and-application-ownership.svg) · [Topologia de contas e clusters](arquitetura%20Plataform.png). No desenho de topologia, “Entidade A” corresponde ao ID técnico `entity-a`, chamado Contoso Bank na trilha atual. PROD/PRD e observabilidade distribuída não estão ativos neste recorte.
 
 A topologia-alvo abrange o Hub EKS, as spokes, as Capabilities AWS, o GitOps Bridge e o plano de observabilidade. O estado dos aceites, as dependências entre etapas e as evidências ficam no roteiro. [Estado da POC](learning-roadmap.md#estado-da-poc)
 
