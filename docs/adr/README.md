@@ -2,7 +2,7 @@
 
 [← Início](../../README.md) · [Arquitetura](../architecture.md) · [Estado da POC](../learning-roadmap.md#estado-da-poc)
 
-Os ADRs registram as **decisões arquiteturais vigentes** e, quando necessário, propostas históricas identificadas como adiadas ou em reavaliação. Decisões substituídas também podem ser consultadas no histórico Git. O [ADR-0011](0011-iacstack-central-first.md) mantém a trilha AWS centralizada; o [ADR-0012](0012-crossplane-application-api.md) registra Crossplane na arquitetura-alvo de aplicações, sem alterar a trilha ativa. Nenhum ADR comprova implantação de recursos.
+Os ADRs registram as **decisões arquiteturais vigentes** e, quando necessário, propostas históricas identificadas como adiadas ou em reavaliação. Decisões substituídas também podem ser consultadas no histórico Git. O [ADR-0011](0011-iacstack-central-first.md) mantém a trilha AWS centralizada; o [ADR-0012](0012-crossplane-application-api.md) registra Crossplane como API de aplicação do Lab 22, com validação AWS separada. Nenhum ADR comprova implantação de recursos.
 
 | Decisão | Tema |
 | :--- | :--- |
@@ -18,6 +18,6 @@ Os ADRs registram as **decisões arquiteturais vigentes** e, quando necessário,
 | [**0011**](0011-iacstack-central-first.md) | IaC Stack e Terraform centralizados no Hub |
 | [**0012**](0012-crossplane-application-api.md) | Terraform para recursos AWS; Crossplane para a API e os recursos Kubernetes de aplicações |
 
-Diagrama visual: [Arquitetura de referência com as três personas](../arquitetura%20Plataform.png).
+Diagramas: [Ownership entre Terraform, GitOps e Crossplane](../diagrams/aws-and-application-ownership.svg) · [Topologia e personas](../arquitetura%20Plataform.png).
 
 Documento principal: [Arquitetura](../architecture.md) · [Estrutura](../repository-structure.md) · [Roadmap](../learning-roadmap.md)
