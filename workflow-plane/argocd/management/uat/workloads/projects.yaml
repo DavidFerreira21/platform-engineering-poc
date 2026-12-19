@@ -11,6 +11,8 @@ spec:
   destinations:
     - server: PCI_EKS_ENDPOINT
       namespace: faturas
+    - server: PCI_EKS_ENDPOINT
+      namespace: observability
   clusterResourceWhitelist:
     - group: apiextensions.k8s.io
       kind: CustomResourceDefinition

@@ -24,9 +24,12 @@ class ObservabilityUatTest(unittest.TestCase):
             self.assertEqual(app["source"]["helm"]["valuesObject"]["serviceAccount"]["name"], backend)
         apps = {p: self.read(LOCAL_APPS / f"uat-otel-{p}.yaml")["spec"]
                 for p in ("gateway", "gateway-network", "management-runtime",
-                          "nonpci-runtime", "management-collector", "nonpci-collector")}
+                          "nonpci-runtime", "pci-runtime", "pci-collector", "management-collector", "nonpci-collector")}
         for part, app in apps.items():
-            expected = "entity-a-uat-nonpci" if part.startswith("nonpci") else "uat-management-observability-local"
+            tier = part.split("-")[0]
+            expected = f"entity-a-uat-{tier}" if tier in ("pci", "nonpci") else "uat-management-observability-local"
+            if tier == "pci":
+                self.assertEqual(app["project"], "faturas-uat")
             self.assertEqual(app["destination"], {"name": expected, "namespace": "observability"})
             self.assertTrue((ROOT / app["source"]["path"]).is_dir())
         infra = self.read(HUB_APPS / "entity-a-uat-observability.yaml")["spec"]
@@ -65,7 +68,7 @@ uat_register_management https://example.com/repo.git
         self.assertNotEqual(denied.returncode, 0)
         self.assertEqual(denied.stdout, "")
 
-    def test_nonpci_project_keeps_observability_on_workload_lab_reruns(self):
+    def test_workload_project_keeps_observability_on_workload_lab_reruns(self):
         paths = ROOT / "workflow-plane/argocd/management/uat/workloads/projects.yaml"
         projects = {p["metadata"]["name"]: p["spec"]
                     for p in yaml.safe_load_all(paths.read_text())}
@@ -75,10 +78,11 @@ uat_register_management https://example.com/repo.git
         ])
         self.assertEqual(projects["faturas-uat"]["destinations"], [
             {"server": "PCI_EKS_ENDPOINT", "namespace": "faturas"},
+            {"server": "PCI_EKS_ENDPOINT", "namespace": "observability"},
         ])
         registration = (ROOT / "labs/argocd-local.sh").read_text()
         self.assertIn("nonpci) ns=ping,observability; cluster_resources=false", registration)
-        self.assertIn("pci) ns=faturas; cluster_resources=true", registration)
+        self.assertIn("pci) ns=faturas,observability; cluster_resources=true", registration)
         helper = (ROOT / "labs/observability-uat.sh").read_text()
         self.assertIn("uat_argocd_local_clusters || return", helper)
         self.assertIn('uat_local_workload_projects "$obs_repository"', helper)
@@ -87,7 +91,7 @@ uat_register_management https://example.com/repo.git
         amp = "https://aps.example.com/api/v1/remote_write"
         gateway = "10.80.10.12:30417"
         for target, expected in (("management", {"DaemonSet", "Deployment"}),
-                                 ("nonpci", {"DaemonSet"})):
+                                 ("nonpci", {"DaemonSet"}), ("pci", {"DaemonSet"})):
             bash = r"""
 source labs/observability-uat.sh
 obs_repository=https://example.com/fake.git
@@ -107,7 +111,7 @@ obs_apply_local "$3-collector"
                 spec = json.loads(patch["patch"])["spec"]["template"]["metadata"]
                 self.assertEqual(spec["annotations"]["observability.platform.io/amp-remote-write-url"], amp)
                 self.assertEqual(spec["annotations"].get("observability.platform.io/gateway-endpoint"),
-                                 gateway if target == "nonpci" else None)
+                                 gateway if target != "management" else None)
 
     def test_infra_waits_for_eks_and_preserves_reverse_teardown(self):
         core = ROOT / "data-plane/entity-a/core-infrastructure/uat"
@@ -144,6 +148,18 @@ obs_apply_local "$3-collector"
         self.assertEqual(gateway["service"]["pipelines"]["logs"]["exporters"], ["otlphttp/loki"])
         self.assertEqual(gateway["service"]["pipelines"]["traces"]["exporters"], ["otlp/tempo"])
 
+    def test_pci_reuses_daemonset_with_own_config(self):
+        output = subprocess.check_output(["kubectl", "kustomize", str(SPOKE / "pci-collector")], text=True)
+        resources = {r["kind"]: r for r in yaml.safe_load_all(output)}
+        config = resources["ConfigMap"]
+        pod = resources["DaemonSet"]["spec"]["template"]["spec"]
+        self.assertEqual(pod["volumes"][0]["configMap"]["name"], config["metadata"]["name"])
+        cfg = yaml.safe_load(config["data"]["config.yaml"])
+        self.assertIn("/var/log/pods/faturas_faturas-*_*/faturas/*.log", cfg["receivers"]["filelog"]["include"])
+        self.assertNotIn("ping_", output)
+        self.assertIn("entity-a-uat-pci", output)
+        self.assertEqual(cfg["service"]["pipelines"]["logs"]["exporters"], ["otlp/gateway"])
+
     def test_nodeport_is_private_and_has_no_load_balancer(self):
         out = subprocess.check_output(
             ["helm", "template", "otel-test", str(SPOKE / "gateway-network"), "-n", "observability"],
@@ -157,7 +173,7 @@ obs_apply_local "$3-collector"
         self.assertNotIn("loadBalancerClass", svc["spec"])
         self.assertNotIn("annotations", svc["metadata"])
 
-    def test_cloudformation_identity_scopes_only_management_and_nonpci(self):
+    def test_cloudformation_identity_scopes_uat_collectors(self):
         class Loader(yaml.SafeLoader):
             pass
         Loader.add_multi_constructor("!", lambda loader, tag, node: {tag: loader.construct_scalar(node)})
@@ -166,7 +182,8 @@ obs_apply_local "$3-collector"
         pairs = {(r["Properties"]["ClusterName"], r["Properties"]["ServiceAccount"]) for r in resources.values()
                  if r["Type"] == "AWS::EKS::PodIdentityAssociation"}
         self.assertEqual(pairs, {("entity-a-uat-management", "loki"), ("entity-a-uat-management", "tempo"),
-                                 ("entity-a-uat-management", "otel-collector"), ("entity-a-uat-nonpci", "otel-collector")})
+                                 ("entity-a-uat-management", "otel-collector"), ("entity-a-uat-nonpci", "otel-collector"),
+                                 ("entity-a-uat-pci", "otel-collector")})
         rules = resources["CollectorRole"]["Properties"]["Policies"][0]["PolicyDocument"]["Statement"]
         self.assertEqual([rule["Action"] for rule in rules], ["aps:RemoteWrite"])
         self.assertNotIn("faturas", json.dumps(resources))

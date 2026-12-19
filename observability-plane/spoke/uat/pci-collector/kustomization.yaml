@@ -1,0 +1,10 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: observability
+resources:
+  - ../nonpci-collector
+configMapGenerator:
+  - name: otel-collector-config
+    namespace: observability
+    behavior: replace
+    files: [config.yaml=otel-collector-config.yaml]

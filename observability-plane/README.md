@@ -4,9 +4,9 @@
 
 ## Topologia-alvo
 
-A [trilha UAT](../labs/26a-uat-observability-infra.md), incluída no `make all` e retomável com `make observability-uat`, entrega o desenho da **Spoke**: Terraform para AMP e dois buckets, Loki/Tempo no Management via Argo do Hub, e Gateway/Collectors via Argo local. Management e Non-PCI entram primeiro, sem PCI. O Grafana central, PrivateLink de leitura e CloudWatch do Hub ficam na etapa seguinte; o aceite AWS desta revisão é separado.
+A [trilha UAT](../labs/26a-uat-observability-infra.md), incluída no `make all` e retomável com `make observability-uat`, entrega o desenho da **Spoke**: Terraform para AMP e dois buckets, Loki/Tempo no Management via Argo do Hub, e Gateway/Collectors via Argo local. Os três clusters da UAT usam o mesmo AMP e os mesmos backends. O Grafana central, PrivateLink de leitura e CloudWatch do Hub ficam na etapa seguinte; o aceite AWS desta revisão é separado.
 
-Na topologia-alvo, a conta da Plataforma oferece consulta central com **Amazon Managed Grafana** e usa **CloudWatch** para os sinais essenciais do Hub. Cada conta UAT ou PROD tem seus próprios destinos de armazenamento. Os EKS Management, PCI e Non-PCI coletam a telemetria local com OpenTelemetry. A ativação do perfil PCI depende da validação da fronteira de isolamento.
+Na topologia-alvo, a conta da Plataforma oferece consulta central com **Amazon Managed Grafana** e usa **CloudWatch** para os sinais essenciais do Hub. Cada conta UAT ou PROD tem seus próprios destinos de armazenamento. Os EKS Management, PCI e Non-PCI coletam a telemetria local com OpenTelemetry. O compartilhamento na UAT é exclusivo para testes com dados fictícios.
 
 | Sinal | Destino no Environment |
 | :--- | :--- |

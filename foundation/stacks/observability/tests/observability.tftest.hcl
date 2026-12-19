@@ -36,6 +36,22 @@ override_data {
   values = { value = "subnet-0123456789abcdef0,subnet-0123456789abcdef1,subnet-0123456789abcdef2" }
 }
 
+override_data {
+  target = data.aws_ssm_parameter.pci
+  values = { value = "subnet-0123456789abcdef3,subnet-0123456789abcdef4,subnet-0123456789abcdef5" }
+}
+
+override_data {
+  target = data.aws_subnet.pci
+  values = {
+    vpc_id                  = "vpc-0123456789abcdef0"
+    owner_id                = "111122223333"
+    map_public_ip_on_launch = false
+    cidr_block              = "10.81.96.0/20"
+    tags                    = { Tier = "web-pci" }
+  }
+}
+
 variables {
   entity      = "entity-a"
   environment = "uat"
@@ -47,7 +63,7 @@ run "separate_private_storage_and_bridge" {
   command = plan
 
   assert {
-    condition = length(aws_vpc_security_group_ingress_rule.otel_nodeport) == 3 && alltrue([
+    condition = toset(keys(aws_vpc_security_group_ingress_rule.otel_nodeport)) == toset(["0", "1", "2", "pci-0", "pci-1", "pci-2"]) && alltrue([
       for rule in aws_vpc_security_group_ingress_rule.otel_nodeport :
       rule.ip_protocol == "tcp" && rule.from_port == 30417 && rule.to_port == 30417 && rule.security_group_id == "sg-0123456789abcdef0"
     ])

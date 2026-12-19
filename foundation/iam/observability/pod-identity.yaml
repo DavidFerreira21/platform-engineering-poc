@@ -1,5 +1,5 @@
 AWSTemplateFormatVersion: '2010-09-09'
-Description: Identidades da observabilidade da Spoke UAT (Management e Non-PCI).
+Description: Identidades da observabilidade da Spoke UAT (Management, PCI e Non-PCI).
 Parameters:
   AmpWorkspaceId:
     Type: String
@@ -107,6 +107,7 @@ Resources:
                 aws:RequestTag/eks-cluster-arn:
                   - !Sub 'arn:${AWS::Partition}:eks:${AWS::Region}:${AWS::AccountId}:cluster/entity-a-uat-management'
                   - !Sub 'arn:${AWS::Partition}:eks:${AWS::Region}:${AWS::AccountId}:cluster/entity-a-uat-nonpci'
+                  - !Sub 'arn:${AWS::Partition}:eks:${AWS::Region}:${AWS::AccountId}:cluster/entity-a-uat-pci'
                 aws:RequestTag/kubernetes-namespace: observability
                 aws:RequestTag/kubernetes-service-account: otel-collector
       Policies:
@@ -130,6 +131,14 @@ Resources:
     Type: AWS::EKS::PodIdentityAssociation
     Properties:
       ClusterName: entity-a-uat-nonpci
+      Namespace: observability
+      ServiceAccount: otel-collector
+      RoleArn: !GetAtt CollectorRole.Arn
+
+  PciCollectorAssociation:
+    Type: AWS::EKS::PodIdentityAssociation
+    Properties:
+      ClusterName: entity-a-uat-pci
       Namespace: observability
       ServiceAccount: otel-collector
       RoleArn: !GetAtt CollectorRole.Arn

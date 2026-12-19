@@ -2,7 +2,7 @@
 
 [← Arquitetura](../architecture.md) · [ADR-0010](../adr/0010-observability-topology.md) · [Observability Plane](../../observability-plane/README.md) · [Padrões em avaliação](../../README.md#três-fluxos-centrais-da-poc)
 
-O fluxo descreve a **topologia-alvo da POC**. A [trilha da Spoke](../../labs/26a-uat-observability-infra.md) prepara a parte UAT, sem Grafana no Hub nesta mudança. O Argo CD do Hub entrega Loki e Tempo no Management e a intenção Terraform de AMP/S3; o Argo CD local entrega Gateway e coletores. O Non-PCI usa NodePort privado para ingestão OTLP sem TLS e sem autenticação do produtor, somente para sinais fictícios da UAT. O envio de métricas ao AMP mantém HTTPS e SigV4. A futura PrivateLink de leitura do Grafana é um caminho separado. O IaCStack já expõe sinais operacionais no ensaio inicial do Simulator. A coleta, os backends e a consulta central entram nas Etapas 26–27, começando por Management e Non-PCI em UAT. O diagrama mostra uma conta de Environment por vez. UAT e PROD seguem o mesmo modelo com recursos e permissões próprios.
+O fluxo descreve a **topologia-alvo da POC**. A [trilha da Spoke](../../labs/26a-uat-observability-infra.md) prepara a parte UAT, sem Grafana no Hub nesta mudança. O Argo CD do Hub entrega Loki e Tempo no Management e a intenção Terraform de AMP/S3; o Argo CD local entrega Gateway e coletores. PCI e Non-PCI usam NodePort privado para ingestão OTLP sem TLS e sem autenticação do produtor, somente para sinais fictícios da UAT. O envio de métricas ao AMP mantém HTTPS e SigV4. A futura PrivateLink de leitura do Grafana é um caminho separado. O IaCStack já expõe sinais operacionais no ensaio inicial do Simulator. A coleta, os backends e a consulta central entram nas Etapas 26–27, começando por Management, PCI e Non-PCI em UAT. O diagrama mostra uma conta de Environment por vez. UAT e PROD seguem o mesmo modelo com recursos e permissões próprios.
 
 ![Topologia-alvo com Grafana na conta da Plataforma, Collectors por EKS, AMP por ambiente e Loki e Tempo no Management EKS](observability-flow.png)
 
@@ -15,7 +15,7 @@ O fluxo descreve a **topologia-alvo da POC**. A [trilha da Spoke](../../labs/26a
 | Origem | Métricas | Logs e traces |
 | :--- | :--- | :--- |
 | EKS Non-PCI | OTel Collector local → AMP do ambiente via `remote_write` | OTel Collector local → OTel Gateway do Management EKS |
-| EKS PCI, após validação do isolamento | OTel Collector local → AMP autorizado | OTel Collector local → Gateway autorizado |
+| EKS PCI da UAT descartável | OTel Collector local → AMP autorizado | OTel Collector local → Gateway autorizado |
 | Management EKS | OTel Collector local → AMP do ambiente, incluindo o scrape do Argo CD local | OTel Collector local → Gateway no próprio cluster |
 | Hub da Plataforma | Métricas operacionais essenciais → CloudWatch do Hub | Logs e demais sinais operacionais aplicáveis → CloudWatch do Hub |
 
@@ -42,7 +42,7 @@ Atribuir Entity, Environment, cluster e serviço aos sinais de forma consistente
 
 | Etapa | Evidência esperada |
 | :--- | :--- |
-| **26a–26c — Spoke UAT** | Consultar uma série do Argo CD local no AMP e um log e um trace de teste do Non-PCI no Loki e no Tempo. O [guia de aceite](../../labs/apoio/observability-uat.md) não depende de Grafana. |
+| **26a–26c — Spoke UAT** | Consultar uma série do Argo CD local no AMP e um log e um trace de teste do Non-PCI no Loki e no Tempo. Consultar as sondas do Faturas no Loki pelo rótulo do cluster PCI. O [guia de aceite](../../labs/apoio/observability-uat.md) não depende de Grafana. |
 | **26 — Hub (planejado)** | Consultar os três sinais no Grafana, validar a leitura privada de Loki/Tempo e conferir sinais essenciais no CloudWatch. |
 | **27 — Falha controlada** | Interromper o Gateway em UAT. Confirmar no AMP amostras dos workloads com horário posterior ao início da falha. Gerar logs e traces identificáveis durante a interrupção e confirmar o alerta de um check fora do Management EKS. Após a recuperação, medir a fila entregue e a perda. Registrar custo de ingestão, consulta e armazenamento. |
 | **30 — PCI, quando autorizado** | Testar acesso à ingestão e consulta com identidades PCI e Non-PCI. Confirmar que acessos indevidos são negados no backend e que permissões na fonte de dados refletem a fronteira aprovada. |

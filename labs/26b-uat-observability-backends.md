@@ -6,7 +6,7 @@ Instalar os backends de logs e traces no Management EKS, pelo **Argo CD do Hub**
 
 ## O que será feito
 
-Os charts oficiais instalam Loki e Tempo em modo monolítico para o lab. O operador prepara o namespace, o RBAC e as Pod Identities dedicadas na conta UAT, seguindo o mesmo bootstrap usado nos outros labs. Essa credencial não é carregada pela pipeline Terraform. O Argo entrega os workloads e recebe por valores Helm somente os nomes dos buckets que o Bridge publicou.
+Os charts oficiais instalam Loki e Tempo em modo monolítico para o lab. O operador prepara o namespace, o RBAC e as Pod Identities dedicadas na conta UAT, seguindo o mesmo bootstrap usado nos outros labs. Essa credencial não é carregada pela pipeline Terraform. A mesma role de escrita no AMP atende os coletores do Management, PCI e Non-PCI via Pod Identity. Em uma UAT existente, repita a 26b para incluir a associação PCI. O Argo entrega os workloads e recebe por valores Helm somente os nomes dos buckets que o Bridge publicou.
 
 ### Sincronizar os backends
 
