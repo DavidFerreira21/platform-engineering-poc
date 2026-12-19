@@ -38,7 +38,7 @@ python3 labs/observability-hub.py --profile "$HUB_PROFILE" --account "$HUB_ACCOU
 
 No Explore, selecione **AMP | UAT** e consulte `up{job="spoke-argocd-application-controller"}`. Durante operação normal e no intervalo válido, obtenha `1`. Registre a consulta antes do anexo VPC, para repetir após a Etapa 26e.
 
-**CloudWatch do Hub:** verifique o grupo `/aws/eks/platform-hub/cluster` e eventos recentes, sem exportar o conteúdo de auditoria. O módulo EKS habilita por padrão `api`, `audit` e `authenticator`; isso não prova que stdout dos workloads chega ao CloudWatch. Se necessário, para o controller consulte logs e Events na API Kubernetes. Não marque o aceite AWS com base apenas no Terraform.
+**CloudWatch do Hub:** verifique o grupo `/aws/eks/platform-hub/cluster` e eventos recentes, sem exportar o conteúdo de auditoria. A configuração Terraform do Hub habilita `api`, `audit`, `authenticator`, `controllerManager` e `scheduler`. A declaração não comprova ingestão no grupo de logs; logs stdout dos workloads são outra fonte. Se necessário, para o controller consulte logs e Events na API Kubernetes. Não marque o aceite AWS com base apenas no Terraform.
 
 ```bash
 aws logs describe-log-streams --profile "$HUB_PROFILE" --region "$LAB_REGION" \
