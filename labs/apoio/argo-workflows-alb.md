@@ -1,5 +1,7 @@
 # Acesso ao Argo Workflows por ALB
 
+> Para avaliar a migração desta entrada, veja [Gateway API para as interfaces do lab](public-gateway-api.md). A trilha existente permanece com Ingress até o aceite na AWS.
+
 ## Objetivo
 
 Abrir a interface por HTTPS no DNS de um ALB público do Hub descartável, sem domínio próprio. O [acesso local](argo-workflows.md#3-acessar-a-interface-web) continua disponível.

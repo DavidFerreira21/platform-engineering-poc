@@ -1,5 +1,7 @@
 # Publicar Faturas e Ping por ALB (opcional)
 
+> Para avaliar a migração desta entrada, veja [Gateway API para as interfaces do lab](public-gateway-api.md). A trilha existente permanece com Ingress até o aceite na AWS.
+
 ## Objetivo
 
 Abrir **Faturas** do EKS PCI e a página de **Ping** do EKS Non-PCI pelo navegador, usando o DNS de dois ALBs públicos do EKS Auto Mode. As APIs dos clusters e os pods continuam privados. Os Services continuam sendo ClusterIP. Use somente os dados fictícios da POC; esse exercício não é atestado de conformidade PCI.

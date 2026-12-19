@@ -86,5 +86,44 @@ class SpokeAlbTest(unittest.TestCase):
         self.assertNotEqual(run().returncode, 0)
 
 
+
+class PublicGatewayTest(unittest.TestCase):
+    def render(self, target, cidr):
+        return subprocess.run(
+            ["python3", "labs/render-public-gateway.py", target,
+             "--certificate-arn", "arn:aws:acm:us-east-1:111122223333:certificate/12345678-1234-1234-1234-123456789abc",
+             "--subnet", "subnet-00000001", "--subnet", "subnet-00000002", "--cidr", cidr],
+            cwd=ROOT, text=True, capture_output=True,
+        )
+
+    def test_three_gateways_preserve_backend_and_exposure(self):
+        for target, service, port, protocol, health in (
+            ("argo-workflows", "argo-workflows-server", 2746, "HTTPS", "/"),
+            ("faturas", "faturas", 80, "HTTP", "/ready"),
+            ("ping", "ping", 80, "HTTP", "/healthz"),
+        ):
+            with self.subTest(target=target):
+                result = self.render(target, "8.8.8.8/32")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                group, alb, gateway, route = json.loads(result.stdout)["items"]
+                self.assertEqual([x["metadata"]["namespace"] for x in (group, alb, gateway, route)], [target] * 4)
+                self.assertEqual(alb["spec"]["scheme"], "internet-facing")
+                self.assertEqual(alb["spec"]["sourceRanges"], ["8.8.8.8/32"])
+                self.assertEqual(alb["spec"]["listenerConfigurations"][0]["protocolPort"], "HTTPS:443")
+                self.assertEqual(group["spec"]["defaultConfiguration"]["protocol"], protocol)
+                self.assertEqual(group["spec"]["defaultConfiguration"]["healthCheckConfig"]["healthCheckPath"], health)
+                self.assertEqual(gateway["spec"]["gatewayClassName"], "eks-auto-alb")
+                self.assertEqual(gateway["spec"]["listeners"], [{
+                    "name": "https", "protocol": "HTTPS", "port": 443,
+                    "allowedRoutes": {"namespaces": {"from": "Same"}},
+                }])
+                self.assertEqual(route["spec"]["rules"], [{"backendRefs": [{"name": service, "port": port}]}])
+
+    def test_admin_never_allows_public_internet_without_cidr_restriction(self):
+        self.assertNotEqual(self.render("argo-workflows", "0.0.0.0/0").returncode, 0)
+        self.assertNotEqual(self.render("management", "8.8.8.8/32").returncode, 0)
+        self.assertEqual(self.render("ping", "0.0.0.0/0").returncode, 0)
+
+
 if __name__ == "__main__":
     unittest.main()
