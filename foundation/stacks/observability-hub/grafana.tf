@@ -26,7 +26,7 @@ resource "aws_iam_role_policy" "uat_amp_reader" {
   role     = aws_iam_role.uat_amp_reader.id
   name     = "query-uat-workspace-only"
   policy = jsonencode({
-    Version   = "2012-10-17"
+    Version = "2012-10-17"
     Statement = [{
       Effect   = "Allow"
       Action   = ["aps:QueryMetrics", "aps:GetSeries", "aps:GetLabels", "aps:GetMetricMetadata"]

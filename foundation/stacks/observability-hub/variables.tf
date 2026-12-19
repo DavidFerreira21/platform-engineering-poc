@@ -5,7 +5,7 @@ variable "region" {
 
 variable "hub" {
   description = "Conta da Plataforma e sub-redes privadas em pelo menos duas AZs."
-  type        = object({
+  type = object({
     account_id = string
     profile    = string
     vpc_id     = string
@@ -15,7 +15,7 @@ variable "hub" {
 
 variable "uat" {
   description = "Conta UAT, sub-redes privadas Management e ID do workspace AMP já criado no Lab 26a."
-  type        = object({
+  type = object({
     account_id = string
     profile    = string
     vpc_id     = string
@@ -31,7 +31,7 @@ variable "grafana_admin_group_id" {
 
 variable "private_read" {
   description = "Só configure depois de o Gateway de leitura privado estar Programmed."
-  type        = object({
+  type = object({
     alb_dns           = string
     dns_zone          = string
     query_hostname    = string
