@@ -63,6 +63,8 @@ O `make all` chama `make observability-uat` depois da Etapa 22. Em uma UAT já m
 
 O [aceite dos sinais](apoio/observability-uat.md) usa dados sintéticos após a instalação. Grafana e consulta central pelo Hub ficam fora do recorte. A ingestão, o armazenamento e a computação geram custos.
 
+A consulta central é **opt-in**, sem alterar `make all`: [26d — Grafana e AMP](26d-hub-grafana.md) → [26e — consulta privada, Ping Pong e Faturas](26e-hub-private-observability.md).
+
 ## Como ler e reproduzir uma etapa
 
 Cada guia começa com **Objetivo** e **O que será feito**. Antes de cada bloco, o guia explica o que o comando faz e por quê. O **Resultado esperado** diz o que deve aparecer e qual etapa vem depois.

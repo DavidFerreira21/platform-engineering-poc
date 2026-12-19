@@ -1,0 +1,26 @@
+region                 = "us-east-1"
+grafana_admin_group_id = "<grupo no IAM Identity Center do Hub>"
+
+hub = {
+  account_id = "<12 dígitos>"
+  profile    = "platform-hub"
+  vpc_id     = "<VPC do Hub>"
+  subnet_ids = ["<sub-rede privada AZ 1>", "<sub-rede privada AZ 2>"]
+}
+
+uat = {
+  account_id = "<12 dígitos>"
+  profile    = "entity-a-uat"
+  vpc_id     = "<VPC UAT>"
+  subnet_ids = ["<sub-rede Management AZ 1>", "<sub-rede Management AZ 2>"]
+  amp_id     = "<workspace ID do Lab 26a>"
+}
+
+# Descomente no Lab 26e, depois do ALB interno Programmed.
+# private_read = {
+#   alb_dns           = "internal-exemplo.us-east-1.elb.amazonaws.com"
+#   dns_zone          = "observabilidade.privada.example"
+#   query_hostname    = "uat.observabilidade.privada.example"
+#   accept_ram_invite = true # false só com AWS RAM integrado à Organizations
+# }
+# endpoint_dns = "<DNS regional da associação do Resource Endpoint>"

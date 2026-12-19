@@ -1,6 +1,6 @@
 # Publicar Faturas e Ping por ALB (opcional)
 
-> Para avaliar a migração desta entrada, veja [Gateway API para as interfaces do lab](public-gateway-api.md). A trilha existente permanece com Ingress até o aceite na AWS.
+> Este é o fluxo legado e opcional (`make apps-ui`), fora de `make all`. O Lab 16 prepara somente a GatewayClass. Para avaliar a migração, veja [Gateway API para as interfaces do lab](public-gateway-api.md). O fluxo opcional mantém o Ingress até o aceite na AWS.
 
 ## Objetivo
 

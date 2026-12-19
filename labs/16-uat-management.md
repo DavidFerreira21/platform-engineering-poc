@@ -32,13 +32,28 @@ hub -n argocd wait application/uat-argocd application/uat-eso --for=jsonpath='{.
 uat_argocd_local_clusters
 ```
 
+## Preparar a entrada padrão dos três clusters, sem publicar serviços
+
+A etapa instala a classe compartilhada do EKS Auto Mode em Management, PCI e Non-PCI. Um `GatewayClass` não aloca balanceador nem abre tráfego: isso só acontece quando um recurso `Gateway` usa a classe. Faturas, Ping e os serviços do Management continuam sem publicação por padrão.
+
+O mesmo operador UAT usado no bootstrap precisa de `eks:DescribeCluster`, `eks:UpdateClusterConfig` e `eks:DescribeUpdate` nos três clusters da UAT, além da Access Entry administrativa já configurada para aplicar e conferir recursos de cluster. Não assuma a role de execução Terraform nem amplie os acessos do Argo CD. PCI e Non-PCI continuam privados e são acessados pelo relay autenticado já usado no Lab 22. A configuração de Gateway API é habilitada somente quando ausente, sem assumir a propriedade de CRDs previamente instalados. CRDs externos precisam servir a API v1. Se já estiver habilitada, a etapa só verifica os CRDs e a classe.
+
+<!-- make:up -->
+```bash
+source labs/workload-private.sh
+source labs/uat-gateway-baseline.sh
+uat_gateway_install management
+uat_gateway_install pci
+uat_gateway_install nonpci
+```
+
 ## Por que fizemos assim
 
 O Hub usa a conectividade gerenciada da capability para alcançar apenas o Management da Spoke. O Argo CD local usa a rede privada da VPC para chegar às APIs PCI e Non-PCI em HTTPS, assumindo uma role por destino. O Parameter Store publica metadados, não credenciais; o Argo CD reconhece os destinos pelos [Secrets nativos de cluster](https://argo-cd.readthedocs.io/en/stable/operator-manual/declarative-setup/#clusters), sem `argocd cluster add`. O ESO permanece em `external-secrets` para consumir os outros metadados na etapa seguinte.
 
 ## Resultado esperado
 
-As Applications `uat-argocd` e `uat-eso` estão `Synced` e `Healthy` no Hub. No Management, o Argo CD local recebeu o cadastro de `entity-a-uat-pci` e `entity-a-uat-nonpci`. O registro não prova sincronização: o RBAC e os workloads de cada destino entram no [Lab 22](22-uat-faturas.md). O consumo de metadados pelo ESO segue no [Lab 17](17-uat-bridge.md).
+As Applications `uat-argocd` e `uat-eso` estão `Synced` e `Healthy` no Hub. No Management, o Argo CD local recebeu o cadastro de `entity-a-uat-pci` e `entity-a-uat-nonpci`. Nos três clusters UAT, a classe `eks-auto-alb` deve estar `Accepted`, sem um ALB novo. O registro não prova sincronização: o RBAC e os workloads de cada destino entram no [Lab 22](22-uat-faturas.md). O consumo de metadados pelo ESO segue no [Lab 17](17-uat-bridge.md).
 
 ## O que observar
 
