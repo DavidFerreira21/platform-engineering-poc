@@ -1,0 +1,39 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: argo-workflows-gateway-ui
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: workflow-plane
+  source:
+    repoURL: https://github.com/DavidFerreira21/platform-engineering-poc.git
+    targetRevision: main
+    path: workflow-plane/argo-workflows/gateway
+    kustomize:
+      patches:
+        - target:
+            group: gateway.k8s.aws
+            kind: LoadBalancerConfiguration
+            name: argo-workflows-gateway-ui
+          patch: |-
+            - op: replace
+              path: /spec/listenerConfigurations/0/defaultCertificate
+              value: CERTIFICATE_ARN
+        - target:
+            group: gateway.networking.k8s.io
+            kind: Gateway
+            name: argo-workflows-gateway-ui
+          patch: |-
+            - op: replace
+              path: /spec/listeners/0/tls/options/gateway.k8s.aws~1certificate-arn
+              value: CERTIFICATE_ARN
+  destination:
+    server: HUB_EKS_ARN
+    namespace: argo-workflows
+  syncPolicy:
+    automated:
+      enabled: true
+      prune: false
+      selfHeal: true

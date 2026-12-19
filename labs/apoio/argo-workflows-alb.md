@@ -6,7 +6,7 @@ Abrir a interface por HTTPS no DNS de um ALB público do Hub descartável, sem d
 
 ## O que será feito
 
-O `make all` executa esta publicação após a Etapa 04 e antes da primeira aprovação da UAT. Para publicar separadamente depois da Etapa 02, execute `make argo-ui` na raiz com a sessão SSO ativa. A operação importa um certificado autoassinado no ACM e aplica o Gateway e a HTTPRoute versionados pelo lab. O ALB e os IPv4 públicos geram custo enquanto existirem. A tela de login ficará exposta à internet. Autorize a publicação somente no lab. Não execute se houver outra publicação em andamento.
+O `make all` executa esta publicação após a Etapa 04 e antes da primeira aprovação da UAT. Para publicar separadamente depois da Etapa 02, execute `make argo-ui` na raiz com a sessão SSO ativa e a revisão publicada. A operação importa um certificado autoassinado no ACM e registra uma Application separada para o Argo CD reconciliar o Gateway e a HTTPRoute versionados. O ALB e os IPv4 públicos geram custo enquanto existirem. A tela de login ficará exposta à internet. Autorize a publicação somente no lab. Não execute se houver outra publicação em andamento.
 
 ## Por que fizemos assim
 
@@ -18,6 +18,7 @@ O [EKS Auto Mode](https://docs.aws.amazon.com/eks/latest/userguide/auto-configur
 ```bash
 source labs/hub.sh
 hub_connect
+revision="$(hub_release_revision)"
 command -v openssl
 hub -n argo-workflows rollout status deployment/argo-workflows-server --timeout=90s
 hub -n argo-workflows get service argo-workflows-server
@@ -100,9 +101,12 @@ openssl x509 -checkend 86400 -noout -fingerprint -sha256 <<< "$cert"
 
 <!-- make:up -->
 ```bash
-gateway_manifest="$(python3 labs/render-public-gateway.py argo-workflows --hub-defaults --certificate-arn "${cert_arn:?}")"
-hub apply --dry-run=server -f - <<< "$gateway_manifest"
-hub apply -f - <<< "$gateway_manifest"
+sed -e "s|HUB_EKS_ARN|${hub_arn:?}|g" -e "s|CERTIFICATE_ARN|${cert_arn:?}|g" \
+    -e "s|targetRevision: main$|targetRevision: ${revision:?}|g" \
+    workflow-plane/argocd/hub/catalog/argo-workflows/argo-workflows-gateway-ui.yaml | hub apply -f -
+hub -n argocd wait --for="jsonpath={.status.sync.revision}=$revision" application/argo-workflows-gateway-ui --timeout=3m
+hub -n argocd wait --for=jsonpath='{.status.sync.status}'=Synced application/argo-workflows-gateway-ui --timeout=3m
+hub -n argocd wait --for=jsonpath='{.status.health.status}'=Healthy application/argo-workflows-gateway-ui --timeout=8m
 hub -n argo-workflows wait --for=condition=Programmed gateway/argo-workflows-gateway-ui --timeout=10m
 host="$(hub -n argo-workflows get gateway argo-workflows-gateway-ui -o jsonpath='{.status.addresses[0].value}')"
 # O certificado é autoassinado. Confira a chave pública do ACM antes de anunciar a URL.
@@ -128,6 +132,7 @@ O DNS pode aparecer antes de o destino estar saudável. O comando aguarda a resp
 Se não houver hostname, confira as condições do Gateway e da rota. Para `OperationNotPermitted`, guarde o Request ID e consulte o suporte AWS. A criação manual de um ALB não comprova que a chamada do EKS será aceita.
 
 ```bash
+hub -n argocd describe application argo-workflows-gateway-ui
 hub -n argo-workflows describe gateway argo-workflows-gateway-ui
 hub -n argo-workflows describe httproute argo-workflows-gateway-ui
 ```

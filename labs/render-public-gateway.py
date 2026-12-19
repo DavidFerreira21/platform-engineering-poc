@@ -72,18 +72,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("target", choices=BACKENDS)
     parser.add_argument("--certificate-arn", required=True)
-    parser.add_argument("--subnet", action="append", default=[])
-    parser.add_argument("--cidr", action="append", default=[])
-    parser.add_argument("--hub-defaults", action="store_true", help="Usa as sub-redes públicas tagueadas do Hub e preserva o acesso público ao login")
+    parser.add_argument("--subnet", action="append", required=True)
+    parser.add_argument("--cidr", action="append", required=True)
     args = parser.parse_args()
 
     if not re.fullmatch(r"arn:aws:acm:us-east-1:\d{12}:certificate/[a-f0-9-]{36}", args.certificate_arn):
         parser.error("informe um ARN ACM válido, na região us-east-1")
-    if args.hub_defaults:
-        if args.target != "argo-workflows" or args.subnet or args.cidr:
-            parser.error("--hub-defaults é exclusivo do Argo Workflows, sem --subnet ou --cidr")
-        print(json.dumps(manifest(args.target, args.certificate_arn, [], ["0.0.0.0/0"]), indent=2))
-        return
     if not 2 <= len(set(args.subnet)) == len(args.subnet) <= 3 or not all(
         re.fullmatch(r"subnet-[a-f0-9]{8}([a-f0-9]{9})?", subnet) for subnet in args.subnet
     ):

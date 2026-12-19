@@ -1,0 +1,72 @@
+apiVersion: gateway.k8s.aws/v1
+kind: TargetGroupConfiguration
+metadata:
+  name: argo-workflows-gateway-ui
+  namespace: argo-workflows
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  defaultConfiguration:
+    targetType: ip
+    protocol: HTTPS
+    healthCheckConfig:
+      healthCheckPath: /
+      healthCheckProtocol: HTTPS
+      matcher:
+        httpCode: "200"
+---
+apiVersion: gateway.k8s.aws/v1
+kind: LoadBalancerConfiguration
+metadata:
+  name: argo-workflows-gateway-ui
+  namespace: argo-workflows
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  scheme: internet-facing
+  ipAddressType: ipv4
+  sourceRanges: [0.0.0.0/0]
+  defaultTargetGroupConfiguration:
+    name: argo-workflows-gateway-ui
+  listenerConfigurations:
+    - protocolPort: HTTPS:443
+      defaultCertificate: CERTIFICATE_ARN
+      sslPolicy: ELBSecurityPolicy-TLS13-1-2-2021-06
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: argo-workflows-gateway-ui
+  namespace: argo-workflows
+spec:
+  gatewayClassName: eks-auto-alb
+  infrastructure:
+    parametersRef:
+      group: gateway.k8s.aws
+      kind: LoadBalancerConfiguration
+      name: argo-workflows-gateway-ui
+  listeners:
+    - name: https
+      protocol: HTTPS
+      port: 443
+      tls:
+        mode: Terminate
+        options:
+          gateway.k8s.aws/certificate-arn: CERTIFICATE_ARN
+      allowedRoutes:
+        namespaces:
+          from: Same
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: argo-workflows-gateway-ui
+  namespace: argo-workflows
+spec:
+  parentRefs:
+    - name: argo-workflows-gateway-ui
+      sectionName: https
+  rules:
+    - backendRefs:
+        - name: argo-workflows-server
+          port: 2746
