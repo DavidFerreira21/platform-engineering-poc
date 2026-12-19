@@ -6,10 +6,11 @@ DOMAIN_STEPS := 20 21
 APP_STEPS := 22
 OBS_UAT_STEPS := 26a 26b 26c
 TARGETS := $(addprefix up-,$(STEPS) $(UAT_STEPS) $(DOMAIN_STEPS) $(APP_STEPS) $(OBS_UAT_STEPS))
-.PHONY: uat app-infra faturas check-faturas-image argo-ui apps-ui observability-uat help all up up-all-steps $(TARGETS) show-steps check-labs configure profiles prepare-uat-role preflight status
+.PHONY: domain-plan uat app-infra faturas check-faturas-image argo-ui apps-ui observability-uat help all up up-all-steps $(TARGETS) show-steps check-labs configure profiles prepare-uat-role preflight status
 .NOTPARALLEL:
 
 help:
+	@printf '%s\n' 'make domain-plan     Mostra a proposta local (informe DOMAIN_CONFIG; ENVIRONMENT padrão uat)'
 	@printf '%s\n' "make observability-uat Executa 26a, 26b e 26c após o Lab 22 (incluído em make all)" \
 		"make up-26a           Solicita AMP, buckets e rede privada via IaCStack (aprovação e custo)" \
 		"make up-26b           Instala Loki e Tempo no Management pelo Argo CD do Hub" \
@@ -32,6 +33,12 @@ uat:
 
 app-infra:
 	@python3 labs/run_steps.py $(DOMAIN_STEPS)
+
+# Preview only: shell receives the literal Make values as separate arguments.
+domain-plan: export DOMAIN_CONFIG := $(value DOMAIN_CONFIG)
+domain-plan: export ENVIRONMENT := $(value ENVIRONMENT)
+domain-plan:
+	@python3 -B labs/domain_plan.py --domain-config "$${DOMAIN_CONFIG}" --environment "$${ENVIRONMENT:-uat}"
 
 faturas:
 	@python3 labs/run_steps.py $(APP_STEPS)
