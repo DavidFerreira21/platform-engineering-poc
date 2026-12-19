@@ -12,6 +12,42 @@ APPS = ROOT / "workflow-plane/argocd/management/uat/workloads"
 
 
 class Lab22HelmTest(unittest.TestCase):
+    def test_relay_readiness_requires_a_loopback_listener(self):
+        # Captura o Pod gerado e interrompe o bootstrap antes do port-forward.
+        script = r"""
+source labs/workload-private.sh
+uat_account=111122223333
+management_arn=arn:aws:eks:us-east-1:$uat_account:cluster/entity-a-uat-management
+uat() {
+  if [[ "$2" == describe-cluster ]]; then
+    echo '{"cluster":{"arn":"arn:aws:eks:us-east-1:111122223333:cluster/entity-a-uat-pci",
+      "status":"ACTIVE","endpoint":"https://lab.eks.amazonaws.com",
+      "resourcesVpcConfig":{"endpointPrivateAccess":true,"endpointPublicAccess":false}}}'
+  fi
+}
+kubectl() {
+  if [[ "$*" == *"create -f -"* ]]; then cat; return 1; fi
+  return 2
+}
+if uat_workload_open pci; then exit 1; fi
+"""
+        result = subprocess.run(["bash", "-eu", "-c", script], cwd=ROOT, text=True,
+                                check=True, capture_output=True)
+        pod = json.loads(result.stderr)["spec"]
+        self.assertFalse(pod["automountServiceAccountToken"])
+        relay = pod["containers"][0]
+        compile(relay["command"][4], "relay", "exec")
+        self.assertIn('asyncio.start_server(relay, "127.0.0.1", 8443)', relay["command"][4])
+        probe = relay["readinessProbe"]["exec"]["command"]
+        self.assertEqual(probe[-1], "/proc/net/tcp")
+        for address, state, ready in [("0100007F:20FB", "0A", True),
+                                      ("0100007F:20FB", "01", False),
+                                      ("00000000:20FB", "0A", False),
+                                      ("0100007F:01BB", "0A", False)]:
+            row = f"   0: {address} 00000000:0000 {state} 00000000:00000000"
+            status = subprocess.run(probe[:-1], input=row, text=True).returncode
+            self.assertEqual(status, 0 if ready else 1)
+
     def test_render_apps_and_contracts(self):
         for app, namespace, tier in (("uat-faturas", "faturas", "pci"), ("uat-ping", "ping", "nonpci")):
             spec = yaml.safe_load((APPS / f"{app}.yaml").read_text())["spec"]

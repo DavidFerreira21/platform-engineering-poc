@@ -24,13 +24,18 @@ _uat_workload_open() {
   code="$(cat <<'PY'
 import asyncio
 import contextlib
+import errno
 import sys
 
 async def transfer(reader, writer):
     while data := await reader.read(65536):
         writer.write(data)
         await writer.drain()
-    writer.write_eof()
+    try:
+        writer.write_eof()
+    except OSError as exc:
+        if exc.errno != errno.ENOTCONN:
+            raise
 
 async def relay(reader, writer):
     upstream = None
@@ -56,6 +61,8 @@ async def main():
 asyncio.run(main())
 PY
 )" || return 1
+  # No Linux, 0100007F:20FB em estado 0A é 127.0.0.1:8443 em LISTEN.
+  # A sonda local não abre conexões com o EKS nem expõe o relay na rede do Pod.
   jq -n --arg pod "$pod" --arg host "$hostname" --arg code "$code" '{
     apiVersion:"v1", kind:"Pod", metadata:{name:$pod},
     spec:{
@@ -63,6 +70,10 @@ PY
       securityContext:{runAsNonRoot:true,runAsUser:65532,runAsGroup:65532,seccompProfile:{type:"RuntimeDefault"}},
       containers:[{name:"relay",image:"public.ecr.aws/docker/library/python:3.12-alpine",
         command:["python3","-I","-B","-c",$code,$host],
+        readinessProbe:{
+          exec:{command:["grep","-Eq","^[[:space:]]*[0-9]+: 0100007F:20FB [^ ]+ 0A ","/proc/net/tcp"]},
+          periodSeconds:2,timeoutSeconds:2
+        },
         securityContext:{allowPrivilegeEscalation:false,readOnlyRootFilesystem:true,capabilities:{drop:["ALL"]}},
         resources:{requests:{cpu:"20m",memory:"24Mi"},limits:{cpu:"100m",memory:"64Mi"}}}]
     }
