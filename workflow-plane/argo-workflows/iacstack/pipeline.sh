@@ -36,43 +36,66 @@ resolve() {
   : > /tmp/execution-result
   : > /tmp/execution-context
   slot="$(value .intent.stack)"
-  local aws_stack=""
-  if jq -e --arg slot "$slot" '.stacks | has($slot)' /platform/profile/aws-spoke.json >/dev/null; then
+  repository="$(value .intent.sourceRef.repository)"
+  path="$(value .intent.sourceRef.path)"
+  local aws_stack="" domain_revision=""
+  if jq -e --arg slot "$slot" '
+      (.domainStacks // {} | has($slot))
+    ' /platform/profile/aws-spoke.json >/dev/null ||
+    jq -e '(.intent.inputs // {}) | type == "object" and (has("domain") or has("part") or has("reference"))' <<<"$intent" >/dev/null; then
+    # Domain intents have their own allowlist and may not fall back into a legacy slot.
+    if ! resolved="$(python3 /platform/scripts/resolve-target.py domain /platform/common/common.yaml \
+        /platform/platform/platform.json /platform/profile/aws-spoke.json /platform/policy/profiles.yaml <<<"$intent")"; then
+      block DomainSlotNotAllowed 'O slot de domínio ou seu perfil de execução não está habilitado.'
+      return
+    fi
+    domain_revision="$(jq -er .trustedRevision <<<"$resolved")"
+    resolved="$(jq -ceS 'del(.trustedRevision)' <<<"$resolved")"
+  elif jq -e --arg slot "$slot" '.stacks | has($slot)' /platform/profile/aws-spoke.json >/dev/null; then
     jq -e --arg slot "$slot" 'del(.stacks) + .stacks[$slot] + {slots:[$slot]}' \
       /platform/profile/aws-spoke.json > /tmp/aws-profile.json
     profile=/tmp/aws-profile.json
     aws_stack="$(jq -er .stack "$profile")"
   fi
-  if [[ "$slot" == iacstack-ec2-demo ]]; then
-    profile=/platform/demo/profile.json
-    [[ -s "$profile" ]] || { block DemoNotPrepared 'Prepare o perfil de laboratório no Hub.'; return; }
-    aws_stack=iacstack-demo-ec2
-    jq -e '.policyProfile == "demo-ec2" and .iac == "terraform" and
-      .context == {entity:"platform",environment:"hub"} and .slots == ["iacstack-ec2-demo"] and
-      .path == "foundation/stacks/iacstack-demo-ec2" and
-      .stackNamespace == "platform-system" and (.revision | test("^[a-f0-9]{40}$")) and
-      (.variables.vpc_id | test("^vpc-[0-9a-f]+$")) and
-      (.variables.subnet_id | test("^subnet-[0-9a-f]+$")) and
-      (.variables.ami_id | test("^ami-[0-9a-f]+$"))' "$profile" >/dev/null ||
-      { block DemoProfileInvalid 'Perfil autorizado de demonstração inválido.'; return; }
-  fi
-  repository="$(value .intent.sourceRef.repository)"
-  path="$(value .intent.sourceRef.path)"
-  if ! jq -e --arg repo "$repository" --arg path "$path" \
-      '.repository == $repo and .path == $path' "$profile" >/dev/null; then
-    block SourceNotAllowed 'O repositório ou caminho não está autorizado pelo perfil.'
-    return
-  fi
-  if ! jq -e --arg slot "$slot" --argjson intent "$(value .intent)" \
-      '.context == $intent.inputs and .stackNamespace == $intent.namespace and (.slots | index($slot) != null)' \
-      "$profile" >/dev/null; then
-    block ContextNotAllowed 'O contexto e a identidade da stack não estão autorizados pelo perfil.'
-    return
+  if [[ -z "$domain_revision" ]]; then
+    if [[ "$slot" == iacstack-ec2-demo ]]; then
+      profile=/platform/demo/profile.json
+      [[ -s "$profile" ]] || { block DemoNotPrepared 'Prepare o perfil de laboratório no Hub.'; return; }
+      aws_stack=iacstack-demo-ec2
+      jq -e '.policyProfile == "demo-ec2" and .iac == "terraform" and
+        .context == {entity:"platform",environment:"hub"} and .slots == ["iacstack-ec2-demo"] and
+        .path == "foundation/stacks/iacstack-demo-ec2" and
+        .stackNamespace == "platform-system" and (.revision | test("^[a-f0-9]{40}$")) and
+        (.variables.vpc_id | test("^vpc-[0-9a-f]+$")) and
+        (.variables.subnet_id | test("^subnet-[0-9a-f]+$")) and
+        (.variables.ami_id | test("^ami-[0-9a-f]+$"))' "$profile" >/dev/null ||
+        { block DemoProfileInvalid 'Perfil autorizado de demonstração inválido.'; return; }
+    fi
+    if ! jq -e --arg repo "$repository" --arg path "$path" \
+        '.repository == $repo and .path == $path' "$profile" >/dev/null; then
+      block SourceNotAllowed 'O repositório ou caminho não está autorizado pelo perfil.'
+      return
+    fi
+    if ! jq -e --arg slot "$slot" --argjson intent "$(value .intent)" \
+        '.context == $intent.inputs and .stackNamespace == $intent.namespace and (.slots | index($slot) != null)' \
+        "$profile" >/dev/null; then
+      block ContextNotAllowed 'O contexto e a identidade da stack não estão autorizados pelo perfil.'
+      return
+    fi
   fi
   local target account backend_identity
   account="$(aws sts get-caller-identity --region "$(jq -er .region /platform/platform/platform.json)" --query Account --output text)"
   [[ "$account" == "$(jq -er .accountId /platform/platform/platform.json)" ]] || { block BackendIdentityMismatch 'Identidade AWS não corresponde à conta da plataforma.'; return; }
-  if [[ -n "$aws_stack" ]]; then
+  if [[ -n "$domain_revision" ]]; then
+    target="$resolved"
+    configure_aws_profiles "$target"
+    local assumed expected_arn
+    expected_arn="arn:aws:sts::$(jq -er .target.accountId <<<"$target"):assumed-role/$(jq -er '.target.roleArn | split("/")[-1]' <<<"$target")/"
+    if ! assumed="$(aws sts get-caller-identity --profile iacstack-execution --region "$(jq -er .target.region <<<"$target")" --query Arn --output text)" || [[ "$assumed" != "$expected_arn"* ]]; then
+      block TargetIdentityMismatch 'Não foi possível assumir a role dedicada do domínio.'
+      return
+    fi
+  elif [[ -n "$aws_stack" ]]; then
     local entity environment
     local -a identity_context=()
     # O perfil publicado liga o contrato público ao cadastro/nomes AWS já existentes.
@@ -123,7 +146,13 @@ resolve() {
     return
   fi
   reference="$(value '.pinnedReference // .intent.sourceRef.version')"
-  if [[ "$reference" == latest ]]; then
+  if [[ -n "$domain_revision" ]]; then
+    if [[ "$reference" != latest && "$reference" != "$domain_revision" ]]; then
+      block DomainRevisionNotAllowed 'A revisão não é o commit autorizado pelo perfil de domínio.'
+      return
+    fi
+    reference="$domain_revision"
+  elif [[ "$reference" == latest ]]; then
     reference=HEAD
     if [[ "$repository" == "$(jq -er .gitOpsRepository "$profile")" ]]; then
       local annotation
