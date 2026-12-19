@@ -32,6 +32,39 @@ class ObservabilityUatTest(unittest.TestCase):
         infra = self.read(HUB_APPS / "entity-a-uat-observability.yaml")["spec"]
         self.assertEqual(infra["destination"]["namespace"], "contoso-bank-uat")
 
+    def test_management_cache_matches_bootstrap_permissions(self):
+        config = self.read(HUB_APPS.parent.parent / "bootstrap/argocd-cm.yaml")
+        self.assertEqual(config["data"]["resource.respectRBAC"], "normal")
+        self.assertEqual(config["metadata"]["labels"]["app.kubernetes.io/part-of"], "argocd")
+        bindings = yaml.safe_load_all((ROOT / "observability-plane/uat/bootstrap/management-rbac.yaml").read_text())
+        binding = next(b for b in bindings if b["kind"] == "RoleBinding"
+                       and b["metadata"]["name"] == "uat-observability-gitops")
+        script = r"""
+source labs/uat.sh
+management_arn=management
+uat_management() { printf '%s' "$mock_binding"; }
+hub() { cat; }
+uat_register_management https://example.com/repo.git
+"""
+        def render(value):
+            return subprocess.run(["bash", "-euo", "pipefail", "-c", 'mock_binding="$1"\n' + script, "_", value],
+                                  cwd=ROOT, capture_output=True, text=True)
+
+        for value, expected in [("", "argocd,external-secrets"),
+                                (json.dumps(binding), "argocd,external-secrets,observability")]:
+            result = render(value)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            project, cluster = yaml.safe_load_all(result.stdout)
+            self.assertEqual(cluster["stringData"]["namespaces"], expected)
+            self.assertEqual(cluster["stringData"]["clusterResources"], "true")
+            self.assertEqual(cluster["stringData"]["project"], project["metadata"]["name"])
+            self.assertEqual(project["spec"]["clusterResourceWhitelist"], [
+                {"group": "apiextensions.k8s.io", "kind": "CustomResourceDefinition"}])
+        binding["subjects"][0]["name"] = "outro-grupo"
+        denied = render(json.dumps(binding))
+        self.assertNotEqual(denied.returncode, 0)
+        self.assertEqual(denied.stdout, "")
+
     def test_nonpci_project_keeps_observability_on_workload_lab_reruns(self):
         paths = ROOT / "workflow-plane/argocd/management/uat/workloads/projects.yaml"
         projects = {p["metadata"]["name"]: p["spec"]

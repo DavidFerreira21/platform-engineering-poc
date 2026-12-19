@@ -35,3 +35,5 @@ stringData:
   name: entity-a-uat-management
   server: MANAGEMENT_EKS_ARN
   project: uat-management
+  namespaces: argocd,external-secrets
+  clusterResources: "true"

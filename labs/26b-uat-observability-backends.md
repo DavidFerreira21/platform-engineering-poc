@@ -10,7 +10,7 @@ Os charts oficiais instalam Loki e Tempo em modo monolítico para o lab. O opera
 
 ### Sincronizar os backends
 
-O bloco confere o AMP e os buckets, prepara as identidades e espera as duas Applications ficarem saudáveis.
+Após aplicar o RoleBinding no Management, `obs_enable_management` inclui `observability` no cadastro do Hub e preserva os namespaces do Argo e do ESO. O bloco confere o AMP e os buckets, prepara as identidades e espera as duas Applications ficarem saudáveis.
 
 <!-- make:up -->
 ```bash

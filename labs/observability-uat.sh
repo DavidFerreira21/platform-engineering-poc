@@ -31,7 +31,7 @@ obs_install_identities() {
 
 obs_enable_management() {
   uat_management apply -f observability-plane/uat/bootstrap/management-rbac.yaml || return
-  sed -e "s|MANAGEMENT_EKS_ARN|$management_arn|g" -e "s|GIT_REPOSITORY|$obs_repository|g"     workflow-plane/argocd/hub/bootstrap/uat.yaml | hub apply -f -
+  uat_register_management "$obs_repository"
 }
 
 obs_hub_backend() {
