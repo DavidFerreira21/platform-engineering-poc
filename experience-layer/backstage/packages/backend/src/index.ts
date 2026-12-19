@@ -2,14 +2,21 @@ import { createBackend } from '@backstage/backend-defaults';
 import { s3PreviewModule } from './s3Preview';
 import { previewPolicyModule } from './previewPolicy';
 
-if (process.env.NODE_ENV !== 'development') {
-  throw new Error('Este portal é apenas para desenvolvimento local.');
+const localDevelopment = process.env.NODE_ENV === 'development';
+const deployedPreview = process.env.NODE_ENV === 'production'
+  && process.env.BACKSTAGE_PRODUCTION_PREVIEW === 'enabled';
+if (!localDevelopment && !deployedPreview) {
+  throw new Error('Use a entrada local ou o launcher de prévia publicada.');
 }
 
 const backend = createBackend();
 backend.add(import('@backstage/plugin-app-backend'));
 backend.add(import('@backstage/plugin-auth-backend'));
-backend.add(import('@backstage/plugin-auth-backend-module-guest-provider'));
+if (localDevelopment) {
+  backend.add(import('@backstage/plugin-auth-backend-module-guest-provider'));
+} else {
+  backend.add(import('@backstage/plugin-auth-backend-module-github-provider'));
+}
 backend.add(import('@backstage/plugin-catalog-backend'));
 backend.add(import('@backstage/plugin-catalog-backend-module-scaffolder-entity-model'));
 backend.add(import('@backstage/plugin-catalog-backend-module-logs'));

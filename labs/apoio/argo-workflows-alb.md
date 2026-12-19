@@ -107,9 +107,23 @@ openssl x509 -checkend 86400 -noout -fingerprint -sha256 <<< "$cert"
 
 <!-- make:up -->
 ```bash
-sed -e "s|HUB_EKS_ARN|${hub_arn:?}|g" -e "s|CERTIFICATE_ARN|${cert_arn:?}|g" \
-    -e "s|targetRevision: main$|targetRevision: ${revision:?}|g" \
-    workflow-plane/argocd/hub/catalog/argo-workflows/argo-workflows-gateway-ui.yaml | hub apply -f -
+argo_gateway_application() {
+  sed -e "s|HUB_EKS_ARN|${hub_arn:?}|g" -e "s|CERTIFICATE_ARN|${cert_arn:?}|g" \
+      -e "s|targetRevision: main$|targetRevision: ${revision:?}|g" \
+      workflow-plane/argocd/hub/catalog/argo-workflows/argo-workflows-gateway-ui.yaml
+}
+if [[ -n "${BACKSTAGE_CERTIFICATE_ARN:-}" ]]; then
+  argo_gateway_application |
+    python3 labs/add-backstage-listener-cert.py "$BACKSTAGE_CERTIFICATE_ARN" | hub apply -f -
+else
+  # Prevent a routine argo-ui rerun from silently removing a certificate in use.
+  backstage_route="$(hub -n argo-workflows get httproute backstage --ignore-not-found -o name)"
+  if [[ -n "$backstage_route" ]]; then
+    echo 'Backstage está ligado ao Gateway. Informe BACKSTAGE_CERTIFICATE_ARN ou retire a rota primeiro.' >&2
+    exit 1
+  fi
+  argo_gateway_application | hub apply -f -
+fi
 hub -n argocd wait --for="jsonpath={.status.sync.revision}=$revision" application/argo-workflows-gateway-ui --timeout=3m
 hub -n argocd wait --for=jsonpath='{.status.sync.status}'=Synced application/argo-workflows-gateway-ui --timeout=3m
 hub -n argocd wait --for=jsonpath='{.status.health.status}'=Healthy application/argo-workflows-gateway-ui --timeout=8m
@@ -124,6 +138,8 @@ curl --insecure --pinnedpubkey "sha256//$pin" --fail --silent --show-error \
 printf 'Argo Workflows: https://%s\n' "${host:?}"
 printf '%s\n' 'Confira a impressão SHA-256 no navegador antes do login. Para gerar o Bearer, consulte labs/apoio/argo-workflows.md.'
 ```
+
+Para anexar o Backstage ao mesmo listener HTTPS, veja [Backstage no Gateway do Hub](backstage-gateway.md).
 
 ## Migração de um Hub que ainda publica por Ingress
 
