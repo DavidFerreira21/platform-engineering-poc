@@ -73,7 +73,7 @@ def main():
     parser.add_argument("target", choices=BACKENDS)
     parser.add_argument("--certificate-arn", required=True)
     parser.add_argument("--subnet", action="append", default=[])
-    parser.add_argument("--cidr", action="append", required=True)
+    parser.add_argument("--cidr", action="append", default=[])
     parser.add_argument("--hub-defaults", action="store_true", help="Usa as sub-redes públicas tagueadas do Hub e preserva o acesso público ao login")
     args = parser.parse_args()
 
