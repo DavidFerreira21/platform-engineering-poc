@@ -1,6 +1,6 @@
 <svg role="img" xmlns="http://www.w3.org/2000/svg" style="background: #ffffff; background-color: light-dark(#ffffff, #121212); color-scheme: light;" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="1100px" height="1032px" viewBox="-0.5 -0.5 1100 1032">
-<title>Hub  /  Controle e execução</title>
-<desc>O Hub executa Terraform e publica a interface do Argo Workflows antes de provisionar a UAT.</desc>
+<title>Conta Plataforma   /   1 cluster EKS</title>
+<desc>O Hub orquestra IaC Stack e executa Terraform com o Argo Workflows.</desc>
 <defs/>
 <rect fill="#ffffff" width="100%" height="100%" x="0" y="0" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18));"/>
 <g>
@@ -22,7 +22,7 @@
 </g>
 <g>
 <g fill="#FFFFFF" font-family="Arial" font-weight="bold" font-size="32px" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18));">
-<text x="28" y="47">Hub  /  Controle e execução</text>
+<text x="28" y="47">Conta Plataforma   /   1 cluster EKS</text>
 </g>
 </g>
 </g>
@@ -32,7 +32,7 @@
 </g>
 <g>
 <g fill="#D3E6FF" font-family="Arial" font-size="18px" style="fill: light-dark(rgb(211, 230, 255), rgb(26, 43, 64));">
-<text x="29" y="77">O Hub executa Terraform e publica a interface do Argo Workflows antes de provisionar a UAT.</text>
+<text x="29" y="77">O Hub orquestra IaC Stack e executa Terraform com o Argo Workflows.</text>
 </g>
 </g>
 </g>
@@ -57,7 +57,7 @@
 </g>
 <g>
 <g fill="#122943" font-family="Arial" font-weight="bold" font-size="23px" style="fill: light-dark(rgb(18, 41, 67), rgb(187, 207, 229));">
-<text x="38" y="151">Conta AWS Plataforma</text>
+<text x="38" y="151">Hub   ·   EKS Auto Mode</text>
 </g>
 </g>
 </g>
@@ -67,7 +67,7 @@
 </g>
 <g>
 <g fill="#3B526B" font-family="Arial" text-anchor="end" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
-<text x="1061" y="148">Hub observado na AWS em ciclo anterior e desmontado</text>
+<text x="1061" y="148">Ciclo anterior observado na AWS e desmontado</text>
 </g>
 </g>
 </g>
@@ -137,7 +137,7 @@
 </g>
 <g>
 <g fill="#3B526B" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
-<text x="140" y="321">Padrão do make all  ·  Gateway API do EKS Auto Mode (#158)</text>
+<text x="140" y="321">make all  ·  Gateway API do EKS Auto Mode (#158)</text>
 </g>
 </g>
 </g>
@@ -152,130 +152,7 @@
 </g>
 <g>
 <g fill="#087361" font-family="Arial" font-weight="bold" font-size="18px" style="fill: light-dark(rgb(8, 115, 97), rgb(87, 179, 163));">
-<text x="70" y="401">3 privadas   /   Aplicação</text>
-</g>
-</g>
-</g>
-<g data-cell-id="n21">
-<g>
-<rect x="350" y="416" width="298" height="86" rx="8" ry="8" fill="#ffffff" stroke="#bcccdc" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(188, 204, 220), rgb(53, 66, 80));"/>
-</g>
-</g>
-<g data-cell-id="n22">
-<g>
-<rect x="365" y="424" width="277" height="25" fill="none" stroke="none" pointer-events="all"/>
-</g>
-<g>
-<g fill="#183553" font-family="Arial" font-weight="bold" font-size="19px" style="fill: light-dark(rgb(24, 53, 83), rgb(174, 199, 225));">
-<text x="365" y="445">Argo Workflows</text>
-</g>
-</g>
-</g>
-<g data-cell-id="n23">
-<g>
-<rect x="365" y="450" width="277" height="23" fill="none" stroke="none" pointer-events="all"/>
-</g>
-<g>
-<g fill="#3B526B" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
-<text x="365" y="469">Login do Argo  ·  client</text>
-</g>
-</g>
-</g>
-<g data-cell-id="n24">
-<g>
-<rect x="365" y="472" width="277" height="23" fill="none" stroke="none" pointer-events="all"/>
-</g>
-<g>
-<g fill="#3B526B" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
-<text x="365" y="491">Executor Terraform</text>
-</g>
-</g>
-</g>
-<g data-cell-id="n25">
-<g>
-<rect x="70" y="416" width="246" height="86" rx="8" ry="8" fill="#ffffff" stroke="#bcccdc" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(188, 204, 220), rgb(53, 66, 80));"/>
-</g>
-</g>
-<g data-cell-id="n26">
-<g>
-<rect x="85" y="424" width="225" height="25" fill="none" stroke="none" pointer-events="all"/>
-</g>
-<g>
-<g fill="#183553" font-family="Arial" font-weight="bold" font-size="19px" style="fill: light-dark(rgb(24, 53, 83), rgb(174, 199, 225));">
-<text x="85" y="445">IaC Stack Controller</text>
-</g>
-</g>
-</g>
-<g data-cell-id="n27">
-<g>
-<rect x="85" y="450" width="225" height="23" fill="none" stroke="none" pointer-events="all"/>
-</g>
-<g>
-<g fill="#3B526B" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
-<text x="85" y="469">Reconcilia IaCStacks</text>
-</g>
-</g>
-</g>
-<g data-cell-id="n28">
-<g>
-<rect x="85" y="472" width="225" height="23" fill="none" stroke="none" pointer-events="all"/>
-</g>
-<g>
-<g fill="#3B526B" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
-<text x="85" y="491">do Hub e da UAT</text>
-</g>
-</g>
-</g>
-<g data-cell-id="flow29">
-<g>
-<path d="M 316 459 L 337.7 459" fill="none" stroke="#165daa" stroke-width="2.5" stroke-miterlimit="10" pointer-events="stroke" style="stroke: light-dark(rgb(22, 93, 170), rgb(112, 173, 239));"/>
-<path d="M 347.2 459 L 337.7 463.75 L 337.7 454.25 Z" fill="#165daa" stroke="#165daa" stroke-width="2.5" stroke-miterlimit="10" pointer-events="all" style="fill: light-dark(rgb(22, 93, 170), rgb(112, 173, 239)); stroke: light-dark(rgb(22, 93, 170), rgb(112, 173, 239));"/>
-</g>
-</g>
-<g data-cell-id="flow30">
-<g>
-<path d="M 499 336 L 499 403.7" fill="none" stroke="#165daa" stroke-width="2.5" stroke-miterlimit="10" pointer-events="stroke" style="stroke: light-dark(rgb(22, 93, 170), rgb(112, 173, 239));"/>
-<path d="M 499 413.2 L 494.25 403.7 L 503.75 403.7 Z" fill="#165daa" stroke="#165daa" stroke-width="2.5" stroke-miterlimit="10" pointer-events="all" style="fill: light-dark(rgb(22, 93, 170), rgb(112, 173, 239)); stroke: light-dark(rgb(22, 93, 170), rgb(112, 173, 239));"/>
-</g>
-</g>
-<g data-cell-id="n31">
-<g>
-<rect x="70" y="518" width="578" height="84" rx="8" ry="8" fill="#ffffff" stroke="#bcccdc" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(188, 204, 220), rgb(53, 66, 80));"/>
-</g>
-</g>
-<g data-cell-id="n32">
-<g>
-<path d="M 84 538 L 128 538 L 128 582 L 84 582 Z" fill="#e76c12" stroke="none" pointer-events="all" style="fill: light-dark(rgb(231, 108, 18), rgb(216, 110, 32));"/>
-<path d="M 109.91 554.89 L 105.7 559.78 L 110.28 565.13 L 108.57 565.13 L 104.46 560.32 L 104.46 565.26 L 103.22 565.26 L 103.22 554.77 L 104.46 554.77 L 104.46 559.09 L 108.27 554.89 Z M 120.5 564.79 L 115.56 561.82 L 115.56 554.77 C 115.56 554.55 115.45 554.35 115.26 554.24 L 108.16 550.1 L 108.16 544.13 L 120.5 551.42 Z M 121.43 550.54 L 107.86 542.51 C 107.67 542.4 107.43 542.4 107.24 542.51 C 107.04 542.62 106.93 542.82 106.93 543.05 L 106.93 550.45 C 106.93 550.67 107.04 550.87 107.23 550.98 L 114.33 555.12 L 114.33 562.17 C 114.33 562.39 114.44 562.59 114.63 562.7 L 120.8 566.4 C 120.9 566.46 121.01 566.49 121.12 566.49 C 121.22 566.49 121.33 566.47 121.42 566.41 C 121.62 566.3 121.73 566.1 121.73 565.88 L 121.73 551.07 C 121.73 550.85 121.62 550.65 121.43 550.54 Z M 105.97 576.28 L 91.5 568.59 L 91.5 551.42 L 103.84 544.13 L 103.84 550.11 L 97.34 554.25 C 97.16 554.36 97.05 554.56 97.05 554.77 L 97.05 565.26 C 97.05 565.49 97.18 565.7 97.38 565.81 L 105.69 570.13 C 105.86 570.22 106.08 570.22 106.25 570.13 L 114.31 565.96 L 119.26 568.94 Z M 120.82 568.43 L 114.65 564.73 C 114.46 564.62 114.24 564.61 114.05 564.71 L 105.97 568.88 L 98.29 564.88 L 98.29 555.11 L 104.79 550.97 C 104.97 550.86 105.07 550.66 105.07 550.45 L 105.07 543.05 C 105.07 542.82 104.96 542.62 104.76 542.51 C 104.57 542.4 104.34 542.4 104.14 542.51 L 90.57 550.54 C 90.38 550.65 90.27 550.85 90.27 551.07 L 90.27 568.96 C 90.27 569.19 90.39 569.4 90.59 569.51 L 105.68 577.53 C 105.77 577.58 105.87 577.6 105.97 577.6 C 106.07 577.6 106.18 577.57 106.27 577.52 L 120.8 569.5 C 120.99 569.39 121.11 569.19 121.12 568.97 C 121.12 568.75 121.01 568.55 120.82 568.43 Z" fill="#ffffff" stroke="none" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18));"/>
-</g>
-</g>
-<g data-cell-id="n33">
-<g>
-<rect x="140" y="525" width="502" height="25" fill="none" stroke="none" pointer-events="all"/>
-</g>
-<g>
-<g fill="#183553" font-family="Arial" font-weight="bold" font-size="19px" style="fill: light-dark(rgb(24, 53, 83), rgb(174, 199, 225));">
-<text x="140" y="546">Hub EKS  ·  Auto Mode</text>
-</g>
-</g>
-</g>
-<g data-cell-id="n34">
-<g>
-<rect x="140" y="551" width="502" height="23" fill="none" stroke="none" pointer-events="all"/>
-</g>
-<g>
-<g fill="#3B526B" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
-<text x="140" y="570">API privada e pública no lab  ·  IAM e RBAC</text>
-</g>
-</g>
-</g>
-<g data-cell-id="n35">
-<g>
-<rect x="140" y="573" width="502" height="23" fill="none" stroke="none" pointer-events="all"/>
-</g>
-<g>
-<g fill="#3B526B" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
-<text x="140" y="592">Nós privados  ·  saída via NAT e rota para S3</text>
+<text x="70" y="401">3 privadas   /   Nós de aplicação</text>
 </g>
 </g>
 </g>
@@ -494,89 +371,77 @@
 </g>
 <g data-cell-id="n63">
 <g>
-<rect x="710" y="416" width="352" height="86" rx="8" ry="8" fill="#ffffff" stroke="#bcccdc" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(188, 204, 220), rgb(53, 66, 80));"/>
+<rect x="710" y="512" width="352" height="84" rx="8" ry="8" fill="#ffffff" stroke="#bcccdc" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(188, 204, 220), rgb(53, 66, 80));"/>
 </g>
 </g>
 <g data-cell-id="n64">
 <g>
-<path d="M 724 437 L 768 437 L 768 481 L 724 481 Z" fill="#d82351" stroke="none" pointer-events="all" style="fill: light-dark(rgb(216, 35, 81), rgb(255, 135, 175));"/>
-<path d="M 729.66 470.94 L 762.34 470.94 L 762.34 447.06 L 729.66 447.06 Z M 763.6 446.43 L 763.6 471.57 C 763.6 471.92 763.32 472.2 762.97 472.2 L 729.03 472.2 C 728.68 472.2 728.4 471.92 728.4 471.57 L 728.4 446.43 C 728.4 446.08 728.68 445.8 729.03 445.8 L 762.97 445.8 C 763.32 445.8 763.6 446.08 763.6 446.43 Z M 748.51 464.03 L 757.94 464.03 L 757.94 462.77 L 748.51 462.77 Z M 756.69 460.26 L 759.83 460.26 L 759.83 459 L 756.69 459 Z M 748.51 460.26 L 753.54 460.26 L 753.54 459 L 748.51 459 Z M 739.09 462.77 C 739.09 462.43 738.8 462.14 738.46 462.14 C 738.11 462.14 737.83 462.43 737.83 462.77 C 737.83 463.12 738.11 463.4 738.46 463.4 C 738.8 463.4 739.09 463.12 739.09 462.77 Z M 740.34 462.77 C 740.34 463.59 739.82 464.28 739.09 464.54 L 739.09 465.91 L 737.83 465.91 L 737.83 464.54 C 737.1 464.28 736.57 463.59 736.57 462.77 C 736.57 461.73 737.42 460.89 738.46 460.89 C 739.5 460.89 740.34 461.73 740.34 462.77 Z M 732.8 467.8 L 744.11 467.8 L 744.11 465.29 L 741.6 465.29 L 741.6 464.03 L 744.11 464.03 L 744.11 462.14 L 741.6 462.14 L 741.6 460.89 L 744.11 460.89 L 744.11 459 L 732.8 459 Z M 734.69 457.74 L 742.23 457.75 L 742.23 453.34 C 742.23 451.9 740.47 450.63 738.46 450.62 L 738.45 450.62 C 736.45 450.62 734.69 451.89 734.69 453.34 Z M 731.54 468.42 L 731.55 458.37 C 731.55 458.2 731.61 458.04 731.73 457.93 C 731.85 457.81 732.01 457.74 732.18 457.74 L 733.43 457.74 L 733.43 453.34 C 733.43 451.15 735.69 449.37 738.45 449.37 L 738.46 449.37 C 741.23 449.37 743.49 451.15 743.49 453.34 L 743.49 457.75 L 744.74 457.75 C 745.09 457.75 745.37 458.03 745.37 458.38 L 745.37 468.43 C 745.37 468.6 745.3 468.76 745.18 468.87 C 745.07 468.99 744.91 469.06 744.74 469.06 L 732.17 469.05 C 731.82 469.05 731.54 468.77 731.54 468.42 Z M 758.57 456.49 L 759.83 456.49 L 759.83 455.23 L 758.57 455.23 Z M 748.51 456.49 L 755.43 456.49 L 755.43 455.23 L 748.51 455.23 Z" fill="#ffffff" stroke="none" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18));"/>
+<path d="M 724 532 L 768 532 L 768 576 L 724 576 Z" fill="#d82351" stroke="none" pointer-events="all" style="fill: light-dark(rgb(216, 35, 81), rgb(255, 135, 175));"/>
+<path d="M 729.66 565.94 L 762.34 565.94 L 762.34 542.06 L 729.66 542.06 Z M 763.6 541.43 L 763.6 566.57 C 763.6 566.92 763.32 567.2 762.97 567.2 L 729.03 567.2 C 728.68 567.2 728.4 566.92 728.4 566.57 L 728.4 541.43 C 728.4 541.08 728.68 540.8 729.03 540.8 L 762.97 540.8 C 763.32 540.8 763.6 541.08 763.6 541.43 Z M 748.51 559.03 L 757.94 559.03 L 757.94 557.77 L 748.51 557.77 Z M 756.69 555.26 L 759.83 555.26 L 759.83 554 L 756.69 554 Z M 748.51 555.26 L 753.54 555.26 L 753.54 554 L 748.51 554 Z M 739.09 557.77 C 739.09 557.43 738.8 557.14 738.46 557.14 C 738.11 557.14 737.83 557.43 737.83 557.77 C 737.83 558.12 738.11 558.4 738.46 558.4 C 738.8 558.4 739.09 558.12 739.09 557.77 Z M 740.34 557.77 C 740.34 558.59 739.82 559.28 739.09 559.54 L 739.09 560.91 L 737.83 560.91 L 737.83 559.54 C 737.1 559.28 736.57 558.59 736.57 557.77 C 736.57 556.73 737.42 555.89 738.46 555.89 C 739.5 555.89 740.34 556.73 740.34 557.77 Z M 732.8 562.8 L 744.11 562.8 L 744.11 560.29 L 741.6 560.29 L 741.6 559.03 L 744.11 559.03 L 744.11 557.14 L 741.6 557.14 L 741.6 555.89 L 744.11 555.89 L 744.11 554 L 732.8 554 Z M 734.69 552.74 L 742.23 552.75 L 742.23 548.34 C 742.23 546.9 740.47 545.63 738.46 545.62 L 738.45 545.62 C 736.45 545.62 734.69 546.89 734.69 548.34 Z M 731.54 563.42 L 731.55 553.37 C 731.55 553.2 731.61 553.04 731.73 552.93 C 731.85 552.81 732.01 552.74 732.18 552.74 L 733.43 552.74 L 733.43 548.34 C 733.43 546.15 735.69 544.37 738.45 544.37 L 738.46 544.37 C 741.23 544.37 743.49 546.15 743.49 548.34 L 743.49 552.75 L 744.74 552.75 C 745.09 552.75 745.37 553.03 745.37 553.38 L 745.37 563.43 C 745.37 563.6 745.3 563.76 745.18 563.87 C 745.07 563.99 744.91 564.06 744.74 564.06 L 732.17 564.05 C 731.82 564.05 731.54 563.77 731.54 563.42 Z M 758.57 551.49 L 759.83 551.49 L 759.83 550.23 L 758.57 550.23 Z M 748.51 551.49 L 755.43 551.49 L 755.43 550.23 L 748.51 550.23 Z" fill="#ffffff" stroke="none" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18));"/>
 </g>
 </g>
 <g data-cell-id="n65">
 <g>
-<rect x="780" y="424" width="276" height="24" fill="none" stroke="none" pointer-events="all"/>
+<rect x="780" y="519" width="276" height="24" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#183553" font-family="Arial" font-weight="bold" font-size="18px" style="fill: light-dark(rgb(24, 53, 83), rgb(174, 199, 225));">
-<text x="780" y="444">IAM  ·  Pod Identity</text>
+<text x="780" y="539">IAM  ·  Pod Identity</text>
 </g>
 </g>
 </g>
 <g data-cell-id="n66">
 <g>
-<rect x="780" y="450" width="276" height="23" fill="none" stroke="none" pointer-events="all"/>
+<rect x="780" y="545" width="276" height="23" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#3B526B" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
-<text x="780" y="469">TerraformClient</text>
+<text x="780" y="564">TerraformClient</text>
 </g>
 </g>
 </g>
 <g data-cell-id="n67">
 <g>
-<rect x="780" y="472" width="276" height="23" fill="none" stroke="none" pointer-events="all"/>
+<rect x="780" y="567" width="276" height="23" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#3B526B" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
-<text x="780" y="491">Acesso ao S3 e ao STS</text>
+<text x="780" y="586">Acesso ao S3 e ao STS</text>
 </g>
-</g>
-</g>
-<g data-cell-id="flow68">
-<g>
-<path d="M 648 459 L 697.71 459" fill="none" stroke="#165daa" stroke-width="2.5" stroke-miterlimit="10" pointer-events="stroke" style="stroke: light-dark(rgb(22, 93, 170), rgb(112, 173, 239));"/>
-<path d="M 707.21 459 L 697.71 463.75 L 697.71 454.25 Z" fill="#165daa" stroke="#165daa" stroke-width="2.5" stroke-miterlimit="10" pointer-events="all" style="fill: light-dark(rgb(22, 93, 170), rgb(112, 173, 239)); stroke: light-dark(rgb(22, 93, 170), rgb(112, 173, 239));"/>
 </g>
 </g>
 <g data-cell-id="n69">
 <g>
-<rect x="710" y="518" width="352" height="84" rx="8" ry="8" fill="#ffffff" stroke="#bcccdc" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(188, 204, 220), rgb(53, 66, 80));"/>
-</g>
-</g>
-<g data-cell-id="n70">
-<g>
-<path d="M 724 538 L 768 538 L 768 582 L 724 582 Z" fill="#e76c12" stroke="none" pointer-events="all" style="fill: light-dark(rgb(231, 108, 18), rgb(216, 110, 32));"/>
-<path d="M 749.91 554.89 L 745.7 559.78 L 750.28 565.13 L 748.57 565.13 L 744.46 560.32 L 744.46 565.26 L 743.22 565.26 L 743.22 554.77 L 744.46 554.77 L 744.46 559.09 L 748.27 554.89 Z M 760.5 564.79 L 755.56 561.82 L 755.56 554.77 C 755.56 554.55 755.45 554.35 755.26 554.24 L 748.16 550.1 L 748.16 544.13 L 760.5 551.42 Z M 761.43 550.54 L 747.86 542.51 C 747.67 542.4 747.43 542.4 747.24 542.51 C 747.04 542.62 746.93 542.82 746.93 543.05 L 746.93 550.45 C 746.93 550.67 747.04 550.87 747.23 550.98 L 754.33 555.12 L 754.33 562.17 C 754.33 562.39 754.44 562.59 754.63 562.7 L 760.8 566.4 C 760.9 566.46 761.01 566.49 761.12 566.49 C 761.22 566.49 761.33 566.47 761.42 566.41 C 761.62 566.3 761.73 566.1 761.73 565.88 L 761.73 551.07 C 761.73 550.85 761.62 550.65 761.43 550.54 Z M 745.97 576.28 L 731.5 568.59 L 731.5 551.42 L 743.84 544.13 L 743.84 550.11 L 737.34 554.25 C 737.16 554.36 737.05 554.56 737.05 554.77 L 737.05 565.26 C 737.05 565.49 737.18 565.7 737.38 565.81 L 745.69 570.13 C 745.86 570.22 746.08 570.22 746.25 570.13 L 754.31 565.96 L 759.26 568.94 Z M 760.82 568.43 L 754.65 564.73 C 754.46 564.62 754.24 564.61 754.05 564.71 L 745.97 568.88 L 738.29 564.88 L 738.29 555.11 L 744.79 550.97 C 744.97 550.86 745.07 550.66 745.07 550.45 L 745.07 543.05 C 745.07 542.82 744.96 542.62 744.76 542.51 C 744.57 542.4 744.34 542.4 744.14 542.51 L 730.57 550.54 C 730.38 550.65 730.27 550.85 730.27 551.07 L 730.27 568.96 C 730.27 569.19 730.39 569.4 730.59 569.51 L 745.68 577.53 C 745.77 577.58 745.87 577.6 745.97 577.6 C 746.07 577.6 746.18 577.57 746.27 577.52 L 760.8 569.5 C 760.99 569.39 761.11 569.19 761.12 568.97 C 761.12 568.75 761.01 568.55 760.82 568.43 Z" fill="#ffffff" stroke="none" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18));"/>
+<rect x="710" y="416" width="352" height="80" rx="8" ry="8" fill="#ffffff" stroke="#bcccdc" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(188, 204, 220), rgb(53, 66, 80));"/>
 </g>
 </g>
 <g data-cell-id="n71">
 <g>
-<rect x="780" y="525" width="276" height="24" fill="none" stroke="none" pointer-events="all"/>
+<rect x="730" y="421" width="316" height="24" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#183553" font-family="Arial" font-weight="bold" font-size="18px" style="fill: light-dark(rgb(24, 53, 83), rgb(174, 199, 225));">
-<text x="780" y="545">EKS Capability for Argo CD</text>
+<text x="730" y="441">Argo CD gerenciado</text>
 </g>
 </g>
 </g>
 <g data-cell-id="n72">
 <g>
-<rect x="780" y="551" width="276" height="23" fill="none" stroke="none" pointer-events="all"/>
+<rect x="730" y="447" width="316" height="23" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#3B526B" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
-<text x="780" y="570">Argo CD gerenciado pela AWS</text>
+<text x="730" y="466">EKS Capability associada ao Hub</text>
 </g>
 </g>
 </g>
 <g data-cell-id="n73">
 <g>
-<rect x="780" y="573" width="276" height="23" fill="none" stroke="none" pointer-events="all"/>
+<rect x="730" y="469" width="316" height="23" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#3B526B" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
-<text x="780" y="592">Hub e Management UAT</text>
+<text x="730" y="488">GitOps do Hub e do Management</text>
 </g>
 </g>
 </g>
@@ -593,51 +458,41 @@
 </g>
 <g data-cell-id="n76">
 <g>
-<rect x="780" y="655" width="276" height="24" fill="none" stroke="none" pointer-events="all"/>
+<rect x="780" y="665" width="276" height="24" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#954202" font-family="Arial" font-weight="bold" font-size="18px" style="fill: light-dark(rgb(149, 66, 2), rgb(229, 158, 103));">
-<text x="780" y="675">CloudWatch Logs</text>
+<text x="780" y="685">CloudWatch Logs</text>
 </g>
 </g>
 </g>
 <g data-cell-id="n77">
 <g>
-<rect x="780" y="681" width="276" height="23" fill="none" stroke="none" pointer-events="all"/>
+<rect x="780" y="693" width="276" height="23" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#3B526B" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
-<text x="780" y="700">Control plane do EKS</text>
+<text x="780" y="712">Control plane do EKS</text>
 </g>
 </g>
 </g>
 <g data-cell-id="n78">
 <g>
-<rect x="780" y="703" width="276" height="23" fill="none" stroke="none" pointer-events="all"/>
+<rect x="780" y="715" width="276" height="23" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#3B526B" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
-<text x="780" y="722">5 tipos de log configurados</text>
+<text x="780" y="734">5 tipos de log configurados</text>
 </g>
 </g>
 </g>
 <g data-cell-id="n79">
 <g>
-<rect x="780" y="725" width="276" height="23" fill="none" stroke="none" pointer-events="all"/>
+<rect x="780" y="737" width="276" height="23" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#3B526B" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
-<text x="780" y="744">Evidência AWS pendente</text>
-</g>
-</g>
-</g>
-<g data-cell-id="n80">
-<g>
-<rect x="780" y="747" width="276" height="23" fill="none" stroke="none" pointer-events="all"/>
-</g>
-<g>
-<g fill="#3B526B" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
-<text x="780" y="766">Coleta de pods à parte</text>
+<text x="780" y="756">Evidência AWS pendente</text>
 </g>
 </g>
 </g>
@@ -689,7 +544,7 @@
 </g>
 <g>
 <g fill="#954202" font-family="Arial" font-weight="bold" font-size="18px" style="fill: light-dark(rgb(149, 66, 2), rgb(229, 158, 103));">
-<text x="36" y="969">Gateway e HTTPRoute do Argo (#158) e Grafana (#157)   /   Validados offline, sem aceite AWS</text>
+<text x="36" y="969">Validação offline   /   Entrada do Argo (#158) e Grafana (#157) aguardam aceite AWS.</text>
 </g>
 </g>
 </g>
@@ -699,8 +554,107 @@
 </g>
 <g>
 <g fill="#183553" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(24, 53, 83), rgb(174, 199, 225));">
-<text x="36" y="996">Setas contínuas indicam o fluxo padrão. A seta tracejada indica a leitura privada opcional dos Labs 26d e 26e.</text>
+<text x="36" y="996">Azul indica o fluxo padrão. O tracejado indica a consulta privada opcional do Grafana.</text>
 </g>
+</g>
+</g>
+<g data-cell-id="hub">
+<g>
+<rect x="70" y="414" width="578" height="188" rx="9" ry="9" fill="#ffffff" stroke="#bf570b" stroke-width="2" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(191, 87, 11), rgb(223, 134, 68));"/>
+</g>
+<g data-cell-id="hub-eks">
+<g>
+<path d="M 84 428 L 132 428 L 132 476 L 84 476 Z" fill="#e76c12" stroke="none" pointer-events="all" style="fill: light-dark(rgb(231, 108, 18), rgb(216, 110, 32));"/>
+<path d="M 112.27 446.43 L 107.67 451.76 L 112.67 457.59 L 110.81 457.59 L 106.32 452.35 L 106.32 457.74 L 104.97 457.74 L 104.97 446.29 L 106.32 446.29 L 106.32 451.01 L 110.48 446.43 Z M 123.82 457.22 L 118.43 453.99 L 118.43 446.29 C 118.43 446.05 118.31 445.83 118.1 445.71 L 110.36 441.2 L 110.36 434.68 L 123.82 442.64 Z M 124.83 441.68 L 110.03 432.92 C 109.82 432.8 109.56 432.8 109.35 432.92 C 109.14 433.04 109.01 433.26 109.01 433.5 L 109.01 441.58 C 109.01 441.82 109.14 442.04 109.34 442.16 L 117.09 446.68 L 117.09 454.37 C 117.09 454.61 117.21 454.83 117.41 454.95 L 124.15 458.99 C 124.25 459.05 124.37 459.08 124.49 459.08 C 124.61 459.08 124.72 459.05 124.82 459 C 125.04 458.88 125.17 458.65 125.17 458.41 L 125.17 442.25 C 125.17 442.02 125.04 441.8 124.83 441.68 Z M 107.96 469.76 L 92.18 461.37 L 92.18 442.64 L 105.64 434.68 L 105.64 441.21 L 98.55 445.73 C 98.36 445.85 98.24 446.06 98.24 446.29 L 98.24 457.74 C 98.24 457.99 98.38 458.22 98.6 458.33 L 107.66 463.05 C 107.85 463.15 108.08 463.15 108.28 463.05 L 117.06 458.51 L 122.47 461.75 Z M 124.17 461.2 L 117.43 457.16 C 117.23 457.04 116.99 457.03 116.78 457.14 L 107.97 461.69 L 99.59 457.33 L 99.59 446.66 L 106.68 442.15 C 106.87 442.03 106.99 441.81 106.99 441.58 L 106.99 433.5 C 106.99 433.26 106.86 433.04 106.65 432.92 C 106.44 432.8 106.18 432.8 105.97 432.92 L 91.17 441.68 C 90.96 441.8 90.83 442.02 90.83 442.25 L 90.83 461.78 C 90.83 462.02 90.97 462.25 91.19 462.37 L 107.65 471.12 C 107.75 471.17 107.86 471.2 107.97 471.2 C 108.08 471.2 108.19 471.17 108.29 471.12 L 124.14 462.37 C 124.36 462.25 124.49 462.03 124.49 461.79 C 124.5 461.55 124.37 461.32 124.17 461.2 Z" fill="#ffffff" stroke="none" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18));"/>
+</g>
+</g>
+<g data-cell-id="hub-name">
+<g>
+<rect x="146" y="423" width="496" height="31" fill="none" stroke="none" pointer-events="all"/>
+</g>
+<g>
+<g fill="#142F4F" font-family="Arial" font-weight="bold" font-size="25px" style="fill: light-dark(rgb(20, 47, 79), rgb(180, 203, 231));">
+<text x="146" y="450">Hub</text>
+</g>
+</g>
+</g>
+<g data-cell-id="hub-id">
+<g>
+<rect x="146" y="454" width="498" height="23" fill="none" stroke="none" pointer-events="all"/>
+</g>
+<g>
+<g fill="#3B526B" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
+<text x="146" y="473">platform-hub</text>
+</g>
+</g>
+</g>
+<g data-cell-id="iac">
+<g>
+<rect x="84" y="500" width="246" height="86" rx="9" ry="9" fill="#fff2e4" stroke="none" pointer-events="all" style="fill: light-dark(rgb(255, 242, 228), rgb(37, 26, 14));"/>
+</g>
+</g>
+<g data-cell-id="iac-title">
+<g>
+<rect x="98" y="515" width="221" height="25" fill="none" stroke="none" pointer-events="all"/>
+</g>
+<g>
+<g fill="#7D3907" font-family="Arial" font-weight="bold" font-size="19px" style="fill: light-dark(rgb(125, 57, 7), rgb(228, 170, 127));">
+<text x="98" y="536">IaC Stack Controller</text>
+</g>
+</g>
+</g>
+<g data-cell-id="iac-role">
+<g>
+<rect x="98" y="544" width="221" height="23" fill="none" stroke="none" pointer-events="all"/>
+</g>
+<g>
+<g fill="#3B526B" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
+<text x="98" y="563">Reconcilia IaCStacks</text>
+</g>
+</g>
+</g>
+<g data-cell-id="argo">
+<g>
+<rect x="370" y="500" width="264" height="86" rx="9" ry="9" fill="#fff2e4" stroke="none" pointer-events="all" style="fill: light-dark(rgb(255, 242, 228), rgb(37, 26, 14));"/>
+</g>
+</g>
+<g data-cell-id="argo-title">
+<g>
+<rect x="384" y="515" width="239" height="25" fill="none" stroke="none" pointer-events="all"/>
+</g>
+<g>
+<g fill="#7D3907" font-family="Arial" font-weight="bold" font-size="19px" style="fill: light-dark(rgb(125, 57, 7), rgb(228, 170, 127));">
+<text x="384" y="536">Argo Workflows</text>
+</g>
+</g>
+</g>
+<g data-cell-id="argo-role">
+<g>
+<rect x="384" y="544" width="239" height="23" fill="none" stroke="none" pointer-events="all"/>
+</g>
+<g>
+<g fill="#3B526B" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
+<text x="384" y="563">Executor Terraform</text>
+</g>
+</g>
+</g>
+<g data-cell-id="run">
+<g>
+<path d="M 330 543 L 357.7 543" fill="none" stroke="#165daa" stroke-width="2.5" stroke-miterlimit="10" pointer-events="stroke" style="stroke: light-dark(rgb(22, 93, 170), rgb(112, 173, 239));"/>
+<path d="M 367.2 543 L 357.7 547.75 L 357.7 538.25 Z" fill="#165daa" stroke="#165daa" stroke-width="2.5" stroke-miterlimit="10" pointer-events="all" style="fill: light-dark(rgb(22, 93, 170), rgb(112, 173, 239)); stroke: light-dark(rgb(22, 93, 170), rgb(112, 173, 239));"/>
+</g>
+</g>
+</g>
+<g data-cell-id="ui">
+<g>
+<path d="M 502 336 L 502 487.7" fill="none" stroke="#165daa" stroke-width="2.5" stroke-miterlimit="10" pointer-events="stroke" style="stroke: light-dark(rgb(22, 93, 170), rgb(112, 173, 239));"/>
+<path d="M 502 497.2 L 497.25 487.7 L 506.75 487.7 Z" fill="#165daa" stroke="#165daa" stroke-width="2.5" stroke-miterlimit="10" pointer-events="all" style="fill: light-dark(rgb(22, 93, 170), rgb(112, 173, 239)); stroke: light-dark(rgb(22, 93, 170), rgb(112, 173, 239));"/>
+</g>
+</g>
+<g data-cell-id="role">
+<g>
+<path d="M 634 543 L 697.71 543" fill="none" stroke="#165daa" stroke-width="2.5" stroke-miterlimit="10" pointer-events="stroke" style="stroke: light-dark(rgb(22, 93, 170), rgb(112, 173, 239));"/>
+<path d="M 707.21 543 L 697.71 547.75 L 697.71 538.25 Z" fill="#165daa" stroke="#165daa" stroke-width="2.5" stroke-miterlimit="10" pointer-events="all" style="fill: light-dark(rgb(22, 93, 170), rgb(112, 173, 239)); stroke: light-dark(rgb(22, 93, 170), rgb(112, 173, 239));"/>
 </g>
 </g>
 </g>

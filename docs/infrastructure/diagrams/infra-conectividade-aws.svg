@@ -1,6 +1,6 @@
-<svg role="img" xmlns="http://www.w3.org/2000/svg" style="background: #ffffff; background-color: light-dark(#ffffff, #121212); color-scheme: light;" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="1100px" height="1120px" viewBox="-0.5 -0.5 1100 1120">
-<title>Hub e Spoke UAT  /  Conectividade</title>
-<desc>As contas compartilham acesso a serviços específicos. Não há peering nem Transit Gateway entre as VPCs.</desc>
+<svg role="img" xmlns="http://www.w3.org/2000/svg" style="background: #ffffff; background-color: light-dark(#ffffff, #121212); color-scheme: light;" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="1100px" height="1350px" viewBox="-0.5 -0.5 1100 1350">
+<title>Conectividade   /   4 clusters EKS</title>
+<desc>1 cluster na Plataforma e 3 na UAT. O GitOps usa transporte gerenciado pela AWS entre as contas.</desc>
 <defs/>
 <rect fill="#ffffff" width="100%" height="100%" x="0" y="0" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18));"/>
 <g>
@@ -8,7 +8,7 @@
 <g data-cell-id="1">
 <g data-cell-id="n2">
 <g>
-<rect x="0" y="0" width="1100" height="1120" rx="8" ry="8" fill="#ffffff" stroke="none" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18));"/>
+<rect x="0" y="0" width="1100" height="1350" rx="8" ry="8" fill="#ffffff" stroke="none" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18));"/>
 </g>
 </g>
 <g data-cell-id="n3">
@@ -22,7 +22,7 @@
 </g>
 <g>
 <g fill="#FFFFFF" font-family="Arial" font-weight="bold" font-size="32px" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18));">
-<text x="28" y="47">Hub e Spoke UAT  /  Conectividade</text>
+<text x="28" y="47">Conectividade   /   4 clusters EKS</text>
 </g>
 </g>
 </g>
@@ -32,7 +32,7 @@
 </g>
 <g>
 <g fill="#D3E6FF" font-family="Arial" font-size="18px" style="fill: light-dark(rgb(211, 230, 255), rgb(26, 43, 64));">
-<text x="29" y="77">As contas compartilham acesso a serviços específicos. Não há peering nem Transit Gateway entre as VPCs.</text>
+<text x="29" y="77">1 cluster na Plataforma e 3 na UAT. O GitOps usa transporte gerenciado pela AWS entre as contas.</text>
 </g>
 </g>
 </g>
@@ -48,753 +48,848 @@
 </g>
 <g data-cell-id="n7">
 <g>
-<rect x="18" y="114" width="1064" height="550" rx="8" ry="8" fill="#f6f2fe" stroke="#6a40ae" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(246, 242, 254), rgb(29, 26, 36)); stroke: light-dark(rgb(106, 64, 174), rgb(189, 153, 247));"/>
+<rect x="18" y="610" width="1064" height="550" rx="8" ry="8" fill="#f6f2fe" stroke="#6a40ae" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(246, 242, 254), rgb(29, 26, 36)); stroke: light-dark(rgb(106, 64, 174), rgb(189, 153, 247));"/>
 </g>
 </g>
 <g data-cell-id="n8">
 <g>
-<rect x="36" y="126" width="600" height="28" fill="none" stroke="none" pointer-events="all"/>
+<rect x="36" y="622" width="600" height="28" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#6A40AE" font-family="Arial" font-weight="bold" font-size="22px" style="fill: light-dark(rgb(106, 64, 174), rgb(189, 153, 247));">
-<text x="36" y="150">01    Leitura pelo Grafana   ·   opcional</text>
+<text x="36" y="646">Leitura opcional   /   Foco no Management</text>
 </g>
 </g>
 </g>
 <g data-cell-id="n9">
 <g>
-<rect x="580" y="129" width="480" height="23" fill="none" stroke="none" pointer-events="all"/>
+<rect x="580" y="625" width="480" height="23" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#6A40AE" font-family="Arial" font-weight="bold" text-anchor="end" font-size="17px" style="fill: light-dark(rgb(106, 64, 174), rgb(189, 153, 247));">
-<text x="1060" y="148">#157   /   Labs 26d e 26e   /   Offline · aceite AWS pendente</text>
+<text x="1060" y="644">Labs 26d e 26e  ·  #157  ·  Aceite AWS pendente</text>
 </g>
 </g>
 </g>
 <g data-cell-id="n10">
 <g>
-<rect x="36" y="170" width="336" height="474" rx="8" ry="8" fill="#ffffff" stroke="#bcccdc" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(188, 204, 220), rgb(53, 66, 80));"/>
+<rect x="36" y="666" width="336" height="474" rx="8" ry="8" fill="#ffffff" stroke="#bcccdc" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(188, 204, 220), rgb(53, 66, 80));"/>
 </g>
 </g>
 <g data-cell-id="n11">
 <g>
-<rect x="414" y="170" width="650" height="474" rx="8" ry="8" fill="#ffffff" stroke="#bcccdc" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(188, 204, 220), rgb(53, 66, 80));"/>
+<rect x="414" y="666" width="650" height="474" rx="8" ry="8" fill="#ffffff" stroke="#bcccdc" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(188, 204, 220), rgb(53, 66, 80));"/>
 </g>
 </g>
 <g data-cell-id="n12">
 <g>
-<rect x="54" y="183" width="305" height="26" fill="none" stroke="none" pointer-events="all"/>
+<rect x="54" y="679" width="305" height="26" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#183553" font-family="Arial" font-weight="bold" font-size="20px" style="fill: light-dark(rgb(24, 53, 83), rgb(174, 199, 225));">
-<text x="54" y="205">Conta Plataforma</text>
+<text x="54" y="701">Conta Plataforma</text>
 </g>
 </g>
 </g>
 <g data-cell-id="n13">
 <g>
-<rect x="432" y="183" width="590" height="26" fill="none" stroke="none" pointer-events="all"/>
+<rect x="432" y="679" width="590" height="26" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#183553" font-family="Arial" font-weight="bold" font-size="20px" style="fill: light-dark(rgb(24, 53, 83), rgb(174, 199, 225));">
-<text x="432" y="205">Conta UAT</text>
+<text x="432" y="701">Conta UAT</text>
 </g>
 </g>
 </g>
 <g data-cell-id="n14">
 <g>
-<rect x="54" y="223" width="300" height="82" rx="8" ry="8" fill="#ffffff" stroke="#bcccdc" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(188, 204, 220), rgb(53, 66, 80));"/>
+<rect x="54" y="719" width="300" height="82" rx="8" ry="8" fill="#ffffff" stroke="#bcccdc" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(188, 204, 220), rgb(53, 66, 80));"/>
 </g>
 </g>
 <g data-cell-id="n15">
 <g>
-<path d="M 68 242 L 112 242 L 112 286 L 68 286 Z" fill="#e71870" stroke="none" pointer-events="all" style="fill: light-dark(rgb(231, 24, 112), rgb(255, 130, 206));"/>
-<path d="M 81.22 271.55 L 82.48 271.55 L 82.48 264.64 L 81.22 264.64 Z M 94.41 271.55 L 95.67 271.55 L 95.67 264.64 L 94.41 264.64 Z M 90.02 271.55 L 91.27 271.55 L 91.27 255.85 L 90.02 255.85 Z M 85.62 271.55 L 86.88 271.55 L 86.88 261.5 L 85.62 261.5 Z M 106.34 275.44 L 84 280.27 L 73.76 266.42 L 80.4 247.72 L 94.44 248.89 L 95.04 259.65 C 95.05 259.82 95.13 259.98 95.26 260.09 C 95.4 260.21 95.57 260.26 95.74 260.24 L 106.34 259.06 Z M 107.39 257.89 C 107.26 257.77 107.08 257.72 106.9 257.73 L 96.26 258.92 L 95.67 248.28 C 95.65 247.96 95.4 247.71 95.09 247.69 L 80.02 246.43 C 79.73 246.41 79.47 246.58 79.38 246.85 L 72.47 266.31 C 72.4 266.51 72.43 266.73 72.56 266.9 L 83.23 281.34 C 83.35 281.5 83.54 281.59 83.74 281.59 C 83.78 281.59 83.83 281.59 83.87 281.58 L 107.1 276.56 C 107.39 276.49 107.6 276.24 107.6 275.94 L 107.6 258.36 C 107.6 258.18 107.52 258.01 107.39 257.89 Z" fill="#ffffff" stroke="none" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18));"/>
+<path d="M 68 738 L 112 738 L 112 782 L 68 782 Z" fill="#e71870" stroke="none" pointer-events="all" style="fill: light-dark(rgb(231, 24, 112), rgb(255, 130, 206));"/>
+<path d="M 81.22 767.55 L 82.48 767.55 L 82.48 760.64 L 81.22 760.64 Z M 94.41 767.55 L 95.67 767.55 L 95.67 760.64 L 94.41 760.64 Z M 90.02 767.55 L 91.27 767.55 L 91.27 751.85 L 90.02 751.85 Z M 85.62 767.55 L 86.88 767.55 L 86.88 757.5 L 85.62 757.5 Z M 106.34 771.44 L 84 776.27 L 73.76 762.42 L 80.4 743.72 L 94.44 744.89 L 95.04 755.65 C 95.05 755.82 95.13 755.98 95.26 756.09 C 95.4 756.21 95.57 756.26 95.74 756.24 L 106.34 755.06 Z M 107.39 753.89 C 107.26 753.77 107.08 753.72 106.9 753.73 L 96.26 754.92 L 95.67 744.28 C 95.65 743.96 95.4 743.71 95.09 743.69 L 80.02 742.43 C 79.73 742.41 79.47 742.58 79.38 742.85 L 72.47 762.31 C 72.4 762.51 72.43 762.73 72.56 762.9 L 83.23 777.34 C 83.35 777.5 83.54 777.59 83.74 777.59 C 83.78 777.59 83.83 777.59 83.87 777.58 L 107.1 772.56 C 107.39 772.49 107.6 772.24 107.6 771.94 L 107.6 754.36 C 107.6 754.18 107.52 754.01 107.39 753.89 Z" fill="#ffffff" stroke="none" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18));"/>
 </g>
 </g>
 <g data-cell-id="n16">
 <g>
-<rect x="124" y="240" width="224" height="25" fill="none" stroke="none" pointer-events="all"/>
+<rect x="124" y="736" width="224" height="25" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#183553" font-family="Arial" font-weight="bold" font-size="19px" style="fill: light-dark(rgb(24, 53, 83), rgb(174, 199, 225));">
-<text x="124" y="261">Managed Grafana</text>
+<text x="124" y="757">Managed Grafana</text>
 </g>
 </g>
 </g>
 <g data-cell-id="n17">
 <g>
-<rect x="124" y="266" width="224" height="23" fill="none" stroke="none" pointer-events="all"/>
+<rect x="124" y="762" width="224" height="23" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#3B526B" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
-<text x="124" y="285">Anexo à VPC do Hub</text>
+<text x="124" y="781">Anexo à VPC do Hub</text>
 </g>
 </g>
 </g>
 <g data-cell-id="n18">
 <g>
-<rect x="432" y="223" width="614" height="82" rx="8" ry="8" fill="#ffffff" stroke="#bcccdc" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(188, 204, 220), rgb(53, 66, 80));"/>
+<rect x="432" y="719" width="614" height="82" rx="8" ry="8" fill="#ffffff" stroke="#bcccdc" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(188, 204, 220), rgb(53, 66, 80));"/>
 </g>
 </g>
 <g data-cell-id="n19">
 <g>
-<path d="M 446 242 L 490 242 L 490 286 L 446 286 Z" fill="#e71870" stroke="none" pointer-events="all" style="fill: light-dark(rgb(231, 24, 112), rgb(255, 130, 206));"/>
-<path d="M 476.8 257.71 C 475.76 257.71 474.91 256.87 474.91 255.83 C 474.91 254.79 475.76 253.94 476.8 253.94 C 477.84 253.94 478.69 254.79 478.69 255.83 C 478.69 256.87 477.84 257.71 476.8 257.71 Z M 470.51 251.43 C 469.47 251.43 468.63 250.58 468.63 249.54 C 468.63 248.5 469.47 247.66 470.51 247.66 C 471.55 247.66 472.4 248.5 472.4 249.54 C 472.4 250.58 471.55 251.43 470.51 251.43 Z M 465.49 262.74 C 464.45 262.74 463.6 261.9 463.6 260.86 C 463.6 259.82 464.45 258.97 465.49 258.97 C 466.53 258.97 467.37 259.82 467.37 260.86 C 467.37 261.9 466.53 262.74 465.49 262.74 Z M 459.2 257.09 C 458.16 257.09 457.31 256.24 457.31 255.2 C 457.31 254.16 458.16 253.31 459.2 253.31 C 460.24 253.31 461.09 254.16 461.09 255.2 C 461.09 256.24 460.24 257.09 459.2 257.09 Z M 476.8 252.69 C 476.16 252.69 475.57 252.88 475.07 253.21 L 473.13 251.27 C 473.46 250.78 473.66 250.18 473.66 249.54 C 473.66 247.81 472.25 246.4 470.51 246.4 C 468.78 246.4 467.37 247.81 467.37 249.54 C 467.37 250.54 467.85 251.43 468.58 252 L 465.71 257.74 C 465.64 257.73 465.56 257.71 465.49 257.71 C 464.69 257.71 463.96 258.02 463.41 258.52 L 461.82 256.93 C 462.15 256.43 462.34 255.84 462.34 255.2 C 462.34 253.47 460.93 252.06 459.2 252.06 C 457.47 252.06 456.06 253.47 456.06 255.2 C 456.06 256.93 457.47 258.34 459.2 258.34 C 459.84 258.34 460.43 258.15 460.93 257.82 L 462.64 259.53 C 462.46 259.94 462.34 260.38 462.34 260.86 C 462.34 262.59 463.75 264 465.49 264 C 467.22 264 468.63 262.59 468.63 260.86 C 468.63 259.65 467.94 258.62 466.94 258.09 L 469.71 252.57 C 469.96 252.64 470.23 252.69 470.51 252.69 C 471.15 252.69 471.75 252.49 472.24 252.16 L 474.18 254.1 C 473.85 254.6 473.66 255.19 473.66 255.83 C 473.66 257.56 475.07 258.97 476.8 258.97 C 478.53 258.97 479.94 257.56 479.94 255.83 C 479.94 254.1 478.53 252.69 476.8 252.69 Z M 472.72 270.91 L 463.91 270.91 L 461.09 267.14 L 475.57 267.14 Z M 470.03 280.34 L 466.6 280.34 L 464.42 272.17 L 472.21 272.17 Z M 476.84 265.89 L 459.83 265.89 C 459.59 265.89 459.37 266.02 459.27 266.23 C 459.16 266.45 459.18 266.7 459.33 266.89 L 463.02 271.82 L 465.51 281.13 C 465.58 281.41 465.83 281.6 466.11 281.6 L 470.51 281.6 C 470.8 281.6 471.05 281.41 471.12 281.13 L 473.6 271.82 L 477.34 266.89 C 477.48 266.7 477.51 266.45 477.4 266.23 C 477.29 266.02 477.08 265.89 476.84 265.89 Z" fill="#ffffff" stroke="none" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18));"/>
+<path d="M 446 738 L 490 738 L 490 782 L 446 782 Z" fill="#e71870" stroke="none" pointer-events="all" style="fill: light-dark(rgb(231, 24, 112), rgb(255, 130, 206));"/>
+<path d="M 476.8 753.71 C 475.76 753.71 474.91 752.87 474.91 751.83 C 474.91 750.79 475.76 749.94 476.8 749.94 C 477.84 749.94 478.69 750.79 478.69 751.83 C 478.69 752.87 477.84 753.71 476.8 753.71 Z M 470.51 747.43 C 469.47 747.43 468.63 746.58 468.63 745.54 C 468.63 744.5 469.47 743.66 470.51 743.66 C 471.55 743.66 472.4 744.5 472.4 745.54 C 472.4 746.58 471.55 747.43 470.51 747.43 Z M 465.49 758.74 C 464.45 758.74 463.6 757.9 463.6 756.86 C 463.6 755.82 464.45 754.97 465.49 754.97 C 466.53 754.97 467.37 755.82 467.37 756.86 C 467.37 757.9 466.53 758.74 465.49 758.74 Z M 459.2 753.09 C 458.16 753.09 457.31 752.24 457.31 751.2 C 457.31 750.16 458.16 749.31 459.2 749.31 C 460.24 749.31 461.09 750.16 461.09 751.2 C 461.09 752.24 460.24 753.09 459.2 753.09 Z M 476.8 748.69 C 476.16 748.69 475.57 748.88 475.07 749.21 L 473.13 747.27 C 473.46 746.78 473.66 746.18 473.66 745.54 C 473.66 743.81 472.25 742.4 470.51 742.4 C 468.78 742.4 467.37 743.81 467.37 745.54 C 467.37 746.54 467.85 747.43 468.58 748 L 465.71 753.74 C 465.64 753.73 465.56 753.71 465.49 753.71 C 464.69 753.71 463.96 754.02 463.41 754.52 L 461.82 752.93 C 462.15 752.43 462.34 751.84 462.34 751.2 C 462.34 749.47 460.93 748.06 459.2 748.06 C 457.47 748.06 456.06 749.47 456.06 751.2 C 456.06 752.93 457.47 754.34 459.2 754.34 C 459.84 754.34 460.43 754.15 460.93 753.82 L 462.64 755.53 C 462.46 755.94 462.34 756.38 462.34 756.86 C 462.34 758.59 463.75 760 465.49 760 C 467.22 760 468.63 758.59 468.63 756.86 C 468.63 755.65 467.94 754.62 466.94 754.09 L 469.71 748.57 C 469.96 748.64 470.23 748.69 470.51 748.69 C 471.15 748.69 471.75 748.49 472.24 748.16 L 474.18 750.1 C 473.85 750.6 473.66 751.19 473.66 751.83 C 473.66 753.56 475.07 754.97 476.8 754.97 C 478.53 754.97 479.94 753.56 479.94 751.83 C 479.94 750.1 478.53 748.69 476.8 748.69 Z M 472.72 766.91 L 463.91 766.91 L 461.09 763.14 L 475.57 763.14 Z M 470.03 776.34 L 466.6 776.34 L 464.42 768.17 L 472.21 768.17 Z M 476.84 761.89 L 459.83 761.89 C 459.59 761.89 459.37 762.02 459.27 762.23 C 459.16 762.45 459.18 762.7 459.33 762.89 L 463.02 767.82 L 465.51 777.13 C 465.58 777.41 465.83 777.6 466.11 777.6 L 470.51 777.6 C 470.8 777.6 471.05 777.41 471.12 777.13 L 473.6 767.82 L 477.34 762.89 C 477.48 762.7 477.51 762.45 477.4 762.23 C 477.29 762.02 477.08 761.89 476.84 761.89 Z" fill="#ffffff" stroke="none" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18));"/>
 </g>
 </g>
 <g data-cell-id="n20">
 <g>
-<rect x="502" y="240" width="538" height="25" fill="none" stroke="none" pointer-events="all"/>
+<rect x="502" y="736" width="538" height="25" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#183553" font-family="Arial" font-weight="bold" font-size="19px" style="fill: light-dark(rgb(24, 53, 83), rgb(174, 199, 225));">
-<text x="502" y="261">AMP  ·  API de métricas</text>
+<text x="502" y="757">AMP  ·  API de métricas</text>
 </g>
 </g>
 </g>
 <g data-cell-id="n21">
 <g>
-<rect x="502" y="266" width="538" height="23" fill="none" stroke="none" pointer-events="all"/>
+<rect x="502" y="762" width="538" height="23" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#3B526B" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
-<text x="502" y="285">Role IAM de leitura na UAT via AssumeRole</text>
+<text x="502" y="781">Role IAM de leitura na UAT via AssumeRole</text>
 </g>
 </g>
 </g>
 <g data-cell-id="flow22">
 <g>
-<path d="M 354 264 L 419.7 264" fill="none" stroke="#6a40ae" stroke-width="2.5" stroke-miterlimit="10" stroke-dasharray="7.5 7.5" pointer-events="stroke" style="stroke: light-dark(rgb(106, 64, 174), rgb(189, 153, 247));"/>
-<path d="M 429.2 264 L 419.7 268.75 L 419.7 259.25 Z" fill="#6a40ae" stroke="#6a40ae" stroke-width="2.5" stroke-miterlimit="10" pointer-events="all" style="fill: light-dark(rgb(106, 64, 174), rgb(189, 153, 247)); stroke: light-dark(rgb(106, 64, 174), rgb(189, 153, 247));"/>
+<path d="M 354 760 L 419.7 760" fill="none" stroke="#6a40ae" stroke-width="2.5" stroke-miterlimit="10" stroke-dasharray="7.5 7.5" pointer-events="stroke" style="stroke: light-dark(rgb(106, 64, 174), rgb(189, 153, 247));"/>
+<path d="M 429.2 760 L 419.7 764.75 L 419.7 755.25 Z" fill="#6a40ae" stroke="#6a40ae" stroke-width="2.5" stroke-miterlimit="10" pointer-events="all" style="fill: light-dark(rgb(106, 64, 174), rgb(189, 153, 247)); stroke: light-dark(rgb(106, 64, 174), rgb(189, 153, 247));"/>
 </g>
 </g>
 <g data-cell-id="n23">
 <g>
-<rect x="50" y="335" width="308" height="292" rx="8" ry="8" fill="#f4f8fd" stroke="#165daa" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(244, 248, 253), rgb(22, 25, 29)); stroke: light-dark(rgb(22, 93, 170), rgb(112, 173, 239));"/>
+<rect x="50" y="831" width="308" height="292" rx="8" ry="8" fill="#f4f8fd" stroke="#165daa" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(244, 248, 253), rgb(22, 25, 29)); stroke: light-dark(rgb(22, 93, 170), rgb(112, 173, 239));"/>
 </g>
 </g>
 <g data-cell-id="n24">
 <g>
-<rect x="428" y="335" width="622" height="292" rx="8" ry="8" fill="#f4f8fd" stroke="#165daa" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(244, 248, 253), rgb(22, 25, 29)); stroke: light-dark(rgb(22, 93, 170), rgb(112, 173, 239));"/>
+<rect x="428" y="831" width="622" height="292" rx="8" ry="8" fill="#f4f8fd" stroke="#165daa" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(244, 248, 253), rgb(22, 25, 29)); stroke: light-dark(rgb(22, 93, 170), rgb(112, 173, 239));"/>
 </g>
 </g>
 <g data-cell-id="n25">
 <g>
-<rect x="64" y="345" width="275" height="24" fill="none" stroke="none" pointer-events="all"/>
+<rect x="64" y="841" width="275" height="24" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#165DAA" font-family="Arial" font-weight="bold" font-size="18px" style="fill: light-dark(rgb(22, 93, 170), rgb(112, 173, 239));">
-<text x="64" y="365">VPC Hub   /   Consumidor</text>
+<text x="64" y="861">VPC Hub   /   Consumidor</text>
 </g>
 </g>
 </g>
 <g data-cell-id="n26">
 <g>
-<rect x="446" y="345" width="590" height="24" fill="none" stroke="none" pointer-events="all"/>
+<rect x="446" y="841" width="590" height="24" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#165DAA" font-family="Arial" font-weight="bold" font-size="18px" style="fill: light-dark(rgb(22, 93, 170), rgb(112, 173, 239));">
-<text x="446" y="365">VPC UAT   /   Sub-redes privadas do Management</text>
+<text x="446" y="861">VPC UAT   /   Sub-redes do Management</text>
 </g>
 </g>
 </g>
 <g data-cell-id="n27">
 <g>
-<rect x="64" y="386" width="280" height="100" rx="8" ry="8" fill="#ffffff" stroke="#bcccdc" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(188, 204, 220), rgb(53, 66, 80));"/>
+<rect x="64" y="882" width="280" height="100" rx="8" ry="8" fill="#ffffff" stroke="#bcccdc" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(188, 204, 220), rgb(53, 66, 80));"/>
 </g>
 </g>
 <g data-cell-id="n28">
 <g>
-<path d="M 78 414 L 122 414 L 122 458 L 78 458 Z" fill="#804cf6" stroke="none" pointer-events="all" style="fill: light-dark(rgb(128, 76, 246), rgb(177, 132, 255));"/>
-<path d="M 101.1 437.1 C 101.71 437.79 102.51 438.84 102.51 440.06 C 102.51 442.52 100.54 444.51 98.11 444.51 L 93.09 444.51 C 90.66 444.51 88.69 442.52 88.69 440.06 C 88.69 437.61 90.66 435.62 93.09 435.62 L 95.6 435.62 L 95.6 436.89 L 93.09 436.89 C 91.35 436.89 89.94 438.31 89.94 440.06 C 89.94 441.82 91.35 443.24 93.09 443.24 L 98.11 443.24 C 99.85 443.24 101.26 441.82 101.26 440.06 C 101.26 439.28 100.63 438.48 100.16 437.95 Z M 110.06 438.79 C 110.06 441.25 108.08 443.24 105.66 443.24 L 103.14 443.24 L 103.14 441.97 L 105.66 441.97 C 107.39 441.97 108.8 440.55 108.8 438.79 C 108.8 437.04 107.39 435.62 105.66 435.62 L 100.63 435.62 C 98.9 435.62 97.49 437.04 97.49 438.79 C 97.49 439.36 97.78 439.94 98.03 440.38 L 96.94 441.02 C 96.61 440.44 96.23 439.66 96.23 438.79 C 96.23 436.34 98.2 434.35 100.63 434.35 L 105.66 434.35 C 108.08 434.35 110.06 436.34 110.06 438.79 Z M 110.86 446.42 L 89.14 446.42 C 86.18 446.41 83.83 444.28 83.67 441.46 C 83.66 441.34 83.66 441.2 83.66 441.07 C 83.66 437.44 86.24 436.23 87.81 435.82 C 88.1 435.77 88.32 435.51 88.32 435.2 C 88.32 435.17 88.32 435.14 88.31 435.1 C 88.28 434.79 88.26 434.47 88.26 434.15 C 88.26 431.24 90.33 428.09 92.97 427 C 96.15 425.69 99.51 426.34 101.98 428.76 C 102.94 429.7 103.69 430.9 104.2 432.33 C 104.28 432.54 104.47 432.7 104.7 432.73 C 104.92 432.77 105.15 432.68 105.29 432.49 C 106.06 431.47 107.31 431.04 108.48 431.4 C 109.84 431.82 110.72 433.22 110.83 435.13 C 110.85 435.42 111.05 435.66 111.33 435.72 C 113.62 436.18 116.34 437.5 116.34 441.12 C 116.34 445.73 112.91 446.42 110.86 446.42 Z M 112.04 434.57 C 111.78 432.35 110.6 430.73 108.85 430.19 C 107.5 429.77 106.08 430.08 105.01 430.97 C 104.46 429.76 103.73 428.71 102.85 427.84 C 100.02 425.07 96.15 424.31 92.49 425.83 C 89.36 427.12 87 430.7 87 434.15 C 87 434.35 87.01 434.54 87.02 434.73 C 85.31 435.29 82.4 436.85 82.4 441.07 C 82.4 441.23 82.4 441.38 82.41 441.53 C 82.61 445.04 85.5 447.68 89.14 447.69 L 110.86 447.69 C 112.44 447.69 117.6 447.21 117.6 441.12 C 117.6 437.76 115.63 435.45 112.04 434.57 Z" fill="#ffffff" stroke="none" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18));"/>
+<path d="M 78 910 L 122 910 L 122 954 L 78 954 Z" fill="#804cf6" stroke="none" pointer-events="all" style="fill: light-dark(rgb(128, 76, 246), rgb(177, 132, 255));"/>
+<path d="M 101.1 933.1 C 101.71 933.79 102.51 934.84 102.51 936.06 C 102.51 938.52 100.54 940.51 98.11 940.51 L 93.09 940.51 C 90.66 940.51 88.69 938.52 88.69 936.06 C 88.69 933.61 90.66 931.62 93.09 931.62 L 95.6 931.62 L 95.6 932.89 L 93.09 932.89 C 91.35 932.89 89.94 934.31 89.94 936.06 C 89.94 937.82 91.35 939.24 93.09 939.24 L 98.11 939.24 C 99.85 939.24 101.26 937.82 101.26 936.06 C 101.26 935.28 100.63 934.48 100.16 933.95 Z M 110.06 934.79 C 110.06 937.25 108.08 939.24 105.66 939.24 L 103.14 939.24 L 103.14 937.97 L 105.66 937.97 C 107.39 937.97 108.8 936.55 108.8 934.79 C 108.8 933.04 107.39 931.62 105.66 931.62 L 100.63 931.62 C 98.9 931.62 97.49 933.04 97.49 934.79 C 97.49 935.36 97.78 935.94 98.03 936.38 L 96.94 937.02 C 96.61 936.44 96.23 935.66 96.23 934.79 C 96.23 932.34 98.2 930.35 100.63 930.35 L 105.66 930.35 C 108.08 930.35 110.06 932.34 110.06 934.79 Z M 110.86 942.42 L 89.14 942.42 C 86.18 942.41 83.83 940.28 83.67 937.46 C 83.66 937.34 83.66 937.2 83.66 937.07 C 83.66 933.44 86.24 932.23 87.81 931.82 C 88.1 931.77 88.32 931.51 88.32 931.2 C 88.32 931.17 88.32 931.14 88.31 931.1 C 88.28 930.79 88.26 930.47 88.26 930.15 C 88.26 927.24 90.33 924.09 92.97 923 C 96.15 921.69 99.51 922.34 101.98 924.76 C 102.94 925.7 103.69 926.9 104.2 928.33 C 104.28 928.54 104.47 928.7 104.7 928.73 C 104.92 928.77 105.15 928.68 105.29 928.49 C 106.06 927.47 107.31 927.04 108.48 927.4 C 109.84 927.82 110.72 929.22 110.83 931.13 C 110.85 931.42 111.05 931.66 111.33 931.72 C 113.62 932.18 116.34 933.5 116.34 937.12 C 116.34 941.73 112.91 942.42 110.86 942.42 Z M 112.04 930.57 C 111.78 928.35 110.6 926.73 108.85 926.19 C 107.5 925.77 106.08 926.08 105.01 926.97 C 104.46 925.76 103.73 924.71 102.85 923.84 C 100.02 921.07 96.15 920.31 92.49 921.83 C 89.36 923.12 87 926.7 87 930.15 C 87 930.35 87.01 930.54 87.02 930.73 C 85.31 931.29 82.4 932.85 82.4 937.07 C 82.4 937.23 82.4 937.38 82.41 937.53 C 82.61 941.04 85.5 943.68 89.14 943.69 L 110.86 943.69 C 112.44 943.69 117.6 943.21 117.6 937.12 C 117.6 933.76 115.63 931.45 112.04 930.57 Z" fill="#ffffff" stroke="none" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18));"/>
 </g>
 </g>
 <g data-cell-id="n29">
 <g>
-<rect x="134" y="401" width="204" height="25" fill="none" stroke="none" pointer-events="all"/>
+<rect x="134" y="897" width="204" height="25" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#183553" font-family="Arial" font-weight="bold" font-size="19px" style="fill: light-dark(rgb(24, 53, 83), rgb(174, 199, 225));">
-<text x="134" y="422">Resource Endpoint</text>
+<text x="134" y="918">Resource Endpoint</text>
 </g>
 </g>
 </g>
 <g data-cell-id="n30">
 <g>
-<rect x="134" y="427" width="204" height="23" fill="none" stroke="none" pointer-events="all"/>
+<rect x="134" y="923" width="204" height="23" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#3B526B" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
-<text x="134" y="446">PrivateLink  ·  HTTPS</text>
+<text x="134" y="942">PrivateLink  ·  HTTPS</text>
 </g>
 </g>
 </g>
 <g data-cell-id="n31">
 <g>
-<rect x="134" y="449" width="204" height="23" fill="none" stroke="none" pointer-events="all"/>
+<rect x="134" y="945" width="204" height="23" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#3B526B" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
-<text x="134" y="468">DNS privado</text>
+<text x="134" y="964">DNS privado</text>
 </g>
 </g>
 </g>
 <g data-cell-id="n32">
 <g>
-<rect x="444" y="386" width="257" height="100" rx="8" ry="8" fill="#ffffff" stroke="#bcccdc" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(188, 204, 220), rgb(53, 66, 80));"/>
+<rect x="444" y="882" width="257" height="100" rx="8" ry="8" fill="#ffffff" stroke="#bcccdc" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(188, 204, 220), rgb(53, 66, 80));"/>
 </g>
 </g>
 <g data-cell-id="n33">
 <g>
-<path d="M 458 414 L 502 414 L 502 458 L 458 458 Z" fill="#804cf6" stroke="none" pointer-events="all" style="fill: light-dark(rgb(128, 76, 246), rgb(177, 132, 255));"/>
-<path d="M 485.66 438.48 C 485.66 442.04 483.97 443.94 480.63 444.15 L 480.63 428.34 L 485.66 430.26 Z M 474.34 438.48 L 474.34 430.26 L 479.37 428.34 L 479.37 444.14 C 475.24 443.87 474.34 440.95 474.34 438.48 Z M 479.78 426.83 L 473.49 429.24 C 473.25 429.33 473.09 429.56 473.09 429.82 L 473.09 438.48 C 473.09 440.57 473.76 445.43 480 445.43 C 484.46 445.43 486.91 442.96 486.91 438.48 L 486.91 429.82 C 486.91 429.56 486.75 429.33 486.51 429.24 L 480.22 426.83 C 480.08 426.78 479.92 426.78 479.78 426.83 Z M 488.8 438.48 C 488.8 446.68 482.06 447.31 480 447.31 C 471.62 447.31 471.2 439.95 471.2 438.48 L 471.2 428.09 L 480 424.73 L 488.8 428.09 Z M 463.66 424.06 L 463.66 419.66 L 468.06 419.66 L 468.06 424.06 Z M 491.94 424.06 L 491.94 419.66 L 496.34 419.66 L 496.34 424.06 Z M 491.94 452.34 L 491.94 447.94 L 496.34 447.94 L 496.34 452.34 Z M 463.66 452.34 L 463.66 447.94 L 468.06 447.94 L 468.06 452.34 Z M 496.97 425.31 C 497.32 425.31 497.6 425.03 497.6 424.69 L 497.6 419.03 C 497.6 418.68 497.32 418.4 496.97 418.4 L 491.31 418.4 C 490.97 418.4 490.69 418.68 490.69 419.03 L 490.69 424.43 L 488.48 426.63 L 480.22 423.47 C 480.08 423.41 479.92 423.41 479.78 423.47 L 471.52 426.63 L 469.31 424.43 L 469.31 419.03 C 469.31 418.86 469.25 418.7 469.13 418.58 C 469.01 418.47 468.85 418.4 468.69 418.4 L 463.03 418.4 C 462.86 418.4 462.7 418.47 462.58 418.58 C 462.47 418.7 462.4 418.86 462.4 419.03 L 462.4 424.69 C 462.4 424.85 462.47 425.01 462.58 425.13 C 462.7 425.25 462.86 425.31 463.03 425.31 L 468.43 425.31 L 470.24 427.13 C 470.06 427.25 469.94 427.44 469.94 427.66 L 469.94 438.48 C 469.94 440.28 470.34 442.19 471.25 443.86 L 468.43 446.69 L 463.03 446.69 C 462.68 446.69 462.4 446.97 462.4 447.31 L 462.4 452.97 C 462.4 453.32 462.68 453.6 463.03 453.6 L 468.69 453.6 C 469.03 453.6 469.31 453.32 469.31 452.97 L 469.31 447.57 L 471.95 444.94 C 473.51 447.05 476.09 448.57 480 448.57 C 484.21 448.57 486.66 446.94 488.09 444.98 L 490.69 447.57 L 490.69 452.97 C 490.69 453.32 490.97 453.6 491.31 453.6 L 496.97 453.6 C 497.32 453.6 497.6 453.32 497.6 452.97 L 497.6 447.31 C 497.6 446.97 497.32 446.69 496.97 446.69 L 491.57 446.69 L 488.77 443.88 C 489.94 441.65 490.06 439.29 490.06 438.48 L 490.06 427.66 C 490.06 427.44 489.94 427.25 489.76 427.13 L 491.57 425.31 Z" fill="#ffffff" stroke="none" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18));"/>
+<path d="M 458 910 L 502 910 L 502 954 L 458 954 Z" fill="#804cf6" stroke="none" pointer-events="all" style="fill: light-dark(rgb(128, 76, 246), rgb(177, 132, 255));"/>
+<path d="M 485.66 934.48 C 485.66 938.04 483.97 939.94 480.63 940.15 L 480.63 924.34 L 485.66 926.26 Z M 474.34 934.48 L 474.34 926.26 L 479.37 924.34 L 479.37 940.14 C 475.24 939.87 474.34 936.95 474.34 934.48 Z M 479.78 922.83 L 473.49 925.24 C 473.25 925.33 473.09 925.56 473.09 925.82 L 473.09 934.48 C 473.09 936.57 473.76 941.43 480 941.43 C 484.46 941.43 486.91 938.96 486.91 934.48 L 486.91 925.82 C 486.91 925.56 486.75 925.33 486.51 925.24 L 480.22 922.83 C 480.08 922.78 479.92 922.78 479.78 922.83 Z M 488.8 934.48 C 488.8 942.68 482.06 943.31 480 943.31 C 471.62 943.31 471.2 935.95 471.2 934.48 L 471.2 924.09 L 480 920.73 L 488.8 924.09 Z M 463.66 920.06 L 463.66 915.66 L 468.06 915.66 L 468.06 920.06 Z M 491.94 920.06 L 491.94 915.66 L 496.34 915.66 L 496.34 920.06 Z M 491.94 948.34 L 491.94 943.94 L 496.34 943.94 L 496.34 948.34 Z M 463.66 948.34 L 463.66 943.94 L 468.06 943.94 L 468.06 948.34 Z M 496.97 921.31 C 497.32 921.31 497.6 921.03 497.6 920.69 L 497.6 915.03 C 497.6 914.68 497.32 914.4 496.97 914.4 L 491.31 914.4 C 490.97 914.4 490.69 914.68 490.69 915.03 L 490.69 920.43 L 488.48 922.63 L 480.22 919.47 C 480.08 919.41 479.92 919.41 479.78 919.47 L 471.52 922.63 L 469.31 920.43 L 469.31 915.03 C 469.31 914.86 469.25 914.7 469.13 914.58 C 469.01 914.47 468.85 914.4 468.69 914.4 L 463.03 914.4 C 462.86 914.4 462.7 914.47 462.58 914.58 C 462.47 914.7 462.4 914.86 462.4 915.03 L 462.4 920.69 C 462.4 920.85 462.47 921.01 462.58 921.13 C 462.7 921.25 462.86 921.31 463.03 921.31 L 468.43 921.31 L 470.24 923.13 C 470.06 923.25 469.94 923.44 469.94 923.66 L 469.94 934.48 C 469.94 936.28 470.34 938.19 471.25 939.86 L 468.43 942.69 L 463.03 942.69 C 462.68 942.69 462.4 942.97 462.4 943.31 L 462.4 948.97 C 462.4 949.32 462.68 949.6 463.03 949.6 L 468.69 949.6 C 469.03 949.6 469.31 949.32 469.31 948.97 L 469.31 943.57 L 471.95 940.94 C 473.51 943.05 476.09 944.57 480 944.57 C 484.21 944.57 486.66 942.94 488.09 940.98 L 490.69 943.57 L 490.69 948.97 C 490.69 949.32 490.97 949.6 491.31 949.6 L 496.97 949.6 C 497.32 949.6 497.6 949.32 497.6 948.97 L 497.6 943.31 C 497.6 942.97 497.32 942.69 496.97 942.69 L 491.57 942.69 L 488.77 939.88 C 489.94 937.65 490.06 935.29 490.06 934.48 L 490.06 923.66 C 490.06 923.44 489.94 923.25 489.76 923.13 L 491.57 921.31 Z" fill="#ffffff" stroke="none" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18));"/>
 </g>
 </g>
 <g data-cell-id="n34">
 <g>
-<rect x="514" y="401" width="181" height="24" fill="none" stroke="none" pointer-events="all"/>
+<rect x="514" y="897" width="181" height="24" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#183553" font-family="Arial" font-weight="bold" font-size="18px" style="fill: light-dark(rgb(24, 53, 83), rgb(174, 199, 225));">
-<text x="514" y="421">Resource Gateway</text>
+<text x="514" y="917">Resource Gateway</text>
 </g>
 </g>
 </g>
 <g data-cell-id="n35">
 <g>
-<rect x="514" y="427" width="181" height="23" fill="none" stroke="none" pointer-events="all"/>
+<rect x="514" y="923" width="181" height="23" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#3B526B" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
-<text x="514" y="446">SINGLE via RAM</text>
+<text x="514" y="942">SINGLE via RAM</text>
 </g>
 </g>
 </g>
 <g data-cell-id="n36">
 <g>
-<rect x="514" y="449" width="181" height="23" fill="none" stroke="none" pointer-events="all"/>
+<rect x="514" y="945" width="181" height="23" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#3B526B" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
-<text x="514" y="468">Destino na porta 443</text>
+<text x="514" y="964">Destino na porta 443</text>
 </g>
 </g>
 </g>
 <g data-cell-id="n37">
 <g>
-<rect x="740" y="386" width="294" height="100" rx="8" ry="8" fill="#ffffff" stroke="#bcccdc" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(188, 204, 220), rgb(53, 66, 80));"/>
+<rect x="740" y="882" width="294" height="100" rx="8" ry="8" fill="#ffffff" stroke="#bcccdc" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(188, 204, 220), rgb(53, 66, 80));"/>
 </g>
 </g>
 <g data-cell-id="n38">
 <g>
-<path d="M 776 414 C 763.87 414 754 423.87 754 436 C 754 448.13 763.87 458 776 458 C 788.13 458 798 448.13 798 436 C 798 423.87 788.13 414 776 414 Z M 776 456 C 764.97 456 756 447.03 756 436 C 756 424.97 764.97 416 776 416 C 787.03 416 796 424.97 796 436 C 796 447.03 787.03 456 776 456 Z M 789.03 442 L 787.5 442 L 787.5 438.62 C 787.5 438.07 787.05 437.62 786.5 437.62 L 784 437.62 L 784 434.25 C 784 433.7 783.55 433.25 783 433.25 L 777 433.25 L 777 430.88 L 783 430.88 C 783.55 430.88 784 430.43 784 429.88 L 784 422 C 784 421.45 783.55 421 783 421 L 769 421 C 768.45 421 768 421.45 768 422 L 768 429.88 C 768 430.43 768.45 430.88 769 430.88 L 775 430.88 L 775 433.25 L 769 433.25 C 768.45 433.25 768 433.7 768 434.25 L 768 437.62 L 765.5 437.62 C 764.95 437.62 764.5 438.07 764.5 438.62 L 764.5 442 L 762.96 442 C 762.41 442 761.96 442.45 761.96 443 L 761.96 447.37 C 761.96 447.93 762.41 448.37 762.96 448.37 L 767.25 448.37 C 767.8 448.37 768.25 447.93 768.25 447.37 L 768.25 443 C 768.25 442.45 767.8 442 767.25 442 L 766.5 442 L 766.5 439.62 L 770.63 439.62 L 770.63 442 L 769.88 442 C 769.32 442 768.88 442.45 768.88 443 L 768.88 447.37 C 768.88 447.93 769.32 448.37 769.88 448.37 L 774.25 448.37 C 774.8 448.37 775.25 447.93 775.25 447.37 L 775.25 443 C 775.25 442.45 774.8 442 774.25 442 L 772.63 442 L 772.63 438.62 C 772.63 438.07 772.18 437.62 771.63 437.62 L 770 437.62 L 770 435.25 L 782 435.25 L 782 437.62 L 780.38 437.62 C 779.82 437.62 779.38 438.07 779.38 438.62 L 779.38 442 L 777.75 442 C 777.2 442 776.75 442.45 776.75 443 L 776.75 447.37 C 776.75 447.93 777.2 448.37 777.75 448.37 L 782.13 448.37 C 782.68 448.37 783.13 447.93 783.13 447.37 L 783.13 443 C 783.13 442.45 782.68 442 782.13 442 L 781.38 442 L 781.38 439.62 L 785.5 439.62 L 785.5 442 L 784.69 442 C 784.14 442 783.69 442.45 783.69 443 L 783.69 447.37 C 783.69 447.93 784.14 448.37 784.69 448.37 L 789.03 448.37 C 789.59 448.37 790.03 447.93 790.03 447.37 L 790.03 443 C 790.03 442.45 789.59 442 789.03 442 Z M 770 428.88 L 770 423 L 782 423 L 782 428.88 Z M 763.97 446.37 L 763.97 444 L 766.25 444 L 766.25 446.37 Z M 770.88 446.37 L 770.88 444 L 773.25 444 L 773.25 446.37 Z M 778.75 446.37 L 778.75 444 L 781.13 444 L 781.13 446.37 Z M 785.69 446.37 L 785.69 444 L 788.03 444 L 788.03 446.37 Z" fill="#804cf6" stroke="none" pointer-events="all" style="fill: light-dark(rgb(128, 76, 246), rgb(177, 132, 255));"/>
+<path d="M 776 910 C 763.87 910 754 919.87 754 932 C 754 944.13 763.87 954 776 954 C 788.13 954 798 944.13 798 932 C 798 919.87 788.13 910 776 910 Z M 776 952 C 764.97 952 756 943.03 756 932 C 756 920.97 764.97 912 776 912 C 787.03 912 796 920.97 796 932 C 796 943.03 787.03 952 776 952 Z M 789.03 938 L 787.5 938 L 787.5 934.62 C 787.5 934.07 787.05 933.62 786.5 933.62 L 784 933.62 L 784 930.25 C 784 929.7 783.55 929.25 783 929.25 L 777 929.25 L 777 926.88 L 783 926.88 C 783.55 926.88 784 926.43 784 925.88 L 784 918 C 784 917.45 783.55 917 783 917 L 769 917 C 768.45 917 768 917.45 768 918 L 768 925.88 C 768 926.43 768.45 926.88 769 926.88 L 775 926.88 L 775 929.25 L 769 929.25 C 768.45 929.25 768 929.7 768 930.25 L 768 933.62 L 765.5 933.62 C 764.95 933.62 764.5 934.07 764.5 934.62 L 764.5 938 L 762.96 938 C 762.41 938 761.96 938.45 761.96 939 L 761.96 943.37 C 761.96 943.93 762.41 944.37 762.96 944.37 L 767.25 944.37 C 767.8 944.37 768.25 943.93 768.25 943.37 L 768.25 939 C 768.25 938.45 767.8 938 767.25 938 L 766.5 938 L 766.5 935.62 L 770.63 935.62 L 770.63 938 L 769.88 938 C 769.32 938 768.88 938.45 768.88 939 L 768.88 943.37 C 768.88 943.93 769.32 944.37 769.88 944.37 L 774.25 944.37 C 774.8 944.37 775.25 943.93 775.25 943.37 L 775.25 939 C 775.25 938.45 774.8 938 774.25 938 L 772.63 938 L 772.63 934.62 C 772.63 934.07 772.18 933.62 771.63 933.62 L 770 933.62 L 770 931.25 L 782 931.25 L 782 933.62 L 780.38 933.62 C 779.82 933.62 779.38 934.07 779.38 934.62 L 779.38 938 L 777.75 938 C 777.2 938 776.75 938.45 776.75 939 L 776.75 943.37 C 776.75 943.93 777.2 944.37 777.75 944.37 L 782.13 944.37 C 782.68 944.37 783.13 943.93 783.13 943.37 L 783.13 939 C 783.13 938.45 782.68 938 782.13 938 L 781.38 938 L 781.38 935.62 L 785.5 935.62 L 785.5 938 L 784.69 938 C 784.14 938 783.69 938.45 783.69 939 L 783.69 943.37 C 783.69 943.93 784.14 944.37 784.69 944.37 L 789.03 944.37 C 789.59 944.37 790.03 943.93 790.03 943.37 L 790.03 939 C 790.03 938.45 789.59 938 789.03 938 Z M 770 924.88 L 770 919 L 782 919 L 782 924.88 Z M 763.97 942.37 L 763.97 940 L 766.25 940 L 766.25 942.37 Z M 770.88 942.37 L 770.88 940 L 773.25 940 L 773.25 942.37 Z M 778.75 942.37 L 778.75 940 L 781.13 940 L 781.13 942.37 Z M 785.69 942.37 L 785.69 940 L 788.03 940 L 788.03 942.37 Z" fill="#804cf6" stroke="none" pointer-events="all" style="fill: light-dark(rgb(128, 76, 246), rgb(177, 132, 255));"/>
 </g>
 </g>
 <g data-cell-id="n39">
 <g>
-<rect x="810" y="401" width="218" height="25" fill="none" stroke="none" pointer-events="all"/>
+<rect x="810" y="897" width="218" height="25" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#183553" font-family="Arial" font-weight="bold" font-size="19px" style="fill: light-dark(rgb(24, 53, 83), rgb(174, 199, 225));">
-<text x="810" y="422">ALB interno</text>
+<text x="810" y="918">ALB interno</text>
 </g>
 </g>
 </g>
 <g data-cell-id="n40">
 <g>
-<rect x="810" y="427" width="218" height="23" fill="none" stroke="none" pointer-events="all"/>
+<rect x="810" y="923" width="218" height="23" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#3B526B" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
-<text x="810" y="446">Gateway API  ·  Auto Mode</text>
+<text x="810" y="942">Gateway API  ·  Auto Mode</text>
 </g>
 </g>
 </g>
 <g data-cell-id="n41">
 <g>
-<rect x="810" y="449" width="218" height="23" fill="none" stroke="none" pointer-events="all"/>
+<rect x="810" y="945" width="218" height="23" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#3B526B" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
-<text x="810" y="468">Encerra TLS</text>
+<text x="810" y="964">Encerra TLS</text>
 </g>
 </g>
 </g>
 <g data-cell-id="flow42">
 <g>
-<path d="M 309 305 L 309 373.7" fill="none" stroke="#6a40ae" stroke-width="2.5" stroke-miterlimit="10" stroke-dasharray="7.5 7.5" pointer-events="stroke" style="stroke: light-dark(rgb(106, 64, 174), rgb(189, 153, 247));"/>
-<path d="M 309 383.2 L 304.25 373.7 L 313.75 373.7 Z" fill="#6a40ae" stroke="#6a40ae" stroke-width="2.5" stroke-miterlimit="10" pointer-events="all" style="fill: light-dark(rgb(106, 64, 174), rgb(189, 153, 247)); stroke: light-dark(rgb(106, 64, 174), rgb(189, 153, 247));"/>
+<path d="M 309 801 L 309 869.71" fill="none" stroke="#6a40ae" stroke-width="2.5" stroke-miterlimit="10" stroke-dasharray="7.5 7.5" pointer-events="stroke" style="stroke: light-dark(rgb(106, 64, 174), rgb(189, 153, 247));"/>
+<path d="M 309 879.21 L 304.25 869.71 L 313.75 869.71 Z" fill="#6a40ae" stroke="#6a40ae" stroke-width="2.5" stroke-miterlimit="10" pointer-events="all" style="fill: light-dark(rgb(106, 64, 174), rgb(189, 153, 247)); stroke: light-dark(rgb(106, 64, 174), rgb(189, 153, 247));"/>
 </g>
 </g>
 <g data-cell-id="flow43">
 <g>
-<path d="M 344 436 L 431.7 436" fill="none" stroke="#6a40ae" stroke-width="2.5" stroke-miterlimit="10" stroke-dasharray="7.5 7.5" pointer-events="stroke" style="stroke: light-dark(rgb(106, 64, 174), rgb(189, 153, 247));"/>
-<path d="M 441.2 436 L 431.7 440.75 L 431.7 431.25 Z" fill="#6a40ae" stroke="#6a40ae" stroke-width="2.5" stroke-miterlimit="10" pointer-events="all" style="fill: light-dark(rgb(106, 64, 174), rgb(189, 153, 247)); stroke: light-dark(rgb(106, 64, 174), rgb(189, 153, 247));"/>
+<path d="M 344 932 L 431.7 932" fill="none" stroke="#6a40ae" stroke-width="2.5" stroke-miterlimit="10" stroke-dasharray="7.5 7.5" pointer-events="stroke" style="stroke: light-dark(rgb(106, 64, 174), rgb(189, 153, 247));"/>
+<path d="M 441.2 932 L 431.7 936.75 L 431.7 927.25 Z" fill="#6a40ae" stroke="#6a40ae" stroke-width="2.5" stroke-miterlimit="10" pointer-events="all" style="fill: light-dark(rgb(106, 64, 174), rgb(189, 153, 247)); stroke: light-dark(rgb(106, 64, 174), rgb(189, 153, 247));"/>
 </g>
 </g>
 <g data-cell-id="flow44">
 <g>
-<path d="M 701 436 L 727.71 436" fill="none" stroke="#6a40ae" stroke-width="2.5" stroke-miterlimit="10" stroke-dasharray="7.5 7.5" pointer-events="stroke" style="stroke: light-dark(rgb(106, 64, 174), rgb(189, 153, 247));"/>
-<path d="M 737.21 436 L 727.71 440.75 L 727.71 431.25 Z" fill="#6a40ae" stroke="#6a40ae" stroke-width="2.5" stroke-miterlimit="10" pointer-events="all" style="fill: light-dark(rgb(106, 64, 174), rgb(189, 153, 247)); stroke: light-dark(rgb(106, 64, 174), rgb(189, 153, 247));"/>
+<path d="M 701 932 L 727.71 932" fill="none" stroke="#6a40ae" stroke-width="2.5" stroke-miterlimit="10" stroke-dasharray="7.5 7.5" pointer-events="stroke" style="stroke: light-dark(rgb(106, 64, 174), rgb(189, 153, 247));"/>
+<path d="M 737.21 932 L 727.71 936.75 L 727.71 927.25 Z" fill="#6a40ae" stroke="#6a40ae" stroke-width="2.5" stroke-miterlimit="10" pointer-events="all" style="fill: light-dark(rgb(106, 64, 174), rgb(189, 153, 247)); stroke: light-dark(rgb(106, 64, 174), rgb(189, 153, 247));"/>
 </g>
 </g>
 <g data-cell-id="n45">
 <g>
-<rect x="66" y="505" width="270" height="26" fill="none" stroke="none" pointer-events="all"/>
+<rect x="66" y="1001" width="270" height="26" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#6A40AE" font-family="Arial" font-weight="bold" font-size="20px" style="fill: light-dark(rgb(106, 64, 174), rgb(189, 153, 247));">
-<text x="66" y="527">Leitura privada</text>
+<text x="66" y="1023">Leitura privada</text>
 </g>
 </g>
 </g>
 <g data-cell-id="n46">
 <g>
-<rect x="66" y="538" width="270" height="23" fill="none" stroke="none" pointer-events="all"/>
+<rect x="66" y="1034" width="270" height="23" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#3B526B" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
-<text x="66" y="557">A UAT compartilha via RAM</text>
+<text x="66" y="1053">A UAT compartilha via RAM</text>
 </g>
 </g>
 </g>
 <g data-cell-id="n47">
 <g>
-<rect x="66" y="561" width="270" height="23" fill="none" stroke="none" pointer-events="all"/>
+<rect x="66" y="1057" width="270" height="23" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#3B526B" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
-<text x="66" y="580">só a Resource Configuration.</text>
+<text x="66" y="1076">só a Resource Configuration.</text>
 </g>
 </g>
 </g>
 <g data-cell-id="n48">
 <g>
-<rect x="444" y="532" width="257" height="72" rx="8" ry="8" fill="#ffffff" stroke="#bcccdc" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(188, 204, 220), rgb(53, 66, 80));"/>
+<rect x="444" y="1028" width="257" height="72" rx="8" ry="8" fill="#ffffff" stroke="#bcccdc" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(188, 204, 220), rgb(53, 66, 80));"/>
 </g>
 </g>
 <g data-cell-id="n49">
 <g>
-<rect x="459" y="544" width="236" height="25" fill="none" stroke="none" pointer-events="all"/>
+<rect x="459" y="1040" width="236" height="25" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#183553" font-family="Arial" font-weight="bold" font-size="19px" style="fill: light-dark(rgb(24, 53, 83), rgb(174, 199, 225));">
-<text x="459" y="565">Loki e Tempo</text>
+<text x="459" y="1061">Loki e Tempo</text>
 </g>
 </g>
 </g>
 <g data-cell-id="n50">
 <g>
-<rect x="459" y="570" width="236" height="23" fill="none" stroke="none" pointer-events="all"/>
+<rect x="459" y="1066" width="236" height="23" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#3B526B" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
-<text x="459" y="589">Consultas de logs e traces</text>
+<text x="459" y="1085">Consultas de logs e traces</text>
 </g>
 </g>
 </g>
 <g data-cell-id="n51">
 <g>
-<rect x="740" y="532" width="294" height="72" rx="8" ry="8" fill="#ffffff" stroke="#bcccdc" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(188, 204, 220), rgb(53, 66, 80));"/>
+<rect x="740" y="1028" width="294" height="72" rx="8" ry="8" fill="#ffffff" stroke="#bcccdc" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(188, 204, 220), rgb(53, 66, 80));"/>
 </g>
 </g>
 <g data-cell-id="n52">
 <g>
-<rect x="755" y="544" width="273" height="25" fill="none" stroke="none" pointer-events="all"/>
+<rect x="755" y="1040" width="273" height="25" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#183553" font-family="Arial" font-weight="bold" font-size="19px" style="fill: light-dark(rgb(24, 53, 83), rgb(174, 199, 225));">
-<text x="755" y="565">Proxy autenticado</text>
+<text x="755" y="1061">Proxy autenticado</text>
 </g>
 </g>
 </g>
 <g data-cell-id="n53">
 <g>
-<rect x="755" y="570" width="273" height="23" fill="none" stroke="none" pointer-events="all"/>
+<rect x="755" y="1066" width="273" height="23" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#3B526B" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
-<text x="755" y="589">Somente rotas de leitura</text>
+<text x="755" y="1085">Somente rotas de leitura</text>
 </g>
 </g>
 </g>
 <g data-cell-id="flow54">
 <g>
-<path d="M 887 486 L 887 519.71" fill="none" stroke="#6a40ae" stroke-width="2.5" stroke-miterlimit="10" stroke-dasharray="7.5 7.5" pointer-events="stroke" style="stroke: light-dark(rgb(106, 64, 174), rgb(189, 153, 247));"/>
-<path d="M 887 529.21 L 882.25 519.71 L 891.75 519.71 Z" fill="#6a40ae" stroke="#6a40ae" stroke-width="2.5" stroke-miterlimit="10" pointer-events="all" style="fill: light-dark(rgb(106, 64, 174), rgb(189, 153, 247)); stroke: light-dark(rgb(106, 64, 174), rgb(189, 153, 247));"/>
+<path d="M 887 982 L 887 1015.71" fill="none" stroke="#6a40ae" stroke-width="2.5" stroke-miterlimit="10" stroke-dasharray="7.5 7.5" pointer-events="stroke" style="stroke: light-dark(rgb(106, 64, 174), rgb(189, 153, 247));"/>
+<path d="M 887 1025.2 L 882.25 1015.7 L 891.75 1015.7 Z" fill="#6a40ae" stroke="#6a40ae" stroke-width="2.5" stroke-miterlimit="10" pointer-events="all" style="fill: light-dark(rgb(106, 64, 174), rgb(189, 153, 247)); stroke: light-dark(rgb(106, 64, 174), rgb(189, 153, 247));"/>
 </g>
 </g>
 <g data-cell-id="flow55">
 <g>
-<path d="M 740 568 L 713.29 568" fill="none" stroke="#6a40ae" stroke-width="2.5" stroke-miterlimit="10" stroke-dasharray="7.5 7.5" pointer-events="stroke" style="stroke: light-dark(rgb(106, 64, 174), rgb(189, 153, 247));"/>
-<path d="M 703.79 568 L 713.29 563.25 L 713.29 572.75 Z" fill="#6a40ae" stroke="#6a40ae" stroke-width="2.5" stroke-miterlimit="10" pointer-events="all" style="fill: light-dark(rgb(106, 64, 174), rgb(189, 153, 247)); stroke: light-dark(rgb(106, 64, 174), rgb(189, 153, 247));"/>
+<path d="M 740 1064 L 713.29 1064" fill="none" stroke="#6a40ae" stroke-width="2.5" stroke-miterlimit="10" stroke-dasharray="7.5 7.5" pointer-events="stroke" style="stroke: light-dark(rgb(106, 64, 174), rgb(189, 153, 247));"/>
+<path d="M 703.79 1064 L 713.29 1059.25 L 713.29 1068.75 Z" fill="#6a40ae" stroke="#6a40ae" stroke-width="2.5" stroke-miterlimit="10" pointer-events="all" style="fill: light-dark(rgb(106, 64, 174), rgb(189, 153, 247)); stroke: light-dark(rgb(106, 64, 174), rgb(189, 153, 247));"/>
 </g>
 </g>
 <g data-cell-id="n56">
 <g>
-<rect x="18" y="680" width="1064" height="156" rx="8" ry="8" fill="#edfaf5" stroke="#087361" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(237, 250, 245), rgb(16, 27, 23)); stroke: light-dark(rgb(8, 115, 97), rgb(87, 179, 163));"/>
+<rect x="18" y="1176" width="1064" height="156" rx="8" ry="8" fill="#edfaf5" stroke="#087361" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(237, 250, 245), rgb(16, 27, 23)); stroke: light-dark(rgb(8, 115, 97), rgb(87, 179, 163));"/>
 </g>
 </g>
 <g data-cell-id="n57">
 <g>
-<rect x="36" y="692" width="550" height="27" fill="none" stroke="none" pointer-events="all"/>
+<rect x="36" y="1188" width="550" height="27" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#087361" font-family="Arial" font-weight="bold" font-size="21px" style="fill: light-dark(rgb(8, 115, 97), rgb(87, 179, 163));">
-<text x="36" y="715">02    Ingestão local   ·   Spoke UAT</text>
+<text x="36" y="1211">Ingestão local   /   Spoke UAT</text>
 </g>
 </g>
 </g>
 <g data-cell-id="n58">
 <g>
-<rect x="510" y="695" width="550" height="23" fill="none" stroke="none" pointer-events="all"/>
+<rect x="510" y="1191" width="550" height="23" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#087361" font-family="Arial" text-anchor="end" font-size="17px" style="fill: light-dark(rgb(8, 115, 97), rgb(87, 179, 163));">
-<text x="1060" y="714">Métricas seguem direto dos Collectors ao AMP via SigV4.</text>
+<text x="1060" y="1210">Métricas seguem direto dos Collectors ao AMP via SigV4.</text>
 </g>
 </g>
 </g>
 <g data-cell-id="n59">
 <g>
-<rect x="36" y="735" width="246" height="82" rx="8" ry="8" fill="#ffffff" stroke="#bcccdc" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(188, 204, 220), rgb(53, 66, 80));"/>
+<rect x="36" y="1231" width="246" height="82" rx="8" ry="8" fill="#ffffff" stroke="#bcccdc" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(188, 204, 220), rgb(53, 66, 80));"/>
 </g>
 </g>
 <g data-cell-id="n60">
 <g>
-<rect x="51" y="741" width="225" height="25" fill="none" stroke="none" pointer-events="all"/>
+<rect x="51" y="1237" width="225" height="25" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#183553" font-family="Arial" font-weight="bold" font-size="19px" style="fill: light-dark(rgb(24, 53, 83), rgb(174, 199, 225));">
-<text x="51" y="762">OTel Collectors</text>
+<text x="51" y="1258">OTel Collectors</text>
 </g>
 </g>
 </g>
 <g data-cell-id="n61">
 <g>
-<rect x="51" y="767" width="225" height="23" fill="none" stroke="none" pointer-events="all"/>
+<rect x="51" y="1263" width="225" height="23" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#3B526B" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
-<text x="51" y="786">Management, PCI e</text>
+<text x="51" y="1282">Management, PCI e</text>
 </g>
 </g>
 </g>
 <g data-cell-id="n62">
 <g>
-<rect x="51" y="789" width="225" height="23" fill="none" stroke="none" pointer-events="all"/>
+<rect x="51" y="1285" width="225" height="23" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#3B526B" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
-<text x="51" y="808">Non-PCI</text>
+<text x="51" y="1304">Non-PCI</text>
 </g>
 </g>
 </g>
 <g data-cell-id="n63">
 <g>
-<rect x="320" y="735" width="214" height="82" rx="8" ry="8" fill="#ffffff" stroke="#bcccdc" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(188, 204, 220), rgb(53, 66, 80));"/>
+<rect x="320" y="1231" width="214" height="82" rx="8" ry="8" fill="#ffffff" stroke="#bcccdc" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(188, 204, 220), rgb(53, 66, 80));"/>
 </g>
 </g>
 <g data-cell-id="n64">
 <g>
-<rect x="335" y="752" width="193" height="25" fill="none" stroke="none" pointer-events="all"/>
+<rect x="335" y="1248" width="193" height="25" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#183553" font-family="Arial" font-weight="bold" font-size="19px" style="fill: light-dark(rgb(24, 53, 83), rgb(174, 199, 225));">
-<text x="335" y="773">OTel Gateway</text>
+<text x="335" y="1269">OTel Gateway</text>
 </g>
 </g>
 </g>
 <g data-cell-id="n65">
 <g>
-<rect x="335" y="778" width="193" height="23" fill="none" stroke="none" pointer-events="all"/>
+<rect x="335" y="1274" width="193" height="23" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#3B526B" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
-<text x="335" y="797">OTLP privado</text>
+<text x="335" y="1293">OTLP privado</text>
 </g>
 </g>
 </g>
 <g data-cell-id="n66">
 <g>
-<rect x="572" y="735" width="200" height="82" rx="8" ry="8" fill="#ffffff" stroke="#bcccdc" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(188, 204, 220), rgb(53, 66, 80));"/>
+<rect x="572" y="1231" width="200" height="82" rx="8" ry="8" fill="#ffffff" stroke="#bcccdc" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(188, 204, 220), rgb(53, 66, 80));"/>
 </g>
 </g>
 <g data-cell-id="n67">
 <g>
-<rect x="587" y="752" width="179" height="25" fill="none" stroke="none" pointer-events="all"/>
+<rect x="587" y="1248" width="179" height="25" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#183553" font-family="Arial" font-weight="bold" font-size="19px" style="fill: light-dark(rgb(24, 53, 83), rgb(174, 199, 225));">
-<text x="587" y="773">Loki e Tempo</text>
+<text x="587" y="1269">Loki e Tempo</text>
 </g>
 </g>
 </g>
 <g data-cell-id="n68">
 <g>
-<rect x="587" y="778" width="179" height="23" fill="none" stroke="none" pointer-events="all"/>
+<rect x="587" y="1274" width="179" height="23" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#3B526B" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
-<text x="587" y="797">Logs e traces</text>
+<text x="587" y="1293">Logs e traces</text>
 </g>
 </g>
 </g>
 <g data-cell-id="n69">
 <g>
-<rect x="810" y="735" width="254" height="82" rx="8" ry="8" fill="#ffffff" stroke="#bcccdc" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(188, 204, 220), rgb(53, 66, 80));"/>
+<rect x="810" y="1231" width="254" height="82" rx="8" ry="8" fill="#ffffff" stroke="#bcccdc" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(188, 204, 220), rgb(53, 66, 80));"/>
 </g>
 </g>
 <g data-cell-id="n70">
 <g>
-<path d="M 824 754 L 868 754 L 868 798 L 824 798 Z" fill="#5a9f28" stroke="none" pointer-events="all" style="fill: light-dark(rgb(90, 159, 40), rgb(80, 140, 37));"/>
-<path d="M 859.13 777.82 L 859.37 776.12 C 861.6 777.45 861.63 778 861.63 778.02 C 861.63 778.02 861.25 778.34 859.13 777.82 Z M 857.91 777.48 C 854.07 776.31 848.71 773.86 846.54 772.83 C 846.54 772.82 846.54 772.82 846.54 772.81 C 846.54 771.97 845.86 771.3 845.03 771.3 C 844.2 771.3 843.52 771.97 843.52 772.81 C 843.52 773.64 844.2 774.32 845.03 774.32 C 845.4 774.32 845.73 774.18 845.99 773.96 C 848.54 775.17 853.86 777.59 857.73 778.74 L 856.2 789.55 C 856.2 789.58 856.19 789.61 856.19 789.64 C 856.19 790.59 851.98 792.34 845.09 792.34 C 838.13 792.34 833.87 790.59 833.87 789.64 C 833.87 789.61 833.87 789.58 833.86 789.56 L 830.66 766.17 C 833.43 768.08 839.39 769.09 845.09 769.09 C 850.79 769.09 856.74 768.08 859.51 766.18 Z M 830.32 763.73 C 830.37 762.9 835.12 759.66 845.09 759.66 C 855.07 759.66 859.82 762.9 859.87 763.73 L 859.87 764.01 C 859.32 765.87 853.16 767.83 845.09 767.83 C 837.02 767.83 830.85 765.86 830.32 764 Z M 861.12 763.74 C 861.12 761.56 854.88 758.4 845.09 758.4 C 835.31 758.4 829.07 761.56 829.07 763.74 L 829.12 764.22 L 832.61 789.69 C 832.7 792.54 840.29 793.6 845.09 793.6 C 851.04 793.6 857.37 792.23 857.45 789.69 L 858.96 779.07 C 859.79 779.27 860.48 779.37 861.04 779.37 C 861.78 779.37 862.28 779.19 862.59 778.83 C 862.84 778.53 862.93 778.17 862.86 777.79 C 862.7 776.92 861.67 775.98 859.56 774.78 L 861.06 764.24 Z" fill="#ffffff" stroke="none" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18));"/>
+<path d="M 824 1250 L 868 1250 L 868 1294 L 824 1294 Z" fill="#5a9f28" stroke="none" pointer-events="all" style="fill: light-dark(rgb(90, 159, 40), rgb(80, 140, 37));"/>
+<path d="M 859.13 1273.82 L 859.37 1272.12 C 861.6 1273.45 861.63 1274 861.63 1274.02 C 861.63 1274.02 861.25 1274.34 859.13 1273.82 Z M 857.91 1273.48 C 854.07 1272.31 848.71 1269.86 846.54 1268.83 C 846.54 1268.82 846.54 1268.82 846.54 1268.81 C 846.54 1267.97 845.86 1267.3 845.03 1267.3 C 844.2 1267.3 843.52 1267.97 843.52 1268.81 C 843.52 1269.64 844.2 1270.32 845.03 1270.32 C 845.4 1270.32 845.73 1270.18 845.99 1269.96 C 848.54 1271.17 853.86 1273.59 857.73 1274.74 L 856.2 1285.55 C 856.2 1285.58 856.19 1285.61 856.19 1285.64 C 856.19 1286.59 851.98 1288.34 845.09 1288.34 C 838.13 1288.34 833.87 1286.59 833.87 1285.64 C 833.87 1285.61 833.87 1285.58 833.86 1285.56 L 830.66 1262.17 C 833.43 1264.08 839.39 1265.09 845.09 1265.09 C 850.79 1265.09 856.74 1264.08 859.51 1262.18 Z M 830.32 1259.73 C 830.37 1258.9 835.12 1255.66 845.09 1255.66 C 855.07 1255.66 859.82 1258.9 859.87 1259.73 L 859.87 1260.01 C 859.32 1261.87 853.16 1263.83 845.09 1263.83 C 837.02 1263.83 830.85 1261.86 830.32 1260 Z M 861.12 1259.74 C 861.12 1257.56 854.88 1254.4 845.09 1254.4 C 835.31 1254.4 829.07 1257.56 829.07 1259.74 L 829.12 1260.22 L 832.61 1285.69 C 832.7 1288.54 840.29 1289.6 845.09 1289.6 C 851.04 1289.6 857.37 1288.23 857.45 1285.69 L 858.96 1275.07 C 859.79 1275.27 860.48 1275.37 861.04 1275.37 C 861.78 1275.37 862.28 1275.19 862.59 1274.83 C 862.84 1274.53 862.93 1274.17 862.86 1273.79 C 862.7 1272.92 861.67 1271.98 859.56 1270.78 L 861.06 1260.24 Z" fill="#ffffff" stroke="none" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18));"/>
 </g>
 </g>
 <g data-cell-id="n71">
 <g>
-<rect x="880" y="752" width="178" height="25" fill="none" stroke="none" pointer-events="all"/>
+<rect x="880" y="1248" width="178" height="25" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#183553" font-family="Arial" font-weight="bold" font-size="19px" style="fill: light-dark(rgb(24, 53, 83), rgb(174, 199, 225));">
-<text x="880" y="773">S3 da UAT</text>
+<text x="880" y="1269">S3 da UAT</text>
 </g>
 </g>
 </g>
 <g data-cell-id="n72">
 <g>
-<rect x="880" y="778" width="178" height="23" fill="none" stroke="none" pointer-events="all"/>
+<rect x="880" y="1274" width="178" height="23" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#3B526B" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
-<text x="880" y="797">Buckets distintos</text>
+<text x="880" y="1293">Buckets distintos</text>
 </g>
 </g>
 </g>
 <g data-cell-id="flow73">
 <g>
-<path d="M 282 776 L 307.7 776" fill="none" stroke="#087361" stroke-width="2.5" stroke-miterlimit="10" pointer-events="stroke" style="stroke: light-dark(rgb(8, 115, 97), rgb(87, 179, 163));"/>
-<path d="M 317.2 776 L 307.7 780.75 L 307.7 771.25 Z" fill="#087361" stroke="#087361" stroke-width="2.5" stroke-miterlimit="10" pointer-events="all" style="fill: light-dark(rgb(8, 115, 97), rgb(87, 179, 163)); stroke: light-dark(rgb(8, 115, 97), rgb(87, 179, 163));"/>
+<path d="M 282 1272 L 307.7 1272" fill="none" stroke="#087361" stroke-width="2.5" stroke-miterlimit="10" pointer-events="stroke" style="stroke: light-dark(rgb(8, 115, 97), rgb(87, 179, 163));"/>
+<path d="M 317.2 1272 L 307.7 1276.75 L 307.7 1267.25 Z" fill="#087361" stroke="#087361" stroke-width="2.5" stroke-miterlimit="10" pointer-events="all" style="fill: light-dark(rgb(8, 115, 97), rgb(87, 179, 163)); stroke: light-dark(rgb(8, 115, 97), rgb(87, 179, 163));"/>
 </g>
 </g>
 <g data-cell-id="flow74">
 <g>
-<path d="M 534 776 L 559.71 776" fill="none" stroke="#087361" stroke-width="2.5" stroke-miterlimit="10" pointer-events="stroke" style="stroke: light-dark(rgb(8, 115, 97), rgb(87, 179, 163));"/>
-<path d="M 569.21 776 L 559.71 780.75 L 559.71 771.25 Z" fill="#087361" stroke="#087361" stroke-width="2.5" stroke-miterlimit="10" pointer-events="all" style="fill: light-dark(rgb(8, 115, 97), rgb(87, 179, 163)); stroke: light-dark(rgb(8, 115, 97), rgb(87, 179, 163));"/>
+<path d="M 534 1272 L 559.71 1272" fill="none" stroke="#087361" stroke-width="2.5" stroke-miterlimit="10" pointer-events="stroke" style="stroke: light-dark(rgb(8, 115, 97), rgb(87, 179, 163));"/>
+<path d="M 569.21 1272 L 559.71 1276.75 L 559.71 1267.25 Z" fill="#087361" stroke="#087361" stroke-width="2.5" stroke-miterlimit="10" pointer-events="all" style="fill: light-dark(rgb(8, 115, 97), rgb(87, 179, 163)); stroke: light-dark(rgb(8, 115, 97), rgb(87, 179, 163));"/>
 </g>
 </g>
 <g data-cell-id="flow75">
 <g>
-<path d="M 772 776 L 797.71 776" fill="none" stroke="#087361" stroke-width="2.5" stroke-miterlimit="10" pointer-events="stroke" style="stroke: light-dark(rgb(8, 115, 97), rgb(87, 179, 163));"/>
-<path d="M 807.21 776 L 797.71 780.75 L 797.71 771.25 Z" fill="#087361" stroke="#087361" stroke-width="2.5" stroke-miterlimit="10" pointer-events="all" style="fill: light-dark(rgb(8, 115, 97), rgb(87, 179, 163)); stroke: light-dark(rgb(8, 115, 97), rgb(87, 179, 163));"/>
+<path d="M 772 1272 L 797.71 1272" fill="none" stroke="#087361" stroke-width="2.5" stroke-miterlimit="10" pointer-events="stroke" style="stroke: light-dark(rgb(8, 115, 97), rgb(87, 179, 163));"/>
+<path d="M 807.21 1272 L 797.71 1276.75 L 797.71 1267.25 Z" fill="#087361" stroke="#087361" stroke-width="2.5" stroke-miterlimit="10" pointer-events="all" style="fill: light-dark(rgb(8, 115, 97), rgb(87, 179, 163)); stroke: light-dark(rgb(8, 115, 97), rgb(87, 179, 163));"/>
 </g>
 </g>
-<g data-cell-id="n76">
+<g data-cell-id="platform">
 <g>
-<rect x="18" y="852" width="1064" height="250" rx="8" ry="8" fill="#f4f8fd" stroke="#165daa" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(244, 248, 253), rgb(22, 25, 29)); stroke: light-dark(rgb(22, 93, 170), rgb(112, 173, 239));"/>
+<rect x="18" y="114" width="336" height="398" rx="9" ry="9" fill="#f4f8fd" stroke="#165daa" stroke-width="2" pointer-events="all" style="fill: light-dark(rgb(244, 248, 253), rgb(22, 25, 29)); stroke: light-dark(rgb(22, 93, 170), rgb(112, 173, 239));"/>
 </g>
 </g>
-<g data-cell-id="n77">
+<g data-cell-id="uat">
 <g>
-<rect x="36" y="864" width="650" height="27" fill="none" stroke="none" pointer-events="all"/>
+<rect x="400" y="114" width="682" height="398" rx="9" ry="9" fill="#edfaf5" stroke="#087361" stroke-width="2" pointer-events="all" style="fill: light-dark(rgb(237, 250, 245), rgb(16, 27, 23)); stroke: light-dark(rgb(8, 115, 97), rgb(87, 179, 163));"/>
 </g>
+</g>
+<g data-cell-id="hub-account">
 <g>
-<g fill="#165DAA" font-family="Arial" font-weight="bold" font-size="21px" style="fill: light-dark(rgb(22, 93, 170), rgb(112, 173, 239));">
-<text x="36" y="887">03    GitOps e Terraform   ·   Hub para UAT</text>
-</g>
-</g>
-</g>
-<g data-cell-id="n78">
-<g>
-<rect x="36" y="906" width="310" height="80" rx="8" ry="8" fill="#ffffff" stroke="#bcccdc" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(188, 204, 220), rgb(53, 66, 80));"/>
-</g>
-</g>
-<g data-cell-id="n79">
-<g>
-<path d="M 50 924 L 94 924 L 94 968 L 50 968 Z" fill="#e76c12" stroke="none" pointer-events="all" style="fill: light-dark(rgb(231, 108, 18), rgb(216, 110, 32));"/>
-<path d="M 75.91 940.89 L 71.7 945.78 L 76.28 951.13 L 74.57 951.13 L 70.46 946.32 L 70.46 951.26 L 69.22 951.26 L 69.22 940.77 L 70.46 940.77 L 70.46 945.09 L 74.27 940.89 Z M 86.5 950.79 L 81.56 947.82 L 81.56 940.77 C 81.56 940.55 81.45 940.35 81.26 940.24 L 74.16 936.1 L 74.16 930.13 L 86.5 937.42 Z M 87.43 936.54 L 73.86 928.51 C 73.67 928.4 73.43 928.4 73.24 928.51 C 73.04 928.62 72.93 928.82 72.93 929.05 L 72.93 936.45 C 72.93 936.67 73.04 936.87 73.23 936.98 L 80.33 941.12 L 80.33 948.17 C 80.33 948.39 80.44 948.59 80.63 948.7 L 86.8 952.4 C 86.9 952.46 87.01 952.49 87.12 952.49 C 87.22 952.49 87.33 952.47 87.42 952.41 C 87.62 952.3 87.73 952.1 87.73 951.88 L 87.73 937.07 C 87.73 936.85 87.62 936.65 87.43 936.54 Z M 71.97 962.28 L 57.5 954.59 L 57.5 937.42 L 69.84 930.13 L 69.84 936.11 L 63.34 940.25 C 63.16 940.36 63.05 940.56 63.05 940.77 L 63.05 951.26 C 63.05 951.49 63.18 951.7 63.38 951.81 L 71.69 956.13 C 71.86 956.22 72.08 956.22 72.25 956.13 L 80.31 951.96 L 85.26 954.94 Z M 86.82 954.43 L 80.65 950.73 C 80.46 950.62 80.24 950.61 80.05 950.71 L 71.97 954.88 L 64.29 950.88 L 64.29 941.11 L 70.79 936.97 C 70.97 936.86 71.07 936.66 71.07 936.45 L 71.07 929.05 C 71.07 928.82 70.96 928.62 70.76 928.51 C 70.57 928.4 70.34 928.4 70.14 928.51 L 56.57 936.54 C 56.38 936.65 56.27 936.85 56.27 937.07 L 56.27 954.96 C 56.27 955.19 56.39 955.4 56.59 955.51 L 71.68 963.53 C 71.77 963.58 71.87 963.6 71.97 963.6 C 72.07 963.6 72.18 963.57 72.27 963.52 L 86.8 955.5 C 86.99 955.39 87.11 955.19 87.12 954.97 C 87.12 954.75 87.01 954.55 86.82 954.43 Z" fill="#ffffff" stroke="none" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18));"/>
-</g>
-</g>
-<g data-cell-id="n80">
-<g>
-<rect x="106" y="922" width="234" height="25" fill="none" stroke="none" pointer-events="all"/>
+<rect x="36" y="129" width="300" height="28" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
-<g fill="#183553" font-family="Arial" font-weight="bold" font-size="19px" style="fill: light-dark(rgb(24, 53, 83), rgb(174, 199, 225));">
-<text x="106" y="943">Argo CD gerenciado</text>
+<g fill="#183553" font-family="Arial" font-weight="bold" font-size="22px" style="fill: light-dark(rgb(24, 53, 83), rgb(174, 199, 225));">
+<text x="36" y="153">Plataforma   ·   1 EKS</text>
 </g>
 </g>
 </g>
-<g data-cell-id="n81">
+<g data-cell-id="uat-account">
 <g>
-<rect x="106" y="948" width="234" height="23" fill="none" stroke="none" pointer-events="all"/>
-</g>
-<g>
-<g fill="#3B526B" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
-<text x="106" y="967">EKS Capability no Hub</text>
-</g>
-</g>
-</g>
-<g data-cell-id="n82">
-<g>
-<rect x="390" y="906" width="288" height="80" rx="8" ry="8" fill="#ffffff" stroke="#bcccdc" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(188, 204, 220), rgb(53, 66, 80));"/>
-</g>
-</g>
-<g data-cell-id="n83">
-<g>
-<rect x="405" y="922" width="267" height="25" fill="none" stroke="none" pointer-events="all"/>
+<rect x="418" y="129" width="560" height="28" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
-<g fill="#183553" font-family="Arial" font-weight="bold" font-size="19px" style="fill: light-dark(rgb(24, 53, 83), rgb(174, 199, 225));">
-<text x="405" y="943">Transporte AWS</text>
+<g fill="#183553" font-family="Arial" font-weight="bold" font-size="22px" style="fill: light-dark(rgb(24, 53, 83), rgb(174, 199, 225));">
+<text x="418" y="153">Spoke UAT   ·   3 EKS</text>
 </g>
 </g>
 </g>
-<g data-cell-id="n84">
+<g data-cell-id="hub">
 <g>
-<rect x="405" y="948" width="267" height="23" fill="none" stroke="none" pointer-events="all"/>
+<rect x="36" y="350" width="300" height="140" rx="9" ry="9" fill="#ffffff" stroke="#bf570b" stroke-width="2" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(191, 87, 11), rgb(223, 134, 68));"/>
+</g>
+<g data-cell-id="hub-eks">
+<g>
+<path d="M 50 364 L 98 364 L 98 412 L 50 412 Z" fill="#e76c12" stroke="none" pointer-events="all" style="fill: light-dark(rgb(231, 108, 18), rgb(216, 110, 32));"/>
+<path d="M 78.27 382.43 L 73.67 387.76 L 78.67 393.59 L 76.81 393.59 L 72.32 388.35 L 72.32 393.74 L 70.97 393.74 L 70.97 382.29 L 72.32 382.29 L 72.32 387.01 L 76.48 382.43 Z M 89.82 393.22 L 84.43 389.99 L 84.43 382.29 C 84.43 382.05 84.31 381.83 84.1 381.71 L 76.36 377.2 L 76.36 370.68 L 89.82 378.64 Z M 90.83 377.68 L 76.03 368.92 C 75.82 368.8 75.56 368.8 75.35 368.92 C 75.14 369.04 75.01 369.26 75.01 369.5 L 75.01 377.58 C 75.01 377.82 75.14 378.04 75.34 378.16 L 83.09 382.68 L 83.09 390.37 C 83.09 390.61 83.21 390.83 83.41 390.95 L 90.15 394.99 C 90.25 395.05 90.37 395.08 90.49 395.08 C 90.61 395.08 90.72 395.05 90.82 395 C 91.04 394.88 91.17 394.65 91.17 394.41 L 91.17 378.25 C 91.17 378.02 91.04 377.8 90.83 377.68 Z M 73.96 405.76 L 58.18 397.37 L 58.18 378.64 L 71.64 370.68 L 71.64 377.21 L 64.55 381.73 C 64.36 381.85 64.24 382.06 64.24 382.29 L 64.24 393.74 C 64.24 393.99 64.38 394.22 64.6 394.33 L 73.66 399.05 C 73.85 399.15 74.08 399.15 74.28 399.05 L 83.06 394.51 L 88.47 397.75 Z M 90.17 397.2 L 83.43 393.16 C 83.23 393.04 82.99 393.03 82.78 393.14 L 73.97 397.69 L 65.59 393.33 L 65.59 382.66 L 72.68 378.15 C 72.87 378.03 72.99 377.81 72.99 377.58 L 72.99 369.5 C 72.99 369.26 72.86 369.04 72.65 368.92 C 72.44 368.8 72.18 368.8 71.97 368.92 L 57.17 377.68 C 56.96 377.8 56.83 378.02 56.83 378.25 L 56.83 397.78 C 56.83 398.02 56.97 398.25 57.19 398.37 L 73.65 407.12 C 73.75 407.17 73.86 407.2 73.97 407.2 C 74.08 407.2 74.19 407.17 74.29 407.12 L 90.14 398.37 C 90.36 398.25 90.49 398.03 90.49 397.79 C 90.5 397.55 90.37 397.32 90.17 397.2 Z" fill="#ffffff" stroke="none" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18));"/>
+</g>
+</g>
+<g data-cell-id="hub-name">
+<g>
+<rect x="112" y="359" width="218" height="31" fill="none" stroke="none" pointer-events="all"/>
+</g>
+<g>
+<g fill="#142F4F" font-family="Arial" font-weight="bold" font-size="25px" style="fill: light-dark(rgb(20, 47, 79), rgb(180, 203, 231));">
+<text x="112" y="386">Hub</text>
+</g>
+</g>
+</g>
+<g data-cell-id="hub-id">
+<g>
+<rect x="112" y="390" width="220" height="23" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#3B526B" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
-<text x="405" y="967">Registro por ARN</text>
+<text x="112" y="409">platform-hub</text>
 </g>
 </g>
 </g>
-<g data-cell-id="n85">
+<g data-cell-id="hub-apps">
 <g>
-<rect x="722" y="906" width="342" height="80" rx="8" ry="8" fill="#ffffff" stroke="#bcccdc" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(188, 204, 220), rgb(53, 66, 80));"/>
+<rect x="48" y="425" width="276" height="53" rx="9" ry="9" fill="#fff2e4" stroke="none" pointer-events="all" style="fill: light-dark(rgb(255, 242, 228), rgb(37, 26, 14));"/>
 </g>
 </g>
-<g data-cell-id="n86">
+<g data-cell-id="hub-purpose">
 <g>
-<path d="M 736 924 L 780 924 L 780 968 L 736 968 Z" fill="#e76c12" stroke="none" pointer-events="all" style="fill: light-dark(rgb(231, 108, 18), rgb(216, 110, 32));"/>
-<path d="M 761.91 940.89 L 757.7 945.78 L 762.28 951.13 L 760.57 951.13 L 756.46 946.32 L 756.46 951.26 L 755.22 951.26 L 755.22 940.77 L 756.46 940.77 L 756.46 945.09 L 760.27 940.89 Z M 772.5 950.79 L 767.56 947.82 L 767.56 940.77 C 767.56 940.55 767.45 940.35 767.26 940.24 L 760.16 936.1 L 760.16 930.13 L 772.5 937.42 Z M 773.43 936.54 L 759.86 928.51 C 759.67 928.4 759.43 928.4 759.24 928.51 C 759.04 928.62 758.93 928.82 758.93 929.05 L 758.93 936.45 C 758.93 936.67 759.04 936.87 759.23 936.98 L 766.33 941.12 L 766.33 948.17 C 766.33 948.39 766.44 948.59 766.63 948.7 L 772.8 952.4 C 772.9 952.46 773.01 952.49 773.12 952.49 C 773.22 952.49 773.33 952.47 773.42 952.41 C 773.62 952.3 773.73 952.1 773.73 951.88 L 773.73 937.07 C 773.73 936.85 773.62 936.65 773.43 936.54 Z M 757.97 962.28 L 743.5 954.59 L 743.5 937.42 L 755.84 930.13 L 755.84 936.11 L 749.34 940.25 C 749.16 940.36 749.05 940.56 749.05 940.77 L 749.05 951.26 C 749.05 951.49 749.18 951.7 749.38 951.81 L 757.69 956.13 C 757.86 956.22 758.08 956.22 758.25 956.13 L 766.31 951.96 L 771.26 954.94 Z M 772.82 954.43 L 766.65 950.73 C 766.46 950.62 766.24 950.61 766.05 950.71 L 757.97 954.88 L 750.29 950.88 L 750.29 941.11 L 756.79 936.97 C 756.97 936.86 757.07 936.66 757.07 936.45 L 757.07 929.05 C 757.07 928.82 756.96 928.62 756.76 928.51 C 756.57 928.4 756.34 928.4 756.14 928.51 L 742.57 936.54 C 742.38 936.65 742.27 936.85 742.27 937.07 L 742.27 954.96 C 742.27 955.19 742.39 955.4 742.59 955.51 L 757.68 963.53 C 757.77 963.58 757.87 963.6 757.97 963.6 C 758.07 963.6 758.18 963.57 758.27 963.52 L 772.8 955.5 C 772.99 955.39 773.11 955.19 773.12 954.97 C 773.12 954.75 773.01 954.55 772.82 954.43 Z" fill="#ffffff" stroke="none" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18));"/>
-</g>
-</g>
-<g data-cell-id="n87">
-<g>
-<rect x="792" y="922" width="266" height="25" fill="none" stroke="none" pointer-events="all"/>
+<rect x="58" y="439" width="263" height="24" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
-<g fill="#183553" font-family="Arial" font-weight="bold" font-size="19px" style="fill: light-dark(rgb(24, 53, 83), rgb(174, 199, 225));">
-<text x="792" y="943">API do Management</text>
+<g fill="#7D3907" font-family="Arial" font-weight="bold" font-size="18px" style="fill: light-dark(rgb(125, 57, 7), rgb(228, 170, 127));">
+<text x="58" y="459">IaC Stack  ·  Argo Workflows</text>
 </g>
 </g>
 </g>
-<g data-cell-id="n88">
+</g>
+<g data-cell-id="mgmt">
 <g>
-<rect x="792" y="948" width="266" height="23" fill="none" stroke="none" pointer-events="all"/>
+<rect x="418" y="176" width="646" height="128" rx="9" ry="9" fill="#ffffff" stroke="#bf570b" stroke-width="2" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(191, 87, 11), rgb(223, 134, 68));"/>
 </g>
+<g data-cell-id="mgmt-eks">
 <g>
-<g fill="#3B526B" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
-<text x="792" y="967">Access Entry e RBAC</text>
+<path d="M 432 190 L 480 190 L 480 238 L 432 238 Z" fill="#e76c12" stroke="none" pointer-events="all" style="fill: light-dark(rgb(231, 108, 18), rgb(216, 110, 32));"/>
+<path d="M 460.27 208.43 L 455.67 213.76 L 460.67 219.59 L 458.81 219.59 L 454.32 214.35 L 454.32 219.74 L 452.97 219.74 L 452.97 208.29 L 454.32 208.29 L 454.32 213.01 L 458.48 208.43 Z M 471.82 219.22 L 466.43 215.99 L 466.43 208.29 C 466.43 208.05 466.31 207.83 466.1 207.71 L 458.36 203.2 L 458.36 196.68 L 471.82 204.64 Z M 472.83 203.68 L 458.03 194.92 C 457.82 194.8 457.56 194.8 457.35 194.92 C 457.14 195.04 457.01 195.26 457.01 195.5 L 457.01 203.58 C 457.01 203.82 457.14 204.04 457.34 204.16 L 465.09 208.68 L 465.09 216.37 C 465.09 216.61 465.21 216.83 465.41 216.95 L 472.15 220.99 C 472.25 221.05 472.37 221.08 472.49 221.08 C 472.61 221.08 472.72 221.05 472.82 221 C 473.04 220.88 473.17 220.65 473.17 220.41 L 473.17 204.25 C 473.17 204.02 473.04 203.8 472.83 203.68 Z M 455.96 231.76 L 440.18 223.37 L 440.18 204.64 L 453.64 196.68 L 453.64 203.21 L 446.55 207.73 C 446.36 207.85 446.24 208.06 446.24 208.29 L 446.24 219.74 C 446.24 219.99 446.38 220.22 446.6 220.33 L 455.66 225.05 C 455.85 225.15 456.08 225.15 456.28 225.05 L 465.06 220.51 L 470.47 223.75 Z M 472.17 223.2 L 465.43 219.16 C 465.23 219.04 464.99 219.03 464.78 219.14 L 455.97 223.69 L 447.59 219.33 L 447.59 208.66 L 454.68 204.15 C 454.87 204.03 454.99 203.81 454.99 203.58 L 454.99 195.5 C 454.99 195.26 454.86 195.04 454.65 194.92 C 454.44 194.8 454.18 194.8 453.97 194.92 L 439.17 203.68 C 438.96 203.8 438.83 204.02 438.83 204.25 L 438.83 223.78 C 438.83 224.02 438.97 224.25 439.19 224.37 L 455.65 233.12 C 455.75 233.17 455.86 233.2 455.97 233.2 C 456.08 233.2 456.19 233.17 456.29 233.12 L 472.14 224.37 C 472.36 224.25 472.49 224.03 472.49 223.79 C 472.5 223.55 472.37 223.32 472.17 223.2 Z" fill="#ffffff" stroke="none" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18));"/>
 </g>
 </g>
-</g>
-<g data-cell-id="n89">
+<g data-cell-id="mgmt-name">
 <g>
-<rect x="36" y="1004" width="310" height="80" rx="8" ry="8" fill="#ffffff" stroke="#bcccdc" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(188, 204, 220), rgb(53, 66, 80));"/>
-</g>
-</g>
-<g data-cell-id="n90">
-<g>
-<rect x="51" y="1020" width="289" height="25" fill="none" stroke="none" pointer-events="all"/>
+<rect x="494" y="185" width="564" height="31" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
-<g fill="#183553" font-family="Arial" font-weight="bold" font-size="19px" style="fill: light-dark(rgb(24, 53, 83), rgb(174, 199, 225));">
-<text x="51" y="1041">Executor Terraform</text>
+<g fill="#142F4F" font-family="Arial" font-weight="bold" font-size="25px" style="fill: light-dark(rgb(20, 47, 79), rgb(180, 203, 231));">
+<text x="494" y="212">Management</text>
 </g>
 </g>
 </g>
-<g data-cell-id="n91">
+<g data-cell-id="mgmt-id">
 <g>
-<rect x="51" y="1046" width="289" height="23" fill="none" stroke="none" pointer-events="all"/>
+<rect x="494" y="216" width="566" height="23" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#3B526B" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
-<text x="51" y="1065">Pod Identity no Hub</text>
+<text x="494" y="235">entity-a-uat-management</text>
 </g>
 </g>
 </g>
-<g data-cell-id="n92">
+<g data-cell-id="mgmt-apps">
 <g>
-<rect x="390" y="1004" width="288" height="80" rx="8" ry="8" fill="#ffffff" stroke="#bcccdc" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(188, 204, 220), rgb(53, 66, 80));"/>
+<rect x="430" y="251" width="622" height="41" rx="9" ry="9" fill="#fff2e4" stroke="none" pointer-events="all" style="fill: light-dark(rgb(255, 242, 228), rgb(37, 26, 14));"/>
 </g>
 </g>
-<g data-cell-id="n93">
+<g data-cell-id="mgmt-purpose">
 <g>
-<path d="M 404 1022 L 448 1022 L 448 1066 L 404 1066 Z" fill="#d82351" stroke="none" pointer-events="all" style="fill: light-dark(rgb(216, 35, 81), rgb(255, 135, 175));"/>
-<path d="M 409.66 1055.94 L 442.34 1055.94 L 442.34 1032.06 L 409.66 1032.06 Z M 443.6 1031.43 L 443.6 1056.57 C 443.6 1056.92 443.32 1057.2 442.97 1057.2 L 409.03 1057.2 C 408.68 1057.2 408.4 1056.92 408.4 1056.57 L 408.4 1031.43 C 408.4 1031.08 408.68 1030.8 409.03 1030.8 L 442.97 1030.8 C 443.32 1030.8 443.6 1031.08 443.6 1031.43 Z M 428.51 1049.03 L 437.94 1049.03 L 437.94 1047.77 L 428.51 1047.77 Z M 436.69 1045.26 L 439.83 1045.26 L 439.83 1044 L 436.69 1044 Z M 428.51 1045.26 L 433.54 1045.26 L 433.54 1044 L 428.51 1044 Z M 419.09 1047.77 C 419.09 1047.43 418.8 1047.14 418.46 1047.14 C 418.11 1047.14 417.83 1047.43 417.83 1047.77 C 417.83 1048.12 418.11 1048.4 418.46 1048.4 C 418.8 1048.4 419.09 1048.12 419.09 1047.77 Z M 420.34 1047.77 C 420.34 1048.59 419.82 1049.28 419.09 1049.54 L 419.09 1050.91 L 417.83 1050.91 L 417.83 1049.54 C 417.1 1049.28 416.57 1048.59 416.57 1047.77 C 416.57 1046.73 417.42 1045.89 418.46 1045.89 C 419.5 1045.89 420.34 1046.73 420.34 1047.77 Z M 412.8 1052.8 L 424.11 1052.8 L 424.11 1050.29 L 421.6 1050.29 L 421.6 1049.03 L 424.11 1049.03 L 424.11 1047.14 L 421.6 1047.14 L 421.6 1045.89 L 424.11 1045.89 L 424.11 1044 L 412.8 1044 Z M 414.69 1042.74 L 422.23 1042.75 L 422.23 1038.34 C 422.23 1036.9 420.47 1035.63 418.46 1035.62 L 418.45 1035.62 C 416.45 1035.62 414.69 1036.89 414.69 1038.34 Z M 411.54 1053.42 L 411.55 1043.37 C 411.55 1043.2 411.61 1043.04 411.73 1042.93 C 411.85 1042.81 412.01 1042.74 412.18 1042.74 L 413.43 1042.74 L 413.43 1038.34 C 413.43 1036.15 415.69 1034.37 418.45 1034.37 L 418.46 1034.37 C 421.23 1034.37 423.49 1036.15 423.49 1038.34 L 423.49 1042.75 L 424.74 1042.75 C 425.09 1042.75 425.37 1043.03 425.37 1043.38 L 425.37 1053.43 C 425.37 1053.6 425.3 1053.76 425.18 1053.87 C 425.07 1053.99 424.91 1054.06 424.74 1054.06 L 412.17 1054.05 C 411.82 1054.05 411.54 1053.77 411.54 1053.42 Z M 438.57 1041.49 L 439.83 1041.49 L 439.83 1040.23 L 438.57 1040.23 Z M 428.51 1041.49 L 435.43 1041.49 L 435.43 1040.23 L 428.51 1040.23 Z" fill="#ffffff" stroke="none" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18));"/>
-</g>
-</g>
-<g data-cell-id="n94">
-<g>
-<rect x="460" y="1020" width="212" height="25" fill="none" stroke="none" pointer-events="all"/>
+<rect x="440" y="259" width="609" height="24" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
-<g fill="#183553" font-family="Arial" font-weight="bold" font-size="19px" style="fill: light-dark(rgb(24, 53, 83), rgb(174, 199, 225));">
-<text x="460" y="1041">STS  ·  roles UAT</text>
+<g fill="#7D3907" font-family="Arial" font-weight="bold" font-size="18px" style="fill: light-dark(rgb(125, 57, 7), rgb(228, 170, 127));">
+<text x="440" y="279">Argo CD local  ·  OTel Gateway  ·  Loki e Tempo</text>
 </g>
 </g>
 </g>
-<g data-cell-id="n95">
+</g>
+<g data-cell-id="pci">
 <g>
-<rect x="460" y="1046" width="212" height="23" fill="none" stroke="none" pointer-events="all"/>
+<rect x="763" y="350" width="301" height="140" rx="9" ry="9" fill="#ffffff" stroke="#bf570b" stroke-width="2" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(191, 87, 11), rgb(223, 134, 68));"/>
 </g>
+<g data-cell-id="pci-eks">
 <g>
-<g fill="#3B526B" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
-<text x="460" y="1065">Client e Execution</text>
+<path d="M 777 364 L 825 364 L 825 412 L 777 412 Z" fill="#e76c12" stroke="none" pointer-events="all" style="fill: light-dark(rgb(231, 108, 18), rgb(216, 110, 32));"/>
+<path d="M 805.27 382.43 L 800.67 387.76 L 805.67 393.59 L 803.81 393.59 L 799.32 388.35 L 799.32 393.74 L 797.97 393.74 L 797.97 382.29 L 799.32 382.29 L 799.32 387.01 L 803.48 382.43 Z M 816.82 393.22 L 811.43 389.99 L 811.43 382.29 C 811.43 382.05 811.31 381.83 811.1 381.71 L 803.36 377.2 L 803.36 370.68 L 816.82 378.64 Z M 817.83 377.68 L 803.03 368.92 C 802.82 368.8 802.56 368.8 802.35 368.92 C 802.14 369.04 802.01 369.26 802.01 369.5 L 802.01 377.58 C 802.01 377.82 802.14 378.04 802.34 378.16 L 810.09 382.68 L 810.09 390.37 C 810.09 390.61 810.21 390.83 810.41 390.95 L 817.15 394.99 C 817.25 395.05 817.37 395.08 817.49 395.08 C 817.61 395.08 817.72 395.05 817.82 395 C 818.04 394.88 818.17 394.65 818.17 394.41 L 818.17 378.25 C 818.17 378.02 818.04 377.8 817.83 377.68 Z M 800.96 405.76 L 785.18 397.37 L 785.18 378.64 L 798.64 370.68 L 798.64 377.21 L 791.55 381.73 C 791.36 381.85 791.24 382.06 791.24 382.29 L 791.24 393.74 C 791.24 393.99 791.38 394.22 791.6 394.33 L 800.66 399.05 C 800.85 399.15 801.08 399.15 801.28 399.05 L 810.06 394.51 L 815.47 397.75 Z M 817.17 397.2 L 810.43 393.16 C 810.23 393.04 809.99 393.03 809.78 393.14 L 800.97 397.69 L 792.59 393.33 L 792.59 382.66 L 799.68 378.15 C 799.87 378.03 799.99 377.81 799.99 377.58 L 799.99 369.5 C 799.99 369.26 799.86 369.04 799.65 368.92 C 799.44 368.8 799.18 368.8 798.97 368.92 L 784.17 377.68 C 783.96 377.8 783.83 378.02 783.83 378.25 L 783.83 397.78 C 783.83 398.02 783.97 398.25 784.19 398.37 L 800.65 407.12 C 800.75 407.17 800.86 407.2 800.97 407.2 C 801.08 407.2 801.19 407.17 801.29 407.12 L 817.14 398.37 C 817.36 398.25 817.49 398.03 817.49 397.79 C 817.5 397.55 817.37 397.32 817.17 397.2 Z" fill="#ffffff" stroke="none" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18));"/>
 </g>
 </g>
-</g>
-<g data-cell-id="n96">
+<g data-cell-id="pci-name">
 <g>
-<rect x="722" y="1004" width="342" height="80" rx="8" ry="8" fill="#ffffff" stroke="#bcccdc" stroke-width="1.5" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(188, 204, 220), rgb(53, 66, 80));"/>
-</g>
-</g>
-<g data-cell-id="n97">
-<g>
-<rect x="737" y="1020" width="321" height="25" fill="none" stroke="none" pointer-events="all"/>
+<rect x="839" y="359" width="219" height="31" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
-<g fill="#183553" font-family="Arial" font-weight="bold" font-size="19px" style="fill: light-dark(rgb(24, 53, 83), rgb(174, 199, 225));">
-<text x="737" y="1041">APIs AWS da UAT</text>
+<g fill="#142F4F" font-family="Arial" font-weight="bold" font-size="25px" style="fill: light-dark(rgb(20, 47, 79), rgb(180, 203, 231));">
+<text x="839" y="386">PCI</text>
 </g>
 </g>
 </g>
-<g data-cell-id="n98">
+<g data-cell-id="pci-id">
 <g>
-<rect x="737" y="1046" width="321" height="23" fill="none" stroke="none" pointer-events="all"/>
+<rect x="839" y="390" width="221" height="23" fill="none" stroke="none" pointer-events="all"/>
 </g>
 <g>
 <g fill="#3B526B" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
-<text x="737" y="1065">EC2, EKS e SSM  ·  state no Hub</text>
+<text x="839" y="409">entity-a-uat-pci</text>
 </g>
 </g>
 </g>
-<g data-cell-id="flow99">
+<g data-cell-id="pci-apps">
 <g>
-<path d="M 346 946 L 377.7 946" fill="none" stroke="#165daa" stroke-width="2.5" stroke-miterlimit="10" pointer-events="stroke" style="stroke: light-dark(rgb(22, 93, 170), rgb(112, 173, 239));"/>
-<path d="M 387.2 946 L 377.7 950.75 L 377.7 941.25 Z" fill="#165daa" stroke="#165daa" stroke-width="2.5" stroke-miterlimit="10" pointer-events="all" style="fill: light-dark(rgb(22, 93, 170), rgb(112, 173, 239)); stroke: light-dark(rgb(22, 93, 170), rgb(112, 173, 239));"/>
+<rect x="775" y="425" width="277" height="53" rx="9" ry="9" fill="#fff2e4" stroke="none" pointer-events="all" style="fill: light-dark(rgb(255, 242, 228), rgb(37, 26, 14));"/>
 </g>
 </g>
-<g data-cell-id="flow100">
+<g data-cell-id="pci-purpose">
 <g>
-<path d="M 678 946 L 709.71 946" fill="none" stroke="#165daa" stroke-width="2.5" stroke-miterlimit="10" pointer-events="stroke" style="stroke: light-dark(rgb(22, 93, 170), rgb(112, 173, 239));"/>
-<path d="M 719.21 946 L 709.71 950.75 L 709.71 941.25 Z" fill="#165daa" stroke="#165daa" stroke-width="2.5" stroke-miterlimit="10" pointer-events="all" style="fill: light-dark(rgb(22, 93, 170), rgb(112, 173, 239)); stroke: light-dark(rgb(22, 93, 170), rgb(112, 173, 239));"/>
+<rect x="785" y="439" width="264" height="24" fill="none" stroke="none" pointer-events="all"/>
 </g>
-</g>
-<g data-cell-id="flow101">
 <g>
-<path d="M 346 1044 L 377.7 1044" fill="none" stroke="#165daa" stroke-width="2.5" stroke-miterlimit="10" pointer-events="stroke" style="stroke: light-dark(rgb(22, 93, 170), rgb(112, 173, 239));"/>
-<path d="M 387.2 1044 L 377.7 1048.75 L 377.7 1039.25 Z" fill="#165daa" stroke="#165daa" stroke-width="2.5" stroke-miterlimit="10" pointer-events="all" style="fill: light-dark(rgb(22, 93, 170), rgb(112, 173, 239)); stroke: light-dark(rgb(22, 93, 170), rgb(112, 173, 239));"/>
+<g fill="#7D3907" font-family="Arial" font-weight="bold" font-size="18px" style="fill: light-dark(rgb(125, 57, 7), rgb(228, 170, 127));">
+<text x="785" y="459">Faturas</text>
 </g>
 </g>
-<g data-cell-id="flow102">
+</g>
+</g>
+<g data-cell-id="np">
 <g>
-<path d="M 678 1044 L 709.71 1044" fill="none" stroke="#165daa" stroke-width="2.5" stroke-miterlimit="10" pointer-events="stroke" style="stroke: light-dark(rgb(22, 93, 170), rgb(112, 173, 239));"/>
-<path d="M 719.21 1044 L 709.71 1048.75 L 709.71 1039.25 Z" fill="#165daa" stroke="#165daa" stroke-width="2.5" stroke-miterlimit="10" pointer-events="all" style="fill: light-dark(rgb(22, 93, 170), rgb(112, 173, 239)); stroke: light-dark(rgb(22, 93, 170), rgb(112, 173, 239));"/>
+<rect x="418" y="350" width="301" height="140" rx="9" ry="9" fill="#ffffff" stroke="#bf570b" stroke-width="2" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(191, 87, 11), rgb(223, 134, 68));"/>
+</g>
+<g data-cell-id="np-eks">
+<g>
+<path d="M 432 364 L 480 364 L 480 412 L 432 412 Z" fill="#e76c12" stroke="none" pointer-events="all" style="fill: light-dark(rgb(231, 108, 18), rgb(216, 110, 32));"/>
+<path d="M 460.27 382.43 L 455.67 387.76 L 460.67 393.59 L 458.81 393.59 L 454.32 388.35 L 454.32 393.74 L 452.97 393.74 L 452.97 382.29 L 454.32 382.29 L 454.32 387.01 L 458.48 382.43 Z M 471.82 393.22 L 466.43 389.99 L 466.43 382.29 C 466.43 382.05 466.31 381.83 466.1 381.71 L 458.36 377.2 L 458.36 370.68 L 471.82 378.64 Z M 472.83 377.68 L 458.03 368.92 C 457.82 368.8 457.56 368.8 457.35 368.92 C 457.14 369.04 457.01 369.26 457.01 369.5 L 457.01 377.58 C 457.01 377.82 457.14 378.04 457.34 378.16 L 465.09 382.68 L 465.09 390.37 C 465.09 390.61 465.21 390.83 465.41 390.95 L 472.15 394.99 C 472.25 395.05 472.37 395.08 472.49 395.08 C 472.61 395.08 472.72 395.05 472.82 395 C 473.04 394.88 473.17 394.65 473.17 394.41 L 473.17 378.25 C 473.17 378.02 473.04 377.8 472.83 377.68 Z M 455.96 405.76 L 440.18 397.37 L 440.18 378.64 L 453.64 370.68 L 453.64 377.21 L 446.55 381.73 C 446.36 381.85 446.24 382.06 446.24 382.29 L 446.24 393.74 C 446.24 393.99 446.38 394.22 446.6 394.33 L 455.66 399.05 C 455.85 399.15 456.08 399.15 456.28 399.05 L 465.06 394.51 L 470.47 397.75 Z M 472.17 397.2 L 465.43 393.16 C 465.23 393.04 464.99 393.03 464.78 393.14 L 455.97 397.69 L 447.59 393.33 L 447.59 382.66 L 454.68 378.15 C 454.87 378.03 454.99 377.81 454.99 377.58 L 454.99 369.5 C 454.99 369.26 454.86 369.04 454.65 368.92 C 454.44 368.8 454.18 368.8 453.97 368.92 L 439.17 377.68 C 438.96 377.8 438.83 378.02 438.83 378.25 L 438.83 397.78 C 438.83 398.02 438.97 398.25 439.19 398.37 L 455.65 407.12 C 455.75 407.17 455.86 407.2 455.97 407.2 C 456.08 407.2 456.19 407.17 456.29 407.12 L 472.14 398.37 C 472.36 398.25 472.49 398.03 472.49 397.79 C 472.5 397.55 472.37 397.32 472.17 397.2 Z" fill="#ffffff" stroke="none" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18));"/>
+</g>
+</g>
+<g data-cell-id="np-name">
+<g>
+<rect x="494" y="359" width="219" height="31" fill="none" stroke="none" pointer-events="all"/>
+</g>
+<g>
+<g fill="#142F4F" font-family="Arial" font-weight="bold" font-size="25px" style="fill: light-dark(rgb(20, 47, 79), rgb(180, 203, 231));">
+<text x="494" y="386">Non-PCI</text>
+</g>
+</g>
+</g>
+<g data-cell-id="np-id">
+<g>
+<rect x="494" y="390" width="221" height="23" fill="none" stroke="none" pointer-events="all"/>
+</g>
+<g>
+<g fill="#3B526B" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(59, 82, 107), rgb(153, 172, 194));">
+<text x="494" y="409">entity-a-uat-nonpci</text>
+</g>
+</g>
+</g>
+<g data-cell-id="np-apps">
+<g>
+<rect x="430" y="425" width="277" height="53" rx="9" ry="9" fill="#fff2e4" stroke="none" pointer-events="all" style="fill: light-dark(rgb(255, 242, 228), rgb(37, 26, 14));"/>
+</g>
+</g>
+<g data-cell-id="np-purpose">
+<g>
+<rect x="440" y="439" width="264" height="24" fill="none" stroke="none" pointer-events="all"/>
+</g>
+<g>
+<g fill="#7D3907" font-family="Arial" font-weight="bold" font-size="18px" style="fill: light-dark(rgb(125, 57, 7), rgb(228, 170, 127));">
+<text x="440" y="459">Ping</text>
+</g>
+</g>
+</g>
+</g>
+<g data-cell-id="cap">
+<g>
+<rect x="36" y="176" width="300" height="128" rx="9" ry="9" fill="#ffffff" stroke="#9eb6cf" stroke-width="2" pointer-events="all" style="fill: light-dark(rgb(255, 255, 255), rgb(18, 18, 18)); stroke: light-dark(rgb(158, 182, 207), rgb(66, 86, 108));"/>
+</g>
+</g>
+<g data-cell-id="cap1">
+<g>
+<rect x="50" y="191" width="276" height="26" fill="none" stroke="none" pointer-events="all"/>
+</g>
+<g>
+<g fill="#183553" font-family="Arial" font-weight="bold" font-size="20px" style="fill: light-dark(rgb(24, 53, 83), rgb(174, 199, 225));">
+<text x="50" y="213">Argo CD gerenciado</text>
+</g>
+</g>
+</g>
+<g data-cell-id="cap2">
+<g>
+<rect x="50" y="224" width="276" height="24" fill="none" stroke="none" pointer-events="all"/>
+</g>
+<g>
+<g fill="#183553" font-family="Arial" font-size="18px" style="fill: light-dark(rgb(24, 53, 83), rgb(174, 199, 225));">
+<text x="50" y="244">EKS Capability do Hub</text>
+</g>
+</g>
+</g>
+<g data-cell-id="cap3">
+<g>
+<rect x="50" y="253" width="276" height="23" fill="none" stroke="none" pointer-events="all"/>
+</g>
+<g>
+<g fill="#183553" font-family="Arial" font-size="17px" style="fill: light-dark(rgb(24, 53, 83), rgb(174, 199, 225));">
+<text x="50" y="272">Registro por ARN</text>
+</g>
+</g>
+</g>
+<g data-cell-id="central">
+<g>
+<path d="M 336 240 L 405.7 240" fill="none" stroke="#165daa" stroke-width="2.5" stroke-miterlimit="10" pointer-events="stroke" style="stroke: light-dark(rgb(22, 93, 170), rgb(112, 173, 239));"/>
+<path d="M 415.2 240 L 405.7 244.75 L 405.7 235.25 Z" fill="#165daa" stroke="#165daa" stroke-width="2.5" stroke-miterlimit="10" pointer-events="all" style="fill: light-dark(rgb(22, 93, 170), rgb(112, 173, 239)); stroke: light-dark(rgb(22, 93, 170), rgb(112, 173, 239));"/>
+</g>
+</g>
+<g data-cell-id="pci-deploy">
+<g>
+<path d="M 913.5 304 L 913.5 337.7" fill="none" stroke="#165daa" stroke-width="2.5" stroke-miterlimit="10" pointer-events="stroke" style="stroke: light-dark(rgb(22, 93, 170), rgb(112, 173, 239));"/>
+<path d="M 913.5 347.2 L 908.75 337.7 L 918.25 337.7 Z" fill="#165daa" stroke="#165daa" stroke-width="2.5" stroke-miterlimit="10" pointer-events="all" style="fill: light-dark(rgb(22, 93, 170), rgb(112, 173, 239)); stroke: light-dark(rgb(22, 93, 170), rgb(112, 173, 239));"/>
+</g>
+</g>
+<g data-cell-id="np-deploy">
+<g>
+<path d="M 568.5 304 L 568.5 337.7" fill="none" stroke="#165daa" stroke-width="2.5" stroke-miterlimit="10" pointer-events="stroke" style="stroke: light-dark(rgb(22, 93, 170), rgb(112, 173, 239));"/>
+<path d="M 568.5 347.2 L 563.75 337.7 L 573.25 337.7 Z" fill="#165daa" stroke="#165daa" stroke-width="2.5" stroke-miterlimit="10" pointer-events="all" style="fill: light-dark(rgb(22, 93, 170), rgb(112, 173, 239)); stroke: light-dark(rgb(22, 93, 170), rgb(112, 173, 239));"/>
+</g>
+</g>
+<g data-cell-id="deploy">
+<g>
+<rect x="641" y="314" width="225" height="23" fill="none" stroke="none" pointer-events="all"/>
+</g>
+<g>
+<g fill="#165DAA" font-family="Arial" font-weight="bold" font-size="17px" style="fill: light-dark(rgb(22, 93, 170), rgb(112, 173, 239));">
+<text x="641" y="333">Deploy via Argo CD local</text>
+</g>
+</g>
+</g>
+<g data-cell-id="tf">
+<g>
+<rect x="18" y="528" width="1064" height="64" rx="9" ry="9" fill="#f4f8fd" stroke="none" pointer-events="all" style="fill: light-dark(rgb(244, 248, 253), rgb(22, 25, 29));"/>
+</g>
+</g>
+<g data-cell-id="tf-1">
+<g>
+<rect x="36" y="547" width="220" height="26" fill="none" stroke="none" pointer-events="all"/>
+</g>
+<g>
+<g fill="#183553" font-family="Arial" font-weight="bold" font-size="20px" style="fill: light-dark(rgb(24, 53, 83), rgb(174, 199, 225));">
+<text x="36" y="569">Terraform no Hub</text>
+</g>
+</g>
+</g>
+<g data-cell-id="tf-2">
+<g>
+<rect x="265" y="548" width="800" height="25" fill="none" stroke="none" pointer-events="all"/>
+</g>
+<g>
+<g fill="#183553" font-family="Arial" font-size="19px" style="fill: light-dark(rgb(24, 53, 83), rgb(174, 199, 225));">
+<text x="265" y="569">Pod Identity  →  STS  →  roles Client e Execution da UAT  →  APIs AWS</text>
+</g>
 </g>
 </g>
 </g>
