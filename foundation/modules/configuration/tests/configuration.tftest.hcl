@@ -37,8 +37,8 @@ run "merges_any_yaml_by_precedence" {
   assert {
     condition = output.source_paths == [
       "tests/fixtures/EC2.yaml",
-      "tests/fixtures/entity-a/EC2.yaml",
-      "tests/fixtures/entity-a/uat/EC2.yaml",
+      "tests/fixtures/contoso-bank/EC2.yaml",
+      "tests/fixtures/contoso-bank/uat/EC2.yaml",
     ]
     error_message = "Os arquivos encontrados devem aparecer em ordem de precedência."
   }

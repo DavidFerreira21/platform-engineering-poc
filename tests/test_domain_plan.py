@@ -9,9 +9,9 @@ ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("domain_plan", ROOT / "labs/domain_plan.py")
 MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
-FATURAS = "data-plane/entity-a/domains/faturas/domain.yaml"
-AUTORIZADOR = "data-plane/entity-a/domains/autorizador/domain.yaml"
-ENV_BASE = Path("foundation/config/entity-a/uat")
+FATURAS = "data-plane/contoso-bank/domains/faturas/domain.yaml"
+AUTORIZADOR = "data-plane/contoso-bank/domains/autorizador/domain.yaml"
+ENV_BASE = Path("foundation/config/contoso-bank/uat")
 FATURAS_FLAGS = ENV_BASE / "domains/faturas.yaml"
 AUTORIZADOR_FLAGS = ENV_BASE / "domains/autorizador.yaml"
 
@@ -42,6 +42,26 @@ class DomainPlanTests(unittest.TestCase):
         self.assertEqual(out["domain"], "faturas")
         self.assertNotIn("accountId", p.stdout)
         self.assertNotIn("IaCStack", p.stdout)
+
+    def test_directory_alias_does_not_change_the_preview_and_is_unique(self):
+        root = self.example()
+        canonical = MODULE.domain_plan(root, FATURAS, "uat")
+        registry = root / "foundation/config/common.yaml"
+        original = registry.read_text()
+
+        # A revision predating the alias still uses its own physical directory.
+        registry.write_text("".join(line for line in original.splitlines(keepends=True)
+                                    if "configDirectory:" not in line))
+        (root / "foundation/config/contoso-bank").rename(root / "foundation/config/entity-a")
+        (root / "data-plane/contoso-bank").rename(root / "data-plane/entity-a")
+        self.assertEqual(canonical, MODULE.domain_plan(
+            root, FATURAS.replace("contoso-bank", "entity-a"), "uat"))
+
+        (root / "foundation/config/entity-a").rename(root / "foundation/config/contoso-bank")
+        (root / "data-plane/entity-a").rename(root / "data-plane/contoso-bank")
+        registry.write_text(original + "  another:\n    configDirectory: contoso-bank\n")
+        with self.assertRaises(ValueError):
+            MODULE.domain_plan(root, FATURAS, "uat")
 
     def test_deterministic_distinct_domain_and_part(self):
         root = self.example()
@@ -74,7 +94,7 @@ class DomainPlanTests(unittest.TestCase):
         config.write_text(config.read_text() + "parts: [non-pci]\n", encoding="utf-8")
         parts = MODULE.domain_plan(root, AUTORIZADOR, "uat")["parts"]
         self.assertEqual([p["part"] for p in parts], ["non-pci"])
-        env = root / "foundation/config/entity-a/uat/environment.yaml"
+        env = root / "foundation/config/contoso-bank/uat/environment.yaml"
         env.write_text(env.read_text().replace("eksNonPci: true", "eksNonPci: false"), encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "baseline"):
             MODULE.domain_plan(root, AUTORIZADOR, "uat")

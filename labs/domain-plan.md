@@ -5,8 +5,8 @@ O alvo abaixo reaproveita o registro já versionado, confere seu vínculo com o
 cadastro do ambiente e mostra o pacote esperado **sem montar infraestrutura**:
 
 ```sh
-make domain-plan DOMAIN_CONFIG=data-plane/entity-a/domains/faturas/domain.yaml
-make domain-plan DOMAIN_CONFIG=data-plane/entity-a/domains/faturas/domain.yaml ENVIRONMENT=uat
+make domain-plan DOMAIN_CONFIG=data-plane/contoso-bank/domains/faturas/domain.yaml
+make domain-plan DOMAIN_CONFIG=data-plane/contoso-bank/domains/faturas/domain.yaml ENVIRONMENT=uat
 ```
 
 A saída JSON contém o time dono e, para cada parte PCI ou Non-PCI indicada,
@@ -18,14 +18,14 @@ habilitadas no baseline da Spoke. O namespace e a identidade de observabilidade
 continuam previstos para cada parte selecionada, independentemente dos toggles
 de bucket e banco.
 
-A configuração confiável tem duas camadas:
+O nome da pasta no Data Plane é o `configDirectory` cadastrado em `common.yaml`; o plano confere que o diretório pertence à entidade declarada. A configuração confiável tem duas camadas:
 
-- Spoke: `foundation/config/<entidade-técnica>/<ambiente>/environment.yaml`,
+- Spoke: `foundation/config/<diretório-configurado>/<ambiente>/environment.yaml`,
   em `core.eksManagement`, `core.eksPci` e `core.eksNonPci`. Management
   é obrigatório. As duas partes devem concordar com os valores efetivos de
   `eks.clusters` (baseline `foundation/config/eks.yaml`, override opcional da entidade
   e depois override opcional do ambiente).
-- Domínio: `foundation/config/<entidade-técnica>/<ambiente>/domains/<domínio>.yaml`,
+- Domínio: `foundation/config/<diretório-configurado>/<ambiente>/domains/<domínio>.yaml`,
   com `objectStorage` e `database`, cada um contendo `pci` e `nonPci`.
   Use somente booleanos `true` / `false`. O domínio só pode habilitar recursos
   para partes presentes no baseline da Spoke. O cadastro de negócio continua

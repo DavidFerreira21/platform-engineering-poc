@@ -24,7 +24,7 @@ O **AWS Runtime** engloba Core Infrastructure (recursos compartilhados) e Domain
 
 ```text
 data-plane/
-└── entity-a/
+└── contoso-bank/
     ├── core-infrastructure/
     │   ├── uat/                 # ativo na trilha
     │   │   ├── iam/               # roles de runtime
@@ -40,10 +40,10 @@ data-plane/
 
 O repositório da aplicação, **separado deste monorepo**, concentrará `src/`, `tests/`, `Dockerfile`, `.github/workflows/` e `k8s/` (base/overlays UAT e PROD), sob gestão do Application Team.
 
-As [intenções ativas da UAT](entity-a/core-infrastructure/uat/README.md) já ficam sob a Entity. As pastas antigas [UAT](uat/README.md) e [PROD](prod/README.md) são marcadores documentais, sem manifests ativos. O cadastro de destinos e os valores Terraform ficam em [Foundation](../foundation/README.md).
+As [intenções ativas da UAT](contoso-bank/core-infrastructure/uat/README.md) já ficam sob a Entity. As pastas antigas [UAT](uat/README.md) e [PROD](prod/README.md) são marcadores documentais, sem manifests ativos. O cadastro de destinos e os valores Terraform ficam em [Foundation](../foundation/README.md).
 
 Três clusters EKS por Environment na arquitetura-alvo: Management EKS com Argo CD local, EKS PCI e EKS Non-PCI; Auto Mode é preferência sob validação de custo/segurança.
 
 [← Início](../README.md) · [Arquitetura](../docs/architecture.md) · [Estrutura](../docs/repository-structure.md)
 
-**Contoso Bank:** a pasta `entity-a/` usa o identificador técnico do Terraform. As intenções da UAT declaram o identificador lógico `contoso-bank`; seus CRs ficam no namespace `contoso-bank-uat` do Hub. Isso não muda os namespaces de workload nas Spokes.
+**Contoso Bank:** a pasta `contoso-bank/` reúne os arquivos da entidade. O ID técnico `entity-a` permanece nos nomes AWS, no state e no SSM. As intenções da UAT declaram o identificador lógico `contoso-bank`; seus CRs ficam no namespace `contoso-bank-uat` do Hub. Isso não muda os namespaces de workload nas Spokes.

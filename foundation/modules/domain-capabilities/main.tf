@@ -9,17 +9,19 @@ locals {
   }
   capabilities = toset(["objectStorage", "database"])
   part_keys    = toset(["pci", "nonPci"])
-  safe_path = alltrue([
+  safe_path = local.safe_directory && alltrue([
     for value in [var.entity, var.environment, var.domain] :
     length(value) <= 40 && can(regex("^[a-z][a-z0-9]*(-[a-z0-9]+)*$", value))
   ])
-  config_root = "${path.module}/../../config"
-  env_root    = "${local.config_root}/${var.entity}/${var.environment}"
-  common      = try(yamldecode(file("${local.config_root}/common.yaml")), {})
-  baseline    = try(yamldecode(file("${local.config_root}/eks.yaml")), {})
-  environment = try(yamldecode(local.safe_path ? file("${local.env_root}/environment.yaml") : "{}"), {})
-  entity_eks  = "${local.config_root}/${var.entity}/eks.yaml"
-  env_eks     = "${local.env_root}/eks.yaml"
+  config_root    = "${path.module}/../../config"
+  common         = try(yamldecode(file("${local.config_root}/common.yaml")), {})
+  directory      = try(local.common.entities[var.entity].configDirectory, var.entity)
+  safe_directory = can(regex("^[a-z][a-z0-9]*(-[a-z0-9]+)*$", local.directory)) && try(local.directory == tostring(local.directory), false)
+  env_root       = "${local.config_root}/${local.directory}/${var.environment}"
+  baseline       = try(yamldecode(file("${local.config_root}/eks.yaml")), {})
+  environment    = try(yamldecode(local.safe_path ? file("${local.env_root}/environment.yaml") : "{}"), {})
+  entity_eks     = "${local.config_root}/${local.directory}/eks.yaml"
+  env_eks        = "${local.env_root}/eks.yaml"
   overrides = [
     for path in [local.entity_eks, local.env_eks] :
     try(yamldecode(local.safe_path ? (fileexists(path) ? file(path) : "eks: {}") : "eks: {}"), {})

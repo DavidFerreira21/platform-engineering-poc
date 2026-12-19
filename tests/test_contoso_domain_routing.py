@@ -131,8 +131,9 @@ class DomainRouteTest(unittest.TestCase):
             source = root / "repo"
             subprocess.run(["git", "init", "-q", str(source)], check=True)
 
-            config = source / "foundation/config/entity-a/uat"
+            config = source / "foundation/config/contoso-bank/uat"
             (config / "domains").mkdir(parents=True)
+            (config.parent.parent / "common.yaml").write_text(yaml.safe_dump(common))
             env_flags = {"entity": "contoso-bank", "environment": "uat",
                          "core": {"eksManagement": True, "eksPci": True, "eksNonPci": True}}
             eks_flags = {"eks": {"clusters": {"pci": True, "nonPci": True}}}

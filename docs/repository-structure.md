@@ -27,13 +27,13 @@ foundation/
 │   ├── common.yaml                # contas, regiões, SSO, backend e padrão de roles
 │   ├── network.yaml e eks.yaml    # defaults compartilhados
 │   ├── platform/hub/              # ajustes de rede e EKS do Hub
-│   └── entity-a/{uat,prod}/       # registros do ambiente e ajustes locais, se presentes
+│   └── contoso-bank/{uat,prod}/       # registros do ambiente e ajustes locais, se presentes
 ├── iam/executor/                  # referências para IAM de bootstrap
 ├── modules/                       # Configuration, Network, EKS, Argo CD e Bridge
 └── stacks/                        # raízes executáveis: Hub, IAM, Network, EKS, S3, Aurora e observabilidade
 ```
 
-[`common.yaml`](../foundation/config/common.yaml) é o cadastro que a pipeline usa para resolver conta e região. [`environment.yaml`](../foundation/config/entity-a/uat/environment.yaml) descreve a topologia; não é o cadastro de destinos. O módulo [Configuration](../foundation/modules/configuration/main.tf) aplica os defaults primeiro e os valores mais específicos depois. Em UAT, os ajustes ficam em [`network.yaml`](../foundation/config/entity-a/uat/network.yaml) e [`eks.yaml`](../foundation/config/entity-a/uat/eks.yaml); o Hub usa seus [valores próprios](../foundation/config/platform/hub/eks.yaml).
+[`common.yaml`](../foundation/config/common.yaml) é o cadastro que a pipeline usa para resolver conta e região. [`environment.yaml`](../foundation/config/contoso-bank/uat/environment.yaml) descreve a topologia; não é o cadastro de destinos. O módulo [Configuration](../foundation/modules/configuration/main.tf) aplica os defaults primeiro e os valores mais específicos depois. Em UAT, os ajustes ficam em [`network.yaml`](../foundation/config/contoso-bank/uat/network.yaml) e [`eks.yaml`](../foundation/config/contoso-bank/uat/eks.yaml); o Hub usa seus [valores próprios](../foundation/config/platform/hub/eks.yaml).
 
 ## GitOps, pipeline e políticas
 
@@ -51,9 +51,9 @@ workflow-plane/
 └── policy-engine/                 # OPA: módulos, composição e decisão
 ```
 
-O [catálogo do Hub](../workflow-plane/argocd/hub/README.md) registra **o que sincronizar**; o [Data Plane UAT](../data-plane/entity-a/core-infrastructure/uat/README.md) contém **as intenções IaCStack**; as [raízes da Foundation](../foundation/stacks/README.md) contêm **o código Terraform**. Exemplo: a Application da Etapa 14 lê a intenção Network no Data Plane, que aponta para a raiz Terraform em Foundation.
+O [catálogo do Hub](../workflow-plane/argocd/hub/README.md) registra **o que sincronizar**; o [Data Plane UAT](../data-plane/contoso-bank/core-infrastructure/uat/README.md) contém **as intenções IaCStack**; as [raízes da Foundation](../foundation/stacks/README.md) contêm **o código Terraform**. Exemplo: a Application da Etapa 14 lê a intenção Network no Data Plane, que aponta para a raiz Terraform em Foundation.
 
-Para a aplicação do Lab 22, consulte os charts de [Faturas](../data-plane/entity-a/domains/faturas/uat/application/chart/Chart.yaml) e [Ping](../data-plane/entity-a/domains/ping/uat/application/chart/Chart.yaml), com os valores nas mesmas pastas. As Applications de [Faturas](../workflow-plane/argocd/management/uat/workloads/uat-faturas.yaml) e [Ping](../workflow-plane/argocd/management/uat/workloads/uat-ping.yaml) apontam para esses charts e restringem o destino aos EKS autorizados da Spoke.
+Para a aplicação do Lab 22, consulte os charts de [Faturas](../data-plane/contoso-bank/domains/faturas/uat/application/chart/Chart.yaml) e [Ping](../data-plane/contoso-bank/domains/ping/uat/application/chart/Chart.yaml), com os valores nas mesmas pastas. As Applications de [Faturas](../workflow-plane/argocd/management/uat/workloads/uat-faturas.yaml) e [Ping](../workflow-plane/argocd/management/uat/workloads/uat-ping.yaml) apontam para esses charts e restringem o destino aos EKS autorizados da Spoke.
 
 Em [`policy-engine/`](../workflow-plane/policy-engine/README.md):
 

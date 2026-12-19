@@ -109,7 +109,7 @@ class IaCStackContractTest(unittest.TestCase):
 
     def test_spoke_manifests_match_pipeline_profile(self):
         profile = json.loads((PIPELINE / "aws-spoke.json").read_text(encoding="utf-8"))
-        root = ROOT / "data-plane/entity-a/core-infrastructure/uat"
+        root = ROOT / "data-plane/contoso-bank/core-infrastructure/uat"
         manifests = []
         catalog = CATALOG.parent / "spoke-uat"
         for name in profile["stacks"]:
@@ -117,7 +117,7 @@ class IaCStackContractTest(unittest.TestCase):
             self.assertEqual(app["spec"]["project"], "contoso-bank-uat-stacks")
             self.assertEqual(app["spec"]["destination"], {"server": "HUB_EKS_ARN", "namespace": profile["stackNamespace"]})
             path = ROOT / app["spec"]["source"]["path"]
-            domain = ROOT / "data-plane/entity-a/domains/faturas/uat/infrastructure"
+            domain = ROOT / "data-plane/contoso-bank/domains/faturas/uat/infrastructure"
             self.assertIn(path.parent, {root, domain})
             rendered = list(yaml.safe_load_all(subprocess.check_output(
                 ["kubectl", "kustomize", path], text=True)))

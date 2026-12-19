@@ -22,7 +22,7 @@ A responsabilidade é dividida em três processos:
 
 ## 2. Topologia e ownership
 
-Na arquitetura AWS futura há pelo menos **duas fronteiras**: a conta de plataforma e a conta AWS do **Environment** da Entity. `entity-a/uat` e `entity-a/prod` representam contas AWS **distintas**, e o exemplo abaixo descreve **um Environment por vez**.
+Na arquitetura AWS futura há pelo menos **duas fronteiras**: a conta de plataforma e a conta AWS do **Environment** da Entity. Os ambientes `uat` e `prod` do Contoso Bank representam contas AWS **distintas**, e o exemplo abaixo descreve **um Environment por vez**.
 
 | Componente | Onde executa / reside | Ownership |
 | --- | --- | --- |

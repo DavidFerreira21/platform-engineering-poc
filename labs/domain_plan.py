@@ -165,7 +165,7 @@ def domain_plan(root, config_arg, environment):
     if (len(location.parts) != 5 or location.parts[0] != "data-plane"
             or location.parts[2] != "domains" or location.parts[-1] != "domain.yaml"):
         raise ValueError("esperado data-plane/<entity>/domains/<domain>/domain.yaml")
-    physical_entity = slug(location.parts[1], "identificador técnico da entidade")
+    directory = slug(location.parts[1], "diretório da entidade")
     folder_domain = slug(location.parts[3], "diretório do domínio", 40)
     cfg = read_mapping(within(root, location))
     if set(cfg) - DOMAIN_FIELDS:
@@ -180,9 +180,14 @@ def domain_plan(root, config_arg, environment):
         raise ValueError("ambiente não declarado para o domínio")
 
     common = read_mapping(within(root, Path("foundation/config/common.yaml")))
-    registration = mapping(mapping(common.get("entities")).get(physical_entity))
-    if registration.get("logicalId") != entity:
+    registrations = mapping(common.get("entities"))
+    matches = [
+        entry for technical_id, entry in registrations.items()
+        if slug(mapping(entry).get("configDirectory", technical_id), "diretório configurado") == directory
+    ]
+    if len(matches) != 1 or matches[0].get("logicalId") != entity:
         raise ValueError("entidade lógica diverge do cadastro de plataforma")
+    registration = matches[0]
     registered = mapping(registration.get("environments"))
     if any(item not in registered for item in environments):
         raise ValueError("ambiente do domínio não cadastrado na plataforma")
@@ -192,7 +197,7 @@ def domain_plan(root, config_arg, environment):
     if not isinstance(target.get("region"), str) or not re.fullmatch(r"[a-z]{2}-[a-z]+-[0-9]+", target["region"]):
         raise ValueError("região inválida no cadastro de plataforma")
 
-    env_base = Path("foundation/config") / physical_entity / environment
+    env_base = Path("foundation/config") / directory / environment
     env = read_mapping(within(root, env_base / "environment.yaml"))
     if env.get("entity") != entity or env.get("environment") != environment:
         raise ValueError("registro de ambiente não corresponde ao domínio")

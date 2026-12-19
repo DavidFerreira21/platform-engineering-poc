@@ -6,7 +6,7 @@ Criar a rede da UAT sem criar roles ou clusters. O GitOps Bridge publica os IDs 
 
 ## O que será feito
 
-A [intenção de rede](../data-plane/entity-a/core-infrastructure/uat/network/stack.yaml) usa os [valores UAT](../foundation/config/entity-a/uat/network.yaml) e a [raiz Network](../foundation/stacks/network/main.tf). A VPC tem quatro grupos privados, com três sub-redes cada: Management, PCI, Non-PCI e Database. A UAT tem também uma subnet pública para o NAT e três sub-redes públicas dedicadas aos ALBs, uma por AZ. Nenhuma delas atribui IP público automaticamente a nodes ou pods; os ALBs só são criados no [passo opcional de publicação](apoio/spoke-apps-alb.md).
+A [intenção de rede](../data-plane/contoso-bank/core-infrastructure/uat/network/stack.yaml) usa os [valores UAT](../foundation/config/contoso-bank/uat/network.yaml) e a [raiz Network](../foundation/stacks/network/main.tf). A VPC tem quatro grupos privados, com três sub-redes cada: Management, PCI, Non-PCI e Database. A UAT tem também uma subnet pública para o NAT e três sub-redes públicas dedicadas aos ALBs, uma por AZ. Nenhuma delas atribui IP público automaticamente a nodes ou pods; os ALBs só são criados no [passo opcional de publicação](apoio/spoke-apps-alb.md).
 
 - `uat_connect` confirma o destino e `uat_ready` confere a etapa IAM na mesma revisão.
 - `uat_application` entrega a intenção no Hub. Revise VPC, CIDRs, NAT e custos no plano, aprove no Argo Workflows e aguarde `uat_wait`.

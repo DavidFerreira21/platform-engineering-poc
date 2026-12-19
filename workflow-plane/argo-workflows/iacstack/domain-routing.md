@@ -64,9 +64,9 @@ dos Labs 20/21, seu backend, políticas e percurso de IAM não mudam.
 
 Antes de STS, o executor valida a origem do slot e busca o seu
 `sourceRevision`. Lê arquivos regulares de **exatamente esse commit**,
-sem seguir links simbólicos ou aceitar flags no CR:
+sem seguir links simbólicos ou aceitar flags no CR. O próprio `common.yaml` daquele SHA define o `configDirectory` (ou o ID técnico se ausente); o diretório nunca entra na identidade da execução:
 
-- `foundation/config/<entidade-técnica>/<ambiente>/environment.yaml`:
+- `foundation/config/<diretório-configurado>/<ambiente>/environment.yaml`:
   exige a identidade cadastrada, Management habilitado e os booleanos
   `core.eksPci` e `core.eksNonPci`.
 - `eks.yaml`: mesmo merge recursivo do Terraform, nesta ordem: configuração
@@ -74,7 +74,7 @@ sem seguir links simbólicos ou aceitar flags no CR:
   ambiente. Objetos preservam campos herdados; outros valores são substituídos.
   exige os booleanos efetivos em `eks.clusters.pci` e
   `eks.clusters.nonPci`, iguais aos do ambiente.
-- `foundation/config/<entidade-técnica>/<ambiente>/domains/<domínio>.yaml`:
+- `foundation/config/<diretório-configurado>/<ambiente>/domains/<domínio>.yaml`:
   exige os mapas `objectStorage` e `database`, cada um com exatamente
   `pci` e `nonPci` booleanos. Só o recurso da parte selecionada é liberado.
 

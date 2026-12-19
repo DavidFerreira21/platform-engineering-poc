@@ -26,6 +26,12 @@ def github_url(url):
 
 
 def validate_common(common):
+    entities = common["entities"]
+    directories = [entry.get("configDirectory", key) for key, entry in entities.items()]
+    require(all(isinstance(name, str) and re.fullmatch(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*", name)
+                and name not in {"platform", "simulator"} for name in directories)
+            and len(set(directories)) == len(directories),
+            "Cada configDirectory deve ser um segmento único e sem caminhos relativos.")
     platform = common["platform"]["aws"]
     sso = common["sso"]
     require(bool(re.fullmatch(r"[\w-]+", sso["session"], re.ASCII)), "Nome da sessão SSO inválido.")
@@ -80,8 +86,8 @@ def repository_references(root=ROOT):
         yield path, "profile", [profile["repository"], profile["gitOpsRepository"]]
     paths = [root / "control-plane/iacstack/examples/simulator/stacks.yaml"]
     paths.extend(sorted((root / "control-plane/iacstack/examples/validation").glob("*.yaml")))
-    paths.extend(sorted((root / "data-plane/entity-a/core-infrastructure/uat").rglob("stack.yaml")))
-    paths.extend(sorted((root / "data-plane/entity-a/domains").glob("*/uat/infrastructure/*/stack.yaml")))
+    paths.extend(sorted((root / "data-plane/contoso-bank/core-infrastructure/uat").rglob("stack.yaml")))
+    paths.extend(sorted((root / "data-plane/contoso-bank/domains").glob("*/uat/infrastructure/*/stack.yaml")))
     for path in paths:
         refs = [doc["spec"]["sourceRef"]["repository"]
                 for doc in yaml.safe_load_all(path.read_text())

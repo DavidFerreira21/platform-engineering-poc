@@ -9,7 +9,7 @@ import unittest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE = ROOT / "data-plane/entity-a/domains"
+BASE = ROOT / "data-plane/contoso-bank/domains"
 APPS = ROOT / "workflow-plane/argocd/management/uat/workloads"
 
 

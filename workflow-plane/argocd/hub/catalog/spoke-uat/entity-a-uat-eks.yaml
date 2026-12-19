@@ -8,7 +8,7 @@ spec:
   source:
     repoURL: https://github.com/DavidFerreira21/platform-engineering-poc.git
     targetRevision: main
-    path: data-plane/entity-a/core-infrastructure/uat/eks
+    path: data-plane/contoso-bank/core-infrastructure/uat/eks
     kustomize:
       commonAnnotations:
         iacstack.io/revision: ${ARGOCD_APP_REVISION}

@@ -44,7 +44,7 @@ platform-engineering-poc/
 ├── workflow-plane/                    # Platform Team
 ├── observability-plane/               # Platform Team
 └── data-plane/
-    └── entity-a/
+    └── contoso-bank/
         ├── core-infrastructure/        # Platform Team
         └── domains/
             └── faturas/

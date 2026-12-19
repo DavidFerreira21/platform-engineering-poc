@@ -1,0 +1,4 @@
+entities:
+  entity-a:
+    logicalId: contoso-bank
+    configDirectory: contoso-bank

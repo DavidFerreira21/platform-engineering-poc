@@ -85,8 +85,8 @@ Usar a UI do Argo Workflows conforme a [guia de acesso ao Argo Workflows](argo-w
 
 ```bash
 git switch -c lab06/simulator
-sed -i 's/10.81.0.0\/16/10.82.0.0\/16/' foundation/config/entity-a/uat/network.yaml
-git add foundation/config/entity-a/uat/network.yaml
+sed -i 's/10.81.0.0\/16/10.82.0.0\/16/' foundation/config/contoso-bank/uat/network.yaml
+git add foundation/config/contoso-bank/uat/network.yaml
 git commit -m 'Simulator: mudança declarada para aprovação'
 git push -u origin lab06/simulator
 revision="$(git rev-parse HEAD)"
@@ -105,7 +105,7 @@ Esperado: RequireApproval e gate approval suspenso. O gate tem duração máxima
 Para Deny, publicar outra revisão na mesma branch:
 
 ```bash
-sed -i 's/10.82.0.0\/16/0.0.0.0\/0/' foundation/config/entity-a/uat/network.yaml
+sed -i 's/10.82.0.0\/16/0.0.0.0\/0/' foundation/config/contoso-bank/uat/network.yaml
 git commit -am 'Simulator: CIDR fora da política'
 git push
 revision="$(git rev-parse HEAD)"

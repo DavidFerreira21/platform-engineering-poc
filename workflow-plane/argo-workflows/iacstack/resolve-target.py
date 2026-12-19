@@ -174,10 +174,15 @@ def check_domain_flags(repo, revision, resolved):
         raise ValueError("Flags exigem revisão Git imutável")
     variables = resolved["variables"]
     entity, environment, domain = map(domain_segment, (variables["entity"], variables["environment"], variables["domain"]))
-    base = f"foundation/config/{entity}/{environment}"
+    registry = read_revision_yaml(repo, revision, "foundation/config/common.yaml")["entities"]
+    directory = domain_segment(registry[entity].get("configDirectory", entity))
+    if sum(domain_segment(entry.get("configDirectory", key)) == directory
+           for key, entry in registry.items()) != 1 or registry[entity]["logicalId"] != resolved["context"]["entity"]:
+        raise ValueError("O diretório não corresponde a uma única entidade cadastrada")
+    base = f"foundation/config/{directory}/{environment}"
     env = read_revision_yaml(repo, revision, f"{base}/environment.yaml")
     eks_config = {}
-    for path in ("foundation/config/eks.yaml", f"foundation/config/{entity}/eks.yaml", f"{base}/eks.yaml"):
+    for path in ("foundation/config/eks.yaml", f"foundation/config/{directory}/eks.yaml", f"{base}/eks.yaml"):
         eks_config = merge_flag_layers(eks_config, read_revision_yaml(repo, revision, path, optional=True))
     eks = eks_config["eks"]["clusters"]
     flags = read_revision_yaml(repo, revision, f"{base}/domains/{domain}.yaml")

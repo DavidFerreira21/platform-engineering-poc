@@ -23,6 +23,7 @@ entities:
   entity-a:
     displayName: Contoso Bank
     logicalId: contoso-bank
+    configDirectory: contoso-bank # somente caminhos no repositório; não muda nomes AWS, SSM ou state
     environments:
       uat:
         stackNamespace: contoso-bank-uat

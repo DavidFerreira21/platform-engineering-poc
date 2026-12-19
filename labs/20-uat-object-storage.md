@@ -6,7 +6,7 @@ Provisionar na UAT um bucket S3 privado, onde a aplicação Cartões e Faturas g
 
 ## O que será feito
 
-O Argo CD do Hub sincroniza a [intenção ObjectStorage](../data-plane/entity-a/domains/faturas/uat/infrastructure/object-storage/stack.yaml). O IaCStack executa o plan na UAT, o OPA verifica os limites da oferta e o apply aguarda aprovação humana. Use uma revisão publicada que contenha a intenção, seu perfil de execução e as políticas correspondentes. Conclua primeiro a [Etapa 17](17-uat-bridge.md), pois o consumo usa o mesmo SecretStore. Confira conta, região e custos antes do apply.
+O Argo CD do Hub sincroniza a [intenção ObjectStorage](../data-plane/contoso-bank/domains/faturas/uat/infrastructure/object-storage/stack.yaml). O IaCStack executa o plan na UAT, o OPA verifica os limites da oferta e o apply aguarda aprovação humana. Use uma revisão publicada que contenha a intenção, seu perfil de execução e as políticas correspondentes. Conclua primeiro a [Etapa 17](17-uat-bridge.md), pois o consumo usa o mesmo SecretStore. Confira conta, região e custos antes do apply.
 
 - `uat_connect` confere o contexto da UAT. Os waits iniciais confirmam a prontidão da stack de EKS e do ESO no Management.
 - `uat_application` registra a aplicação GitOps no Hub, e `uat_wait` espera a infraestrutura. Na UI do Argo Workflows, revise plano, conta, região e revisão; aprove apenas se houver o bucket previsto, seus controles e os dois parâmetros SSM.

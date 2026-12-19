@@ -45,13 +45,13 @@ class ConfigureTests(unittest.TestCase):
         self.assertEqual(refs, [sources[1]["repoURL"]])
 
     def test_active_uat_stacks_are_included_in_git_configuration(self):
-        root = ROOT / "data-plane/entity-a/core-infrastructure/uat"
+        root = ROOT / "data-plane/contoso-bank/core-infrastructure/uat"
         registered = {path for path, kind, _ in repository_references(ROOT) if kind == "repository"}
         self.assertEqual(registered.intersection(root.rglob("stack.yaml")),
                          {root / slot / "stack.yaml" for slot in ("iam", "network", "eks", "observability")})
 
     def test_domain_stacks_are_included_in_git_configuration(self):
-        root = ROOT / "data-plane/entity-a/domains/faturas/uat/infrastructure"
+        root = ROOT / "data-plane/contoso-bank/domains/faturas/uat/infrastructure"
         registered = {path for path, kind, _ in repository_references(ROOT) if kind == "repository"}
         self.assertEqual(registered.intersection(root.rglob("stack.yaml")),
                          {root / slot / "stack.yaml" for slot in ("object-storage", "database")})
@@ -148,7 +148,7 @@ uat_argocd_local_clusters
         self.assertEqual(source["helm"]["valueFiles"], ["values.yaml"])
 
     def test_faturas_reads_bridge_metadata_but_no_password(self):
-        root = ROOT / "data-plane/entity-a/domains/faturas/uat/application/chart"
+        root = ROOT / "data-plane/contoso-bank/domains/faturas/uat/application/chart"
         store, external = yaml.safe_load_all((root / "templates/bridge.yaml").read_text())
         self.assertEqual(store["spec"]["provider"]["aws"]["service"], "ParameterStore")
         items = external["spec"]["data"]

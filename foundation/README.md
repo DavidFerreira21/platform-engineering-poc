@@ -6,7 +6,7 @@ A Foundation é de **ownership da plataforma central**. O monorepo reutiliza sta
 - [Infraestrutura AWS: Hub, spoke e caminhos de rede](../docs/infrastructure/README.md).
 - [GitOps Bridge](modules/gitops-bridge/README.md): módulo Terraform compartilhado; cada raiz seleciona os metadados e gerencia seus parâmetros SSM no próprio state.
 - [Preparação de IAM, Network, EKS e ofertas opcionais](stacks/README.md) com os módulos compartilhados, perfis Hub/spoke e outputs do Bridge.
-- Os registros [UAT](config/entity-a/uat/environment.yaml) e [PROD](config/entity-a/prod/environment.yaml) declaram o baseline de rede e os clusters EKS previstos. O [cadastro comum](config/common.yaml) concentra os IDs das contas, regiões, padrão de roles e configuração S3. Use o [modelo](environment.example.yaml) para novos registros. A UAT usa [IAM existente](../labs/13-uat-iam.md#pré-requisitos). PROD entra no [exercício de isolamento](../docs/learning-roadmap.md#etapa-31--isolamento-por-environment).
+- Os registros [UAT](config/contoso-bank/uat/environment.yaml) e [PROD](config/contoso-bank/prod/environment.yaml) declaram o baseline de rede e os clusters EKS previstos. O [cadastro comum](config/common.yaml) concentra os IDs das contas, regiões, padrão de roles e configuração S3. Use o [modelo](environment.example.yaml) para novos registros. A UAT usa [IAM existente](../labs/13-uat-iam.md#pré-requisitos). PROD entra no [exercício de isolamento](../docs/learning-roadmap.md#etapa-31--isolamento-por-environment).
 
 [← Início](../README.md) · [Arquitetura](../docs/architecture.md) · [Roadmap](../docs/learning-roadmap.md)
 
@@ -39,7 +39,7 @@ A estrutura segue as orientações da HashiCorp sobre [organização de módulos
 
 ## Configuration
 
-Cada stack informa a raiz de configuração, o nome base do YAML, a Entity e o Environment. Com `stack = "EC2"`, o módulo procura `EC2.yaml` na raiz, depois sob a Entity e, por fim, sob o Environment. Utilize a mesma capitalização do arquivo. Os níveis ausentes são ignorados.
+Cada stack informa a raiz de configuração, o nome base do YAML, a Entity técnica e o Environment. O campo `entities.<id-técnico>.configDirectory` em `common.yaml` mapeia somente o diretório em Git; Contoso Bank usa `contoso-bank/` sem mudar o ID técnico `entity-a`. Quando o campo não existe, usa-se o próprio ID técnico. Com `stack = "EC2"`, o módulo procura `EC2.yaml` na raiz, depois sob a Entity e, por fim, sob o Environment. Utilize a mesma capitalização do arquivo. Os níveis ausentes são ignorados.
 
 Uma entrada como esta fica disponível em `module.configuration.values.ec2.network.cidrs`.
 

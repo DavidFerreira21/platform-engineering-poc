@@ -114,7 +114,7 @@ obs_apply_local "$3-collector"
                                  gateway if target != "management" else None)
 
     def test_infra_waits_for_eks_and_preserves_reverse_teardown(self):
-        core = ROOT / "data-plane/entity-a/core-infrastructure/uat"
+        core = ROOT / "data-plane/contoso-bank/core-infrastructure/uat"
         obs = self.read(core / "observability/stack.yaml")
         eks = self.read(core / "eks/stack.yaml")
         self.assertEqual(obs["metadata"]["namespace"], eks["metadata"]["namespace"])
