@@ -45,11 +45,11 @@ A topologia-alvo abrange o Hub EKS, as spokes, as Capabilities AWS, o GitOps Bri
 
 A mesma identidade de Domain pode ter recursos diferentes em UAT e PROD. Um bucket, banco ou aplicação pertence ao par **Domain + Environment**. O namespace é a materialização do Domain em um cluster, não sua definição. O Core pertence ao Environment, nunca ao lifecycle de um Domain específico. **MSK está fora do escopo inicial**.
 
-Exemplo **ilustrativo** de Environment, sob gestão da Foundation central:
+Os registros de Environment e Domain usam o identificador lógico `contoso-bank` do [cadastro comum](../foundation/config/common.yaml). O diretório `entity-a` preserva o vínculo técnico com o state, os nomes AWS e os parâmetros SSM. A Foundation mantém o registro da UAT.
 
 ```yaml
 # foundation/config/entity-a/uat/environment.yaml
-entity: entity-a
+entity: contoso-bank
 environment: uat
 foundation:
   networkBaseline: true
@@ -66,7 +66,7 @@ Exemplo **ilustrativo** de Domain (identidade única):
 ```yaml
 # data-plane/entity-a/domains/faturas/domain.yaml
 domain: faturas
-entity: entity-a
+entity: contoso-bank
 owners: [team-faturas]
 environments: [uat, prod]
 policies:

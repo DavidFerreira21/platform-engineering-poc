@@ -1,4 +1,4 @@
-entity: entity-a
+entity: contoso-bank
 environment: uat
 # Conta e região: foundation/config/common.yaml.
 foundation:
