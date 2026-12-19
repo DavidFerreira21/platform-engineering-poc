@@ -241,3 +241,53 @@ test_observability_nodeport_only_management_and_nonpci if {
 	data.iacstack.decision.decision == "Deny" with input as observability_nodeport_input(client, "sg-other", 30417)
 	data.iacstack.decision.decision == "Deny" with input as observability_nodeport_input(client, "sg-management", 22)
 }
+
+observability_refreshed := doc if {
+	original := json.unmarshal(observability_nodeport_input(client, "sg-management", 30417).document)
+	doc := {
+		"complete": true,
+		"resource_changes": original.resource_changes,
+		"planned_values": {"root_module": {}},
+		"configuration": {"root_module": {"resources": [
+			{"mode": "data", "address": "data.aws_ssm_parameter.vpc"},
+			{"mode": "data", "address": "data.aws_ssm_parameter.nonpci"},
+			{"mode": "data", "address": "data.aws_subnet.nonpci"},
+			{"mode": "data", "address": "data.aws_eks_cluster.management"},
+		]}},
+		"prior_state": {"values": original.planned_values},
+	}
+}
+
+observability_plan(doc) := {"document": json.marshal(doc), "context": json.marshal(ctx("observability"))}
+
+test_observability_refreshed_nonpci_requires_approval if {
+	data.iacstack.decision.decision == "RequireApproval" with input as observability_plan(observability_refreshed)
+}
+
+test_observability_rejects_wrong_nodeport_evidence if {
+	every change in [
+		{"path": "/prior_state/values/root_module/resources/1/values/name", "value": "/platform/entity-a/uat/network/web-pci-subnet-ids"},
+		{"path": "/prior_state/values/root_module/resources/2/values/tags/Tier", "value": "web-pci"},
+		{"path": "/prior_state/values/root_module/resources/2/values/owner_id", "value": "444455556666"},
+		{"path": "/prior_state/values/root_module/resources/2/values/map_public_ip_on_launch", "value": true},
+		{"path": "/prior_state/values/root_module/resources/2/values/vpc_id", "value": "vpc-other"},
+		{"path": "/prior_state/values/root_module/resources/3/values/vpc_config/0/cluster_security_group_id", "value": "sg-other"},
+		{"path": "/resource_changes/0/change/after/from_port", "value": 22},
+	] {
+		bad := json.patch(observability_refreshed, [object.union(change, {"op": "replace"})])
+		data.iacstack.decision.decision == "Deny" with input as observability_plan(bad)
+	}
+}
+
+test_observability_rejects_stale_or_partial_network_data if {
+	doc := observability_refreshed
+	pending := {"mode": "data", "type": "aws_eks_cluster", "address": "data.aws_eks_cluster.management", "change": {"actions": ["read"]}}
+	every patch in [
+		{"complete": false},
+		{"configuration": {"root_module": {"resources": []}}},
+		{"resource_changes": array.concat(doc.resource_changes, [pending])},
+		{"planned_values": {"root_module": {"resources": [doc.prior_state.values.root_module.resources[0]]}}},
+	] {
+		data.iacstack.decision.decision == "Deny" with input as observability_plan(object.union(doc, patch))
+	}
+}
