@@ -25,7 +25,7 @@ def item(api, kind, namespace, *, name=APP, **fields):
     }
 
 
-def render(host, image):
+def render(host, image, pull_secret=None):
     labels = {"app.kubernetes.io/name": APP}
     return {"apiVersion": "v1", "kind": "List", "items": [
         item("apps/v1", "Deployment", APP, spec={
@@ -34,6 +34,7 @@ def render(host, image):
             "selector": {"matchLabels": labels},
             "template": {"metadata": {"labels": labels}, "spec": {
                 "automountServiceAccountToken": False,
+                **({"imagePullSecrets": [{"name": pull_secret}]} if pull_secret else {}),
                 "securityContext": {"runAsNonRoot": True, "runAsUser": 1000,
                                     "runAsGroup": 1000, "fsGroup": 1000,
                                     "seccompProfile": {"type": "RuntimeDefault"}},
@@ -82,6 +83,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--host", required=True)
     parser.add_argument("--image", required=True)
+    parser.add_argument("--pull-secret", help="Secret de leitura do registro, se a imagem for privada")
     args = parser.parse_args()
     labels = args.host.split(".")
     if (len(args.host) > 253 or len(labels) < 2 or
@@ -91,7 +93,9 @@ def main():
         parser.error("informe um hostname DNS dedicado e coberto pelo ACM, sem esquema ou path")
     if not re.fullmatch(r"(?:[a-z0-9.-]+(?::[0-9]+)?/)(?:[a-z0-9._-]+/)*[a-z0-9._-]+@sha256:[a-f0-9]{64}", args.image):
         parser.error("informe a imagem do portal com registro explícito e digest sha256")
-    print(json.dumps(render(args.host, args.image), indent=2))
+    if args.pull_secret and not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", args.pull_secret):
+        parser.error("informe somente o nome DNS do Secret")
+    print(json.dumps(render(args.host, args.image, args.pull_secret), indent=2))
 
 
 if __name__ == "__main__":

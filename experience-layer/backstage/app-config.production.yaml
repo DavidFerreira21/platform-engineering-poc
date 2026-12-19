@@ -1,0 +1,48 @@
+app:
+  title: IaC Stack | Laboratório de Plataforma
+  baseUrl: ${BACKSTAGE_PUBLIC_URL}
+  packages: all
+  extensions:
+    - page:catalog:
+        config:
+          path: /
+organization:
+  name: POC de Engenharia de Plataforma
+backend:
+  baseUrl: ${BACKSTAGE_PUBLIC_URL}
+  listen:
+    host: 0.0.0.0
+    port: 7007
+  cors:
+    origin: ${BACKSTAGE_PUBLIC_URL}
+    methods: [GET, HEAD, POST, DELETE]
+    credentials: true
+  auth:
+    keys:
+      - secret: ${BACKSTAGE_BACKEND_SECRET}
+  database:
+    client: better-sqlite3
+    connection:
+      directory: /var/lib/backstage
+auth:
+  environment: production
+  providers:
+    github:
+      production:
+        clientId: ${BACKSTAGE_GITHUB_CLIENT_ID}
+        clientSecret: ${BACKSTAGE_GITHUB_CLIENT_SECRET}
+        signIn:
+          resolvers:
+            - resolver: userIdMatchingUserEntityAnnotation
+catalog:
+  rules:
+    - allow: [Location, Group, Domain, Template, User]
+  locations:
+    - type: file
+      target: ./examples/lab-catalog.yaml
+    - type: file
+      target: ./examples/s3-preview.yaml
+    - type: file
+      target: /var/lib/backstage/catalog-user.json
+permission:
+  enabled: true

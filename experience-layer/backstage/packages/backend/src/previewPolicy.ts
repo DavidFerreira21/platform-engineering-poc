@@ -10,7 +10,7 @@ import {
 } from '@backstage/plugin-scaffolder-backend/alpha';
 import { actionExecutePermission } from '@backstage/plugin-scaffolder-common/alpha';
 
-const guestPermissions = new Set([
+const previewPermissions = new Set([
   'catalog.entity.read',
   'catalog.location.read',
   'scaffolder.template.parameter.read',
@@ -28,7 +28,10 @@ export const previewPolicyModule = createBackendModule({
       async init({ policy }) {
         policy.setPolicy({
           async handle({ permission }, user) {
-            if (user?.info.userEntityRef !== 'user:development/guest') {
+            const authorizedUser = process.env.NODE_ENV === 'development'
+              ? 'user:development/guest'
+              : `user:default/${process.env.BACKSTAGE_GITHUB_USER_NAME}`;
+            if (user?.info.userEntityRef !== authorizedUser) {
               return { result: AuthorizeResult.DENY };
             }
             if (isPermission(permission, actionExecutePermission)) {
@@ -38,7 +41,7 @@ export const previewPolicyModule = createBackendModule({
               );
             }
             return {
-              result: guestPermissions.has(permission.name)
+              result: previewPermissions.has(permission.name)
                 ? AuthorizeResult.ALLOW
                 : AuthorizeResult.DENY,
             };

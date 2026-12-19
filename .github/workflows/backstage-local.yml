@@ -1,4 +1,4 @@
-name: Backstage local preview
+name: Backstage previews
 
 on:
   pull_request:
@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   smoke:
-    if: github.head_ref == 'feat/backstage-s3-local' && github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     defaults:
@@ -27,6 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
@@ -62,5 +63,27 @@ jobs:
             sleep 3
           done
           head -100 "$RUNNER_TEMP/backstage.log"
-              tail -35 "$RUNNER_TEMP/backstage.log"
+          tail -35 "$RUNNER_TEMP/backstage.log"
           exit 1
+
+  published-preview-smoke:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: experience-layer/backstage
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24.24.0'
+      - name: Check fail-closed production settings
+        run: node --test scripts/production.test.cjs
+      - name: Build the production image without publishing
+        run: docker build --tag poc-backstage-preview:test .
+      - name: Verify loopback container health and authentication boundaries
+        run: ./scripts/smoke-production.sh poc-backstage-preview:test

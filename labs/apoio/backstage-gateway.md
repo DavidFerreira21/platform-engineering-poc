@@ -9,7 +9,7 @@ O modo público é opcional e fica fora de `make all`. O visitante continua excl
 - Use um Hub de lab já ativo, com `make argo-ui` e o Gateway `Programmed`.
 - Escolha um hostname próprio para o Backstage, por exemplo `backstage.lab.example.com`. O DNS vai apontar para o ALB do Hub. Use um certificado ACM válido para esse nome, na conta e região do Hub. O certificado autoassinado do Argo não cobre o Backstage. Não desligue a verificação TLS.
 - Cadastre um GitHub OAuth App com homepage `https://<hostname>` e callback `https://<hostname>/api/auth/github/handler/frame`. Guarde as credenciais fora do Git.
-- Use uma imagem publicada e fixada pelo digest da [aplicação Backstage](../../experience-layer/backstage/README.md); não use `latest`.
+- Execute manualmente **Publish Backstage lab image** na `main` e use a referência com digest que aparece no resumo da execução. Se a imagem estiver privada no GHCR, configure um Secret de leitura do registro no namespace `backstage` e passe seu nome em `BACKSTAGE_PULL_SECRET`. Não mude a visibilidade do pacote apenas para contornar a autenticação.
 - Crie o namespace dedicado `backstage` e o Secret `backstage-oauth` nele por um canal seguro. As cinco chaves exigidas são `github-client-id`, `github-client-secret`, `backend-secret`, `github-user-id` (ID numérico da conta autorizada) e `github-user-name` (nome do usuário no catálogo). Não passe valores de segredo pelo histórico do shell.
 
 ## Anexar a rota
@@ -27,7 +27,11 @@ hub get crd referencegrants.gateway.networking.k8s.io targetgroupconfigurations.
 aws_hub acm describe-certificate --certificate-arn "${BACKSTAGE_CERTIFICATE_ARN:?}" \
   --query Certificate.Status --output text | grep -qx ISSUED
 render() {
-  python3 labs/render-backstage-gateway.py --host "${BACKSTAGE_HOST:?}" --image "${BACKSTAGE_IMAGE:?}"
+  args=(--host "${BACKSTAGE_HOST:?}" --image "${BACKSTAGE_IMAGE:?}")
+  if [[ -n "${BACKSTAGE_PULL_SECRET:-}" ]]; then
+    args+=(--pull-secret "$BACKSTAGE_PULL_SECRET")
+  fi
+  python3 labs/render-backstage-gateway.py "${args[@]}"
 }
 render | hub apply --dry-run=server -f -
 BACKSTAGE_CERTIFICATE_ARN="${BACKSTAGE_CERTIFICATE_ARN:?}" make argo-ui
