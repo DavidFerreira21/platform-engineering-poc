@@ -42,7 +42,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        stack: [iam, network, eks, object-storage, observability, database, platform-hub, iacstack-demo-ec2]
+        stack: [iam, network, eks, object-storage, observability, observability-hub, database, platform-hub, iacstack-demo-ec2]
     defaults:
       run:
         working-directory: foundation/stacks/${{ matrix.stack }}
@@ -50,7 +50,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
         with:
-          terraform_version: ${{ (matrix.stack == 'iacstack-demo-ec2' || matrix.stack == 'database') && '1.13.5' || '1.10.5' }}
+          terraform_version: ${{ (matrix.stack == 'iacstack-demo-ec2' || matrix.stack == 'database' || matrix.stack == 'observability-hub') && '1.13.5' || '1.10.5' }}
       - name: Inicializar sem alterar as versões registradas dos providers
         run: |
           lock=()

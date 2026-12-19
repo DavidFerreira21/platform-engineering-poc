@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1440" height="844" viewBox="0 0 1440 844" font-family="Ubuntu, DejaVu Sans, sans-serif" role="img" aria-labelledby="title description">
-<title id="title">Conectividade AWS · Hub e spoke</title><desc id="description">O GitOps usa o transporte gerenciado da EKS Capability for Argo CD. Grafana consulta Loki e Tempo via interface endpoint e PrivateLink até o NLB da spoke. O executor chama APIs AWS e autentica por STS. Não há peering nem Transit Gateway.</desc>
+<title id="title">Conectividade AWS · Hub e spoke</title><desc id="description">O GitOps usa o transporte gerenciado da EKS Capability for Argo CD. Grafana consulta Loki e Tempo via Resource Endpoint e PrivateLink até o ALB interno da spoke. O executor chama APIs AWS e autentica por STS. Não há peering nem Transit Gateway.</desc>
 <defs><filter id="shadow" x="-12%" y="-15%" width="124%" height="135%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#3a6292" flood-opacity=".12"/></filter>
 <symbol id="cloud" viewBox="0 0 64 64"><path d="M15 45C5 45 4 30 13 25Q18 21 25 24Q28 7 44 10Q57 12 59 26Q66 29 62 39Q59 46 51 46H15Z" fill="none" stroke="#087bfa" stroke-width="4" stroke-linejoin="round"/></symbol>
 <symbol id="cloudgreen" viewBox="0 0 64 64"><path d="M15 45C5 45 4 30 13 25Q18 21 25 24Q28 7 44 10Q57 12 59 26Q66 29 62 39Q59 46 51 46H15Z" fill="none" stroke="#12b10a" stroke-width="4" stroke-linejoin="round"/></symbol>
@@ -49,11 +49,11 @@
 <text x="69" y="365" fill="#102b4a" font-size="17" font-weight="700" text-anchor="start">Managed Grafana</text>
 <text x="69" y="388" fill="#405b75" font-size="14" font-weight="450" text-anchor="start">Conexão à VPC do Hub</text>
 <rect x="368" y="337" width="254" height="91" rx="13" fill="url(#teal)" stroke="#00858e" stroke-width="1.15" stroke-dasharray="7 6"/>
-<text x="383" y="365" fill="#102b4a" font-size="17" font-weight="700" text-anchor="start">Interface endpoint</text>
+<text x="383" y="365" fill="#102b4a" font-size="17" font-weight="700" text-anchor="start">Resource Endpoint</text>
 <text x="383" y="388" fill="#405b75" font-size="14" font-weight="450" text-anchor="start">VPC do Hub · HTTPS</text>
 <rect x="818" y="337" width="238" height="91" rx="13" fill="url(#teal)" stroke="#00858e" stroke-width="1.15" stroke-dasharray="7 6"/>
-<text x="833" y="365" fill="#102b4a" font-size="17" font-weight="700" text-anchor="start">Endpoint service</text>
-<text x="833" y="388" fill="#405b75" font-size="14" font-weight="450" text-anchor="start">NLB interno na spoke</text>
+<text x="833" y="365" fill="#102b4a" font-size="17" font-weight="700" text-anchor="start">Resource Gateway</text>
+<text x="833" y="388" fill="#405b75" font-size="14" font-weight="450" text-anchor="start">Gateway API: ALB interno</text>
 <rect x="1100" y="337" width="283" height="91" rx="13" fill="url(#teal)" stroke="#00858e" stroke-width="1.15" stroke-dasharray="7 6"/>
 <text x="1115" y="365" fill="#102b4a" font-size="17" font-weight="700" text-anchor="start">Proxy autenticado</text>
 <text x="1115" y="388" fill="#405b75" font-size="14" font-weight="450" text-anchor="start">Rotas de leitura Loki / Tempo</text>
