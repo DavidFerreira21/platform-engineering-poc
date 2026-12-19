@@ -1,36 +1,44 @@
 # Infraestrutura AWS da POC
 
-[← Início](../../README.md) · [Arquitetura lógica](../architecture.md) · [Roadmap](../learning-roadmap.md)
+[← Índice da documentação](../README.md) · [Arquitetura de plataforma](../architecture.md) · [Estado da POC](../learning-roadmap.md#estado-da-poc)
 
-Esta é a referência física da POC: **contas AWS, VPCs, sub-redes, clusters, roteamento e conectividade**. Os planos lógicos descrevem as responsabilidades; aqui mostramos onde os recursos ficam e por onde o tráfego passa.
+Aqui está a infraestrutura física: **onde ficam os recursos AWS, o que roda nos clusters e como cada conexão é autorizada**. Para responsabilidades, contratos e jornadas da plataforma, veja a [arquitetura lógica](../architecture.md).
 
-A conta **Plataforma** tem o Hub. **UAT** e **PROD** são contas distintas, cada uma com sua própria VPC; UAT é a primeira spoke. Os SVGs omitem IPs, CIDRs e identificadores de conta. **Código não é implantação:** a rede UAT anterior foi exercitada e desmontada. O código atual divide IAM, Network e EKS e inclui S3 e Aurora no `make all`; o novo recorte ainda não tem aceite AWS. A observabilidade integrada continua no desenho-alvo. [Estado da POC](../learning-roadmap.md#estado-da-poc)
+| Vista | O que mostra | Fonte editável |
+| --- | --- | --- |
+| [Hub](#conta-plataforma-hub) | Conta Plataforma, rede, cluster central, execução Terraform e consulta de observabilidade | [Fonte draw.io](diagrams/infra-hub-aws.drawio) |
+| [Spoke UAT](#conta-da-spoke-uat) | Rede, três clusters, aplicações, dados e ingestão de telemetria | [Fonte draw.io](diagrams/infra-spoke-uat-aws.drawio) |
+| [Conectividade](#caminhos-de-rede-e-de-acesso) | GitOps, APIs AWS e consulta privada de observabilidade entre contas | [Fonte draw.io](diagrams/infra-conectividade-aws.drawio) |
+
+A conta **Plataforma** tem o Hub. **UAT** e **PROD** têm contas e VPCs distintas no desenho-alvo; só a UAT foi exercitada. O Hub e a Spoke UAT são descartáveis. Os diagramas omitem IPs, CIDRs concretos e identificadores de conta. Para editar, baixe o arquivo `.drawio` da vista correspondente e abra no diagrams.net.
+
+**Como ler o estado:** no último ciclo, Hub, Spoke UAT, aplicações de teste e parte da telemetria foram observados na AWS e desmontados. A consulta central pelo Grafana e a entrada do Argo Workflows por Gateway API precisam de aceite na revisão nova. PROD e isolamento PCI completo continuam planejados. [Evidências e próximos aceites](../learning-roadmap.md#estado-da-poc)
 
 ## Conta Plataforma: Hub
 
-![VPC do Hub em três AZs, com sub-redes de aplicação, banco e balanceadores e serviços de conta](diagrams/aws-hub.svg)
+![VPC do Hub em três AZs, com sub-redes de aplicação, banco e balanceadores e serviços de conta](diagrams/infra-hub-aws.svg)
 
 | Grupo | Sub-redes | Uso e rotas |
 | :--- | :--- | :--- |
 | Aplicação | 3 privadas, uma por AZ | Nós do Hub EKS Auto Mode. Saída pelo NAT Gateway regional e Internet Gateway. A rota para S3 usa um endpoint Gateway. |
 | Database | 3 privadas, uma por AZ | Rede reservada, sem rota padrão de saída. A fundação do Hub não cria banco. |
-| Load balancer | 3 públicas, uma por AZ | Rota direta ao Internet Gateway. Descoberta para o ALB público da interface do Argo Workflows, quando habilitada. Os nós do Hub não ficam nessas sub-redes. |
+| Load balancer | 3 públicas, uma por AZ | Rota direta ao Internet Gateway. Descoberta para o ALB público da interface do Argo Workflows, publicado antes da UAT no fluxo `make all`. Os nós do Hub não ficam nessas sub-redes. |
 
 Argo Workflows e IaC Stack Controller rodam no Hub EKS. A **EKS Capability for Argo CD** é um serviço gerenciado pela AWS associado ao Hub, não um Argo CD instalado nos nós. O Hub mantém a API privada e aceita conexões públicas IPv4 (`0.0.0.0/0`) no lab descartável para simplificar o acesso com IP dinâmico. IAM e RBAC continuam ativos.
 
-S3 e IAM são recursos da conta, não recursos alocados nas sub-redes. O bucket de state do bootstrap é separado do bucket central de state e artifacts do IaC Stack, com chaves por destino e stack. A Pod Identity da ServiceAccount fornece a identidade de origem do executor para S3 e STS. O Managed Grafana e sua conexão à VPC da Plataforma fazem parte da topologia-alvo.
+S3 e IAM são recursos da conta, não recursos alocados nas sub-redes. O bucket de state do bootstrap é separado do bucket central de state e artifacts do IaC Stack, com chaves por destino e stack. A Pod Identity da ServiceAccount fornece a identidade de origem do executor para S3 e STS. O Managed Grafana é um workspace gerenciado: não é Pod do Hub. O anexo à VPC dá acesso às fontes privadas. Esse caminho é opt-in (Labs 26d–26e), com aceite AWS pendente.
 
 **Código:** [Bootstrap do Hub](../../foundation/stacks/platform-hub/main.tf) · [Sub-redes públicas](../../foundation/modules/network/hub-public-lb.tf) · [Identidade e backend do executor](../../foundation/iam/executor/README.md)
 
 ## Conta da spoke: UAT
 
-![VPC UAT com doze sub-redes privadas distribuídas em três AZs, EKS Management e dois clusters de workload](diagrams/aws-spoke.svg)
+![VPC UAT com doze sub-redes privadas distribuídas em três AZs, EKS Management e dois clusters de workload](diagrams/infra-spoke-uat-aws.svg)
 
 Os IaCStacks da UAT ficam em `contoso-bank-uat` no Hub, não nos clusters desta Spoke. A stack **Network** prepara uma VPC com quatro grupos de três sub-redes privadas, uma por AZ. **IAM** cria as roles de runtime e **EKS** cria os três clusters a partir dessa rede e dessas roles. As três stacks têm states separados.
 
 | Grupo privado | Destino | Recorte atual |
 | :--- | :--- | :--- |
-| Management | EKS Auto Mode de gestão | Cluster criado pela stack EKS. Argo CD local e ESO entram no onboarding; a ingestão de observabilidade da Spoke está na trilha 26a–26c, com aceite AWS pendente. |
+| Management | EKS Auto Mode de gestão | Cluster criado pela stack EKS. Argo CD local e ESO entram no onboarding. OTel Gateway, Loki e Tempo concentram a ingestão da Spoke; a trilha 26a–26c já teve verificações na UAT. |
 | Non-PCI | EKS de workloads Non-PCI | Cluster privado criado pela stack EKS; recebe Ping via Helm e Argo CD local. |
 | PCI | EKS de workloads PCI | Cluster privado criado pela stack EKS; recebe Faturas via Helm e Argo CD local. A prova de isolamento fica para a Etapa 30. |
 | Database | Banco gerenciado, como Aurora PostgreSQL | Sub-redes sem rota padrão; a Etapa 21 integra o Aurora com um writer à trilha `make all`. |
@@ -43,18 +51,30 @@ O Parameter Store guarda IDs e listas de sub-redes, inclusive `network/public-lb
 
 **Código:** [IAM](../../foundation/stacks/iam/main.tf) · [Network](../../foundation/stacks/network/main.tf) · [Sub-redes e rotas](../../foundation/modules/network/main.tf) · [Raiz EKS da spoke](../../foundation/stacks/eks/main.tf)
 
+## Inventário por finalidade
+
+| Finalidade | Conta Plataforma | Conta Spoke UAT |
+| --- | --- | --- |
+| State e execução Terraform | S3 do bootstrap (chave `platform/hub/terraform.tfstate`); S3 separado para states e artefatos do IaC Stack após o bootstrap. O executor no Hub acessa o backend com credenciais temporárias. | IAM, Network, EKS e ofertas do Domain têm estados separados no backend autorizado. As roles de execução da UAT são preparadas no bootstrap da conta. |
+| Dados da aplicação | A Foundation não cria banco no Hub. | Aurora PostgreSQL guarda compras e fechamentos fictícios. O S3 de Faturas guarda PDFs privados, não state Terraform. |
+| Configuração e segredos | Workflows usam EKS Pod Identity e STS; nenhum state fica em Git. | O SSM Parameter Store publica metadados não secretos para ESO. A aplicação lê a credencial gerenciada do Aurora no Secrets Manager com sua própria identidade; o ESO não acessa esse segredo. |
+| Observabilidade | O EKS do Hub configura logs de API, auditoria, autenticação, controller manager e scheduler para CloudWatch; não habilita automaticamente coleta dos Pods. Managed Grafana e o Resource Endpoint são opt-in, com aceite AWS pendente. | AMP guarda métricas; S3 de Loki e S3 de Tempo guardam blocos de logs e traces. São separados do bucket de aplicação e dos backends Terraform. |
+
+[Backends e locking](../../foundation/stacks/README.md) · [Identidade do executor](../../foundation/iam/executor/README.md) · [Faturas e Ping](../../labs/22-uat-faturas.md)
+
 ## Caminhos de rede e de acesso
 
-![GitOps pela conectividade gerenciada AWS, consulta via PrivateLink e execução Terraform pelas APIs AWS](diagrams/aws-conectividade.svg)
+![GitOps pela conectividade gerenciada AWS, consulta via PrivateLink e execução Terraform pelas APIs AWS](diagrams/infra-conectividade-aws.svg)
 
 | Origem → destino | Caminho e autorização | Precisa de rota entre VPCs? |
 | :--- | :--- | :--- |
 | Argo CD gerenciado → API do EKS Management UAT | Registro por **ARN**, Access Entry para a role da Capability e RBAC com escopo no destino. A AWS fornece o transporte gerenciado. | **Não.** Esse transporte não atende Pods, acesso humano nem telemetria. |
 | Argo CD local → EKS Non-PCI/PCI | HTTPS à API privada na própria spoke. A stack EKS autoriza HTTPS dos CIDRs Management. As Access Entries e o RBAC restringem a identidade do Argo local ao destino e ao namespace autorizados. | **Não.** Precisa de acesso **dentro** da VPC da spoke. |
 | Executor no Hub → APIs AWS da UAT | Pod Identity → STS → cadeia de roles da UAT → APIs regionais de EC2, EKS e SSM. | **Não.** Precisa alcançar as APIs AWS, não a API Kubernetes do cluster de destino. |
+| Navegador → Argo Workflows | HTTPS no ALB público do Hub, preservando a autenticação do Argo. A publicação padrão migra de Ingress para Gateway e HTTPRoute, com aceite AWS pendente. | **Não.** A entrada é do Hub e não dá acesso às VPCs de workload. |
 | Navegador → Faturas / Ping | Publicação opcional: dois ALBs HTTPS do EKS Auto Mode nas três sub-redes públicas, com `0.0.0.0/0` no HTTPS como exceção UAT descartável. Backend HTTP na VPC até os pods privados (Faturas no PCI, Ping no Non-PCI). | **Não.** A publicação não abre as APIs EKS. |
 | Operador → EKS Management UAT | API pública da exceção de lab, com sessão IAM e autorização de acesso ao cluster. | **Não.** Não cria rota privada entre contas. |
-| Managed Grafana → Loki/Tempo | Workspace ligado à VPC do Hub → Resource Endpoint → PrivateLink → Resource Gateway e Resource Configuration SINGLE na Spoke → Gateway API com ALB interno HTTPS → proxy autenticado → backends do Management. | **Não há roteamento entre VPCs.** Existe conectividade privada ao serviço publicado. |
+| Managed Grafana → Loki/Tempo | Workspace ligado à VPC do Hub → Resource Endpoint → PrivateLink → Resource Gateway na Spoke → ALB interno HTTPS da Gateway API → proxy autenticado → backends do Management. | **Não há roteamento entre VPCs.** Existe conectividade privada ao serviço publicado. |
 | Managed Grafana → AMP | Consulta à API AWS com IAM cross-account. | **Não.** Caminho separado da consulta de logs e traces. |
 
 ### PrivateLink para a leitura de telemetria
@@ -62,5 +82,9 @@ O Parameter Store guarda IDs e listas de sub-redes, inclusive `network/public-lb
 A conta Plataforma é a consumidora do Resource Endpoint. A Spoke compartilha a única Resource Configuration via RAM e oferece o ALB interno como destino do Resource Gateway. O ALB encerra TLS e encaminha ao proxy autenticado de leitura. A solução não expõe ingestão, S3 ou API Kubernetes. Para DNS, SNI, verificações de acesso e teardown, veja o [Lab 26e](../../labs/26e-hub-private-observability.md).
 
 A ingestão continua local ao ambiente. Os Collectors enviam métricas diretamente ao **AMP**. Logs e traces vão ao **OTel Gateway no Management**, seguem ao **Loki e Tempo** e persistem no **S3 daquele ambiente**. O Grafana consulta os backends, não os buckets. A resposta da consulta cruza a fronteira de conta, mas coleta e armazenamento não são centralizados. PCI exige validação própria das fronteiras de ingestão, armazenamento e consulta.
+
+### Origens, destinos e fronteiras
+
+A entrada privada de consulta do Management não é a entrada pública do Hub, nem o OTel Gateway de ingestão. O Grafana consulta o AMP pelas APIs AWS, assumindo uma role de leitura da UAT. A conexão do Grafana não cria peering nem Transit Gateway e não publica a API Kubernetes ou a ingestão de telemetria da Spoke.
 
 **Referências:** [ADR de conectividade do Argo CD](../adr/0008-managed-argocd-connectivity.md) · [ADR de observabilidade](../adr/0010-observability-topology.md) · [Fluxo e critérios de aceite](../flows/observability.md) · [AWS: EKS privado e cross-account no Argo CD](https://docs.aws.amazon.com/eks/latest/userguide/argocd-register-clusters.html) · [AWS: Managed Grafana em VPC](https://docs.aws.amazon.com/grafana/latest/userguide/AMG-configure-vpc.html) · [AWS: Resource Endpoint do PrivateLink](https://docs.aws.amazon.com/vpc/latest/privatelink/use-resource-endpoint.html)

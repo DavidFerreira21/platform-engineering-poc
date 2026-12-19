@@ -1,5 +1,7 @@
 # 🏗️ Arquitetura da Platform Engineering POC
 
+[← Índice da documentação](README.md) · [Infraestrutura física AWS](infrastructure/README.md)
+
 [← Início](../README.md) · [Infraestrutura AWS](infrastructure/README.md) · [Decisões atuais](adr/README.md) · [GitOps Flow](flows/gitops.md) · [Monorepo](repository-structure.md) · [Roadmap](learning-roadmap.md)
 
 > [!NOTE]
@@ -83,7 +85,7 @@ Esses YAMLs **não são manifests Kubernetes** e não devem ser sincronizados di
 - **Domain Applications:** o código e o CI ficam no repositório separado da aplicação. Neste recorte do lab, os charts e valores de referência ficam no Git do monorepo e o Argo CD local renderiza Helm e reconcilia os objetos de aplicação. No modelo-alvo, a squad pode manter a própria declaração no repositório do serviço. O pipeline faz build/testes/scans e publicação, propõe atualização declarativa GitOps; **Argo CD local** em cada Management EKS faz o deploy nos EKS PCI/Non-PCI autorizados. O workflow CI existente neste monorepo só valida a POC.
 - **Management EKS.** Argo CD local, Operators a escolher, Collector local e serviços de ingestão de logs e traces do ambiente. O Collector captura também as métricas do Argo CD local.
 - **Observabilidade do controller:** logs JSON, Events Kubernetes e métricas nativas e por CR já são disponibilizados sem dependência de coletores ou backends externos. A saúde deriva do status persistido; a coleta e os alertas pertencem ao operador. [Operação](../control-plane/iacstack/README.md).
-- **Observabilidade por ambiente.** Collectors enviam métricas diretamente ao AMP. Logs e traces vão ao OTel Gateway no Management EKS e seguem para Loki e Tempo com armazenamento S3. O Grafana na conta da Plataforma consulta AMP via IAM cross-account e Loki/Tempo via PrivateLink e proxy autenticado. CloudWatch recebe os sinais essenciais do Hub. A inclusão de PCI depende da validação da fronteira de ingestão, armazenamento e consulta. [ADR-0010](adr/0010-observability-topology.md) · [Diagrama e critérios de aceite](flows/observability.md)
+- **Observabilidade por ambiente.** Collectors enviam métricas diretamente ao AMP. Logs e traces vão ao OTel Gateway no Management EKS e seguem para Loki e Tempo com armazenamento S3. O Grafana na conta da Plataforma consulta AMP via IAM cross-account e Loki/Tempo via PrivateLink e proxy autenticado. O Hub configura logs de control plane do EKS para o CloudWatch; o [Lab 26d](../labs/26d-hub-grafana.md) verifica a ingestão, sem presumir coleta de logs de workloads. A inclusão de PCI depende da validação da fronteira de ingestão, armazenamento e consulta. [ADR-0010](adr/0010-observability-topology.md) · [Diagrama e critérios de aceite](flows/observability.md)
 
 ### Personas, limites de abstração e modelo de consumo
 
