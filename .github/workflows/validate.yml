@@ -37,6 +37,7 @@ jobs:
           python3 -B -m unittest discover -s tests -p 'test_lab_make.py'
           python3 -B -m unittest discover -s tests -p 'test_contoso*.py'
           python3 -B -m unittest discover -s tests -p 'test_spoke_alb.py'
+          python3 -B -m unittest discover -s tests -p 'test_backstage_gateway.py'
           python3 -B -m unittest discover -s tests -p 'test_lab22_helm.py'
           python3 -B -m unittest discover -s tests -p 'test_bridge_values.py'
           python3 -B -m unittest discover -s tests -p 'test_observability_uat.py'
