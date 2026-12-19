@@ -222,9 +222,7 @@ test_observability_approved_and_strict if {
 observability_nodeport_input(cidr, group, port) := {
 	"context": json.marshal(ctx("observability")),
 	"document": json.marshal({
-		"resource_changes": [managed("aws_vpc_security_group_ingress_rule.otel_nodeport[\"0\"]", "aws_vpc_security_group_ingress_rule", {
-			"cidr_ipv4": cidr, "security_group_id": group, "from_port": port, "to_port": port, "ip_protocol": "tcp",
-		})],
+		"resource_changes": [managed("aws_vpc_security_group_ingress_rule.otel_nodeport[\"0\"]", "aws_vpc_security_group_ingress_rule", {"cidr_ipv4": cidr, "security_group_id": group, "from_port": port, "to_port": port, "ip_protocol": "tcp"})],
 		"planned_values": {"root_module": {"resources": [
 			{"mode": "data", "address": "data.aws_ssm_parameter.vpc", "values": {"name": "/platform/entity-a/uat/network/vpc-id", "value": vpc}},
 			{"mode": "data", "address": "data.aws_ssm_parameter.nonpci", "values": {"name": "/platform/entity-a/uat/network/web-nonpci-subnet-ids", "value": "subnet-first,subnet-second,subnet-third"}},
@@ -290,4 +288,31 @@ test_observability_rejects_stale_or_partial_network_data if {
 	] {
 		data.iacstack.decision.decision == "Deny" with input as observability_plan(object.union(doc, patch))
 	}
+}
+
+observability_pci_nodeport_input(cidr, group, port) := result if {
+	original := observability_nodeport_input(cidr, group, port)
+	doc := json.unmarshal(original.document)
+	patches := [
+		{"op": "replace", "path": "/resource_changes/0/address", "value": "aws_vpc_security_group_ingress_rule.otel_nodeport[\"pci-0\"]"},
+		{"op": "replace", "path": "/planned_values/root_module/resources/1/address", "value": "data.aws_ssm_parameter.pci"},
+		{"op": "replace", "path": "/planned_values/root_module/resources/1/values/name", "value": "/platform/entity-a/uat/network/web-pci-subnet-ids"},
+		{"op": "replace", "path": "/planned_values/root_module/resources/2/address", "value": "data.aws_subnet.pci[\"0\"]"},
+		{"op": "replace", "path": "/planned_values/root_module/resources/2/values/tags/Tier", "value": "web-pci"},
+	]
+	result := object.union(original, {"document": json.marshal(json.patch(doc, patches))})
+}
+
+test_observability_nodeport_only_management_and_pci if {
+	data.iacstack.decision.decision == "RequireApproval" with input as observability_pci_nodeport_input(client, "sg-management", 30417)
+	data.iacstack.decision.decision == "Deny" with input as observability_pci_nodeport_input("0.0.0.0/0", "sg-management", 30417)
+	data.iacstack.decision.decision == "Deny" with input as observability_pci_nodeport_input("10.81.96.0/20", "sg-management", 30417)
+	data.iacstack.decision.decision == "Deny" with input as observability_pci_nodeport_input(client, "sg-other", 30417)
+	data.iacstack.decision.decision == "Deny" with input as observability_pci_nodeport_input(client, "sg-management", 22)
+}
+
+test_observability_pci_rejects_nonpci_source if {
+	original := observability_pci_nodeport_input(client, "sg-management", 30417)
+	wrong := object.union(original, {"document": replace(original.document, "web-pci", "web-nonpci")})
+	data.iacstack.decision.decision == "Deny" with input as wrong
 }

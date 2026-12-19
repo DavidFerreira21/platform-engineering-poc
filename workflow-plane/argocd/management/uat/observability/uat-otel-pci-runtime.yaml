@@ -1,0 +1,21 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: uat-otel-pci-runtime
+  namespace: argocd
+spec:
+  project: faturas-uat
+  source:
+    repoURL: GIT_REPOSITORY
+    targetRevision: GIT_REVISION
+    path: observability-plane/spoke/uat/collector-runtime
+  destination:
+    name: entity-a-uat-pci
+    namespace: observability
+  syncPolicy:
+    automated:
+      enabled: true
+      selfHeal: true
+      prune: false
+    retry:
+      limit: 5

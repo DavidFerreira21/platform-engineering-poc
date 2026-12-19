@@ -84,11 +84,11 @@ Construir uma aplicação **mínima e funcional** para um banco digital fictíci
 
 ## Fase 6 — Observabilidade, operação e governança
 
-Integrar a coleta e a consulta dos sinais do Hub e dos clusters do Environment. A Etapa 26 começa com Management e Non-PCI em UAT. As Etapas 30–31 ampliam a validação para PCI e PROD quando autorizados. O controller já expõe seus sinais operacionais localmente. A fase também consolida as validações de lifecycle e políticas na AWS. [ADR-0010](adr/0010-observability-topology.md) · [Fluxo e critérios de aceite](flows/observability.md)
+Integrar a coleta e a consulta dos sinais do Hub e dos clusters do Environment. A Etapa 26 inclui Management, PCI e Non-PCI na UAT descartável. As Etapas 30–31 ampliam a validação para PCI e PROD quando autorizados. O controller já expõe seus sinais operacionais localmente. A fase também consolida as validações de lifecycle e políticas na AWS. [ADR-0010](adr/0010-observability-topology.md) · [Fluxo e critérios de aceite](flows/observability.md)
 
 | Etapa | Entrega | Evidência esperada |
 | :--- | :--- | :--- |
-| **26a–26c** | [Observabilidade da Spoke UAT](../labs/26a-uat-observability-infra.md) | AMP e S3 via IaC Stack, Loki/Tempo via Argo do Hub, Gateway e coletores via Argo local. O Non-PCI entrega logs e traces por NodePort privado, sem certificados no lab UAT. Ao final do `make all`; `make observability-uat` repete só esta fase. |
+| **26a–26c** | [Observabilidade da Spoke UAT](../labs/26a-uat-observability-infra.md) | AMP e S3 via IaC Stack, Loki/Tempo via Argo do Hub, Gateway e coletores via Argo local. PCI e Non-PCI entregam logs e traces por NodePort privado, sem certificados no lab UAT. O `make all` encerra com essa fase. Use `make observability-uat` para repeti-la. |
 | **26 — Hub (planejado)** | Consulta central e telemetria do Hub | Com a ingestão da Spoke validada, correlacionar métrica, log e trace de aplicação no Managed Grafana. Validar consulta ao AMP via IAM cross-account, a Loki/Tempo via PrivateLink e proxy autenticado. Conferir os sinais essenciais do Hub no CloudWatch. |
 | **27** | Diagnóstico, recuperação e custos | Interromper o OTel Gateway em UAT, confirmar amostras no AMP com horário posterior ao início da falha e receber alerta de um check externo ao Management EKS. Após recuperar o Gateway, medir fila, perda de logs e traces e custo. |
 | **28** | Drift Detection do IaCStack | Validar na AWS `driftCheckInterval` configurável, agendamento idempotente com jitter e verificação periódica; detectar alteração externa em stack UAT, registrar última/próxima checagem e condição/alerta **sem aplicar correção** |

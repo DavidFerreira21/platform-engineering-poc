@@ -59,9 +59,9 @@ class LabMakeTest(unittest.TestCase):
         self.assertLess(steps.index("uat_wait entity-a-uat-observability"), steps.index("obs_hub_backend uat-loki"))
         self.assertLess(steps.index("obs_hub_backend uat-tempo"), steps.index("obs_apply_local gateway"))
         self.assertIn("uat_management -n observability rollout status deployment/otel-argo-metrics", steps)
-        for command in ("uat_management", "uat_workload_kubectl nonpci"):
+        for command in ("uat_management", "uat_workload_kubectl nonpci", "uat_workload_kubectl pci"):
             self.assertIn(f"{command} -n observability rollout status daemonset/otel-collector", steps)
-        self.assertNotIn("uat_workload_kubectl pci ", steps)
+        self.assertLess(steps.index("obs_apply_local pci-runtime"), steps.index("obs_apply_local pci-collector"))
 
     def test_argo_ui_and_syntax_validation(self):
         self.assertEqual(make("-n", "argo-ui").strip(), "python3 labs/run_steps.py argo-ui")

@@ -44,9 +44,9 @@ O `make all` chama `make observability-uat` depois da Etapa 22. Em uma UAT já m
 |---|---|---|
 | [`make up-26a`](26a-uat-observability-infra.md) | IaCStack e Terraform via Argo Workflows | Após aprovação do plano, AMP ativo, dois buckets privados e cinco parâmetros no SSM |
 | [`make up-26b`](26b-uat-observability-backends.md) | Argo CD do Hub | Loki e Tempo saudáveis no Management |
-| [`make up-26c`](26c-uat-observability-otel.md) | Argo CD local | Gateway e coleta de métricas do Argo no Management, coletores no Management e no Non-PCI |
+| [`make up-26c`](26c-uat-observability-otel.md) | Argo CD local | Gateway e coleta de métricas do Argo no Management, coletores no Management, PCI e Non-PCI |
 
-O [aceite dos sinais](apoio/observability-uat.md) usa dados sintéticos após a instalação. PCI, Grafana e consulta central pelo Hub ficam fora do recorte. A ingestão, o armazenamento e a computação geram custos.
+O [aceite dos sinais](apoio/observability-uat.md) usa dados sintéticos após a instalação. Grafana e consulta central pelo Hub ficam fora do recorte. A ingestão, o armazenamento e a computação geram custos.
 
 ## Como ler e reproduzir uma etapa
 

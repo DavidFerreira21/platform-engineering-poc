@@ -47,7 +47,8 @@ obs_hub_backend() {
 
 obs_local_projects() {
   # Reaplicamos os mesmos projetos e cadastro dos Labs 16 e 22 e preservamos
-  # o bootstrap Non-PCI para quem segue esta fase a partir da revisão anterior.
+  # o bootstrap dos workloads para quem segue esta fase a partir da revisão anterior.
+  uat_workload_kubectl pci apply -f observability-plane/uat/bootstrap/pci-rbac.yaml || return
   uat_workload_kubectl nonpci apply -f workflow-plane/argocd/nonpci/bootstrap/rbac.yaml \
     -f observability-plane/uat/bootstrap/nonpci-rbac.yaml || return
   sed "s|GIT_REPOSITORY|$obs_repository|g" workflow-plane/argocd/management/uat/observability/project.yaml |
@@ -58,13 +59,13 @@ obs_local_projects() {
 
 obs_apply_local() {
   local unit="$1" manifest values=""
-  case "$unit" in gateway|gateway-network|management-collector|nonpci-collector|management-runtime|nonpci-runtime) ;; *) return 1;; esac
+  case "$unit" in gateway|gateway-network|management-collector|pci-collector|nonpci-collector|management-runtime|pci-runtime|nonpci-runtime) ;; *) return 1;; esac
   manifest="workflow-plane/argocd/management/uat/observability/uat-otel-$unit.yaml"
   local rendered
   rendered="$(sed -e "s|GIT_REPOSITORY|$obs_repository|g" -e "s|GIT_REVISION|$revision|g" "$manifest")" || return
   case "$unit" in
     management-runtime) values="$(jq -nc --arg url "$obs_remote_write" '{ampRemoteWriteUrl:$url}')" || return ;;
-    nonpci-runtime) values="$(jq -nc --arg url "$obs_remote_write" --arg gateway "${obs_gateway:?}" '{ampRemoteWriteUrl:$url,gatewayEndpoint:$gateway}')" || return ;;
+    pci-runtime|nonpci-runtime) values="$(jq -nc --arg url "$obs_remote_write" --arg gateway "${obs_gateway:?}" '{ampRemoteWriteUrl:$url,gatewayEndpoint:$gateway}')" || return ;;
   esac
   if [[ -n "$values" ]]; then
     python3 -c 'import sys, json, yaml
@@ -72,11 +73,11 @@ source = yaml.safe_load(sys.argv[1])
 source["spec"]["source"]["helm"] = {"valuesObject": json.loads(sys.argv[2])}
 print(json.dumps(source))' "$rendered" "$values" |
       uat_management apply -f - || return
-  elif [[ "$unit" == management-collector || "$unit" == nonpci-collector ]]; then
+  elif [[ "$unit" == management-collector || "$unit" == nonpci-collector || "$unit" == pci-collector ]]; then
     # Variáveis de ConfigMap são lidas no start. Mudanças de AMP em qualquer
-    # coletor (ou de Gateway no Non-PCI) precisam recriar os Pods.
+    # coletor (ou de Gateway nos workloads) precisam recriar os Pods.
     local gateway=""
-    if [[ "$unit" == nonpci-collector ]]; then
+    if [[ "$unit" != management-collector ]]; then
       gateway="${obs_gateway:?}"
     fi
     python3 -c 'import sys, json, yaml
