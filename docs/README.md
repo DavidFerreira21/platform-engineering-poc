@@ -23,6 +23,8 @@ Comece pelos [pré-requisitos](../labs/apoio/pre-requisitos.md), depois use o [�
 
 A trilha monta Hub, Spoke UAT e as aplicações de teste. A [consulta central no Grafana](../labs/26d-hub-grafana.md) é uma etapa separada. Antes de usar a AWS, confira conta, região, custo e autorização; para conferir a estrutura local sem provisionar, use `make check-labs` e os [testes do repositório](../tests/README.md).
 
+O [exercício local do Backstage](../experience-layer/backstage/README.md) é opcional e gera somente uma prévia de S3 privado, sem acesso à AWS.
+
 ## Operar ou desmontar
 
 - [Guias de apoio e diagnóstico](../labs/apoio/README.md): acesso, consultas e verificações manuais.

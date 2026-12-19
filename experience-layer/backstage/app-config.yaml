@@ -1,0 +1,37 @@
+app:
+  title: IaC Stack | Laboratório de Plataforma
+  baseUrl: http://127.0.0.1:3000
+  packages: all
+  extensions:
+    - page:catalog:
+        config:
+          path: /
+organization:
+  name: POC de Engenharia de Plataforma
+backend:
+  baseUrl: http://127.0.0.1:7007
+  listen:
+    host: 127.0.0.1
+    port: 7007
+  cors:
+    origin: http://127.0.0.1:3000
+    methods: [GET, HEAD, POST, DELETE]
+    credentials: true
+  database:
+    client: better-sqlite3
+    connection: ':memory:'
+auth:
+  environment: development
+  providers:
+    guest: {}
+catalog:
+  rules:
+    # O provider de arquivos registra primeiro entidades internas Location.
+    - allow: [Location, Group, Domain, Template]
+  locations:
+    - type: file
+      target: ../../examples/lab-catalog.yaml
+    - type: file
+      target: ../../examples/s3-preview.yaml
+permission:
+  enabled: true

@@ -1,0 +1,66 @@
+name: Backstage local preview
+
+on:
+  pull_request:
+    paths:
+      - 'experience-layer/backstage/**'
+      - '.github/workflows/backstage-local.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backstage-local-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    if: github.head_ref == 'feat/backstage-s3-local' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: experience-layer/backstage
+    env:
+      YARN_ENABLE_TELEMETRY: '0'
+      YARN_NPM_REGISTRY_SERVER: https://registry.npmjs.org
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24.24.0'
+      - name: Install pinned Yarn
+        run: |
+          npm install --global @yarnpkg/cli-dist@4.13.0
+          test "$(yarn --version)" = 4.13.0
+      - name: Install Backstage with reviewed lockfile
+        run: yarn install --immutable
+      - name: Check the preview contract
+        run: node --test scripts/proposal.test.mjs
+      - name: Run Backstage and exercise the Scaffolder API
+        env:
+          NODE_ENV: development
+        run: |
+          yarn start > "$RUNNER_TEMP/backstage.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in {1..120}; do
+            if curl -fsS 'http://127.0.0.1:3000/' >/dev/null 2>&1 &&
+               curl -fsS -H 'X-Requested-With: XMLHttpRequest' 'http://127.0.0.1:7007/api/auth/guest/refresh?env=development' >/dev/null 2>&1; then
+              if node scripts/smoke.mjs; then exit 0; fi
+              head -100 "$RUNNER_TEMP/backstage.log"
+              tail -35 "$RUNNER_TEMP/backstage.log"
+              exit 1
+            fi
+            if ! kill -0 "$server" 2>/dev/null; then
+              head -100 "$RUNNER_TEMP/backstage.log"
+              tail -35 "$RUNNER_TEMP/backstage.log"
+              exit 1
+            fi
+            sleep 3
+          done
+          head -100 "$RUNNER_TEMP/backstage.log"
+              tail -35 "$RUNNER_TEMP/backstage.log"
+          exit 1

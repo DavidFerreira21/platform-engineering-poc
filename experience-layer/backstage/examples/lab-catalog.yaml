@@ -1,0 +1,40 @@
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: equipe-plataforma-lab
+spec:
+  type: team
+  children: []
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: equipe-dados-lab
+spec:
+  type: team
+  children: []
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: equipe-pagamentos-lab
+spec:
+  type: team
+  children: []
+---
+apiVersion: backstage.io/v1alpha1
+kind: Domain
+metadata:
+  name: dados
+  description: Domínio fictício para a prévia em UAT.
+spec:
+  owner: group:default/equipe-dados-lab
+---
+apiVersion: backstage.io/v1alpha1
+kind: Domain
+metadata:
+  name: pagamentos
+  description: Domínio fictício para a prévia em UAT.
+spec:
+  owner: group:default/equipe-pagamentos-lab
+

@@ -58,7 +58,7 @@ def headings(path):
 
 
 for doc in sorted(ROOT.rglob("*.md")):
-    if any(part in {".git", ".terraform"} for part in doc.parts):
+    if any(part in {".git", ".terraform", "node_modules", ".yarn"} for part in doc.parts):
         continue
     prose, unclosed_fence = markdown_prose(doc.read_text(encoding="utf-8"))
     if unclosed_fence:
