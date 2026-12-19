@@ -33,10 +33,11 @@ provider "aws" {
 
   default_tags {
     tags = {
-      Project     = "platform-engineering-poc"
-      ManagedBy   = "terraform"
-      Entity      = var.entity
-      Environment = var.environment
+      Project       = "platform-engineering-poc"
+      ManagedBy     = "terraform"
+      Entity        = var.entity
+      LogicalEntity = local.logical_entity
+      Environment   = var.environment
     }
   }
 }
@@ -44,7 +45,8 @@ provider "aws" {
 data "aws_partition" "current" {}
 
 locals {
-  name = "${var.entity}-${var.environment}"
+  logical_entity = yamldecode(file("${path.module}/../../config/common.yaml")).entities[var.entity].logicalId
+  name           = "${var.entity}-${var.environment}"
   cluster_policies = toset([
     "AmazonEKSClusterPolicy",
     "AmazonEKSComputePolicy",

@@ -15,6 +15,20 @@ run "scoped_spoke_roles" {
   command = plan
 
   assert {
+    condition = local.logical_entity == "contoso-bank" && alltrue([
+      for permission in ["iam:CreateRole", "iam:AttachRolePolicy", "iam:PassRole"] : anytrue([
+        for statement in jsondecode(file("${path.module}/../../iam/executor/uat-eks-policy.json")).Statement :
+        statement.Effect == "Allow" &&
+        contains(flatten([statement.Action]), permission) &&
+        alltrue([for name in [aws_iam_role.eks_cluster.name, aws_iam_role.eks_node.name] :
+          contains(flatten([statement.Resource]), "arn:aws:iam::UAT_ACCOUNT:role/${name}")
+        ])
+      ])
+    ])
+    error_message = "A policy UatEksRoles precisa cobrir os nomes das duas roles EKS do Contoso Bank."
+  }
+
+  assert {
     condition = (
       aws_iam_role.eks_cluster.name == "entity-a-uat-eks-cluster" &&
       aws_iam_role.eks_node.name == "entity-a-uat-eks-node" &&

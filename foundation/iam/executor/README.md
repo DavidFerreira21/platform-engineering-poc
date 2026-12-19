@@ -26,8 +26,8 @@ Em 14/12/2026, o bootstrap da UAT criou as três roles abaixo. Elas sobrevivem a
 | Role na UAT | Permissão |
 | --- | --- |
 | TerraformClient | Assume somente TerraformExecution-entity-a-uat, com propagação de tags. |
-| TerraformExecution-entity-a-uat | PowerUserAccess e o complemento [UatEksRoles](uat-eks-policy.json) para ler a própria tag, gerenciar as roles do módulo EKS e passar as roles previstas. PowerUserAccess é ampla e exclusiva deste lab. |
-| entity-a-uat-eso | Pod Identity do Management, namespace e ServiceAccount external-secrets. Lê somente o ID da VPC no SSM. |
+| TerraformExecution-entity-a-uat | PowerUserAccess e o complemento [UatEksRoles](uat-eks-policy.json) para consultar a própria role e a do ESO, gerenciar as duas roles EKS da Etapa 13 e passar as roles previstas. PowerUserAccess é ampla e exclusiva deste lab. |
+| entity-a-uat-eso | Pod Identity do Management, namespace e ServiceAccount external-secrets. A policy `ReadVpcId` lê os metadados explícitos do Bridge no SSM. |
 
 Para uma conta nova e autorizada, conferir os IDs nos JSONs de trust, preparar as tags com `make prepare-uat-role` e revisar o ARN administrativo. Os comandos abaixo partem da raiz. Não repetir em roles existentes. Não usar a policy administrativa irrestrita.
 
@@ -49,5 +49,7 @@ uat iam put-role-policy --role-name entity-a-uat-eso --policy-name ReadVpcId --p
 ```
 
 ### UAT após a separação das stacks
+
+A Execution e os recursos da raiz Terraform IAM usam `LogicalEntity=contoso-bank`, conforme `logicalId` no cadastro comum. A tag técnica `Entity=entity-a` acompanha os nomes AWS, o prefixo SSM e o state.
 
 As roles Client, Execution e ESO continuam fora dos states de aplicação. O administrador revisa os templates `uat-eks-policy.json` (nomes fixos das duas roles de runtime EKS) e `uat-eso-policy.json` (metadados explícitos do SSM) e atualiza somente as policies correspondentes na conta UAT pelo procedimento autorizado de bootstrap. O ESO não lê segredos do Aurora. Não anexar acesso ao bucket de faturas aos workers; a identidade da aplicação fica para o CD.
