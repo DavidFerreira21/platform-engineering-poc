@@ -2,7 +2,7 @@
 
 [← Início](../README.md) · [Arquitetura](architecture.md) · [Guias das etapas](../labs/README.md) · [GitOps](flows/gitops.md) · [IaCStack](flows/iacstack.md) · [Observabilidade](flows/observability.md)
 
-A POC é montada em **oito fases**. A trilha numerada monta a infraestrutura; verificações exploratórias ficam no material de apoio. Os diretórios de implementação seguem os componentes. Os identificadores atuais do Hub e da UAT acompanham os alvos do Make; testes e explicações vivem em Apoio. Primeiro sync e Simulator são exercícios opcionais; as experiências anteriores com Crossplane são históricas, e o Lab 22 usa Helm e Argo CD local, com aceite AWS ainda pendente; os pré-requisitos da UAT estão no guia de IAM. As etapas futuras descrevem entregas e evidências esperadas. [Convenção dos guias](../labs/README.md#como-ler-e-reproduzir-uma-etapa)
+A POC é montada em **oito fases**. A trilha numerada monta a infraestrutura; verificações exploratórias ficam no material de apoio. Os diretórios de implementação seguem os componentes. Os identificadores atuais do Hub e da UAT acompanham os alvos do Make; testes e explicações vivem em Apoio. Primeiro sync e Simulator são exercícios opcionais; as experiências anteriores com Crossplane são históricas, e o Lab 22 usa Helm e Argo CD local; os pré-requisitos da UAT estão no guia de IAM. As etapas futuras descrevem entregas e evidências esperadas. [Convenção dos guias](../labs/README.md#como-ler-e-reproduzir-uma-etapa)
 
 ## Estado da POC
 
@@ -10,9 +10,9 @@ A POC é montada em **oito fases**. A trilha numerada monta a infraestrutura; ve
 | --- | --- | --- |
 | Hub EKS | Workload descartável concluído e primeiro sync gerenciado a partir de `main`. [Etapa 01](../labs/01-platform-management-cluster.md#o-que-observar) · [Teste manual do Argo CD](../labs/apoio/primeiro-sync-argo-cd.md#evidência-no-hub-eks) | Consolidar o catálogo de add-ons no EKS. |
 | IaC Stack | O Simulator terminou em `Verified` no Hub EKS. [Evidência](../labs/apoio/iacstack-simulator.md#evidências-de-aceite) | Conferir a prontidão da versão atual; o Simulator é opcional. |
-| Spoke UAT: rede e clusters | Uma rodada anterior mostrou Management, PCI e Non-PCI na AWS antes do teardown. Não é evidência do aceite do onboarding nem do ESO na revisão atual. [Rede e clusters](../labs/apoio/rede-management-uat.md) | Confirmar onboarding, sync nos destinos autorizados e consumo do Bridge ([16](../labs/16-uat-management.md)–[17](../labs/17-uat-bridge.md)). |
-| Faturas e Ping | Charts de Faturas e Ping renderizados e validados sem AWS. O [teste Kind](https://github.com/DavidFerreira21/platform-engineering-poc/actions/runs/50391875545/job/155471714033) confirmou o deploy do Ping pelo Argo CD, a resposta HTTP, a correção de drift e a remoção com preservação do namespace. A integração de Faturas com Aurora e S3 ainda não foi validada ponta a ponta na AWS. | Reproduzir S3/Aurora (20–21) e validar o fluxo Faturas e Ping do [Lab 22](../labs/22-uat-faturas.md). |
-| Observabilidade | Código da Spoke disponível nas etapas 26a–26c. Consulta central no Hub e validações de isolamento seguem no desenho-alvo. | Consultar métrica, log e trace de teste em UAT conforme [critérios de aceite](flows/observability.md#critérios-de-aceite). |
+| Spoke UAT e Bridge | Management, PCI e Non-PCI provisionados. Argo CD local e ESO sincronizados. Conferimos o consumo dos parâmetros do Bridge no Management nas [Etapas 16](../labs/16-uat-management.md) e [17](../labs/17-uat-bridge.md). | Revalidar o [acesso privado](../labs/apoio/rede-management-uat.md) após recriar os clusters. |
+| Faturas e Ping | S3 privado e Aurora PostgreSQL provisionados na UAT. No [Lab 22](../labs/22-uat-faturas.md), Faturas respondeu na página inicial e em `/ready` no PCI. Ping retornou `pong` em `/healthz` no Non-PCI. O [teste Kind](https://github.com/DavidFerreira21/platform-engineering-poc/actions/runs/50391875545/job/155471714033) cobre também drift e remoção do Ping. | Validar compras, fechamento e PDF na AWS antes de concluir o aceite funcional de Faturas. |
+| Observabilidade | O `make all` executa 26a–26c após o Lab 22. Para retomar somente essa fase, use `make observability-uat`. O escopo é Management e Non-PCI. | Consultar métrica, log e trace de teste e validar isolamento conforme os [critérios de aceite](flows/observability.md#critérios-de-aceite). |
 
 Os quadros das fases descrevem **evidências esperadas para aceitar cada etapa**. O estado acima registra o que foi observado nas execuções documentadas.
 
@@ -49,7 +49,7 @@ No lab descartável, Hub e Management da UAT mantêm API privada e a exceção d
 
 ## Fase 4 — Domain Infrastructure com IaC Stack
 
-O código das primeiras ofertas já está na trilha UAT, com stacks e perfis separados no IaC Stack central. O aceite AWS continua pendente. `make app-infra` executa 20 e 21 separadamente da aplicação. Ambas entram no `make all` e podem gerar cobrança.
+O código das primeiras ofertas já está na trilha UAT, com stacks e perfis separados no IaC Stack central. Na UAT, conferimos o provisionamento das duas ofertas e seus parâmetros no Bridge. `make app-infra` executa 20 e 21 separadamente da aplicação. Ambas entram no `make all` e podem gerar cobrança.
 
 | Etapa | Entrega | Evidência esperada |
 | :--- | :--- | :--- |
@@ -69,7 +69,7 @@ Construir uma aplicação **mínima e funcional** para um banco digital fictíci
 
 | Etapa | Entrega | Evidência esperada |
 | :--- | :--- | :--- |
-| **22** | [Faturas no PCI e Ping no Non-PCI](../labs/22-uat-faturas.md) | A imagem pública 02 está no GHCR. O Argo local renderiza os charts Helm e reconcilia Faturas no EKS PCI e Ping no EKS Non-PCI. O ESO do PCI consome o Bridge e o app usa Pod Identity. Aceite AWS pendente. |
+| **22** | [Faturas no PCI e Ping no Non-PCI](../labs/22-uat-faturas.md) | A imagem pública 02 está no GHCR. O Argo local renderiza os charts Helm e reconcilia Faturas no EKS PCI e Ping no EKS Non-PCI. O ESO do PCI consome o Bridge e o app usa Pod Identity. Saúde HTTP validada na UAT. O fluxo de fechamento e PDF tem aceite separado. |
 | **23** | Integração da aplicação com Capabilities | Aurora guarda compras e fechamentos; a aplicação gera e baixa o PDF do bucket privado S3; conferir segregação por cartão, IAM mínimo e conectividade, sem credenciais fixas |
 | **24** | CI da aplicação: GitHub Actions e GHCR | CI e imagem verificados no repositório da aplicação. O GHCR publica tags sequenciais e `latest`; o Lab 22 já fixa o digest. Automatizar a proposta de atualização fica para a Etapa 25. |
 | **25** | CD GitOps: promoção e deploy no EKS PCI | CI propõe atualização de digest nos valores Helm versionados; após revisão, Argo CD local renderiza e aplica a nova revisão; confirmar rollout e funcionamento da tela |

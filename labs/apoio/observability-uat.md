@@ -2,6 +2,21 @@
 
 Faça estas verificações após as [três etapas da Spoke](../26a-uat-observability-infra.md). Nenhum dos três sinais depende do Grafana do Hub para a primeira verificação. Não inclua dados de cartões, planos, credenciais ou payloads reais.
 
+## Diagnóstico da Etapa 26a
+
+O Workflow pode encerrar com `Succeeded` depois de registrar uma negativa do OPA. Confirme a fase do IaCStack e a decisão do nó `decision` antes de prosseguir. Com o Hub conectado, consulte só a execução atual e o resumo da decisão.
+
+```bash
+source labs/hub.sh
+hub_connect
+hub -n contoso-bank-uat get iacstack entity-a-uat-observability
+workflow="$(hub -n contoso-bank-uat get iacstack entity-a-uat-observability -o jsonpath='{.status.execution.workflow}')"
+hub -n argo-workflows get workflow "${workflow:?}" -o json |
+  jq -r '.status.nodes[] | select(.displayName=="decision") | .outputs.parameters[]? | select(.name=="decision") | .value'
+```
+
+Se o módulo de observabilidade recusar o NodePort, confira os parâmetros SSM da VPC e das sub-redes Non-PCI, a conta, a tag `Tier`, os CIDRs e o grupo do Management. Compare a revisão do EKS e da pipeline com o checkout publicado. Para trocar um pacote OPA, drene as execuções, confira a referência do WorkflowTemplate e faça prune explícito apenas da versão obsoleta sem consumidores ativos. Preserve a aprovação humana e gere outro plano para a revisão corrigida.
+
 ## 1. Confirmar configuração e saúde
 
 ```bash
