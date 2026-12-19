@@ -1,3 +1,12 @@
+module "domain_capabilities" {
+  source      = "../../modules/domain-capabilities"
+  entity      = var.entity
+  environment = var.environment
+  domain      = var.domain
+  account_id  = var.account_id
+  region      = var.region
+}
+
 module "identity" {
   source      = "../../modules/domain-identity"
   entity      = var.entity

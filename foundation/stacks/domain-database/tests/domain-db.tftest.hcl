@@ -6,7 +6,7 @@ mock_provider "aws" {
       endpoint = "ignored.test.example"
       master_user_secret = [{
         kms_key_id    = "fake"
-        secret_arn    = "arn:aws:secretsmanager:us-east-1:111122223333:secret:fake"
+        secret_arn    = "arn:aws:secretsmanager:us-east-1:892639601999:secret:fake"
         secret_status = "active"
       }]
     }
@@ -17,7 +17,7 @@ variables {
   entity      = "entity-a"
   environment = "uat"
   region      = "us-east-1"
-  account_id  = "111122223333"
+  account_id  = "892639601999"
   domain      = "faturas"
   part        = "pci"
   reference   = "default"
@@ -122,11 +122,11 @@ run "faturas_pci" {
   }
 }
 
-run "compras_non_pci" {
+run "faturas_non_pci" {
   command = plan
 
   variables {
-    domain    = "compras"
+    domain    = "faturas"
     part      = "non-pci"
     reference = "relatorios"
   }
@@ -167,4 +167,26 @@ run "reject_foreign_vpc" {
   }
 
   expect_failures = [data.aws_subnet.registered["subnet-01"]]
+}
+
+run "reject_unregistered_domain" {
+  command = plan
+  variables {
+    domain = "domain-unregistered"
+  }
+  expect_failures = [var.part]
+}
+
+run "reject_disabled_capability" {
+  command = plan
+  override_module {
+    target = module.domain_capabilities
+    outputs = {
+      allowed = {
+        objectStorage = { pci = false, non-pci = true }
+        database      = { pci = false, non-pci = true }
+      }
+    }
+  }
+  expect_failures = [var.part]
 }

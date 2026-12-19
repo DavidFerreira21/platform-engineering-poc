@@ -11,6 +11,9 @@ MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
 FATURAS = "data-plane/entity-a/domains/faturas/domain.yaml"
 AUTORIZADOR = "data-plane/entity-a/domains/autorizador/domain.yaml"
+ENV_BASE = Path("foundation/config/entity-a/uat")
+FATURAS_FLAGS = ENV_BASE / "domains/faturas.yaml"
+AUTORIZADOR_FLAGS = ENV_BASE / "domains/autorizador.yaml"
 
 
 class DomainPlanTests(unittest.TestCase):
@@ -18,10 +21,12 @@ class DomainPlanTests(unittest.TestCase):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         root = Path(directory.name).resolve()
-        for source in ("foundation/config/common.yaml", "foundation/config/entity-a/uat/environment.yaml", FATURAS):
+        for source in ("foundation/config/common.yaml", "foundation/config/eks.yaml",
+                       ENV_BASE / "environment.yaml", ENV_BASE / "eks.yaml", FATURAS_FLAGS, FATURAS):
             dest = root / source
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_bytes((ROOT / source).read_bytes())
+        (root / AUTORIZADOR_FLAGS).write_bytes((root / FATURAS_FLAGS).read_bytes())
         config = root / AUTORIZADOR
         config.parent.mkdir(parents=True)
         config.write_text("entity: contoso-bank\ndomain: autorizador\nowners: [team-autorizador]\nenvironments: [uat]\n", encoding="utf-8")
@@ -73,6 +78,69 @@ class DomainPlanTests(unittest.TestCase):
         env.write_text(env.read_text().replace("eksNonPci: true", "eksNonPci: false"), encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "baseline"):
             MODULE.domain_plan(root, AUTORIZADOR, "uat")
+
+    def test_disabled_capabilities_are_absent_without_changing_other_parts(self):
+        root = self.example()
+        path = root / AUTORIZADOR_FLAGS
+        path.write_text(
+            "objectStorage: {pci: false, nonPci: true}\ndatabase: {pci: true, nonPci: false}\n",
+            encoding="utf-8",
+        )
+        pci, non_pci = MODULE.domain_plan(root, AUTORIZADOR, "uat")["parts"]
+        self.assertNotIn("objectStorage", pci)
+        self.assertNotIn("database", non_pci)
+        self.assertIn("database", pci)
+        self.assertIn("objectStorage", non_pci)
+        self.assertEqual(pci["namespace"]["name"], "autorizador")
+        self.assertIn("observability", non_pci)
+
+    def test_require_agreeing_spoke_flags_and_keep_management(self):
+        root = self.example()
+        env = root / ENV_BASE / "environment.yaml"
+        original = env.read_text()
+        env.write_text(original.replace("eksManagement: true", "eksManagement: false"), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "eksManagement"):
+            MODULE.domain_plan(root, FATURAS, "uat")
+        env.write_text(original.replace("eksPci: true", "eksPci: false"), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "diverge"):
+            MODULE.domain_plan(root, FATURAS, "uat")
+        eks = root / ENV_BASE / "eks.yaml"
+        eks.write_text(eks.read_text().replace("    pci: true", "    pci: false"), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "parte ausente"):
+            MODULE.domain_plan(root, FATURAS, "uat")
+        (root / FATURAS_FLAGS).write_text(
+            "objectStorage: {pci: false, nonPci: true}\ndatabase: {pci: false, nonPci: true}\n",
+            encoding="utf-8",
+        )
+        parts = MODULE.domain_plan(root, FATURAS, "uat")["parts"]
+        self.assertEqual([p["part"] for p in parts], ["non-pci"])
+
+    def test_eks_layers_use_environment_over_entity_over_baseline(self):
+        root = self.example()
+        (root / ENV_BASE.parent / "eks.yaml").write_text(
+            "eks: {clusters: {pci: false}}\n", encoding="utf-8",
+        )
+        # The UAT override still wins over the newly added middle layer.
+        self.assertIn("pci", [p["part"] for p in MODULE.domain_plan(root, FATURAS, "uat")["parts"]])
+        (root / ENV_BASE / "eks.yaml").unlink()
+        with self.assertRaisesRegex(ValueError, "diverge"):
+            MODULE.domain_plan(root, FATURAS, "uat")
+
+    def test_domain_flags_fail_closed_and_require_exact_booleans(self):
+        root = self.example()
+        path = root / FATURAS_FLAGS
+        original = path.read_text()
+        for bad in ('"true"', "yes", "1", "null"):
+            with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "true ou false"):
+                path.write_text(original.replace("pci: true", f"pci: {bad}"), encoding="utf-8")
+                MODULE.domain_plan(root, FATURAS, "uat")
+        for malformed in ("extra: true\n", "database: {}\n"):
+            with self.subTest(malformed=malformed), self.assertRaises(ValueError):
+                path.write_text(original + malformed, encoding="utf-8")
+                MODULE.domain_plan(root, FATURAS, "uat")
+        path.unlink()
+        with self.assertRaisesRegex(ValueError, "não encontrada"):
+            MODULE.domain_plan(root, FATURAS, "uat")
 
     def test_reject_path_and_context_injection(self):
         root = self.example()
