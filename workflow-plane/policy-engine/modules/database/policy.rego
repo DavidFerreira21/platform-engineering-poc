@@ -6,7 +6,30 @@ import data.policy_modules.common
 
 context := json.unmarshal(input.context)
 plan := json.unmarshal(input.document)
-known := {r.address: r.values | some r in plan.planned_values.root_module.resources; r.mode == "data"}
+planned := [r | some r in plan.planned_values.root_module.resources; r.mode == "data"]
+
+# O Terraform pode registrar as leituras concluídas no prior_state do próprio plano.
+# Não completar dados parciais nem usar leituras adiadas para o apply.
+known := {r.address: r.values | some r in planned} if {
+	count(planned) > 0
+	not pending_read
+} else := refreshed if {
+	count(planned) == 0
+	plan.complete == true
+	not pending_read
+	configured := {r.address | some r in plan.configuration.root_module.resources; r.mode == "data"}
+	refreshed := {r.address: r.values |
+		some r in plan.prior_state.values.root_module.resources
+		r.mode == "data"
+		split(r.address, "[")[0] in configured
+	}
+}
+
+pending_read if {
+	some c in plan.resource_changes
+	c.mode == "data"
+	c.change.actions != ["no-op"]
+}
 
 name := sprintf("%s-%s-cartoes-faturas", [context.variables.entity, context.variables.environment])
 
@@ -100,7 +123,9 @@ valid_source(c) if {
 	c.address == sprintf("module.database.aws_vpc_security_group_ingress_rule.postgresql[%s]", [json.marshal(index)])
 	subnet := known[sprintf("data.aws_subnet.pci[%s]", [json.marshal(index)])]
 	subnet.cidr_block == c.change.after.cidr_ipv4
-	subnet.vpc_id == known["data.aws_ssm_parameter.vpc"].value
+	vpc := known["data.aws_ssm_parameter.vpc"]
+	vpc.name == sprintf("/platform/%s/%s/network/vpc-id", [context.variables.entity, context.variables.environment])
+	subnet.vpc_id == vpc.value
 	ssm := known["data.aws_ssm_parameter.pci_subnets"]
 	ssm.name == sprintf("/platform/%s/%s/network/web-pci-subnet-ids", [context.variables.entity, context.variables.environment])
 	ids := split(ssm.value, ",")
