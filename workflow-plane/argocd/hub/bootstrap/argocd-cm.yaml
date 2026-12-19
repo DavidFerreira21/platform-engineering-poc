@@ -6,6 +6,7 @@ metadata:
   labels:
     app.kubernetes.io/part-of: argocd
 data:
+  resource.respectRBAC: normal
   resource.customizations.health.iacstack.io_IaCStack: |
     local status = obj.status or {}
     local spec = obj.spec or {}

@@ -9,7 +9,7 @@ Registrar o Management no Argo CD central e os clusters PCI e Non-PCI no Argo CD
 Vamos configurar o Management como destino do Argo CD central e instalar nele o Argo CD local e o ESO, sem entregar workloads nesta etapa.
 
 - `uat_connect` valida o destino e `uat_ready` confirma a stack anterior.
-- O operador aplica o RBAC inicial e o NodePool pequeno no Management. É o bootstrap da autorização; Argo CD e ESO são entregues por GitOps. Os outros dois `apply` atualizam os projetos do Hub e registram o ARN e o repositório do Management.
+- O operador aplica o RBAC inicial e o NodePool pequeno no Management. É o bootstrap da autorização; Argo CD e ESO são entregues por GitOps. O Hub atualiza os projetos e reaplica o ConfigMap da Etapa 01 para atender também a instalações anteriores. O cadastro do Management limita o cache aos namespaces autorizados.
 - A CloudFormation configura Pod Identity no Management e uma Access Entry por destino. A instalação do Argo CD local vem depois, já com identidade para o controller e o servidor.
 - `uat_application` sincroniza os charts fixados. Ao final, o script lê os dois destinos do Bridge, confirma os metadados e a CA no EKS e aplica os registros declarativos no Argo CD local.
 
@@ -23,8 +23,8 @@ uat_management apply -f foundation/stacks/eks/manifests/management-addons-rbac.y
 uat_management apply -f foundation/stacks/eks/manifests/small-nodepool.yaml
 repository="$(PYTHONPATH=labs python3 -Bc 'from check_config import origin_url; print(origin_url())')"
 sed "s|HUB_EKS_ARN|$hub_arn|g" workflow-plane/argocd/hub/bootstrap/projects.yaml | hub apply -f -
-sed -e "s|MANAGEMENT_EKS_ARN|$management_arn|g" -e "s|GIT_REPOSITORY|$repository|g" \
-  workflow-plane/argocd/hub/bootstrap/uat.yaml | hub apply -f -
+hub apply --server-side --field-manager=platform-poc-bootstrap -f workflow-plane/argocd/hub/bootstrap/argocd-cm.yaml
+uat_register_management "$repository"
 uat_argocd_local_identity
 uat_application uat-argocd 10.17.0
 uat_application uat-eso 2.15.0
@@ -41,5 +41,7 @@ O Hub usa a conectividade gerenciada da capability para alcançar apenas o Manag
 As Applications `uat-argocd` e `uat-eso` estão `Synced` e `Healthy` no Hub. No Management, o Argo CD local recebeu o cadastro de `entity-a-uat-pci` e `entity-a-uat-nonpci`. O registro não prova sincronização: o RBAC e os workloads de cada destino entram no [Lab 22](22-uat-faturas.md). O consumo de metadados pelo ESO segue no [Lab 17](17-uat-bridge.md).
 
 ## O que observar
+
+Se a Application ficar em `Unknown` com `ComparisonError` ao listar `LimitRange` ou `StorageVersionMigration`, confira o [cadastro](../workflow-plane/argocd/hub/bootstrap/uat.yaml) e o [ConfigMap do Hub](../workflow-plane/argocd/hub/bootstrap/argocd-cm.yaml). A [capability](https://docs.aws.amazon.com/eks/latest/userguide/argocd-configure-settings.html) usa `resource.respectRBAC: normal`. O [registro do cluster](https://argo-cd.readthedocs.io/en/stable/operator-manual/declarative-setup/#clusters) limita as consultas a `argocd` e `external-secrets`. O campo `clusterResources` mantém os CRDs dos charts no escopo. O AppProject permite apenas CRDs no nível de cluster. O cadastro inclui `observability` quando o RoleBinding da Etapa 26 já existe.
 
 Se falhar na instalação, conferir a Access Entry da capability e os bindings no Management. Se falhar no registro local, conferir a leitura dos parâmetros SSM, a Access Entry de cada destino e a associação de Pod Identity. O operador usa o perfil UAT já conferido e precisa de autorização para criar a stack de identidade e ler os metadados de EKS e SSM.

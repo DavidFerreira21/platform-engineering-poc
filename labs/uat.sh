@@ -61,6 +61,20 @@ uat_wait_bridge() {
   uat_management -n external-secrets wait "${wait_for[@]}" --for=condition=Ready --timeout=5m
 }
 
+# O Lab 26 amplia o cadastro somente após instalar o RBAC de observabilidade.
+uat_register_management() {
+  local repository="${1:?}" binding extra=""
+  binding="$(uat_management -n observability get rolebinding uat-observability-gitops --ignore-not-found -o json)" || return
+  if [[ -n "$binding" ]]; then
+    jq -e '.roleRef.kind == "Role" and .roleRef.name == "uat-observability-gitops" and
+      any(.subjects[]; .kind == "Group" and .name == "platform:management-addons")' <<< "$binding" >/dev/null ||
+      { echo 'Confira o RoleBinding de observabilidade do Management.' >&2; return 1; }
+    extra=",observability"
+  fi
+  sed -e "s|MANAGEMENT_EKS_ARN|${management_arn:?}|g" -e "s|GIT_REPOSITORY|$repository|g" \
+      -e "/^  namespaces: /s/$/$extra/" workflow-plane/argocd/hub/bootstrap/uat.yaml | hub apply -f -
+}
+
 # Applications de workloads existem no Argo local, não na capability do Hub.
 uat_local_application() {
   local name="$1" repository="$2" expected="${3:-$revision}"

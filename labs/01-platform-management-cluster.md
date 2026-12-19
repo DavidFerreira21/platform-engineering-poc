@@ -145,7 +145,7 @@ kubectl --context "${hub_arn:?}" apply -f workflow-plane/argocd/hub/bootstrap/na
 sed "s|HUB_EKS_ARN|${hub_arn:?}|g" workflow-plane/argocd/hub/bootstrap/projects.yaml | kubectl --context "$hub_arn" apply -f -
 ```
 
-**Configurar a saúde do IaCStack.** Este Hub usa a capability gerenciada de Argo CD do EKS, não Helm. O [ConfigMap](../workflow-plane/argocd/hub/bootstrap/argocd-cm.yaml) declara a regra que o Argo CD usa para exibir drift pendente. O label identifica o ConfigMap para a capability. O apply do lado do servidor usa um gerenciador próprio para não reescrever outras chaves; se houver conflito, revise o dono da chave sem forçar a substituição. Nenhum ajuste no controller é necessário. [Configuração oficial da capability](https://docs.aws.amazon.com/eks/latest/userguide/argocd-configure-settings.html)
+**Configurar a saúde do IaCStack e o cache do Argo CD.** O modo `resource.respectRBAC: normal` evita que tipos sem permissão de leitura bloqueiem o cache do Management na Etapa 16. Este Hub usa a capability gerenciada de Argo CD do EKS, não Helm. O [ConfigMap](../workflow-plane/argocd/hub/bootstrap/argocd-cm.yaml) declara a regra que o Argo CD usa para exibir drift pendente. O label identifica o ConfigMap para a capability. O apply do lado do servidor usa um gerenciador próprio para não reescrever outras chaves; se houver conflito, revise o dono da chave sem forçar a substituição. Nenhum ajuste no controller é necessário. [Configuração oficial da capability](https://docs.aws.amazon.com/eks/latest/userguide/argocd-configure-settings.html)
 
 <!-- make:up -->
 ```bash
