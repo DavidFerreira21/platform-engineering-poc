@@ -124,6 +124,7 @@ def prepare_uat_role(common):
     require(match is not None, "A sessão UAT não usa o permission set cadastrado.")
     admin_role = json.loads(aws("iam", "get-role", "--role-name", match[1], *flags, capture=True).stdout)
     tags = {"Project": "platform-engineering-poc", "Entity": "entity-a", "Environment": "uat",
+            "LogicalEntity": common["entities"]["entity-a"]["logicalId"],
             "PlatformAdminRoleArn": admin_role["Role"]["Arn"]}
     payload = [{"Key": key, "Value": value} for key, value in tags.items()]
     output = EXECUTOR_IAM / "uat-role-tags.local.json"

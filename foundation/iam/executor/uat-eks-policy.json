@@ -4,7 +4,10 @@
     {
       "Effect": "Allow",
       "Action": "iam:GetRole",
-      "Resource": "arn:aws:iam::UAT_ACCOUNT:role/TerraformExecution-entity-a-uat"
+      "Resource": [
+        "arn:aws:iam::UAT_ACCOUNT:role/TerraformExecution-entity-a-uat",
+        "arn:aws:iam::UAT_ACCOUNT:role/entity-a-uat-eso"
+      ]
     },
     {
       "Effect": "Allow",
