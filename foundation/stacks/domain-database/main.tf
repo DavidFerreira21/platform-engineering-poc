@@ -31,38 +31,6 @@ locals {
   ]))
 }
 
-data "aws_ssm_parameter" "vpc" {
-  name = "${local.network_prefix}/vpc-id"
-}
-
-# Intentionally no compatibility fallback to the single legacy DB subnet pool.
-data "aws_ssm_parameter" "database" {
-  for_each = toset(["pci", "non-pci"])
-  name     = "${local.network_prefix}/database-${each.key}-subnet-ids"
-}
-
-data "aws_ssm_parameter" "client" {
-  # The existing Network Bridge uses nonpci (without the hyphen) for workers.
-  for_each = { pci = "web-pci-subnet-ids", non-pci = "web-nonpci-subnet-ids" }
-  name     = "${local.network_prefix}/${each.value}"
-}
-
-data "aws_subnet" "registered" {
-  for_each = local.all_subnets
-  id       = each.key
-
-  lifecycle {
-    postcondition {
-      condition     = self.vpc_id == nonsensitive(data.aws_ssm_parameter.vpc.value)
-      error_message = "Sub-rede registrada fora da VPC da Spoke."
-    }
-    postcondition {
-      condition     = !self.map_public_ip_on_launch
-      error_message = "Sub-rede pública não é elegível para esta capability."
-    }
-  }
-}
-
 resource "terraform_data" "part_isolation" {
   input = var.part
 
@@ -126,29 +94,4 @@ module "gitops_bridge" {
     region                   = var.region
     "credentials-secret-arn" = module.database.credentials_secret_arn
   }
-}
-
-output "cluster_identifier" {
-  description = "Identificador do cluster Aurora dedicado."
-  value       = module.identity.db_cluster_name
-}
-
-output "database_name" {
-  description = "Nome da base inicial, sem credenciais."
-  value       = module.identity.db_logical_name
-}
-
-output "database_subnets" {
-  description = "Sub-redes de banco selecionadas para a parte do pedido."
-  value       = local.database_ids[var.part]
-}
-
-output "client_subnets" {
-  description = "Sub-redes clientes selecionadas para a parte do pedido."
-  value       = local.client_ids[var.part]
-}
-
-output "bridge_parameter_names" {
-  description = "Metadados publicados pelo Bridge, sem valores de segredos."
-  value       = module.gitops_bridge.parameter_names
 }
