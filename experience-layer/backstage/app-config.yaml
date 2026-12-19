@@ -26,7 +26,8 @@ auth:
     guest: {}
 catalog:
   rules:
-    - allow: [Group, Domain, Template]
+    # O provider de arquivos registra primeiro entidades internas Location.
+    - allow: [Location, Group, Domain, Template]
   locations:
     - type: file
       target: ../../examples/lab-catalog.yaml
