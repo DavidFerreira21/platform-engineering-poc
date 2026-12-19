@@ -1,4 +1,4 @@
-# Acesso opcional ao Argo Workflows por ALB
+# Acesso ao Argo Workflows por ALB
 
 ## Objetivo
 
@@ -6,11 +6,11 @@ Abrir a interface por HTTPS no DNS de um ALB público do Hub descartável, sem d
 
 ## O que será feito
 
-Depois de instalar a Etapa 02, execute `make argo-ui` na raiz com a sessão SSO ativa e a revisão publicada. A operação importa um certificado autoassinado no ACM e registra uma Application separada no Argo CD. O ALB e os IPv4 públicos geram custo enquanto existirem. A tela de login ficará exposta à internet. Autorize a publicação somente no lab. Não execute se houver outra publicação em andamento.
+O `make all` executa esta publicação após a Etapa 04 e antes da primeira aprovação da UAT. Para publicar separadamente depois da Etapa 02, execute `make argo-ui` na raiz com a sessão SSO ativa e a revisão publicada. A operação importa um certificado autoassinado no ACM e registra uma Application separada no Argo CD. O ALB e os IPv4 públicos geram custo enquanto existirem. A tela de login ficará exposta à internet. Autorize a publicação somente no lab. Não execute se houver outra publicação em andamento.
 
 ## Por que fizemos assim
 
-O [EKS Auto Mode](https://docs.aws.amazon.com/eks/latest/userguide/auto-configure-alb.html) cria o ALB com listener HTTPS 443 e encaminha HTTPS para o Service interno na porta 2746. A autenticação continua em `client`. A Application aplica o ARN do certificado na classe exclusiva do namespace. O Argo CD mantém o Ingress e o EKS gerencia o balanceador. Um erro na publicação não interrompe o `make all`.
+O [EKS Auto Mode](https://docs.aws.amazon.com/eks/latest/userguide/auto-configure-alb.html) cria o ALB com listener HTTPS 443 e encaminha HTTPS para o Service interno na porta 2746. A autenticação continua em `client`. A Application aplica o ARN do certificado na classe exclusiva do namespace. O Argo CD mantém o Ingress e o EKS gerencia o balanceador. Se a publicação falhar, o `make all` para antes da Etapa 13. Corrija a causa, repita `make argo-ui` e continue com `make uat app-infra faturas observability-uat`.
 
 ## 1. Conferir o Hub e a revisão
 
@@ -75,9 +75,10 @@ curl --insecure --pinnedpubkey "sha256//$pin" --fail --silent --show-error \
   --max-time 10 --retry 36 --retry-all-errors --retry-delay 5 --retry-max-time 240 \
   --output /dev/null "https://${host:?}/"
 printf 'Argo Workflows: https://%s\n' "${host:?}"
+printf '%s\n' 'Confira a impressão SHA-256 no navegador antes do login. Para gerar o Bearer, consulte labs/apoio/argo-workflows.md.'
 ```
 
-## O que observar
+## Resultado esperado
 
 O DNS pode aparecer antes de o destino estar saudável. O comando aguarda a resposta HTTPS e verifica a chave pública do ACM sem enviar credenciais. O navegador vai alertar sobre a assinatura e o nome do certificado. Antes de usar o [token temporário](argo-workflows.md#3-acessar-a-interface-web), compare a impressão SHA-256 do certificado no navegador com a exibida pelo ACM no passo 2. Se divergir ou não puder verificar, use o port-forward.
 

@@ -43,7 +43,7 @@ O banco fictício **Contoso Bank** declara `entity: contoso-bank` e `environment
 | **16** | [Onboarding, Argo CD local e ESO](../labs/16-uat-management.md) no Management e registro automático dos destinos PCI/Non-PCI. |
 | **17** | [SecretStore e ExternalSecret](../labs/17-uat-bridge.md) para consumo do Bridge. |
 
-`make all` executa Hub e UAT nessa ordem e segue pelos labs 20, 21, 22 e 26a–26c. Cada plano com mudanças exige aprovação. A validação detalhada continua no [guia manual](../labs/apoio/rede-management-uat.md), fora do Make. O Ping HTTP, antes previsto para a Etapa 18, entra na Etapa 22 com o NodePool pequeno. O nome PCI aqui identifica o destino de teste; a validação de isolamento fica na Etapa 30.
+`make all` monta o Hub, publica o [Argo Workflows por ALB público pago](../labs/apoio/argo-workflows-alb.md), executa a UAT e segue pelos labs 20, 21, 22 e 26a–26c. Cada plano com mudanças exige aprovação. A validação detalhada continua no [guia manual](../labs/apoio/rede-management-uat.md), fora do Make. O Ping HTTP, antes previsto para a Etapa 18, entra na Etapa 22 com o NodePool pequeno. O nome PCI aqui identifica o destino de teste; a validação de isolamento fica na Etapa 30.
 
 No lab descartável, Hub e Management da UAT mantêm API privada e a exceção de endpoint público IPv4 `0.0.0.0/0`; IAM e RBAC continuam obrigatórios. Não reutilizar essa abertura em produção. Os EKS de workload continuam privados.
 

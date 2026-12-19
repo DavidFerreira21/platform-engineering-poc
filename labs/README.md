@@ -21,6 +21,8 @@ Na raiz do repositório, siga os [pré-requisitos](apoio/pre-requisitos.md). Os 
 | `make up-16` | [Argo CD local e ESO](16-uat-management.md) |
 | `make up-17` | [SecretStore e ExternalSecret do GitOps Bridge](17-uat-bridge.md) |
 
+Depois da Etapa 04, o `make all` executa [`make argo-ui`](apoio/argo-workflows-alb.md) e exibe a URL HTTPS antes da Etapa 13. O login fica exposto à internet e há cobrança pelo ALB e pelos IPv4 públicos. Confira a impressão SHA-256 antes de inserir o [Bearer temporário](apoio/argo-workflows.md#3-acessar-a-interface-web). Para montar só o Hub com acesso local, use `make up`.
+
 `make all` confere o pull público e executa Hub, UAT, S3, Aurora, Faturas e Ping, e observabilidade da Spoke UAT. Cada plano com mudanças exige aprovação. Validação detalhada da rede e dos clusters fica em [Apoio](apoio/rede-management-uat.md).
 
 ## Domínio Faturas: infraestrutura e aplicação

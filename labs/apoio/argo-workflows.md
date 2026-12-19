@@ -8,7 +8,7 @@ O Argo CD administra o lifecycle dos add-ons da plataforma. A Application usa du
 
 ## 3. Acessar a interface web
 
-O Service permanece `ClusterIP`. Para acesso local, use o port-forward abaixo. Para publicar a UI com custo, execute [`make argo-ui`](argo-workflows-alb.md) separadamente. O acesso público é opcional e não faz parte de `make all`.
+O Service permanece `ClusterIP`. Para acesso local, use o port-forward abaixo. O [ALB público HTTPS](argo-workflows-alb.md) faz parte do `make all` e gera custo. Use `make argo-ui` para publicar separadamente no Hub existente.
 
 Em um terminal na raiz do repositório:
 

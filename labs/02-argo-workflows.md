@@ -64,4 +64,4 @@ O Argo Workflows está instalado no Hub e a API já aceita Workflows e WorkflowT
 
 - [Abrir a UI e diagnosticar](apoio/argo-workflows.md#3-acessar-a-interface-web)
 - [Testar o Workflow manualmente](apoio/testes-eks.md#argo-workflows)
-- [Publicar a UI por ALB, opcional e com custo](apoio/argo-workflows-alb.md)
+- [Publicar a UI por ALB no `make all`, com custo](apoio/argo-workflows-alb.md)
