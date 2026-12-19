@@ -65,7 +65,13 @@ jobs:
           environment = yaml.safe_load(Path("foundation/environment.example.yaml").read_text())
           assert environment["entity"] and environment["environment"]
           common = yaml.safe_load(Path("foundation/config/common.yaml").read_text())
-          target = common["entities"][environment["entity"]]["environments"][environment["environment"]]
+          # O registro usa o ID lógico; o cadastro é indexado pelo ID técnico.
+          registrations = [
+              registration for registration in common["entities"].values()
+              if registration["logicalId"] == environment["entity"]
+          ]
+          assert len(registrations) == 1, f"ID lógico deve ter um único cadastro: {environment['entity']}"
+          target = registrations[0]["environments"][environment["environment"]]
           assert target["region"] and target["accountId"]
           assert common["terraform"]["backend"]["use_lockfile"]
           PY

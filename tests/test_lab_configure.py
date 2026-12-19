@@ -109,7 +109,7 @@ uat_argocd_local_clusters
         secrets = {obj["metadata"]["name"]: obj for obj in json.loads(good.stdout)["items"]}
         self.assertEqual(set(secrets), {"entity-a-uat-pci", "entity-a-uat-nonpci"})
         for tier, namespaces, project, cluster_resources in (
-            ("pci", "faturas", "faturas-uat", "true"),
+            ("pci", "faturas,observability", "faturas-uat", "true"),
             ("nonpci", "ping,observability", "ping-uat", "false"),
         ):
             obj = secrets[f"entity-a-uat-{tier}"]
@@ -138,7 +138,7 @@ uat_argocd_local_clusters
                 self.assertEqual(spec["project"], project)
                 self.assertEqual(spec["destination"], {"name": target, "namespace": namespace})
                 expected_server = "PCI_EKS_ENDPOINT" if project == "faturas-uat" else "NONPCI_EKS_ENDPOINT"
-                expected_namespaces = ["faturas"] if project == "faturas-uat" else ["ping", "observability"]
+                expected_namespaces = ["faturas", "observability"] if project == "faturas-uat" else ["ping", "observability"]
                 self.assertEqual(projects[project]["spec"]["destinations"], [
                     {"server": expected_server, "namespace": ns} for ns in expected_namespaces
                 ])
