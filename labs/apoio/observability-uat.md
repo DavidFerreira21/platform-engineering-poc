@@ -37,14 +37,15 @@ O IP do NodePort deve pertencer a uma sub-rede privada do Management na VPC UAT.
 
 ## 2. Gerar e consultar sinais do Non-PCI
 
-O próximo bloco é um teste, não um deploy da aplicação. Os Jobs sintéticos expiram automaticamente. Use um identificador novo para distinguir os sinais do teste. O Collector já deve estar pronto no nó que executa o Job.
+O próximo bloco é um teste, não um deploy da aplicação. Os Jobs sintéticos expiram automaticamente. Use um identificador novo para distinguir os sinais do teste. O Collector já deve estar pronto no nó que executa o Job. O BusyBox precisa de um comando explícito. Para o telemetrygen, mova o subcomando `traces` e suas opções para `args` para preservar o executável da imagem. Com `command: [traces, ...]`, o Pod falha ao iniciar.
 
 ```bash
-marker="telemetry-smoke-$(date +%s)"
+start="$(date +%s)"
+marker="telemetry-smoke-$start"
 printf 'Identificador do teste: %s\n' "$marker"
 uat_workload_kubectl nonpci -n observability create job "$marker-log" \
   --image=docker.io/library/busybox:1.37.0 \
-  --dry-run=client -o json -- /bin/sh -c "sleep 6; echo $marker; sleep 2" |
+  --dry-run=client -o json -- /bin/sh -c "sleep 12; echo $marker; sleep 6; echo $marker; sleep 3" |
   jq '.spec.ttlSecondsAfterFinished=120 | .spec.backoffLimit=0 |
       .spec.template.spec.automountServiceAccountToken=false' |
   uat_workload_kubectl nonpci apply -f -
@@ -53,22 +54,52 @@ uat_workload_kubectl nonpci -n observability create job "$marker-trace" \
   --dry-run=client -o json -- traces --service "$marker" --traces 3 \
   --otlp-endpoint otel-collector.observability.svc.cluster.local:4317 --otlp-insecure |
   jq '.spec.ttlSecondsAfterFinished=120 | .spec.backoffLimit=0 |
-      .spec.template.spec.automountServiceAccountToken=false' |
+      .spec.template.spec.automountServiceAccountToken=false |
+      .spec.template.spec.containers[0] |= (.args = .command | del(.command))' |
   uat_workload_kubectl nonpci apply -f -
 ```
 
-Em um terminal autorizado, execute `uat_management -n observability port-forward --address 127.0.0.1 svc/loki 3100:3100`; em outro, faça o mesmo para `svc/tempo 3200:3200`. No terminal de consulta, use o identificador impresso no bloco anterior:
+Em um terminal autorizado, execute `uat_management -n observability port-forward --address 127.0.0.1 svc/loki 3100:3100`; em outro, faça o mesmo para `svc/tempo 3200:3200`. No terminal dos Jobs, preserve `marker` e `start`. Aguarde a conclusão dos dois Jobs e repita as consultas até os sinais ficarem disponíveis. Confira dois registros e três traces no intervalo do teste.
 
 ```bash
 curl --fail --get http://127.0.0.1:3100/loki/api/v1/query_range \
   --data-urlencode "query={k8s_namespace_name=\"observability\"} |= \"$marker\"" |
-  jq -e 'any(.data.result[]?; (.values|length)>0)'
+  jq -e '([.data.result[]?.values[]?] | length) == 2'
 curl --fail --get http://127.0.0.1:3200/api/search \
+  --data-urlencode "start=$start" --data-urlencode "end=$(date +%s)" \
   --data-urlencode "q={ resource.service.name = \"$marker\" }" |
-  jq -e '(.traces|length)>0'
+  jq -e '(.traces|length)==3'
 ```
 
 Para o AMP, use o [endpoint de consulta Prometheus com SigV4](https://docs.aws.amazon.com/prometheus/latest/userguide/AMP-onboard-query-APIs.html), autentique com o perfil autorizado da UAT e consulte `up{job="spoke-argocd-application-controller"}`. Uma série de valor `1` no workspace UAT comprova o caminho de métricas do Management. O Non-PCI aceita métricas OTLP de aplicações instrumentadas; o Ping atual não exporta métricas nem traces sozinho. Quando o cliente de teste enviar métricas, confirme uma série identificada como Non-PCI no mesmo workspace.
+
+### Conferir persistência e distinguir os logs do Ping
+
+A consulta pode retornar dados em memória. Para verificar a escrita na UAT descartável, compare a quantidade de objetos antes e depois do teste. Com o túnel do Loki ativo, o POST solicita a gravação dos blocos pendentes de todos os streams do lab. O Tempo grava em segundo plano. Aguarde a compactação dos blocos e repita a listagem se necessário.
+
+```bash
+curl -fsS -X POST http://127.0.0.1:3100/flush
+for bucket in "$obs_loki_bucket" "$obs_tempo_bucket"; do
+  uat s3api list-objects-v2 --bucket "$bucket" --expected-bucket-owner "$uat_account" |
+    jq '{objetos: (.Contents // [] | length),
+         blocos_loki: ([.Contents[]? | select(.Key | startswith("fake/"))] | length),
+         blocos_tempo: ([.Contents[]? | select(.Key | endswith("/data.parquet"))] | length)}'
+done
+```
+
+O Ping usa o httpd do BusyBox sem log de acesso. A resposta `pong` sozinha pode deixar a consulta vazia. Para testar o caminho do namespace `ping` sem alterar a imagem, escreva uma linha sintética na saída do processo principal somente após conferir a resposta. Repita a consulta após o envio pelo coletor.
+
+```bash
+uat_workload_kubectl nonpci -n ping exec deployment/ping -- sh -ec '
+  test "$(wget -qO- http://ping/healthz)" = pong
+  echo "$1 check=ping result=pong" > /proc/1/fd/1
+' sh "$marker"
+curl -fsSG http://127.0.0.1:3100/loki/api/v1/query_range \
+  --data-urlencode "query={k8s_namespace_name=\"ping\"} |= \"$marker\"" |
+  jq -e 'any(.data.result[]?; (.values|length)>0)'
+```
+
+Na execução de 19/12/2026, as consultas retornaram dois logs do Job, um marcador do Ping e três traces. O AMP retornou `up=1` para o Argo CD local. Confirmamos blocos no bucket do Loki e arquivos `data.parquet` e `meta.json` no bucket do Tempo. O teste não cobre leitura após reinício nem habilita coleta PCI.
 
 ## 3. Desmontar na ordem inversa
 
