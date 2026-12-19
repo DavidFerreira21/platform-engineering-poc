@@ -13,8 +13,35 @@ A saída JSON contém o time dono e, para cada parte PCI ou Non-PCI indicada,
 o namespace no EKS existente daquela parte, a proposta de bucket privado
 e a referência ao banco lógico Aurora PostgreSQL. A saída também identifica
 domínio/ambiente/parte para a coleta compartilhada, sem sugerir que rótulos
-controlem acesso. O campo opcional `parts` restringe a composição; se omitido,
-o preview inclui as duas partes quando ambas estão no baseline do ambiente.
+controlem acesso. O campo opcional `parts` limita este preview; se omitido, entram as partes
+habilitadas no baseline da Spoke. O namespace e a identidade de observabilidade
+continuam previstos para cada parte selecionada, independentemente dos toggles
+de bucket e banco.
+
+A configuração confiável tem duas camadas:
+
+- Spoke: `foundation/config/<entidade-técnica>/<ambiente>/environment.yaml`,
+  em `core.eksManagement`, `core.eksPci` e `core.eksNonPci`. Management
+  é obrigatório. As duas partes devem concordar com os valores efetivos de
+  `eks.clusters` (baseline `foundation/config/eks.yaml`, override opcional da entidade
+  e depois override opcional do ambiente).
+- Domínio: `foundation/config/<entidade-técnica>/<ambiente>/domains/<domínio>.yaml`,
+  com `objectStorage` e `database`, cada um contendo `pci` e `nonPci`.
+  Use somente booleanos `true` / `false`. O domínio só pode habilitar recursos
+  para partes presentes no baseline da Spoke. O cadastro de negócio continua
+  em `data-plane`; não precisa repetir dono ou identidade na configuração.
+
+Por exemplo, esta configuração pede bucket somente na parte Non-PCI e banco
+lógico somente na parte PCI:
+
+```yaml
+objectStorage: {pci: false, nonPci: true}
+database: {pci: true, nonPci: false}
+```
+
+`false` omite a capacidade do preview. Não é solicitação de destroy e não
+altera recursos existentes. Um toggle `true` não comprova implantação nem
+substitui autorização, pré-requisitos de rede ou aprovação.
 O registro não pode escolher conta AWS, role, state, ARN, sourceRef ou namespace
 fora do contexto autorizado.
 

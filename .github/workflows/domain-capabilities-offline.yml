@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - '.github/workflows/domain-capabilities-offline.yml'
+      - 'foundation/config/**'
+      - 'foundation/modules/domain-capabilities/**'
       - 'foundation/modules/domain-identity/**'
       - 'foundation/modules/database/**'
       - 'foundation/modules/object-storage/**'
@@ -41,6 +43,7 @@ jobs:
         run: |
           set -euo pipefail
           roots=(
+            foundation/modules/domain-capabilities
             foundation/modules/domain-identity
             foundation/modules/database
             foundation/stacks/domain-object-storage
@@ -55,7 +58,7 @@ jobs:
               runs=$(grep -Ec '^run "[^"]+" \{' "$fixture")
               plans=$(grep -Ec '^[[:space:]]+command[[:space:]]*=[[:space:]]*plan[[:space:]]*$' "$fixture")
               [[ "$runs" -gt 0 && "$runs" == "$plans" ]]
-              if [[ "$root" != foundation/modules/domain-identity ]]; then
+              if [[ "$root" != foundation/modules/domain-identity && "$root" != foundation/modules/domain-capabilities ]]; then
                 grep -Eq '^mock_provider "aws" \{' "$fixture"
               fi
             done
@@ -69,7 +72,9 @@ jobs:
             test ! -e "$legacy/.terraform.lock.hcl"
             cp foundation/stacks/domain-object-storage/.terraform.lock.hcl "$legacy/.terraform.lock.hcl"
           done
-          for root in             foundation/modules/domain-identity foundation/modules/database             foundation/stacks/domain-object-storage foundation/stacks/domain-database             foundation/stacks/object-storage; do
+          for root in foundation/modules/domain-capabilities foundation/modules/domain-identity \
+                      foundation/modules/database foundation/stacks/domain-object-storage \
+                      foundation/stacks/domain-database foundation/stacks/object-storage; do
             terraform -chdir="$root" init -backend=false -lockfile=readonly -input=false -no-color
             terraform -chdir="$root" validate -no-color
             terraform -chdir="$root" test -no-color

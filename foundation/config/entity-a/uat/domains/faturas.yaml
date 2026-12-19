@@ -1,0 +1,7 @@
+# Inclusão no pacote de Faturas; não é autorização de apply/destroy.
+objectStorage:
+  pci: true
+  nonPci: true
+database:
+  pci: true
+  nonPci: true

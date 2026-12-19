@@ -59,3 +59,39 @@ dos Labs 20/21, seu backend, políticas e percurso de IAM não mudam.
 5. Só então habilitar a combinação exata e confirmar plan/apply, Bridge/ESO,
    contas, ausência de acesso entre partes e teardown da infraestrutura
    descartável. Não migrar o state existente; um recurso tem um escritor.
+
+## Flags no mesmo commit aprovado
+
+Antes de STS, o executor valida a origem do slot e busca o seu
+`sourceRevision`. Lê arquivos regulares de **exatamente esse commit**,
+sem seguir links simbólicos ou aceitar flags no CR:
+
+- `foundation/config/<entidade-técnica>/<ambiente>/environment.yaml`:
+  exige a identidade cadastrada, Management habilitado e os booleanos
+  `core.eksPci` e `core.eksNonPci`.
+- `eks.yaml`: mesmo merge recursivo do Terraform, nesta ordem: configuração
+  global em `foundation/config`, configuração da entidade e configuração do
+  ambiente. Objetos preservam campos herdados; outros valores são substituídos.
+  exige os booleanos efetivos em `eks.clusters.pci` e
+  `eks.clusters.nonPci`, iguais aos do ambiente.
+- `foundation/config/<entidade-técnica>/<ambiente>/domains/<domínio>.yaml`:
+  exige os mapas `objectStorage` e `database`, cada um com exatamente
+  `pci` e `nonPci` booleanos. Só o recurso da parte selecionada é liberado.
+
+Sem arquivos explícitos, com divergência ou com a parte/oferta desabilitada,
+o executor responde `DomainFlagsNotAllowed` antes de consultar a AWS. Uma
+anotação do CR, o HEAD do repo e os arquivos do Backstage não podem substituir
+esse compromisso. Os slots legados não usam este gate.
+
+Editar o YAML na branch não revoga o slot com SHA antigo. Ao retirar a
+capacidade, retire primeiro os disparos do slot (GitOps/agenda/pedidos),
+drene e confira as execuções pendentes com a Platform Team. Se for manter a
+infraestrutura, preserve o state e exponha a retirada como suspensão ou
+revogação revisada do slot, sem fazer destroy. Se for excluir, confirme o
+dono e os consumidores, garanta backup quando necessário e use o fluxo
+explícito de destroy, com a mesma identidade e state e aprovação do plano,
+**antes** de desabilitar a flag no registro revisado. Confirme a desmontagem
+e só então revogue ou atualize o SHA do slot para que não rode com as flags
+antigas. Se a flag foi desativada antes do cleanup, o executor bloqueia
+também novos destroys; recupere apenas o slot correto com mudança revisada,
+sem mudar role, state, origem ou permissões. Nenhuma flag dispara um destroy.

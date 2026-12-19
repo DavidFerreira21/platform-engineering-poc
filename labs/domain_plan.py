@@ -10,6 +10,8 @@ import yaml
 
 
 PARTS = {"pci": "eksPci", "non-pci": "eksNonPci"}
+PART_CONFIG_KEYS = {"pci": "pci", "non-pci": "nonPci"}
+CAPABILITIES = ("objectStorage", "database")
 RESERVED_DOMAINS = {"argocd", "default", "external-secrets", "monitoring", "observability"}
 DOMAIN_FIELDS = {"entity", "domain", "owners", "environments", "parts"}
 BASENAME = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
@@ -31,6 +33,12 @@ def unique_mapping(loader, node):
 
 
 UniqueKeyLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, unique_mapping)
+# YAML 1.2-style booleans: legacy YAML spellings (yes, on, off, ...) are not flags.
+UniqueKeyLoader.yaml_implicit_resolvers = {
+    first: [(tag, pattern) for tag, pattern in resolvers if tag != "tag:yaml.org,2002:bool"]
+    for first, resolvers in yaml.SafeLoader.yaml_implicit_resolvers.items()
+}
+UniqueKeyLoader.add_implicit_resolver("tag:yaml.org,2002:bool", re.compile(r"^(?:true|false)$"), "tf")
 
 
 def read_mapping(path):
@@ -98,6 +106,57 @@ def object_storage_proposal(entity, environment, domain, part, reference):
     }
 
 
+def boolean(value, field):
+    if type(value) is not bool:
+        raise ValueError(f"{field} exige true ou false")
+    return value
+
+
+def spoke_parts(root, env_base, env):
+    core = mapping(env.get("core"))
+    if not boolean(core.get("eksManagement"), "core.eksManagement"):
+        raise ValueError("core.eksManagement deve permanecer true")
+    base = Path("foundation/config/eks.yaml")
+    layers = (base, env_base.parent / "eks.yaml", env_base / "eks.yaml")
+    stacks = {}
+    for path in layers:
+        candidate = root / path
+        if path != base and not candidate.exists() and not candidate.is_symlink():
+            continue
+        layer = read_mapping(within(root, path))
+        clusters = mapping(mapping(layer.get("eks")).get("clusters", {}))
+        if set(clusters) - set(PART_CONFIG_KEYS.values()):
+            raise ValueError("eks.clusters só aceita as partes PCI e Non-PCI")
+        stacks.update(clusters)
+    enabled = set()
+    for part, field in PARTS.items():
+        key = PART_CONFIG_KEYS[part]
+        declared = boolean(core.get(field), f"core.{field}")
+        concrete = boolean(stacks.get(key), f"eks.clusters.{key}")
+        if declared != concrete:
+            raise ValueError(f"baseline do ambiente diverge de eks.clusters.{key}")
+        if declared:
+            enabled.add(part)
+    return enabled
+
+
+def domain_capabilities(root, env_base, domain, enabled):
+    try:
+        flags = read_mapping(within(root, env_base / "domains" / f"{domain}.yaml"))
+    except FileNotFoundError:
+        raise ValueError("configuração de capacidades do domínio não encontrada") from None
+    if set(flags) != set(CAPABILITIES):
+        raise ValueError("capacidades do domínio exigem somente objectStorage e database")
+    for capability in CAPABILITIES:
+        config = mapping(flags[capability])
+        if set(config) != set(PART_CONFIG_KEYS.values()):
+            raise ValueError(f"{capability} exige somente as chaves pci e nonPci")
+        for part, key in PART_CONFIG_KEYS.items():
+            if boolean(config[key], f"{capability}.{key}") and part not in enabled:
+                raise ValueError(f"{capability}.{key} pede parte ausente no baseline do ambiente")
+    return flags
+
+
 def domain_plan(root, config_arg, environment):
     environment = slug(environment, "ambiente")
     location = Path(config_arg)
@@ -133,38 +192,44 @@ def domain_plan(root, config_arg, environment):
     if not isinstance(target.get("region"), str) or not re.fullmatch(r"[a-z]{2}-[a-z]+-[0-9]+", target["region"]):
         raise ValueError("região inválida no cadastro de plataforma")
 
-    env_location = Path("foundation/config") / physical_entity / environment / "environment.yaml"
-    env = read_mapping(within(root, env_location))
+    env_base = Path("foundation/config") / physical_entity / environment
+    env = read_mapping(within(root, env_base / "environment.yaml"))
     if env.get("entity") != entity or env.get("environment") != environment:
         raise ValueError("registro de ambiente não corresponde ao domínio")
-    scope = values(cfg.get("parts", list(PARTS)), "parts")
+    enabled = spoke_parts(root, env_base, env)
+    scope = set(values(cfg["parts"], "parts")) if "parts" in cfg else enabled
+    if scope - PARTS.keys():
+        raise ValueError("parte do domínio não suportada")
+    if scope - enabled:
+        raise ValueError("parte do domínio não declarada no baseline do ambiente")
+    flags = domain_capabilities(root, env_base, domain, enabled)
     parts = []
-    for part, enabled in PARTS.items():
+    for part in PARTS:
         if part not in scope:
             continue
-        if mapping(env.get("core")).get(enabled) is not True:
-            raise ValueError(f"parte {part} não declarada no baseline do ambiente")
         identity = f"{entity}/{environment}/{domain}/{part}"
-        parts.append({
+        key = PART_CONFIG_KEYS[part]
+        item = {
             "part": part,
             "namespace": {"name": domain, "clusterRole": part, "target": "existing-environment-eks"},
-            "objectStorage": {
-                "reference": f"{identity}/object-storage/default",
-                "proposal": object_storage_proposal(entity, environment, domain, part, "default"),
-            },
-            "database": {
-                "reference": f"{identity}/database/default",
-                "engine": "aurora-postgresql",
-                "allocation": "logical",
-                "clusterScope": part,
-            },
             "observability": {
                 "collection": "shared-spoke",
                 "identity": {"entity": entity, "environment": environment, "domain": domain, "part": part},
             },
-        })
-    if set(scope) - PARTS.keys():
-        raise ValueError("parte do domínio não suportada")
+        }
+        if flags["objectStorage"][key]:
+            item["objectStorage"] = {
+                "reference": f"{identity}/object-storage/default",
+                "proposal": object_storage_proposal(entity, environment, domain, part, "default"),
+            }
+        if flags["database"][key]:
+            item["database"] = {
+                "reference": f"{identity}/database/default",
+                "engine": "aurora-postgresql",
+                "allocation": "logical",
+                "clusterScope": part,
+            }
+        parts.append(item)
     return {
         "kind": "DomainPlanPreview", "execution": "preview-only", "entity": entity,
         "environment": environment, "domain": domain, "owners": sorted(owners), "parts": parts,

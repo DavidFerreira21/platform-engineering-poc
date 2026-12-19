@@ -83,6 +83,25 @@ resolve() {
       return
     fi
   fi
+  if [[ -n "$domain_revision" ]]; then
+    reference="$(value '.pinnedReference // .intent.sourceRef.version // "latest"')"
+    if [[ "$reference" != latest && "$reference" != "$domain_revision" ]]; then
+      block DomainRevisionNotAllowed 'A revisão não é o commit autorizado pelo perfil de domínio.'
+      return
+    fi
+    # Resolve fixed trusted source + flags before any STS call, state or runner role.
+    git init -q /tmp/source
+    if ! git -C /tmp/source fetch -q --depth=1 -- "$repository" "$domain_revision" ||
+       ! revision="$(git -C /tmp/source rev-parse 'FETCH_HEAD^{commit}')" ||
+       [[ "$revision" != "$domain_revision" ]]; then
+      block ReferenceChanged 'Não foi possível obter a revisão autorizada do domínio.'
+      return
+    fi
+    if ! python3 /platform/scripts/resolve-target.py check-domain-flags /tmp/source "$revision" <<<"$resolved"; then
+      block DomainFlagsNotAllowed 'A oferta ou parte não está habilitada no commit aprovado.'
+      return
+    fi
+  fi
   local target account backend_identity
   account="$(aws sts get-caller-identity --region "$(jq -er .region /platform/platform/platform.json)" --query Account --output text)"
   [[ "$account" == "$(jq -er .accountId /platform/platform/platform.json)" ]] || { block BackendIdentityMismatch 'Identidade AWS não corresponde à conta da plataforma.'; return; }
@@ -145,40 +164,36 @@ resolve() {
     block BindingChanged 'O perfil efetivo diverge do vínculo registrado para a stack.'
     return
   fi
-  reference="$(value '.pinnedReference // .intent.sourceRef.version')"
-  if [[ -n "$domain_revision" ]]; then
-    if [[ "$reference" != latest && "$reference" != "$domain_revision" ]]; then
-      block DomainRevisionNotAllowed 'A revisão não é o commit autorizado pelo perfil de domínio.'
+  if [[ -z "$domain_revision" ]]; then
+    reference="$(value '.pinnedReference // .intent.sourceRef.version')"
+    if [[ "$reference" == latest ]]; then
+      reference=HEAD
+      if [[ "$repository" == "$(jq -er .gitOpsRepository "$profile")" ]]; then
+        local annotation
+        annotation="$(value .intent.revisionAnnotation)"
+        if [[ -n "$annotation" && ! "$annotation" =~ ^[a-f0-9]{40}$ ]]; then
+          block InvalidGitOpsRevision 'A revisão GitOps deve ser um commit Git completo.'
+          return
+        fi
+        reference=${annotation:-HEAD}
+      fi
+    fi
+    if [[ "$slot" == iacstack-ec2-demo && "$reference" != "$(jq -er .revision "$profile")" ]]; then
+      block DemoRevisionNotAllowed 'A revisão da stack precisa ser a revisão preparada para a demo.'
       return
     fi
-    reference="$domain_revision"
-  elif [[ "$reference" == latest ]]; then
-    reference=HEAD
-    if [[ "$repository" == "$(jq -er .gitOpsRepository "$profile")" ]]; then
-      local annotation
-      annotation="$(value .intent.revisionAnnotation)"
-      if [[ -n "$annotation" && ! "$annotation" =~ ^[a-f0-9]{40}$ ]]; then
-        block InvalidGitOpsRevision 'A revisão GitOps deve ser um commit Git completo.'
-        return
-      fi
-      reference=${annotation:-HEAD}
+    if [[ ! "$reference" =~ ^[a-zA-Z0-9][a-zA-Z0-9._/-]*$ ]] || ! git check-ref-format --allow-onelevel "$reference"; then
+      block InvalidReference 'A referência Git tem formato inválido.'
+      return
     fi
-  fi
-  if [[ "$slot" == iacstack-ec2-demo && "$reference" != "$(jq -er .revision "$profile")" ]]; then
-    block DemoRevisionNotAllowed 'A revisão da stack precisa ser a revisão preparada para a demo.'
-    return
-  fi
-  if [[ ! "$reference" =~ ^[a-zA-Z0-9][a-zA-Z0-9._/-]*$ ]] || ! git check-ref-format --allow-onelevel "$reference"; then
-    block InvalidReference 'A referência Git tem formato inválido.'
-    return
-  fi
-  git init -q /tmp/source
-  git -C /tmp/source fetch -q --depth=1 -- "$repository" "$reference"
-  revision="$(git -C /tmp/source rev-parse 'FETCH_HEAD^{commit}')"
-  [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
-  if [[ "$reference" =~ ^[a-f0-9]{40}$ && "$revision" != "$reference" ]]; then
-    block ReferenceChanged 'O commit encontrado diverge da revisão solicitada.'
-    return
+    git init -q /tmp/source
+    git -C /tmp/source fetch -q --depth=1 -- "$repository" "$reference"
+    revision="$(git -C /tmp/source rev-parse 'FETCH_HEAD^{commit}')"
+    [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+    if [[ "$reference" =~ ^[a-f0-9]{40}$ && "$revision" != "$reference" ]]; then
+      block ReferenceChanged 'O commit encontrado diverge da revisão solicitada.'
+      return
+    fi
   fi
   jq -c --arg revision "$revision" --arg binding "$binding" \
     '. + {revision:$revision, binding:$binding}' <<<"$resolved" > /tmp/execution-context

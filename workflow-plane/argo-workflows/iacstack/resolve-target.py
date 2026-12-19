@@ -3,6 +3,7 @@
 import hashlib
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -126,7 +127,86 @@ def resolve_domain(common, platform, profile, policies, intent):
             "trustedRevision": revision}
 
 
+
+class FlagsLoader(yaml.SafeLoader):
+    """Fail closed on duplicate or non-string names in trust flags."""
+
+
+def flags_mapping(loader, node):
+    result = {}
+    for key_node, value_node in node.value:
+        key = loader.construct_object(key_node)
+        if not isinstance(key, str) or key in result:
+            raise ValueError("Campo de flags inválido ou duplicado")
+        result[key] = loader.construct_object(value_node)
+    return result
+
+
+FlagsLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, flags_mapping)
+
+
+def read_revision_yaml(repo, revision, path, *, optional=False):
+    git = ["git", "-C", repo]
+    entry = subprocess.check_output([*git, "ls-tree", "-z", revision, "--", path])
+    if optional and not entry:
+        return {}
+    if not entry.startswith((b"100644 blob ", b"100755 blob ")) or entry.count(b"\0") != 1:
+        raise ValueError("Flags precisam ser um YAML regular no commit aprovado")
+    key = f"{revision}:{path}"
+    if int(subprocess.check_output([*git, "cat-file", "-s", key])) > 65536:
+        raise ValueError("YAML de flags excede o limite")
+    return yaml.load(subprocess.check_output([*git, "show", key]), Loader=FlagsLoader)
+
+
+def merge_flag_layers(base, overlay):
+    if not isinstance(overlay, dict):
+        raise ValueError("Cada nível da configuração EKS precisa ser um objeto")
+    merged = dict(base)
+    for key, value in overlay.items():
+        previous = merged.get(key)
+        merged[key] = (merge_flag_layers(previous, value)
+                       if isinstance(previous, dict) and isinstance(value, dict) else value)
+    return merged
+
+
+def check_domain_flags(repo, revision, resolved):
+    if re.fullmatch(r"[0-9a-f]{40}", revision) is None:
+        raise ValueError("Flags exigem revisão Git imutável")
+    variables = resolved["variables"]
+    entity, environment, domain = map(domain_segment, (variables["entity"], variables["environment"], variables["domain"]))
+    base = f"foundation/config/{entity}/{environment}"
+    env = read_revision_yaml(repo, revision, f"{base}/environment.yaml")
+    eks_config = {}
+    for path in ("foundation/config/eks.yaml", f"foundation/config/{entity}/eks.yaml", f"{base}/eks.yaml"):
+        eks_config = merge_flag_layers(eks_config, read_revision_yaml(repo, revision, path, optional=True))
+    eks = eks_config["eks"]["clusters"]
+    flags = read_revision_yaml(repo, revision, f"{base}/domains/{domain}.yaml")
+    core = env["core"]
+    if (env["entity"] != resolved["context"]["entity"] or env["environment"] != environment
+            or core["eksManagement"] is not True):
+        raise ValueError("Ambiente confiável diverge do slot")
+    for part_switch, env_switch in (("pci", "eksPci"), ("nonPci", "eksNonPci")):
+        if not isinstance(core[env_switch], bool) or core[env_switch] is not eks[part_switch]:
+            raise ValueError("Baseline do catálogo e configuração EKS divergem")
+    if not isinstance(flags, dict) or set(flags) != {"objectStorage", "database"}:
+        raise ValueError("Mapa de ofertas de domínio inválido")
+    for offers in flags.values():
+        if (not isinstance(offers, dict) or set(offers) != {"pci", "nonPci"}
+                or any(type(v) is not bool for v in offers.values())):
+            raise ValueError("Flags de oferta precisam ser booleanos explícitos")
+    part = {"pci": "pci", "non-pci": "nonPci"}[variables["part"]]
+    capability = {"domain-object-storage": "objectStorage", "domain-database": "database"}[resolved["policyProfile"]]
+    if eks[part] is not True or flags[capability][part] is not True:
+        raise ValueError("Oferta ou parte não habilitada no commit aprovado")
+
+
 def main():
+    if len(sys.argv) == 4 and sys.argv[1] == "check-domain-flags":
+        try:
+            check_domain_flags(sys.argv[2], sys.argv[3], json.load(sys.stdin))
+        except (KeyError, TypeError, ValueError, AttributeError, OSError, yaml.YAMLError, subprocess.CalledProcessError):
+            raise SystemExit("Oferta ou parte não autorizada pela configuração do commit aprovado.") from None
+        return
     if len(sys.argv) == 6 and sys.argv[1] == "domain":
         try:
             common, platform, profile, policies = [yaml.safe_load(Path(path).read_text()) for path in sys.argv[2:]]

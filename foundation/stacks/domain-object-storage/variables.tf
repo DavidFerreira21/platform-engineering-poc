@@ -51,6 +51,11 @@ variable "part" {
     condition     = contains(["pci", "non-pci"], var.part)
     error_message = "Informe a parte pci ou non-pci."
   }
+
+  validation {
+    condition     = !contains(["pci", "non-pci"], var.part) || try(module.domain_capabilities.allowed.objectStorage[var.part], false)
+    error_message = "Capacidade não habilitada para esta parte na configuração versionada do domínio e da Spoke."
+  }
 }
 
 variable "account_id" {
