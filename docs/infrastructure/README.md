@@ -24,7 +24,7 @@ A conta **Plataforma** tem o Hub. **UAT** e **PROD** têm contas e VPCs distinta
 | Database | 3 privadas, uma por AZ | Rede reservada, sem rota padrão de saída. A fundação do Hub não cria banco. |
 | Load balancer | 3 públicas, uma por AZ | Rota direta ao Internet Gateway. Descoberta para o ALB público da interface do Argo Workflows, publicado antes da UAT no fluxo `make all`. Os nós do Hub não ficam nessas sub-redes. |
 
-Argo Workflows e IaC Stack Controller rodam no Hub EKS. A **EKS Capability for Argo CD** é um serviço gerenciado pela AWS associado ao Hub, não um Argo CD instalado nos nós. O Hub mantém a API privada e aceita conexões públicas IPv4 (`0.0.0.0/0`) no lab descartável para simplificar o acesso com IP dinâmico. IAM e RBAC continuam ativos.
+Argo Workflows e IaC Stack Controller rodam no Hub. O [EKS Auto Mode](https://docs.aws.amazon.com/eks/latest/userguide/automode.html) gerencia a infraestrutura do cluster, incluindo nós e integração com balanceadores; é o modo adotado no Hub e na UAT. A [EKS Capability for Argo CD](https://docs.aws.amazon.com/eks/latest/userguide/argocd.html) executa o Argo CD no plano gerenciado da AWS. Na POC, ela é associada ao Hub e sincroniza o Management UAT sem rodar nos nós do Hub. O Hub mantém a API privada e aceita conexões públicas IPv4 (`0.0.0.0/0`) no lab descartável para simplificar o acesso com IP dinâmico. IAM e RBAC continuam ativos.
 
 S3 e IAM são recursos da conta, não recursos alocados nas sub-redes. O bucket de state do bootstrap é separado do bucket central de state e artifacts do IaC Stack, com chaves por destino e stack. A Pod Identity da ServiceAccount fornece a identidade de origem do executor para S3 e STS. O Managed Grafana é um workspace gerenciado: não é Pod do Hub. O anexo à VPC dá acesso às fontes privadas. Esse caminho é opt-in (Labs 26d–26e), com aceite AWS pendente.
 
@@ -47,18 +47,21 @@ No perfil atual, o NAT Gateway **zonal** usa uma sub-rede pública adicional de 
 
 O Management mantém a API privada e habilita **API pública IPv4 acessível de qualquer origem no lab descartável de UAT**. IAM, Access Entry e RBAC continuam exigidos. Esse acesso público é do operador; não é uma dependência do Argo CD gerenciado e não se estende a PROD nem aos clusters de workload. A regra do Hub é independente e não mudou.
 
-O Parameter Store guarda IDs e listas de sub-redes, inclusive `network/public-lb-subnet-ids` para o acesso web opcional, em `network/`, ARNs das roles de runtime em `iam/` e nomes e endpoints em `eks/`. S3 e Aurora publicam metadados nos próprios prefixos. Não publicar credenciais, state ou kubeconfig. As roles que autorizam o executor na UAT já existem e ficam fora do ciclo.
+O [SSM Parameter Store](https://docs.aws.amazon.com/systems-manager/latest/userguide/what-is-a-parameter.html) armazena parâmetros de configuração hierárquicos. No GitOps Bridge, guarda IDs e listas de sub-redes, inclusive `network/public-lb-subnet-ids` para o acesso web opcional, em `network/`, ARNs das roles de runtime em `iam/` e nomes e endpoints em `eks/`. S3 e Aurora publicam metadados nos próprios prefixos. Não publicar credenciais, state ou kubeconfig. As roles que autorizam o executor na UAT já existem e ficam fora do ciclo.
 
 **Código:** [IAM](../../foundation/stacks/iam/main.tf) · [Network](../../foundation/stacks/network/main.tf) · [Sub-redes e rotas](../../foundation/modules/network/main.tf) · [Raiz EKS da spoke](../../foundation/stacks/eks/main.tf)
 
 ## Inventário por finalidade
 
-| Finalidade | Conta Plataforma | Conta Spoke UAT |
+| Serviço e finalidade | Conta Plataforma | Conta Spoke UAT |
 | --- | --- | --- |
-| State e execução Terraform | S3 do bootstrap (chave `platform/hub/terraform.tfstate`); S3 separado para states e artefatos do IaC Stack após o bootstrap. O executor no Hub acessa o backend com credenciais temporárias. | IAM, Network, EKS e ofertas do Domain têm estados separados no backend autorizado. As roles de execução da UAT são preparadas no bootstrap da conta. |
-| Dados da aplicação | A Foundation não cria banco no Hub. | Aurora PostgreSQL guarda compras e fechamentos fictícios. O S3 de Faturas guarda PDFs privados, não state Terraform. |
-| Configuração e segredos | Workflows usam EKS Pod Identity e STS; nenhum state fica em Git. | O SSM Parameter Store publica metadados não secretos para ESO. A aplicação lê a credencial gerenciada do Aurora no Secrets Manager com sua própria identidade; o ESO não acessa esse segredo. |
-| Observabilidade | O EKS do Hub configura logs de API, auditoria, autenticação, controller manager e scheduler para CloudWatch; não habilita automaticamente coleta dos Pods. Managed Grafana e o Resource Endpoint são opt-in, com aceite AWS pendente. | AMP guarda métricas; S3 de Loki e S3 de Tempo guardam blocos de logs e traces. São separados do bucket de aplicação e dos backends Terraform. |
+| [Amazon S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html): armazenamento de objetos em buckets | S3 do bootstrap (chave `platform/hub/terraform.tfstate`); S3 separado para states e artefatos do IaC Stack após o bootstrap. O executor no Hub acessa o backend com credenciais temporárias. | IAM, Network, EKS e ofertas do Domain têm estados separados no backend autorizado. As roles de execução da UAT são preparadas no bootstrap da conta. |
+| [Amazon Aurora](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/CHAP_AuroraOverview.html): banco relacional gerenciado, aqui compatível com PostgreSQL | A Foundation não cria banco no Hub. | Aurora PostgreSQL guarda compras e fechamentos fictícios. O S3 de Faturas guarda PDFs privados, não state Terraform. |
+| [EKS Pod Identity](https://docs.aws.amazon.com/eks/latest/userguide/pod-identities.html) e [AWS STS](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_temp.html): identidade IAM por ServiceAccount e credenciais temporárias | O executor usa Pod Identity e assume as roles autorizadas da UAT por STS. | Faturas usa Pod Identity para acessar o bucket de PDFs e o segredo do banco. |
+| [AWS Secrets Manager](https://docs.aws.amazon.com/secretsmanager/latest/userguide/intro.html): armazenamento e gestão de credenciais | Não é o backend de state nem o canal de metadados do Bridge. | Faturas lê diretamente a credencial gerenciada do Aurora. ESO lê os metadados do Parameter Store, não esse segredo. |
+| [Amazon CloudWatch Logs](https://docs.aws.amazon.com/eks/latest/userguide/control-plane-logs.html): recebe e armazena logs | O EKS do Hub configura envio de logs de API, auditoria, autenticação, controller manager e scheduler; isso não habilita coleta de logs dos Pods. | Loki e Tempo persistem logs e traces em buckets S3 próprios, separados do bucket de Faturas e do state. |
+| [Amazon Managed Service for Prometheus (AMP)](https://docs.aws.amazon.com/prometheus/latest/userguide/what-is-Amazon-Managed-Service-Prometheus.html): armazenamento e consulta de métricas compatíveis com Prometheus | Grafana consulta a API do AMP com uma role de leitura da UAT. | Os Collectors enviam métricas ao workspace da UAT. |
+| [Amazon Managed Grafana](https://docs.aws.amazon.com/grafana/latest/userguide/what-is-Amazon-Managed-Service-Grafana.html): visualização gerenciada de fontes de dados | Workspace para consulta de métricas, logs e traces. Usa [anexo à VPC](https://docs.aws.amazon.com/grafana/latest/userguide/AMG-configure-vpc.html) para fontes privadas. Opt-in, com aceite AWS pendente. | Loki e Tempo são fontes de consulta; não precisam de outro workspace Grafana. |
 
 [Backends e locking](../../foundation/stacks/README.md) · [Identidade do executor](../../foundation/iam/executor/README.md) · [Faturas e Ping](../../labs/22-uat-faturas.md)
 
@@ -77,14 +80,25 @@ O Parameter Store guarda IDs e listas de sub-redes, inclusive `network/public-lb
 | Managed Grafana → Loki/Tempo | Workspace ligado à VPC do Hub → Resource Endpoint → PrivateLink → Resource Gateway na Spoke → ALB interno HTTPS da Gateway API → proxy autenticado → backends do Management. | **Não há roteamento entre VPCs.** Existe conectividade privada ao serviço publicado. |
 | Managed Grafana → AMP | Consulta à API AWS com IAM cross-account. | **Não.** Caminho separado da consulta de logs e traces. |
 
+O [Application Load Balancer (ALB)](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html) roteia tráfego HTTP(S) para os serviços configurados. Na POC, o ALB público do Hub publica o Argo Workflows; o ALB interno da Spoke recebe apenas a consulta privada de telemetria. A publicação de Faturas e Ping é opcional.
+
 ### PrivateLink para a leitura de telemetria
 
-A conta Plataforma é a consumidora do Resource Endpoint. A Spoke compartilha a única Resource Configuration via RAM e oferece o ALB interno como destino do Resource Gateway. O ALB encerra TLS e encaminha ao proxy autenticado de leitura. A solução não expõe ingestão, S3 ou API Kubernetes. Para DNS, SNI, verificações de acesso e teardown, veja o [Lab 26e](../../labs/26e-hub-private-observability.md).
+O [AWS PrivateLink](https://docs.aws.amazon.com/vpc/latest/privatelink/privatelink-access-resources.html) permite alcançar recursos específicos de outra VPC sem conectar as duas redes por inteiro.
 
-A ingestão continua local ao ambiente. Os Collectors enviam métricas diretamente ao **AMP**. Logs e traces vão ao **OTel Gateway no Management**, seguem ao **Loki e Tempo** e persistem no **S3 daquele ambiente**. O Grafana consulta os backends, não os buckets. A resposta da consulta cruza a fronteira de conta, mas coleta e armazenamento não são centralizados. PCI exige validação própria das fronteiras de ingestão, armazenamento e consulta.
+| Peça | O que é e como a POC usa |
+| --- | --- |
+| [Resource Endpoint](https://docs.aws.amazon.com/vpc/latest/privatelink/use-resource-endpoint.html) | Ponto de entrada privado na VPC consumidora. No Hub, recebe as consultas do Managed Grafana aos backends da UAT. |
+| [Resource Gateway](https://docs.aws.amazon.com/vpc/latest/privatelink/resource-gateway.html) | Ponto de acesso na VPC provedora para alcançar o destino compartilhado. Na Spoke, dá acesso ao ALB interno; o ALB encerra TLS e encaminha ao proxy autenticado de leitura. |
+| [Resource Configuration](https://docs.aws.amazon.com/vpc/latest/privatelink/resource-configuration.html) | Define o recurso específico a compartilhar, incluindo o destino e as portas. Na POC, descreve o endpoint de leitura do ALB interno. |
+| [AWS Resource Access Manager (RAM)](https://docs.aws.amazon.com/ram/latest/userguide/what-is.html) | Compartilha recursos AWS com outras contas. A Spoke compartilha a Resource Configuration com a conta Plataforma, sem abrir acesso ao cluster inteiro. |
+
+A solução não expõe ingestão, S3 ou API Kubernetes. Para DNS, SNI, verificações de acesso e teardown, veja o [Lab 26e](../../labs/26e-hub-private-observability.md).
+
+A ingestão continua local ao ambiente. O [OpenTelemetry Collector](https://opentelemetry.io/docs/collector/) recebe, processa e encaminha telemetria. Na POC, os Collectors enviam métricas diretamente ao AMP e encaminham logs e traces ao OTel Gateway no Management, que também é um Collector. O [Grafana Loki](https://grafana.com/docs/loki/latest/) recebe e consulta logs; o [Grafana Tempo](https://grafana.com/docs/tempo/latest/) faz o mesmo para traces distribuídos. Ambos rodam no Management e persistem seus dados em buckets S3 separados, não como serviços gerenciados da AWS. O Grafana consulta os backends, não os buckets. A resposta da consulta cruza a fronteira de conta, mas coleta e armazenamento não são centralizados. PCI exige validação própria das fronteiras de ingestão, armazenamento e consulta.
 
 ### Origens, destinos e fronteiras
 
 A entrada privada de consulta do Management não é a entrada pública do Hub, nem o OTel Gateway de ingestão. O Grafana consulta o AMP pelas APIs AWS, assumindo uma role de leitura da UAT. A conexão do Grafana não cria peering nem Transit Gateway e não publica a API Kubernetes ou a ingestão de telemetria da Spoke.
 
-**Referências:** [ADR de conectividade do Argo CD](../adr/0008-managed-argocd-connectivity.md) · [ADR de observabilidade](../adr/0010-observability-topology.md) · [Fluxo e critérios de aceite](../flows/observability.md) · [AWS: EKS privado e cross-account no Argo CD](https://docs.aws.amazon.com/eks/latest/userguide/argocd-register-clusters.html) · [AWS: Managed Grafana em VPC](https://docs.aws.amazon.com/grafana/latest/userguide/AMG-configure-vpc.html) · [AWS: Resource Endpoint do PrivateLink](https://docs.aws.amazon.com/vpc/latest/privatelink/use-resource-endpoint.html)
+**Referências:** [ADR de conectividade do Argo CD](../adr/0008-managed-argocd-connectivity.md) · [ADR de observabilidade](../adr/0010-observability-topology.md) · [Fluxo e critérios de aceite](../flows/observability.md) · [AWS: EKS privado e cross-account no Argo CD](https://docs.aws.amazon.com/eks/latest/userguide/argocd-register-clusters.html)
