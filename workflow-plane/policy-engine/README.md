@@ -7,10 +7,11 @@ O OPA avalia o JSON do Terraform plan e o contexto resolvido pela pipeline. O Wo
 ## Organização
 
 - [engine/decision.rego](engine/decision.rego): contrato de saída, agregação, cobertura e precedência.
-- [profiles/profiles.yaml](profiles/profiles.yaml): composição dos perfis ativos: Simulator, IAM, Network, EKS, ObjectStorage, Database e demo EC2.
+- [profiles/profiles.yaml](profiles/profiles.yaml): composição dos perfis ativos: Simulator, IAM, Network, EKS, ObjectStorage, Database, Observability e demo EC2.
 - [modules/common/policy.rego](modules/common/policy.rego): regras transversais obrigatórias.
 - [modules/iam/policy.rego](modules/iam/policy.rego), [modules/network/policy.rego](modules/network/policy.rego) e [modules/eks/policy.rego](modules/eks/policy.rego): limites de cada state da UAT. IAM restringe as roles e vínculos de policy; EKS não cria as roles.
-- [modules/object-storage/policy.rego](modules/object-storage/policy.rego) e [modules/database/policy.rego](modules/database/policy.rego): bucket privado com TLS obrigatório e Aurora pequeno, privado e alcançável apenas pelas sub-redes PCI consultadas no plano. Quando o Terraform registra as leituras em `prior_state.values` e omite as fontes de dados em `planned_values`, o perfil Database exige um plano completo, sem leituras adiadas e com as fontes declaradas na configuração. A política confere os caminhos SSM, a VPC, o ID e o CIDR de cada sub-rede antes de pedir aprovação.
+- [modules/object-storage/policy.rego](modules/object-storage/policy.rego) e [modules/database/policy.rego](modules/database/policy.rego): bucket privado com TLS obrigatório e Aurora pequeno, privado e alcançável apenas pelas sub-redes PCI consultadas no plano. Quando o Terraform registra as leituras em `prior_state.values` e omite as fontes de dados em `planned_values`, os perfis Database e Observability exigem um plano completo, sem leituras adiadas e com as fontes declaradas na configuração. A política confere os caminhos SSM, a VPC, o ID e o CIDR de cada sub-rede antes de pedir aprovação.
+- [modules/observability/policy.rego](modules/observability/policy.rego) valida o AMP, os buckets privados e o acesso ao Gateway. Cada regra TCP 30417 precisa apontar para o security group do Management e corresponder à sub-rede privada Non-PCI da UAT no índice publicado pelo SSM.
 - [modules/spoke-foundation/policy.rego](modules/spoke-foundation/policy.rego): política histórica, sem slot ativo na pipeline.
 - [modules/simulator/policy.rego](modules/simulator/policy.rego): regras do exercício local, com CIDR, identidade do ConfigMap e drift.
 - [modules/bridge/policy.rego](modules/bridge/policy.rego): cobertura explícita dos parâmetros SSM gerenciados pelo módulo Terraform, allowlist e proteção de remoção.
@@ -40,7 +41,7 @@ profiles:
     - xpto
 ```
 
-Os perfis `iam`, `network`, `eks`, `object-storage` e `database` exigem aprovação humana para mudanças, inclusive para parâmetros SSM. O módulo `bridge` só cobre os nomes de metadados declarados de cada stack; senhas não entram nesse contrato. Cada módulo cobre apenas os recursos de seu próprio state. O perfil `network-xpto` é ilustrativo. O [perfil de execução confiável da UAT](../argo-workflows/iacstack/aws-spoke.json) informa `policyProfile`; o consumidor não escolhe o perfil no CRD. Perfil ausente, módulo inválido, erro OPA e mudanças sem cobertura bloqueiam a execução. Error > Deny > RequireApproval > AutoApply; NoChanges é tratado pelo engine. Destroy continua exigindo aprovação.
+Os perfis `iam`, `network`, `eks`, `object-storage`, `database` e `observability` exigem aprovação humana para mudanças, inclusive para parâmetros SSM. O módulo `bridge` só cobre os nomes de metadados declarados de cada stack; senhas não entram nesse contrato. Cada módulo cobre apenas os recursos de seu próprio state. O perfil `network-xpto` é ilustrativo. O [perfil de execução confiável da UAT](../argo-workflows/iacstack/aws-spoke.json) informa `policyProfile`; o consumidor não escolhe o perfil no CRD. Perfil ausente, módulo inválido, erro OPA e mudanças sem cobertura bloqueiam a execução. Error > Deny > RequireApproval > AutoApply; NoChanges é tratado pelo engine. Destroy continua exigindo aprovação.
 
 ## Rastreabilidade
 

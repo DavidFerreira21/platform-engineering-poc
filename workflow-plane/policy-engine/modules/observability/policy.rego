@@ -5,8 +5,6 @@ import rego.v1
 import data.policy_modules.common
 
 context := json.unmarshal(input.context)
-plan := json.unmarshal(input.document)
-known := {r.address: r.values | some r in plan.planned_values.root_module.resources; r.mode == "data"}
 
 network_prefix := sprintf("/platform/%s/%s/network", [context.variables.entity, context.variables.environment])
 
@@ -60,21 +58,21 @@ allowed(c) if {
 	common.creates_or_updates(c)
 	rule := c.change.after
 	nodeport_rule(rule)
-	vpc := known["data.aws_ssm_parameter.vpc"]
+	vpc := common.known_data["data.aws_ssm_parameter.vpc"]
 	vpc.name == sprintf("%s/vpc-id", [network_prefix])
-	ssm := known["data.aws_ssm_parameter.nonpci"]
+	ssm := common.known_data["data.aws_ssm_parameter.nonpci"]
 	ssm.name == sprintf("%s/web-nonpci-subnet-ids", [network_prefix])
 	ids := split(ssm.value, ",")
 	count(ids) == 3
 	count({id | some id in ids}) == 3
-	subnet := known[sprintf("data.aws_subnet.nonpci[%s]", [json.marshal(index)])]
+	subnet := common.known_data[sprintf("data.aws_subnet.nonpci[%s]", [json.marshal(index)])]
 	subnet.id == ids[to_number(index)]
 	subnet.vpc_id == vpc.value
 	subnet.owner_id == context.target.accountId
 	subnet.tags.Tier == "web-nonpci"
 	subnet.map_public_ip_on_launch == false
 	subnet.cidr_block == rule.cidr_ipv4
-	management := known["data.aws_eks_cluster.management"]
+	management := common.known_data["data.aws_eks_cluster.management"]
 	management.name == sprintf("%s-%s-management", [context.variables.entity, context.variables.environment])
 	management.vpc_config[0].vpc_id == vpc.value
 	management.vpc_config[0].cluster_security_group_id == rule.security_group_id
