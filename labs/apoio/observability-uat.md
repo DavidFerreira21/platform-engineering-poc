@@ -114,13 +114,15 @@ for route in health ready; do
 done
 ```
 
+Na UAT em 19/12/2026, o Loki retornou seis registros de `/health` e cinco de `/ready`, todos HTTP 200. Após o flush, a quantidade de blocos no bucket do Loki passou de três para quatro. As contagens variam com o intervalo de consulta. Esse teste cobre as sondas do Faturas, sem validar traces de negócio ou recuperação após reinício.
+
 Se não houver resultados, confira o rollout do DaemonSet PCI, a origem `web-pci` no security group do Management e o endereço atual do Gateway. O lab usa dados fictícios e não comprova segregação de leitura entre os clusters.
 
 ## 3. Desmontar na ordem inversa
 
 Antes de excluir cada Application abaixo, pause a sincronização automática e confira o contexto do Argo e a árvore de recursos. Se usar a interface do Argo CD, escolha exclusão **em cascata** e aguarde os recursos da árvore sumirem. Excluir apenas o objeto Application pelo Kubernetes, sem finalizer de recursos, não remove os workloads. Não force finalizers nem exclua o namespace inteiro como atalho.
 
-1. Remova os Jobs de aceite se ainda existirem. No Argo local, remova primeiro os três coletores (incluindo o scraper do Argo CD local), depois as três Applications de runtime. Remova `uat-otel-gateway-network` e confirme que o Service NodePort sumiu; não há balanceador de ingestão. Depois retire `uat-otel-gateway` e confira os Pods e Services restantes no Management e no Non-PCI.
+1. Remova os Jobs de aceite se ainda existirem. No Argo local, remova primeiro os três coletores (incluindo o scraper do Argo CD local), depois as três Applications de runtime. Remova `uat-otel-gateway-network` e confirme que o Service NodePort sumiu; não há balanceador de ingestão. Depois retire `uat-otel-gateway` e confira os Pods e Services restantes no Management, no PCI e no Non-PCI.
 2. No Argo do Hub, remova `uat-loki` e `uat-tempo` após parar a ingestão. Confirme a remoção de StatefulSets, Pods e Services antes de retirar a stack de identidades `entity-a-uat-observability-identity` ou mexer nos buckets.
 3. Com a pipeline do Hub ainda ativa, confira os dois buckets de **telemetria** antes de qualquer remoção de dados. O destroy não esvazia buckets automaticamente. Só faça limpeza do conteúdo do próprio ensaio após revisar o que será apagado. Peça o destroy explícito de `entity-a-uat-observability` no IaCStack e aprove o plano de destruição. Esse passo remove AMP, buckets vazios, regras do NodePort e parâmetros SSM sem tocar Faturas ou state do Terraform.
 4. Só siga com [o teardown UAT](teardown-uat.md) depois de confirmar que não há dependências de observabilidade no VPC/EKS. Grafana e PrivateLink do Hub não fazem parte desta etapa.

@@ -15,6 +15,12 @@ Se executou a fase de observabilidade, remova o NodePort privado, os backends e 
 4. Confirme ausência dos EKS, do banco, do bucket da aplicação e da rede que o lab criou. Confirme que os parâmetros SSM gerenciados foram removidos. Preserve Client, Execution, ESO de bootstrap e os buckets de state.
 5. Somente depois siga o [teardown do Hub](../../workflow-plane/argocd/hub/teardown.md).
 
-Para as stacks Terraform, mantenha o controller e a pipeline ativos. Use uma revisão publicada com `spec.lifecycle.destroy: true` na intenção correspondente, sem mudar nome, namespace ou chaves de state; sincronize a Application dessa stack, confira o plano do Argo Workflows e aprove o destroy explicitamente. Confirme o resultado no IaCStack e a ausência do recurso na AWS antes de seguir. Só depois retire as intenções e Applications que poderiam recriá-lo. [Detalhes do contrato de destruição](../../docs/flows/iacstack.md#5-dependências-e-destruição).
+## Limpeza definitiva e próxima execução
+
+O teardown comum preserva os backends. Quando a limpeza definitiva dos buckets também estiver autorizada, aguarde o destroy de todas as stacks e do Hub. Confira a ausência de execuções, locks, recursos gerenciados no state e dados de outros ambientes. Verifique todas as versões e marcadores de exclusão. A remoção definitiva apaga também o histórico de recuperação. Consulte a [remoção do backend do Hub](../../foundation/stacks/README.md#desmontar-o-hub-e-remover-o-bucket) e o [procedimento para recomeçar](../README.md#recomeçar-depois-da-desmontagem).
+
+## Revisão de destruição
+
+Para as stacks Terraform, mantenha o controller e a pipeline ativos. Use uma revisão publicada com `spec.lifecycle.destroy: true` na intenção correspondente, sem mudar nome, namespace ou chaves de state; sincronize a Application dessa stack, confira o plano do Argo Workflows e aprove o destroy explicitamente. Confirme o resultado no IaCStack e a ausência do recurso na AWS antes de seguir. Só depois retire as intenções e Applications que poderiam recriá-lo. Use uma revisão de operação isolada e fixe o SHA apenas nas Applications selecionadas. Mantenha a `main` de montagem sem solicitações de destroy. [Detalhes do contrato de destruição](../../docs/flows/iacstack.md#5-dependências-e-destruição).
 
 Se o ambiente foi criado antes do split, use o catálogo e a pipeline **da revisão antiga**. A trilha nova não migra nem destrói silenciosamente o state de `spoke-foundation`.
