@@ -1,5 +1,7 @@
 # Teardown da UAT
 
+Se o Lab 26e foi executado, siga primeiro a [desmontagem de leitura do Hub](../26e-hub-private-observability.md#desmontar): remova o consumidor, a configuração compartilhada e o Gateway privado antes de remover a VPC ou o cluster Management. A etapa não faz parte do `make all`.
+
 Faça a desmontagem usando o Hub em execução e a mesma revisão e chaves de state da instalação. Confira conta, região, recursos e custos. Não exclua a Application, o IaCStack, as roles ou o state para tentar apagar recursos externos.
 
 A cadência do lab é subir, testar e desmontar. Depois do teste web, retire os ALBs no mesmo ciclo; a reserva PRD não faz parte da operação. O backend S3 e o histórico de state ficam fora do teardown da infraestrutura.

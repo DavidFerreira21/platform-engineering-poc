@@ -10,7 +10,8 @@ Nesta POC, construímos uma plataforma interna para testar padrões de **Engenha
 | --- | --- |
 | **Observado na AWS** | Hub EKS com primeiro sync do Argo CD e Simulator em `Verified`. Em uma rodada anterior da Spoke UAT, existiram os três EKS (Management, PCI e Non-PCI) e a rede necessária; o ambiente descartável foi desmontado. |
 | **Próximo aceite em UAT** | Confirmar onboarding do Argo local, acesso aos destinos e consumo do Bridge via ESO na trilha atual (Labs 16–17). Depois, S3 e Aurora (20–21), Faturas e Ping via Helm e Argo CD (22) e ingestão de observabilidade (26a–26c). |
-| **Desenho-alvo** | Consulta central de observabilidade, validação de isolamento PCI e conta de produção. A existência de guias ou código não comprova um apply nem um teste ponta a ponta. |
+| **Próximo aceite no Hub** | [Grafana e AMP](labs/26d-hub-grafana.md), [consulta privada e dashboards](labs/26e-hub-private-observability.md). A trilha é opt-in; o aceite na AWS ainda precisa ser registrado. |
+| **Desenho-alvo** | Validação de isolamento PCI e conta de produção. A existência de guias ou código não comprova um apply nem um teste ponta a ponta. |
 
 É uma POC em evolução, não um ambiente permanente nem uma arquitetura validada em produção. [Evidências e próximos aceites](docs/learning-roadmap.md#estado-da-poc).
 

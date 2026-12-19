@@ -1,0 +1,110 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  namespace: observability
+  name: observability-read-proxy
+data:
+  default.conf: |
+    upstream loki_read {
+      server loki.observability.svc.cluster.local:3100;
+    }
+    upstream tempo_read {
+      server tempo.observability.svc.cluster.local:3200;
+    }
+    server {
+      listen 8080;
+      server_tokens off;
+      client_max_body_size 64k;
+      proxy_set_header Authorization "";
+      proxy_set_header X-Scope-OrgID "";
+      # Health check do target group, não encaminhado aos backends.
+      location = /healthz { access_log off; return 200 "ok\n"; }
+
+      # Encaminhar a URI normalizada, não o caminho bruto enviado pelo cliente.
+      # Se o Grafana precisar de outra rota, adicione só a operação de consulta.
+      location ~ ^/loki/api/v1/(query|query_range|labels|series|label/[a-zA-Z_][a-zA-Z_0-9]*/values|index/stats|detected_fields|detected_labels|patterns)$ {
+        limit_except GET { deny all; }
+        auth_basic "Observabilidade UAT";
+        auth_basic_user_file /run/read-auth/htpasswd;
+        proxy_pass http://loki_read$uri$is_args$args;
+      }
+      location ~ ^/api/(echo|search|search/tags|search/tag/[a-zA-Z_][a-zA-Z_0-9.-]*/values|v2/search/tags|v2/search/tag/[a-zA-Z_][a-zA-Z_0-9.-]*/values|traces/[0-9a-fA-F]+|v2/traces/[0-9a-fA-F]+|metrics/query_range|metrics/query)$ {
+        limit_except GET { deny all; }
+        auth_basic "Observabilidade UAT";
+        auth_basic_user_file /run/read-auth/htpasswd;
+        proxy_pass http://tempo_read$uri$is_args$args;
+      }
+      location / { return 404; }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  namespace: observability
+  name: observability-read-proxy
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: observability-read-proxy
+  template:
+    metadata:
+      labels:
+        app: observability-read-proxy
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: nginx
+          image: nginxinc/nginx-unprivileged:1.28-alpine
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests: {cpu: 20m, memory: 32Mi}
+            limits: {memory: 64Mi}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/nginx/conf.d
+              readOnly: true
+            - name: auth
+              mountPath: /run/read-auth
+              readOnly: true
+            - name: temp
+              mountPath: /tmp
+      volumes:
+        - name: config
+          configMap:
+            name: observability-read-proxy
+        - name: auth
+          secret:
+            secretName: observability-read-auth
+        - name: temp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  namespace: observability
+  name: observability-read-proxy
+spec:
+  selector:
+    app: observability-read-proxy
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

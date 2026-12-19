@@ -1,5 +1,7 @@
 # Teardown do Hub — Etapas 01–02
 
+Se o Lab 26e foi executado, siga primeiro a [desmontagem de leitura do Hub](../../../labs/26e-hub-private-observability.md#desmontar): remova o consumidor, a configuração compartilhada e o Gateway privado antes de remover a VPC ou o cluster Management. A etapa não faz parte do `make all`.
+
 Este procedimento desmonta o Hub construído na Etapa 01, preservando o bucket de state. Não é um destroy genérico das spokes nem dos recursos das Etapas 03–35. Se etapas posteriores foram executadas, concluir seus procedimentos de limpeza antes de remover a base, incluindo o [teardown do Argo Workflows](../../argo-workflows/teardown.md) da Etapa 02. A capability usa `RETAIN`: excluir a capability não equivale a excluir os workloads que ela gerencia.
 
 Após limpar as [stacks da Spoke](../../../labs/apoio/teardown-uat.md) enquanto o Hub ainda está ativo, seguir o [teardown IaCStack](../../../control-plane/iacstack/teardown.md) (Simulator opcional, 04 e 03), o [teardown Argo Workflows](../../argo-workflows/teardown.md) (02) e finalmente este procedimento (01). O [teardown Crossplane](../../../control-plane/crossplane/teardown.md) é necessário somente se o ensaio histórico tiver sido instalado. Pular somente componentes nunca instalados.
