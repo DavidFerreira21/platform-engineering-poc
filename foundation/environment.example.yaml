@@ -1,5 +1,5 @@
-# Modelo para o registro versionado de um Environment. Ajuste entity e environment ao caminho.
-entity: entity-a
+# Use o logicalId do cadastro comum e o ambiente correspondente ao diretório.
+entity: contoso-bank
 environment: uat
 # Conta e região: foundation/config/common.yaml.
 foundation:

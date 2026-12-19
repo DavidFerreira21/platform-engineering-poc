@@ -15,6 +15,16 @@ UAT_NAME = "iacstack-controller-contoso-uat"
 
 
 class ContosoRuntimeTest(unittest.TestCase):
+    def test_logical_entity_in_environment_and_domain_records(self):
+        config = ROOT / "foundation/config"
+        entity = yaml.safe_load((config / "common.yaml").read_text())["entities"]["entity-a"]
+        self.assertEqual(entity["logicalId"], "contoso-bank")
+        for env in ("uat", "prod"):
+            record = yaml.safe_load((config / "entity-a" / env / "environment.yaml").read_text())
+            self.assertEqual((record["entity"], record["environment"]), (entity["logicalId"], env))
+        domain = yaml.safe_load((ROOT / "data-plane/entity-a/domains/faturas/domain.yaml").read_text())
+        self.assertEqual(domain["entity"], entity["logicalId"])
+
     def test_controller_installation_does_not_take_crd_or_legacy_namespace(self):
         legacy = yaml.safe_load((CATALOG / "iacstack-controller.yaml").read_text())
         uat = yaml.safe_load((CATALOG / f"{UAT_NAME}.yaml").read_text())

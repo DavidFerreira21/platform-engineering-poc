@@ -1,3 +1,4 @@
+entity: contoso-bank
 domain: faturas
 owners: [team-faturas]
 environments: [uat]

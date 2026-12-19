@@ -8,7 +8,7 @@ Provisionar pelo Hub as roles de runtime da UAT, em um state separado da rede e 
 
 ## O que será feito
 
-A intenção [`entity-a-uat-iam`](../data-plane/entity-a/core-infrastructure/uat/iam/stack.yaml) cria as roles de serviço e de nós do EKS. A identidade de Cartões e Faturas, com acesso ao bucket e ao prefixo de faturas, fica para o CD; os nós não recebem acesso a esse bucket.
+No Hub, o Contoso Bank usa o namespace `contoso-bank-uat`. O nome técnico da stack continua como prefixo do Workflow no Argo. A intenção [`entity-a-uat-iam`](../data-plane/entity-a/core-infrastructure/uat/iam/stack.yaml) cria as roles de serviço e de nós do EKS. A identidade de Cartões e Faturas, com acesso ao bucket e ao prefixo de faturas, fica para o CD; os nós não recebem acesso a esse bucket.
 
 ### Pré-requisitos
 
