@@ -19,6 +19,6 @@ Os ADRs registram as **decisões arquiteturais vigentes** e, quando necessário,
 | [**0012**](0012-crossplane-application-api.md) | API de aplicações com Crossplane (adiada; protótipo histórico) |
 | [**0013**](0013-helm-application-delivery.md) | Helm e Argo CD local para entregar aplicações; IaC Stack e Terraform para AWS |
 
-Diagrama visual: [Arquitetura de referência com as três personas](../arquitetura%20Plataform.png).
+Diagramas: [Contoso Bank, Hub e Spoke UAT](../infrastructure/README.md) · [Diagrama histórico com as três personas](../arquitetura%20Plataform.png).
 
 Documento principal: [Arquitetura](../architecture.md) · [Estrutura](../repository-structure.md) · [Roadmap](../learning-roadmap.md)

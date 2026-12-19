@@ -22,9 +22,9 @@ A **Entity** reúne a operação organizacional. Um **Environment** (UAT/PROD) �
 
 **Fluxos técnicos.** [GitOps Flow](flows/gitops.md) · [IaCStack Flow](flows/iacstack.md) · [GitOps Bridge Flow](flows/gitops-bridge.md) · [Fluxo de observabilidade](flows/observability.md).
 
-![Diagrama de arquitetura de referência com Hub, contas AWS UAT/PROD, quatro camadas e três personas](arquitetura%20Plataform.png)
+![Conectividade do Hub com a Spoke UAT do Contoso Bank](infrastructure/diagrams/infra-conectividade-aws.svg)
 
-[Abrir diagrama em tamanho completo](arquitetura%20Plataform.png). O desenho resume as fronteiras do Argo CD; a [entrega com Helm](../labs/22-uat-faturas.md) está detalhada no Lab 22. No desenho de topologia, “Entidade A” corresponde ao ID técnico `entity-a`, chamado Contoso Bank na trilha atual. PROD/PRD não está ativo. A coleta distribuída foi exercitada no recorte da Spoke UAT; a consulta central pelo Grafana ainda aguarda aceite na AWS.
+[Abrir as vistas de infraestrutura do Contoso Bank](infrastructure/README.md). O desenho resume as fronteiras do Argo CD; a [entrega com Helm](../labs/22-uat-faturas.md) está detalhada no Lab 22. PROD/PRD não está ativo. O [diagrama original](arquitetura%20Plataform.png) fica como registro histórico das contas e responsabilidades. A coleta distribuída foi exercitada no recorte da Spoke UAT; a consulta central pelo Grafana ainda aguarda aceite na AWS.
 
 A topologia-alvo abrange o Hub EKS, as spokes, as Capabilities AWS, o GitOps Bridge e o plano de observabilidade. O estado dos aceites, as dependências entre etapas e as evidências ficam no roteiro. [Estado da POC](learning-roadmap.md#estado-da-poc)
 
