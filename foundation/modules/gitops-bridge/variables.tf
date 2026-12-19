@@ -5,11 +5,14 @@ variable "enabled" {
 }
 
 variable "prefix" {
-  description = "Prefixo absoluto exclusivo da stack em /platform/entity/environment/stack."
+  description = "Prefixo absoluto exclusivo da stack legada ou da capability de domínio."
   type        = string
   validation {
-    condition     = can(regex("^/platform/[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*$", var.prefix))
-    error_message = "Use /platform/<entity>/<environment>/<stack> sem barra final."
+    condition = (
+      can(regex("^/platform/[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*$", var.prefix)) ||
+      can(regex("^/platform/[a-z][a-z0-9]*(-[a-z0-9]+)*/[a-z][a-z0-9]*(-[a-z0-9]+)*/domains/[a-z][a-z0-9]*(-[a-z0-9]+)*/(pci|non-pci)/(object-storage|database)/[a-z][a-z0-9]*(-[a-z0-9]+)*$", var.prefix))
+    )
+    error_message = "Use /platform/<entity>/<environment>/<stack> ou /platform/<entity>/<environment>/domains/<domain>/<part>/<kind>/<reference>, sem barra final."
   }
 }
 
