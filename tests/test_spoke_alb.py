@@ -86,5 +86,81 @@ class SpokeAlbTest(unittest.TestCase):
         self.assertNotEqual(run().returncode, 0)
 
 
+
+class PublicGatewayTest(unittest.TestCase):
+    def render(self, target, cidr):
+        return subprocess.run(
+            ["python3", "labs/render-public-gateway.py", target,
+             "--certificate-arn", "arn:aws:acm:us-east-1:111122223333:certificate/12345678-1234-1234-1234-123456789abc",
+             "--subnet", "subnet-00000001", "--subnet", "subnet-00000002", "--cidr", cidr],
+            cwd=ROOT, text=True, capture_output=True,
+        )
+
+    def test_three_gateways_preserve_backend_and_exposure(self):
+        for target, service, port, protocol, health in (
+            ("argo-workflows", "argo-workflows-server", 2746, "HTTPS", "/"),
+            ("faturas", "faturas", 80, "HTTP", "/ready"),
+            ("ping", "ping", 80, "HTTP", "/healthz"),
+        ):
+            with self.subTest(target=target):
+                result = self.render(target, "8.8.8.8/32")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                group, alb, gateway, route = json.loads(result.stdout)["items"]
+                self.assertEqual([x["metadata"]["namespace"] for x in (group, alb, gateway, route)], [target] * 4)
+                self.assertEqual(alb["spec"]["scheme"], "internet-facing")
+                self.assertEqual(alb["spec"]["sourceRanges"], ["8.8.8.8/32"])
+                self.assertEqual(alb["spec"]["listenerConfigurations"][0]["protocolPort"], "HTTPS:443")
+                self.assertEqual(group["spec"]["defaultConfiguration"]["protocol"], protocol)
+                self.assertEqual(group["spec"]["defaultConfiguration"]["healthCheckConfig"]["healthCheckPath"], health)
+                self.assertEqual(gateway["spec"]["gatewayClassName"], "eks-auto-alb")
+                self.assertEqual(gateway["spec"]["listeners"], [{
+                    "name": "https", "protocol": "HTTPS", "port": 443,
+                    "tls": {"mode": "Terminate", "options": {
+                        "gateway.k8s.aws/certificate-arn": alb["spec"]["listenerConfigurations"][0]["defaultCertificate"],
+                    }},
+                    "allowedRoutes": {"namespaces": {"from": "Same"}},
+                }])
+                self.assertEqual(route["spec"]["rules"], [{"backendRefs": [{"name": service, "port": port}]}])
+
+    def test_hub_gateway_keeps_gitops_and_public_https_contract(self):
+        app = (ROOT / "workflow-plane/argocd/hub/catalog/argo-workflows/argo-workflows-gateway-ui.yaml").read_text()
+        config = (ROOT / "workflow-plane/argo-workflows/gateway/gateway.yaml").read_text()
+        self.assertIn("selfHeal: true", app)
+        self.assertIn("path: workflow-plane/argo-workflows/gateway", app)
+        self.assertIn("/spec/listeners/0/tls/options/gateway.k8s.aws~1certificate-arn", app)
+        self.assertIn("sourceRanges: [0.0.0.0/0]", config)
+        self.assertNotIn("loadBalancerSubnets", config)
+        self.assertIn("gateway.k8s.aws/certificate-arn: CERTIFICATE_ARN", config)
+        self.assertIn("protocol: HTTPS", config)
+        self.assertIn("name: argo-workflows-server\n          port: 2746", config)
+
+    def test_default_argo_ui_uses_gateway_and_protects_legacy(self):
+        result = subprocess.run(["python3", "labs/run_steps.py", "--show", "argo-ui"],
+                                cwd=ROOT, capture_output=True, text=True, check=True)
+        script = result.stdout
+        self.assertLess(script.index("ARGO_UI_MIGRATION"), script.index("update-cluster-config"))
+        self.assertIn("workflow-plane/argocd/hub/catalog/argo-workflows/argo-workflows-gateway-ui.yaml", script)
+        self.assertIn("application/argo-workflows-gateway-ui --timeout=3m", script)
+        self.assertIn("wait --for=condition=Programmed gateway/", script)
+        self.assertIn("--pinnedpubkey", script)
+        self.assertNotIn("delete application", script)
+        self.assertNotIn("argo-workflows-ui.yaml", script)
+
+    def test_make_all_keeps_publication_order_and_demo_apps_opt_in(self):
+        result = subprocess.run(["make", "-n", "all"], cwd=ROOT, capture_output=True, text=True, check=True)
+        commands = result.stdout
+        hub = commands.index("labs/run_steps.py 01 02 03 04")
+        argo_ui = commands.index("labs/run_steps.py argo-ui")
+        uat = commands.index("labs/run_steps.py 13 14 15 16 17")
+        self.assertLess(hub, argo_ui)
+        self.assertLess(argo_ui, uat)
+        self.assertNotIn("labs/run_steps.py apps-ui", commands)
+
+    def test_custom_admin_input_requires_cidr_restriction(self):
+        self.assertNotEqual(self.render("argo-workflows", "0.0.0.0/0").returncode, 0)
+        self.assertNotEqual(self.render("management", "8.8.8.8/32").returncode, 0)
+        self.assertEqual(self.render("ping", "0.0.0.0/0").returncode, 0)
+
+
 if __name__ == "__main__":
     unittest.main()
