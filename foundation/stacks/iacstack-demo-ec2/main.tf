@@ -1,66 +1,7 @@
-terraform {
-  required_version = ">= 1.10"
-
-  required_providers {
-    aws = {
-      source  = "hashicorp/aws"
-      version = ">= 6.24, < 7.0"
-    }
-  }
-
-  backend "s3" {}
-}
-
-provider "aws" {
-  region              = var.region
-  allowed_account_ids = [var.account_id]
-  profile             = var.execution_profile
-
-  dynamic "assume_role" {
-    for_each = var.execution_profile == null && var.execution_role_arn != null ? [var.execution_role_arn] : []
-    content {
-      role_arn = assume_role.value
-    }
-  }
-}
-
 locals {
   name = "iacstack-ec2-demo"
   tags = {
     IacStackDemo = local.name
-  }
-}
-
-data "aws_subnet" "target" {
-  id = var.subnet_id
-}
-
-data "aws_ami" "target" {
-  owners = ["amazon"]
-
-  filter {
-    name   = "image-id"
-    values = [var.ami_id]
-  }
-
-  filter {
-    name   = "name"
-    values = ["al2023-ami-*"]
-  }
-
-  filter {
-    name   = "architecture"
-    values = ["x86_64"]
-  }
-
-  filter {
-    name   = "root-device-type"
-    values = ["ebs"]
-  }
-
-  filter {
-    name   = "state"
-    values = ["available"]
   }
 }
 

@@ -1,26 +1,50 @@
-variable "name" { type = string }
-variable "vpc_id" { type = string }
-variable "subnets" { type = map(list(string)) }
-variable "kubernetes_version" { type = string }
+variable "name" {
+  description = "Prefixo usado para nomear os recursos."
+  type        = string
+}
+
+variable "vpc_id" {
+  description = "ID da VPC que recebe os clusters."
+  type        = string
+}
+
+variable "subnets" {
+  description = "IDs de sub-redes privadas agrupados por função e ordenados por zona de disponibilidade."
+  type        = map(list(string))
+}
+
+variable "kubernetes_version" {
+  description = "Versão do Kubernetes para os clusters EKS."
+  type        = string
+}
+
 variable "clusters" {
-  type = object({ hub = optional(bool, false), management = bool, nonPci = bool, pci = bool })
+  description = "Perfis de cluster a habilitar nesta composição."
+  type        = object({ hub = optional(bool, false), management = bool, nonPci = bool, pci = bool })
   validation {
     condition     = !(var.clusters.hub && (var.clusters.management || var.clusters.nonPci || var.clusters.pci))
     error_message = "Use o perfil Hub ou os perfis da spoke em cada state."
   }
 }
+
 variable "private_endpoint" {
-  type = bool
+  description = "Habilita o endpoint privado da API, obrigatório neste perfil."
+  type        = bool
   validation {
     condition     = var.private_endpoint
     error_message = "O perfil de laboratório requer endpoint EKS privado."
   }
 }
+
 variable "api_client_cidrs" {
   description = "CIDRs privados autorizados a acessar a API via HTTPS a partir da rede de gestão."
   type        = list(string)
 }
-variable "admin_role_arn" { type = string }
+
+variable "admin_role_arn" {
+  description = "ARN da role administrativa do EKS."
+  type        = string
+}
 
 variable "api_public_access_cidrs" {
   description = "CIDRs autorizados no endpoint público do EKS. Uma lista vazia mantém o endpoint público desabilitado."

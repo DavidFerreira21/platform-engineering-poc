@@ -8,3 +8,5 @@ A intenção `contoso-bank-uat/entity-a-uat-observability` é sincronizada pelo 
 - O [GitOps Bridge](../../modules/gitops-bridge/README.md) publica cinco parâmetros String Standard não secretos em `/platform/entity-a/uat/observability/`: `amp-workspace-id`, `amp-remote-write-url`, `loki-bucket-name`, `tempo-bucket-name` e `region`.
 
 Na desmontagem, pare os produtores e remova apenas os objetos dos dois buckets de observabilidade recém-criados antes de aprovar o destroy. O Terraform não apaga objetos implicitamente (`force_destroy = false`). Não esvazie os buckets centrais de state nem o bucket de Faturas.
+
+[Implementação](main.tf) · [Entradas](variables.tf) · [Saídas](outputs.tf) · [Consultas](data.tf) · [Versões](versions.tf) · [Testes](tests/observability.tftest.hcl)

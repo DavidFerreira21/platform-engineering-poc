@@ -1,6 +1,11 @@
-output "vpc_id" { value = aws_vpc.this.id }
+output "vpc_id" {
+  description = "ID da VPC criada."
+  value       = aws_vpc.this.id
+}
+
 output "subnets" {
-  depends_on = [aws_route.web, aws_route_table_association.private]
+  description = "IDs de sub-redes privadas agrupados por função e ordenados por zona de disponibilidade."
+  depends_on  = [aws_route.web, aws_route_table_association.private]
 
   value = { for group in local.groups : group => [for az in var.azs : aws_subnet.private["${group}-${az}"].id] }
 }

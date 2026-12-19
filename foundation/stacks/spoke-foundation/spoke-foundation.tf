@@ -7,33 +7,11 @@ module "eks_configuration" {
   stack       = "eks"
 }
 
-variable "management_kubernetes_version" {
-  description = "Versão do Management; por padrão usa a configuração EKS do destino."
-  type        = string
-  default     = null
-}
-
-variable "management_admin_role_arn" {
-  description = "Role autorizada no Access Entry; o runner obtém o padrão via tag da role de execução."
-  type        = string
-  default     = null
-}
-
 locals {
   uat_lab               = var.entity == "entity-a" && var.environment == "uat"
   management_config     = module.eks_configuration.values.eks
   management_version    = var.management_kubernetes_version != null ? var.management_kubernetes_version : try(local.management_config.kubernetesVersion, null)
   management_admin_role = var.management_admin_role_arn != null ? var.management_admin_role_arn : try(data.aws_iam_role.management_execution[0].tags["PlatformAdminRoleArn"], null)
-}
-
-data "aws_eks_cluster_versions" "management" {
-  count          = local.management_version == null ? 1 : 0
-  version_status = "STANDARD_SUPPORT"
-}
-
-data "aws_iam_role" "management_execution" {
-  count = var.management_admin_role_arn == null && var.execution_role_arn != null ? 1 : 0
-  name  = element(reverse(split("/", var.execution_role_arn)), 0)
 }
 
 module "management" {
@@ -51,10 +29,6 @@ module "management" {
   kubernetes_version = local.management_version != null ? local.management_version : format("1.%d", max([
     for version in data.aws_eks_cluster_versions.management[0].cluster_versions : tonumber(split(".", version.cluster_version)[1])
   ]...))
-}
-
-output "management" {
-  value = module.management.clusters.management
 }
 
 # O segundo plano instala apenas o RBAC inicial no Management já ativo.

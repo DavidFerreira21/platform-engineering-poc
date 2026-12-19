@@ -1,5 +1,3 @@
-data "aws_partition" "argo_artifacts" {}
-
 locals {
   argo_artifact_reader_namespace       = "argo-workflows"
   argo_artifact_reader_service_account = "argo-workflows-server"

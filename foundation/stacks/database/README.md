@@ -7,3 +7,5 @@ Consome pelo Bridge de Network os parâmetros `vpc-id`, `database-subnet-ids` e 
 Publica apenas `host`, `port`, `database`, `region` e `credentials-secret-arn` como Strings no caminho `/platform/entity-a/uat/faturas-database/`. Credenciais, DSN e configuração do ServiceAccount ficam fora do Bridge e da raiz.
 
 Siga o [Lab 21](../../../labs/21-uat-database.md) para usar o IaC Stack central, com plan, OPA e aprovação. Não execute apply local. O [módulo Database](../../modules/database/README.md) descreve os limites do perfil descartável.
+
+[Implementação](main.tf) · [Entradas](variables.tf) · [Saídas](outputs.tf) · [Consultas](data.tf) · [Versões](versions.tf) · [Testes](tests/database_bridge.tftest.hcl)

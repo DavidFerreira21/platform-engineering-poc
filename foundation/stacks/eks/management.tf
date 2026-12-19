@@ -1,7 +1,4 @@
-# Mesmo perfil Management da fundação anterior; apenas mudou de estado Terraform.
-# A API AWS cria Access Entries; os objetos RBAC vêm no Lab 16.
-variable "argocd_role_arn" { type = string }
-
+# O EKS cria as Access Entries. A Etapa 16 instala o RBAC no Management.
 locals {
   hub_account = yamldecode(file("${path.module}/../../config/common.yaml")).platform.aws.accountId
   addons      = "platform:management-addons"

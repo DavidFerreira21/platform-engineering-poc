@@ -7,6 +7,36 @@ on:
 permissions:
   contents: read
 jobs:
+  layout:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.13.5'
+      - name: Conferir a estrutura dos módulos e das raízes
+        shell: bash
+        run: |
+          terraform fmt -check -recursive foundation/modules foundation/stacks
+          shopt -s nullglob
+          for dir in foundation/{modules,stacks}/*/; do
+            sources=("$dir"*.tf)
+            (( ${#sources[@]} )) || continue
+            for file in main.tf variables.tf outputs.tf README.md; do
+              if [[ ! -s "$dir$file" ]]; then
+                echo "::error::Arquivo ausente ou vazio em $dir$file"
+                exit 1
+              fi
+            done
+            for file in "${sources[@]}"; do
+              for pair in variable:variables.tf output:outputs.tf data:data.tf; do
+                if [[ "${file##*/}" != "${pair#*:}" ]] && grep -Eq "^${pair%:*}[[:space:]]+\"" "$file"; then
+                  echo "::error file=$file::Mova os blocos ${pair%:*} para ${pair#*:}"
+                  exit 1
+                fi
+              done
+            done
+          done
   terraform:
     runs-on: ubuntu-latest
     strategy:
