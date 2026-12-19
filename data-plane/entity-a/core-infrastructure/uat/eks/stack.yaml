@@ -16,3 +16,5 @@ spec:
   dependsOn:
   - name: entity-a-uat-iam
   - name: entity-a-uat-network
+  lifecycle:
+    destroy: true
