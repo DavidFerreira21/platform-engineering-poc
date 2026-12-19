@@ -50,14 +50,17 @@ jobs:
             if curl -fsS 'http://127.0.0.1:3000/' >/dev/null 2>&1 &&
                curl -fsS -H 'X-Requested-With: XMLHttpRequest' 'http://127.0.0.1:7007/api/auth/guest/refresh?env=development' >/dev/null 2>&1; then
               if node scripts/smoke.mjs; then exit 0; fi
-              tail -80 "$RUNNER_TEMP/backstage.log"
+              head -100 "$RUNNER_TEMP/backstage.log"
+              tail -35 "$RUNNER_TEMP/backstage.log"
               exit 1
             fi
             if ! kill -0 "$server" 2>/dev/null; then
-              tail -80 "$RUNNER_TEMP/backstage.log"
+              head -100 "$RUNNER_TEMP/backstage.log"
+              tail -35 "$RUNNER_TEMP/backstage.log"
               exit 1
             fi
             sleep 3
           done
-          tail -80 "$RUNNER_TEMP/backstage.log"
+          head -100 "$RUNNER_TEMP/backstage.log"
+              tail -35 "$RUNNER_TEMP/backstage.log"
           exit 1
