@@ -32,10 +32,10 @@ variable "grafana_admin_group_id" {
 variable "private_read" {
   description = "Só configure depois de o Gateway de leitura privado estar Programmed."
   type        = object({
-    alb_dns        = string
-    dns_zone       = string
-    query_hostname = string
-    accept_ram_invite= bool
+    alb_dns           = string
+    dns_zone          = string
+    query_hostname    = string
+    accept_ram_invite = bool
   })
   default = null
 

@@ -17,7 +17,7 @@ jobs:
       - name: Conferir a estrutura dos módulos e das raízes
         shell: bash
         run: |
-          terraform fmt -check -recursive foundation/modules foundation/stacks
+          terraform fmt -check -diff -recursive foundation/modules foundation/stacks
           shopt -s nullglob
           for dir in foundation/{modules,stacks}/*/; do
             sources=("$dir"*.tf)

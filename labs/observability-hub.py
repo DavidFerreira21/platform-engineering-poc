@@ -115,9 +115,9 @@ def configure_grafana(args, username, password):
                     "access": "proxy",
                     "url": f"https://aps-workspaces.{args.region}.amazonaws.com/workspaces/{args.amp_id}",
                     "jsonData": {
-                        "authType": "default", "defaultRegion": args.region,
-                        "assumeRoleArn": args.amp_role, "sigV4Auth": True, "sigV4Region": args.region,
-                        "sigV4AuthType": "default", "sigV4AssumeRoleArn": args.amp_role,
+                        "sigV4Auth": True, "sigV4AuthType": "default",
+                        "sigV4Region": args.region, "sigv4Service": "aps",
+                        "sigV4AssumeRoleArn": args.amp_role, "httpMethod": "POST",
                     },
                 })
                 return

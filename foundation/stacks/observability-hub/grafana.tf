@@ -4,8 +4,8 @@ resource "aws_iam_role" "workspace" {
 }
 
 resource "aws_iam_role_policy" "workspace_amp" {
-  name   = "assume-poc-uat-amp-reader"
-  role   = aws_iam_role.workspace.id
+  name = "assume-poc-uat-amp-reader"
+  role = aws_iam_role.workspace.id
   policy = jsonencode({
     Version   = "2012-10-17"
     Statement = [{ Effect = "Allow", Action = "sts:AssumeRole", Resource = aws_iam_role.uat_amp_reader.arn }]
@@ -13,8 +13,8 @@ resource "aws_iam_role_policy" "workspace_amp" {
 }
 
 resource "aws_iam_role" "uat_amp_reader" {
-  provider           = aws.uat
-  name               = "poc-observability-amp-reader"
+  provider = aws.uat
+  name     = "poc-observability-amp-reader"
   assume_role_policy = jsonencode({
     Version   = "2012-10-17"
     Statement = [{ Effect = "Allow", Action = "sts:AssumeRole", Principal = { AWS = aws_iam_role.workspace.arn } }]
@@ -25,7 +25,7 @@ resource "aws_iam_role_policy" "uat_amp_reader" {
   provider = aws.uat
   role     = aws_iam_role.uat_amp_reader.id
   name     = "query-uat-workspace-only"
-  policy   = jsonencode({
+  policy = jsonencode({
     Version   = "2012-10-17"
     Statement = [{
       Effect   = "Allow"
