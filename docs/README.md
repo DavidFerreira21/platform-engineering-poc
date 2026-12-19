@@ -12,6 +12,7 @@ A POC tem duas leituras complementares: a **arquitetura de plataforma** explica 
 | Contas, VPCs, clusters, buckets e conexões | [Infraestrutura AWS: Hub, Spoke UAT e rede](infrastructure/README.md) |
 | Como uma solicitação vira infraestrutura | [Fluxo do IaC Stack](flows/iacstack.md) e [contrato de execução](flows/iacstack-execution-contract.md) |
 | Como GitOps entrega recursos e apps | [GitOps](flows/gitops.md) e [Bridge entre Terraform, SSM e ESO](flows/gitops-bridge.md) |
+| Como domínios recebem recursos e separam PCI e Non-PCI | [Domínios na Experience Layer](experience-domains.md) |
 | Como métricas, logs e traces circulam | [Fluxo de observabilidade](flows/observability.md) |
 
 [Fundamentos de Engenharia de Plataforma](fundamentos/README.md) · [Decisões arquiteturais (ADRs)](adr/README.md)
