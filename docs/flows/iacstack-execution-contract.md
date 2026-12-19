@@ -8,7 +8,7 @@ A [CLI de execução](iacstack-execution-cli.md) é o cliente de referência no 
 
 ## Solicitação
 
-**Quem pede infraestrutura escreve apenas o CR `IaCStack`.** No exemplo abaixo, `sourceRef` aponta para a raiz Terraform do Simulator e `inputs` informa os dados que a pipeline espera.
+**Quem pede infraestrutura declara um CR `IaCStack` no Git.** O Argo CD sincroniza o manifesto; o controller acompanha o pedido e publica o andamento no `status` do CR. Este exemplo mínimo pede a stack de rede do Simulator: `sourceRef` aponta para a raiz Terraform, e `inputs` identifica o contexto autorizado que a pipeline espera.
 
 ```yaml
 apiVersion: iacstack.io/v1alpha1
@@ -25,7 +25,7 @@ spec:
     environment: simulator
 ```
 
-Não existe `moduleRef` nesse CR: `sourceRef` aponta para a stack, e o Terraform da stack chama os módulos. Veja o [manifesto completo](../../control-plane/iacstack/examples/simulator/stacks.yaml) e o [guia do padrão Terraform](../../foundation/terraform-pattern.md).
+Não existe `moduleRef` nesse CR: `sourceRef` aponta para a stack, e o Terraform da stack chama os módulos. Veja o [manifesto completo](../../control-plane/iacstack/examples/simulator/stacks.yaml), o [passo a passo para solicitar e acompanhar a stack](../../labs/apoio/iacstack-simulator.md) e o [guia do padrão Terraform](../../foundation/terraform-pattern.md).
 
 ### Da intenção declarada à tentativa
 
