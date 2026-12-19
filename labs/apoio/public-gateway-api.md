@@ -2,15 +2,14 @@
 
 ## Objetivo
 
-Usar a mesma `GatewayClass` do EKS Auto Mode para substituir as entradas de demonstração do Hub, PCI e Non-PCI. Esta etapa não publica serviços do Management nem modifica a ingestão OTLP. A entrada privada de leitura do Management é independente.
+Usar a mesma `GatewayClass` do EKS Auto Mode para substituir as entradas de demonstração de PCI e Non-PCI. Esta etapa não publica serviços do Management nem modifica a ingestão OTLP. A entrada privada de leitura do Management é independente.
 
 ## O que será feito
 
-A publicação é **opcional e manual** até o primeiro aceite na AWS. Não está no `make all`. O Gateway provisiona um ALB HTTPS com custo. Faturas e Ping permanecem privadas até escolher publicá-las. Use apenas dados fictícios, não abra interfaces de administração anonimamente e encerre a exposição no mesmo ciclo. O Argo Workflows continua com autenticação `client`; para essa interface, o renderizador exige CIDRs públicos restritos.
+A publicação é **opcional e manual** até o primeiro aceite na AWS. Não está no `make all`. O Gateway provisiona um ALB HTTPS com custo. Faturas e Ping permanecem privadas até escolher publicá-las. Use apenas dados fictícios, não abra interfaces de administração anonimamente e encerre a exposição no mesmo ciclo. O [Argo Workflows](argo-workflows-alb.md) usa Gateway por padrão no Hub e continua com autenticação `client`.
 
 | Alvo | Cluster | Namespace | Backend | Saúde |
 | --- | --- | --- | --- | --- |
-| `argo-workflows` | Hub | `argo-workflows` | `argo-workflows-server:2746` HTTPS | `/` |
 | `faturas` | Spoke PCI | `faturas` | `faturas:80` HTTP | `/ready` |
 | `ping` | Spoke Non-PCI | `ping` | `ping:80` HTTP | `/healthz` |
 
@@ -18,7 +17,7 @@ A publicação é **opcional e manual** até o primeiro aceite na AWS. Não est�
 
 Use o contexto do cluster correto e uma sessão AWS temporária da conta correspondente. Confirme identidade, região, custo e autorização. A publicação exige o [Gateway API habilitado no EKS Auto Mode](https://docs.aws.amazon.com/eks/latest/userguide/auto-configure-gateway-api.html), as CRDs padrão e AWS em `v1` e a classe `eks-auto-alb` com controller `eks.amazonaws.com/gateway-alb`. A classe só define o controller e não abre nenhuma rota por si.
 
-Para chegar aos clusters privados, use o [acesso administrativo da Spoke](spoke-apps-alb.md). Os comandos abaixo usam `k` como uma função do operador: `hub` para Argo Workflows, `uat_workload_kubectl pci` para Faturas e `uat_workload_kubectl nonpci` para Ping. Inicialize a sessão correspondente antes de usar a função.
+Para chegar aos clusters privados, use o [acesso administrativo da Spoke](spoke-apps-alb.md). Os comandos abaixo usam `k` como uma função do operador: `uat_workload_kubectl pci` para Faturas e `uat_workload_kubectl nonpci` para Ping. Inicialize a sessão correspondente antes de usar a função.
 
 ```bash
 k get gatewayclass eks-auto-alb
@@ -45,7 +44,7 @@ render
 render | k apply --dry-run=server -f -
 ```
 
-O teste acima confere apenas admissão e schema. Ele não confirma que a AWS aceitou TLS, listeners ou target groups. Para migrar um Ingress existente, teste o substituto em janela curta autorizada. Não deixe ambos ligados após o aceite; se abortar, remova **só** o Gateway novo. O `make argo-ui` e o `make apps-ui` ainda são o caminho legado; não os execute sobre o mesmo destino depois da troca.
+O teste acima confere apenas admissão e schema. Ele não confirma que a AWS aceitou TLS, listeners ou target groups. Para migrar um Ingress existente, teste o substituto em janela curta autorizada. Não deixe ambos ligados após o aceite; se abortar, remova **só** o Gateway novo. O `make apps-ui` ainda é o caminho legado; não o execute sobre o mesmo destino depois da troca.
 
 ### 3. Publicar e validar
 
@@ -62,11 +61,11 @@ k -n "$target" get httproute "$name" -o json | jq -e '
 k -n "$target" get gateway "$name" -o jsonpath='{.status.addresses[0].value}{"\n"}'
 ```
 
-Use o DNS retornado para criar o apontamento do hostname coberto pelo certificado, ou teste com `curl --connect-to "nome-do-certificado:443:DNS-do-ALB:443"` e a URL HTTPS do nome do certificado. Se o certificado for de laboratório, forneça a CA com `--cacert`. Confirme que o alvo saudável responde, que o Ping volta `pong` em `/healthz`, que Faturas abre em `/` e responde em `/ready`, ou que o Argo exige sessão para consultar a API. Se um CIDR foi restringido, valide também que outra origem não alcança o listener.
+Use o DNS retornado para criar o apontamento do hostname coberto pelo certificado, ou teste com `curl --connect-to "nome-do-certificado:443:DNS-do-ALB:443"` e a URL HTTPS do nome do certificado. Se o certificado for de laboratório, forneça a CA com `--cacert`. Confirme que o alvo saudável responde, que o Ping volta `pong` em `/healthz`, que Faturas abre em `/` e responde em `/ready`. Se um CIDR foi restringido, valide também que outra origem não alcança o listener.
 
 ## Resultado esperado e limpeza
 
-Cada destino tem uma rota HTTPS própria, sem mudar os Services. Confirme saúde, TLS e autenticação antes de retirar o Ingress anterior. Para as apps, use o [procedimento legado de remoção](spoke-apps-alb.md#desmontar); para o Argo Workflows, execute **só** a [remoção da interface legada](../../workflow-plane/argo-workflows/teardown.md#1-remover-o-endpoint-público-e-conferir-consumidores), sem desmontar o serviço.
+Cada destino tem uma rota HTTPS própria, sem mudar os Services. Confirme saúde, TLS e autenticação antes de retirar o Ingress anterior. Use o [procedimento legado de remoção](spoke-apps-alb.md#desmontar).
 
 Para remover a publicação nova, primeiro remova a rota, depois o Gateway com o controller ainda presente e, por último, as configurações AWS. Confira a ausência do ALB no ELBv2 antes de desmontar o cluster. Não remova finalizers nem a classe compartilhada durante essa limpeza.
 

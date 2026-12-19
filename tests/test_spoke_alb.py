@@ -88,11 +88,12 @@ class SpokeAlbTest(unittest.TestCase):
 
 
 class PublicGatewayTest(unittest.TestCase):
-    def render(self, target, cidr):
+    def render(self, target, cidr=None):
         return subprocess.run(
             ["python3", "labs/render-public-gateway.py", target,
              "--certificate-arn", "arn:aws:acm:us-east-1:111122223333:certificate/12345678-1234-1234-1234-123456789abc",
-             "--subnet", "subnet-00000001", "--subnet", "subnet-00000002", "--cidr", cidr],
+             *(["--subnet", "subnet-00000001", "--subnet", "subnet-00000002", "--cidr", cidr]
+               if cidr else ["--hub-defaults"])],
             cwd=ROOT, text=True, capture_output=True,
         )
 
@@ -115,11 +116,35 @@ class PublicGatewayTest(unittest.TestCase):
                 self.assertEqual(gateway["spec"]["gatewayClassName"], "eks-auto-alb")
                 self.assertEqual(gateway["spec"]["listeners"], [{
                     "name": "https", "protocol": "HTTPS", "port": 443,
+                    "tls": {"mode": "Terminate", "options": {
+                        "gateway.k8s.aws/certificate-arn": alb["spec"]["listenerConfigurations"][0]["defaultCertificate"],
+                    }},
                     "allowedRoutes": {"namespaces": {"from": "Same"}},
                 }])
                 self.assertEqual(route["spec"]["rules"], [{"backendRefs": [{"name": service, "port": port}]}])
 
-    def test_admin_never_allows_public_internet_without_cidr_restriction(self):
+    def test_hub_default_preserves_public_login_and_managed_subnet_discovery(self):
+        result = self.render("argo-workflows")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        _, alb, gateway, route = json.loads(result.stdout)["items"]
+        self.assertEqual(alb["spec"]["sourceRanges"], ["0.0.0.0/0"])
+        self.assertNotIn("loadBalancerSubnets", alb["spec"])
+        self.assertEqual(gateway["spec"]["listeners"][0]["protocol"], "HTTPS")
+        self.assertEqual(route["spec"]["rules"][0]["backendRefs"], [{"name": "argo-workflows-server", "port": 2746}])
+        self.assertNotEqual(self.render("ping").returncode, 0)
+
+    def test_default_argo_ui_uses_gateway_and_protects_legacy(self):
+        result = subprocess.run(["python3", "labs/run_steps.py", "--show", "argo-ui"],
+                                cwd=ROOT, capture_output=True, text=True, check=True)
+        script = result.stdout
+        self.assertLess(script.index("ARGO_UI_MIGRATION"), script.index("update-cluster-config"))
+        self.assertIn("render-public-gateway.py argo-workflows --hub-defaults", script)
+        self.assertIn("wait --for=condition=Programmed gateway/", script)
+        self.assertIn("--pinnedpubkey", script)
+        self.assertNotIn("delete application", script)
+        self.assertNotIn("argo-workflows-ui.yaml", script)
+
+    def test_custom_admin_input_requires_cidr_restriction(self):
         self.assertNotEqual(self.render("argo-workflows", "0.0.0.0/0").returncode, 0)
         self.assertNotEqual(self.render("management", "8.8.8.8/32").returncode, 0)
         self.assertEqual(self.render("ping", "0.0.0.0/0").returncode, 0)

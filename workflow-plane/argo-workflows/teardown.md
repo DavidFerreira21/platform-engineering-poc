@@ -19,7 +19,25 @@ hub -n contoso-bank-uat get deployment iacstack-controller-contoso-uat --ignore-
 hub -n argo-workflows get pvc
 ```
 
-Se publicou a interface, confira o escopo da Application e autorize a remoção em cascata apenas de `argo-workflows-ui`. Espere o EKS remover o ALB antes de desmontar a VPC. Preserve o Service interno. Em uma instalação anterior, confira o seletor do Service de preview e remova somente o recurso legado do lab.
+Se publicou pelo Gateway, remova primeiro a rota e o Gateway, com o controller ativo. Este trecho também serve de rollback sem tocar no Ingress antigo.
+
+```bash
+if hub get crd gateways.gateway.networking.k8s.io --ignore-not-found -o name | grep -q .; then
+  gateway=argo-workflows-gateway-ui
+  gateway_host="$(hub -n argo-workflows get gateway "$gateway" --ignore-not-found -o jsonpath='{.status.addresses[0].value}')"
+  hub -n argo-workflows delete httproute "$gateway" --ignore-not-found --wait=true --timeout=5m
+  hub -n argo-workflows delete gateway "$gateway" --ignore-not-found --wait=true --timeout=10m
+  hub -n argo-workflows delete loadbalancerconfiguration,targetgroupconfiguration "$gateway" --ignore-not-found
+  if [[ -n "$gateway_host" ]]; then
+    aws_hub elbv2 describe-load-balancers --output json |
+      jq -e --arg dns "$gateway_host" 'all(.LoadBalancers[]; .DNSName != $dns)'
+  fi
+fi
+```
+
+Se o ALB continuar no inventário, pare e repita a conferência antes de desmontar a VPC. Preserve a GatewayClass compartilhada e o Service interno.
+
+Para uma instalação **legada com Ingress**, confira o escopo da Application e autorize a remoção em cascata apenas de `argo-workflows-ui`. Espere o EKS remover o ALB antes de desmontar a VPC. Preserve o Service interno. Em uma instalação anterior, confira o seletor do Service de preview e remova somente o recurso legado do lab.
 
 ```bash
 hub -n argocd delete application argo-workflows-ui --ignore-not-found --wait=true --timeout=10m
