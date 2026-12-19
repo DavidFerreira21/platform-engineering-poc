@@ -140,7 +140,7 @@ database_input_with_source(cidr, source) := {
 		"resource_changes": [managed("module.database.aws_vpc_security_group_ingress_rule.postgresql[\"0\"]", "aws_vpc_security_group_ingress_rule", {"cidr_ipv4": cidr, "ip_protocol": "tcp", "from_port": 5432, "to_port": 5432})],
 		"planned_values": {"root_module": {"resources": [
 			{"mode": "data", "address": "data.aws_subnet.pci[\"0\"]", "values": {"id": "subnet-0", "cidr_block": client, "vpc_id": vpc}},
-			{"mode": "data", "address": "data.aws_ssm_parameter.vpc", "values": {"value": vpc}},
+			{"mode": "data", "address": "data.aws_ssm_parameter.vpc", "values": {"name": "/platform/entity-a/uat/network/vpc-id", "value": vpc}},
 			{"mode": "data", "address": "data.aws_ssm_parameter.pci_subnets", "values": {"name": source, "value": "subnet-0,subnet-1,subnet-2"}},
 		]}},
 	}),
@@ -154,6 +154,54 @@ test_database_ingress_must_match_pci_data if {
 	data.iacstack.decision.decision == "Deny" with input as database_input("10.81.96.0/20")
 	data.iacstack.decision.decision == "Deny" with input as database_input("0.0.0.0/0")
 	data.iacstack.decision.decision == "Deny" with input as database_input_with_source(client, "/platform/entity-a/uat/network/web-nonpci-subnet-ids")
+}
+
+database_refreshed := doc if {
+	original := json.unmarshal(database_input(client).document)
+	doc := {
+		"complete": true,
+		"resource_changes": original.resource_changes,
+		"planned_values": {"root_module": {}},
+		"configuration": {"root_module": {"resources": [
+			{"mode": "data", "address": "data.aws_subnet.pci"},
+			{"mode": "data", "address": "data.aws_ssm_parameter.vpc"},
+			{"mode": "data", "address": "data.aws_ssm_parameter.pci_subnets"},
+		]}},
+		"prior_state": {"values": original.planned_values},
+	}
+}
+
+database_plan(doc) := {"document": json.marshal(doc), "context": json.marshal(ctx("database"))}
+
+test_database_refreshed_pci_requires_approval if {
+	data.iacstack.decision.decision == "RequireApproval" with input as database_plan(database_refreshed)
+}
+
+test_database_rejects_stale_or_incomplete_evidence if {
+	doc := database_refreshed
+	pending := {"mode": "data", "type": "aws_subnet", "address": "data.aws_subnet.pci[\"0\"]", "change": {"actions": ["read"]}}
+	every patch in [
+		{"complete": false},
+		{"configuration": {"root_module": {"resources": []}}},
+		{"resource_changes": array.concat(doc.resource_changes, [pending])},
+		{"planned_values": {"root_module": {"resources": [pending]}}},
+		{"planned_values": {"root_module": {"resources": [doc.prior_state.values.root_module.resources[0]]}}},
+	] {
+		data.iacstack.decision.decision == "Deny" with input as database_plan(object.union(doc, patch))
+	}
+}
+
+test_database_rejects_wrong_refreshed_source if {
+	every change in [
+		{"path": "/prior_state/values/root_module/resources/0/values/cidr_block", "value": "10.81.96.0/20"},
+		{"path": "/prior_state/values/root_module/resources/0/values/vpc_id", "value": "vpc-other"},
+		{"path": "/prior_state/values/root_module/resources/0/values/id", "value": "subnet-other"},
+		{"path": "/prior_state/values/root_module/resources/1/values/name", "value": "/platform/entity-a/prod/network/vpc-id"},
+		{"path": "/prior_state/values/root_module/resources/2/values/name", "value": "/platform/entity-a/uat/network/web-nonpci-subnet-ids"},
+	] {
+		bad := json.patch(database_refreshed, [object.union(change, {"op": "replace"})])
+		data.iacstack.decision.decision == "Deny" with input as database_plan(bad)
+	}
 }
 
 test_bridge_keeps_public_lb_subnets_in_network_only if {
