@@ -21,7 +21,11 @@ jobs:
       - uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: ${{ (matrix.stack == 'iacstack-demo-ec2' || matrix.stack == 'database') && '1.13.5' || '1.10.5' }}
-      - run: terraform init -backend=false
+      - name: Inicializar sem alterar as versões registradas dos providers
+        run: |
+          lock=()
+          if [[ -f .terraform.lock.hcl ]]; then lock=(-lockfile=readonly); fi
+          terraform init -backend=false -input=false "${lock[@]}"
       - run: terraform validate
       - name: Testar a raiz sem AWS, quando houver testes
         run: if test -d tests; then terraform test; fi
