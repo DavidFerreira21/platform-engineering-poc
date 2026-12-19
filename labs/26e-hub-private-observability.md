@@ -58,15 +58,15 @@ kubectl --context "$MANAGEMENT_CONTEXT" -n observability get gateway uat-observa
 Na raiz Terraform do Lab 26d, configure `private_read` com o DNS real do ALB e o hostname do certificado. Para contas fora do mesmo compartilhamento Organizations, a opção `accept_ram_invite` aceita o convite apenas na conta do Hub. Revise o plano, incluindo as sub-redes privadas, a SG do endpoint restrita à do Grafana, a conta destinatária RAM e a associação do workspace à VPC. **Mantenha o caminho HTTPS do Hub para o AMP e STS** via egress existente autorizado ou endpoints explicitamente aprovados; o anexo VPC muda o caminho das fontes. Esta raiz não cria NAT e não abre acesso de entrada no workspace.
 
 ```bash
-terraform plan -var-file="$LAB_TFVARS" -out=26e.tfplan
+terraform plan -var-file="$LAB_TFVARS" -out="$LAB_PLAN_FILE"
 # Somente após aprovação do plano acima:
-terraform apply 26e.tfplan
+terraform apply "$LAB_PLAN_FILE"
 aws ec2 describe-vpc-endpoint-associations --profile "$HUB_PROFILE" --region "$LAB_REGION" \
   --vpc-endpoint-ids "$(terraform output -raw resource_endpoint_id)" \
-  --query 'VpcEndpointAssociations[].DnsEntry.DnsName'
+  --query 'VpcEndpointAssociations[].{Status:AssociatedResourceAccessibility,DNS:DnsEntry.DnsName}'
 ```
 
-Use o DNS **regional** retornado pela API como `endpoint_dns` no mesmo arquivo de variáveis. Revise e aplique novo plano explícito para criar a zona privada do Hub e o CNAME. Na raiz do repositório, sincronize os datasources e dashboards. `--secret-profile` usa a sessão SSO da UAT só para recuperar a credencial; as chamadas Grafana usam a conta do Hub.
+Só prossiga se a associação estiver `Accessible`. Use o DNS **regional** retornado pela API como `endpoint_dns` no mesmo arquivo de variáveis. Revise e aplique novo plano explícito para criar a zona privada do Hub e o CNAME. Na raiz do repositório, sincronize os datasources e dashboards. `--secret-profile` usa a sessão SSO da UAT só para recuperar a credencial; as chamadas Grafana usam a conta do Hub.
 
 ```bash
 python3 labs/observability-hub.py --profile "$HUB_PROFILE" --account "$HUB_ACCOUNT" --region "$LAB_REGION" \

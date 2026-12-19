@@ -8,6 +8,9 @@ spec:
   ipAddressType: ipv4
   sourceRanges: ${READ_SOURCE_RANGES}
   loadBalancerSubnets: ${READ_ALB_SUBNETS}
+  loadBalancerAttributes:
+    - key: routing.http.drop_invalid_header_fields.enabled
+      value: "true"
   listenerConfigurations:
     - protocolPort: HTTPS:443
       defaultCertificate: "${READ_ACM_ARN}"
@@ -32,6 +35,8 @@ spec:
       hostname: "${READ_HOSTNAME}"
       tls:
         mode: Terminate
+        options:
+          gateway.k8s.aws/certificate-arn: "${READ_ACM_ARN}"
       allowedRoutes:
         namespaces:
           from: Same

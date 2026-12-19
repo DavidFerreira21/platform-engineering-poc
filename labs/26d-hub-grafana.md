@@ -12,7 +12,7 @@ Esta etapa é **opt-in e cobrada**, fora de `make all`. Conclua 26a–26c; confi
 
 ### Provisionar o workspace
 
-Copie [lab.tfvars.example](../foundation/stacks/observability-hub/lab.tfvars.example) para um arquivo fora do Git e preencha com os valores **do Hub e da Spoke UAT verificados**, mantendo `private_read` e `endpoint_dns` desabilitados nesta etapa. Não exponha esse arquivo nem um plano ao público.
+Copie [lab.tfvars.example](../foundation/stacks/observability-hub/lab.tfvars.example) para um arquivo fora do Git e preencha com os valores **do Hub e da Spoke UAT verificados**, mantendo `private_read` e `endpoint_dns` desabilitados nesta etapa. Defina também `LAB_PLAN_FILE` como caminho absoluto e privado fora do Git. Não exponha os valores nem o plano ao público.
 
 No terminal autorizado, confira o resultado de cada STS com as contas no arquivo. Depois revise o plano salvo antes do apply. O plano inicial deve criar o workspace, duas roles dedicadas, associação de grupo e o security group do Hub, sem endpoint ou ACM novos.
 
@@ -21,9 +21,9 @@ aws sts get-caller-identity --profile "$HUB_PROFILE"
 aws sts get-caller-identity --profile "$UAT_PROFILE"
 cd foundation/stacks/observability-hub
 AWS_PROFILE="$HUB_PROFILE" terraform init -lockfile=readonly -backend-config="bucket=$HUB_STATE_BUCKET" -backend-config="region=$LAB_REGION" -backend-config="profile=$HUB_PROFILE"
-terraform plan -var-file="$LAB_TFVARS" -out=26d.tfplan
+terraform plan -var-file="$LAB_TFVARS" -out="$LAB_PLAN_FILE"
 # Somente após aprovação do plano acima:
-terraform apply 26d.tfplan
+terraform apply "$LAB_PLAN_FILE"
 terraform output
 ```
 
