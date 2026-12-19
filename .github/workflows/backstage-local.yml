@@ -46,9 +46,12 @@ jobs:
           if [[ -f yarn.lock ]]; then
             yarn install --immutable
             echo "generated=false" >> "$GITHUB_OUTPUT"
-          else
-            yarn install
+          elif [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF_NAME" == feat/backstage-s3-local ]]; then
+            YARN_ENABLE_IMMUTABLE_INSTALLS=false yarn install
             echo "generated=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "O push da branch de trabalho precisa gerar primeiro o lockfile." >&2
+            exit 1
           fi
       - name: Preserve the generated lock for review
         if: steps.install.outputs.generated == 'true'
