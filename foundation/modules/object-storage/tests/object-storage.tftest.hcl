@@ -5,7 +5,7 @@ mock_provider "aws" {
 }
 
 variables {
-  bucket_name = "entity-a-uat-111122223333-cartoes-faturas"
+  bucket_name = "contoso-bank-uat-111122223333-cartoes-faturas"
 }
 
 run "private_and_encrypted" {

@@ -8,7 +8,7 @@ module "eks_configuration" {
 }
 
 locals {
-  uat_lab               = var.entity == "entity-a" && var.environment == "uat"
+  uat_lab               = var.entity == "contoso-bank" && var.environment == "uat"
   management_config     = module.eks_configuration.values.eks
   management_version    = var.management_kubernetes_version != null ? var.management_kubernetes_version : try(local.management_config.kubernetesVersion, null)
   management_admin_role = var.management_admin_role_arn != null ? var.management_admin_role_arn : try(data.aws_iam_role.management_execution[0].tags["PlatformAdminRoleArn"], null)
@@ -51,5 +51,5 @@ resource "aws_eks_pod_identity_association" "eso" {
   cluster_name    = module.management.clusters.management.name
   namespace       = "external-secrets"
   service_account = "external-secrets"
-  role_arn        = "arn:aws:iam::${var.account_id}:role/entity-a-uat-eso"
+  role_arn        = "arn:aws:iam::${var.account_id}:role/contoso-bank-uat-eso"
 }

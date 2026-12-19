@@ -8,7 +8,7 @@ Provisionar pelo Hub as roles de runtime da UAT, em um state separado da rede e 
 
 ## O que será feito
 
-No Hub, o Contoso Bank usa o namespace `contoso-bank-uat`. O nome técnico da stack continua como prefixo do Workflow no Argo. A intenção [`entity-a-uat-iam`](../data-plane/entity-a/core-infrastructure/uat/iam/stack.yaml) cria as roles de serviço e de nós do EKS. A identidade de Cartões e Faturas, com acesso ao bucket e ao prefixo de faturas, fica para o CD; os nós não recebem acesso a esse bucket.
+No Hub, o Contoso Bank usa o namespace `contoso-bank-uat`. O nome técnico da stack continua como prefixo do Workflow no Argo. A intenção [`contoso-bank-uat-iam`](../data-plane/contoso-bank/core-infrastructure/uat/iam/stack.yaml) cria as roles de serviço e de nós do EKS. A identidade de Cartões e Faturas, com acesso ao bucket e ao prefixo de faturas, fica para o CD; os nós não recebem acesso a esse bucket.
 
 ### Pré-requisitos
 
@@ -22,19 +22,19 @@ No Hub, o Contoso Bank usa o namespace `contoso-bank-uat`. O nome técnico da st
 ```bash
 source labs/uat.sh
 uat_connect 13
-for role in TerraformClient TerraformExecution-entity-a-uat entity-a-uat-eso; do
+for role in TerraformClient TerraformExecution-contoso-bank-uat contoso-bank-uat-eso; do
   uat iam get-role --role-name "$role" --query Role.RoleName --output text
 done
 legacy="$(mktemp)"
 trap 'rm -f "$legacy"' EXIT
-if uat ssm get-parameter --name /platform/entity-a/uat/spoke-foundation/vpc-id > /dev/null 2>"$legacy"; then
+if uat ssm get-parameter --name /platform/contoso-bank/uat/spoke-foundation/vpc-id > /dev/null 2>"$legacy"; then
   echo 'A fundação antiga ainda consta no Bridge. Confira a revisão anterior antes de criar novos states.' >&2
   exit 1
 fi
 grep -q 'ParameterNotFound' "$legacy" || { cat "$legacy" >&2; exit 1; }
 hub -n "$UAT_STACK_NAMESPACE" get role,rolebinding iacstack-executor-claim
-uat_application entity-a-uat-iam
-uat_wait entity-a-uat-iam
+uat_application contoso-bank-uat-iam
+uat_wait contoso-bank-uat-iam
 ```
 
 ## Resultado esperado

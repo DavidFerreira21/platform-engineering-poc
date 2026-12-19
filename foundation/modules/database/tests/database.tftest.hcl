@@ -1,7 +1,7 @@
 mock_provider "aws" {}
 
 variables {
-  name                = "entity-a-uat-cartoes-faturas"
+  name                = "contoso-bank-uat-cartoes-faturas"
   database_subnet_ids = ["subnet-001", "subnet-002", "subnet-003"]
   vpc_id              = "vpc-001"
   client_subnet_cidrs = {

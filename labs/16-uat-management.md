@@ -18,7 +18,7 @@ Vamos configurar o Management como destino do Argo CD central e instalar nele o 
 source labs/uat.sh
 source labs/argocd-local.sh
 uat_connect 16
-uat_ready entity-a-uat-eks
+uat_ready contoso-bank-uat-eks
 uat_management apply -f foundation/stacks/eks/manifests/management-addons-rbac.yaml
 uat_management apply -f foundation/stacks/eks/manifests/small-nodepool.yaml
 repository="$(PYTHONPATH=labs python3 -Bc 'from check_config import origin_url; print(origin_url())')"
@@ -53,7 +53,7 @@ O Hub usa a conectividade gerenciada da capability para alcançar apenas o Manag
 
 ## Resultado esperado
 
-As Applications `uat-argocd` e `uat-eso` estão `Synced` e `Healthy` no Hub. No Management, o Argo CD local recebeu o cadastro de `entity-a-uat-pci` e `entity-a-uat-nonpci`. Nos três clusters UAT, a classe `eks-auto-alb` deve estar `Accepted`, sem um ALB novo. O registro não prova sincronização: o RBAC e os workloads de cada destino entram no [Lab 22](22-uat-faturas.md). O consumo de metadados pelo ESO segue no [Lab 17](17-uat-bridge.md).
+As Applications `uat-argocd` e `uat-eso` estão `Synced` e `Healthy` no Hub. No Management, o Argo CD local recebeu o cadastro de `contoso-bank-uat-pci` e `contoso-bank-uat-nonpci`. Nos três clusters UAT, a classe `eks-auto-alb` deve estar `Accepted`, sem um ALB novo. O registro não prova sincronização: o RBAC e os workloads de cada destino entram no [Lab 22](22-uat-faturas.md). O consumo de metadados pelo ESO segue no [Lab 17](17-uat-bridge.md).
 
 ## O que observar
 

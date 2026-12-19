@@ -7,9 +7,9 @@ faturas_deploy_identity() {
     printf '%s\n' 'Execute uat_connect e confira o profile UAT antes de configurar Pod Identity.' >&2
     return 1
   fi
-  expected_bucket="entity-a-uat-${uat_account}-cartoes-faturas"
+  expected_bucket="contoso-bank-uat-${uat_account}-cartoes-faturas"
   bucket="$(uat ssm get-parameter \
-    --name /platform/entity-a/uat/faturas-s3/bucket-name \
+    --name /platform/contoso-bank/uat/faturas-s3/bucket-name \
     --query Parameter.Value --output text)" || return 1
   if [[ "$bucket" != "$expected_bucket" ]]; then
     printf '%s\n' 'O nome do bucket no Bridge não corresponde ao destino UAT esperado.' >&2
@@ -19,7 +19,7 @@ faturas_deploy_identity() {
   # O ARN é metadado do cluster. Este comando não lê a credencial.
   prefix="arn:aws:secretsmanager:us-east-1:${uat_account}:secret:"
   secret_arn="$(uat rds describe-db-clusters \
-    --db-cluster-identifier entity-a-uat-cartoes-faturas \
+    --db-cluster-identifier contoso-bank-uat-cartoes-faturas \
     --query 'DBClusters[0].MasterUserSecret.SecretArn' --output text)" || return 1
   secret_name="${secret_arn#"$prefix"}"
   if [[ "$secret_name" == "$secret_arn" ||
@@ -29,7 +29,7 @@ faturas_deploy_identity() {
   fi
 
   bridge_secret_arn="$(uat ssm get-parameter \
-    --name /platform/entity-a/uat/faturas-database/credentials-secret-arn \
+    --name /platform/contoso-bank/uat/faturas-database/credentials-secret-arn \
     --query Parameter.Value --output text)" || return 1
   if [[ "$bridge_secret_arn" != "$secret_arn" ]]; then
     printf '%s\n' 'O ARN do Bridge não corresponde ao segredo gerenciado pelo cluster Aurora.' >&2
@@ -37,7 +37,7 @@ faturas_deploy_identity() {
   fi
 
   uat cloudformation deploy \
-    --stack-name entity-a-uat-faturas-identity \
+    --stack-name contoso-bank-uat-faturas-identity \
     --template-file foundation/iam/faturas/pod-identity.yaml \
     --parameter-overrides "AuroraManagedSecretName=$secret_name" \
     --capabilities CAPABILITY_NAMED_IAM --no-fail-on-empty-changeset || return 1

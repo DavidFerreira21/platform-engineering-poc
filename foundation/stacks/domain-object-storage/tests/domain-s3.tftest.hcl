@@ -5,7 +5,7 @@ mock_provider "aws" {
 }
 
 variables {
-  entity      = "entity-a"
+  entity      = "contoso-bank"
   environment = "uat"
   region      = "us-east-1"
   account_id  = "892639601999"
@@ -24,14 +24,14 @@ run "faturas_pci" {
   }
 
   assert {
-    condition     = output.bucket_name == "iacd-892639601999-${substr(sha256(jsonencode(["entity-a", "uat", "faturas", "pci", "object-storage", "default"])), 0, 32)}"
+    condition     = output.bucket_name == "iacd-892639601999-${substr(sha256(jsonencode(["contoso-bank", "uat", "faturas", "pci", "object-storage", "default"])), 0, 32)}"
     error_message = "Nome ou identidade do bucket divergente."
   }
 
   assert {
     condition = tomap(output.bridge_parameter_names) == tomap({
-      "bucket-name" = "/platform/entity-a/uat/domains/faturas/pci/object-storage/default/bucket-name"
-      "region"      = "/platform/entity-a/uat/domains/faturas/pci/object-storage/default/region"
+      "bucket-name" = "/platform/contoso-bank/uat/domains/faturas/pci/object-storage/default/bucket-name"
+      "region"      = "/platform/contoso-bank/uat/domains/faturas/pci/object-storage/default/region"
     })
     error_message = "Bridge não deve herdar os aliases históricos de Faturas."
   }
@@ -47,14 +47,14 @@ run "faturas_non_pci" {
   }
 
   assert {
-    condition     = output.bucket_name == "iacd-892639601999-${substr(sha256(jsonencode(["entity-a", "uat", "faturas", "non-pci", "object-storage", "default"])), 0, 32)}"
+    condition     = output.bucket_name == "iacd-892639601999-${substr(sha256(jsonencode(["contoso-bank", "uat", "faturas", "non-pci", "object-storage", "default"])), 0, 32)}"
     error_message = "Nome ou identidade do bucket divergente."
   }
 
   assert {
     condition = tomap(output.bridge_parameter_names) == tomap({
-      "bucket-name" = "/platform/entity-a/uat/domains/faturas/non-pci/object-storage/default/bucket-name"
-      "region"      = "/platform/entity-a/uat/domains/faturas/non-pci/object-storage/default/region"
+      "bucket-name" = "/platform/contoso-bank/uat/domains/faturas/non-pci/object-storage/default/bucket-name"
+      "region"      = "/platform/contoso-bank/uat/domains/faturas/non-pci/object-storage/default/region"
     })
     error_message = "Bridge não deve herdar os aliases históricos de Faturas."
   }
@@ -75,14 +75,14 @@ run "faturas_extra" {
   }
 
   assert {
-    condition     = output.bucket_name == "iacd-892639601999-${substr(sha256(jsonencode(["entity-a", "uat", "faturas", "non-pci", "object-storage", "relatorios"])), 0, 32)}"
+    condition     = output.bucket_name == "iacd-892639601999-${substr(sha256(jsonencode(["contoso-bank", "uat", "faturas", "non-pci", "object-storage", "relatorios"])), 0, 32)}"
     error_message = "Nome ou identidade do bucket divergente."
   }
 
   assert {
     condition = tomap(output.bridge_parameter_names) == tomap({
-      "bucket-name" = "/platform/entity-a/uat/domains/faturas/non-pci/object-storage/relatorios/bucket-name"
-      "region"      = "/platform/entity-a/uat/domains/faturas/non-pci/object-storage/relatorios/region"
+      "bucket-name" = "/platform/contoso-bank/uat/domains/faturas/non-pci/object-storage/relatorios/bucket-name"
+      "region"      = "/platform/contoso-bank/uat/domains/faturas/non-pci/object-storage/relatorios/region"
     })
     error_message = "Bridge não deve herdar os aliases históricos de Faturas."
   }

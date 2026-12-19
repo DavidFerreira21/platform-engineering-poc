@@ -55,7 +55,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(count_over_time({k8s_cluster_name=\"entity-a-uat-nonpci\",k8s_namespace_name=\"ping\"} |= \"check=ping result=pong\" [$__range]))",
+          "expr": "sum(count_over_time({k8s_cluster_name=\"contoso-bank-uat-nonpci\",k8s_namespace_name=\"ping\"} |= \"check=ping result=pong\" [$__range]))",
           "queryType": "instant",
           "datasource": {
             "type": "loki",
@@ -105,7 +105,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "{k8s_cluster_name=\"entity-a-uat-nonpci\",k8s_namespace_name=\"ping\"} |= \"check=ping result=pong\"",
+          "expr": "{k8s_cluster_name=\"contoso-bank-uat-nonpci\",k8s_namespace_name=\"ping\"} |= \"check=ping result=pong\"",
           "queryType": "range",
           "datasource": {
             "type": "loki",

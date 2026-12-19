@@ -3,7 +3,7 @@ UAT_STACK_NAMESPACE=contoso-bank-uat
 source labs/hub.sh
 
 uat() {
-  aws --profile entity-a-uat --region us-east-1 --no-cli-pager "$@"
+  aws --profile contoso-bank-uat --region us-east-1 --no-cli-pager "$@"
 }
 
 uat_connect() {
@@ -12,9 +12,9 @@ uat_connect() {
   hub_check_contoso_cutover || return 1
   revision="$(git rev-parse HEAD)" || return 1
   uat_account="$(uat sts get-caller-identity --query Account --output text)" || return 1
-  expected="$(python3 -c 'import yaml; c=yaml.safe_load(open("foundation/config/common.yaml"))["entities"]["entity-a"]["environments"]["uat"]; print(c["accountId"], c["region"])')" || return 1
+  expected="$(python3 -c 'import yaml; c=yaml.safe_load(open("foundation/config/common.yaml"))["entities"]["contoso-bank"]["environments"]["uat"]; print(c["accountId"], c["region"])')" || return 1
   [[ "$uat_account us-east-1" == "$expected" ]] || { echo 'Conta ou região UAT incorreta.' >&2; return 1; }
-  management_arn="arn:aws:eks:us-east-1:$uat_account:cluster/entity-a-uat-management"
+  management_arn="arn:aws:eks:us-east-1:$uat_account:cluster/contoso-bank-uat-management"
   hub -n argocd get application iacstack-pipeline -o json |
     jq -e --arg sha "$revision" '.status.sync.revisions == [$sha, $sha]' >/dev/null ||
     { echo 'Confira a revisão da pipeline. Para atualizar, drene as execuções e siga o Lab 04.' >&2; return 1; }
@@ -49,7 +49,7 @@ uat_management() (
   local temporary
   temporary="$(mktemp -d)"
   trap 'rm -f "$temporary/config" "$temporary/config.tmp" && rmdir "$temporary"' EXIT
-  uat eks update-kubeconfig --name entity-a-uat-management --dry-run \
+  uat eks update-kubeconfig --name contoso-bank-uat-management --dry-run \
     --kubeconfig "$temporary/config" > "$temporary/config.tmp"
   mv "$temporary/config.tmp" "$temporary/config"
   kubectl --kubeconfig "$temporary/config" --context "$management_arn" "$@"
@@ -89,8 +89,8 @@ uat_local_application() {
 
 uat_local_workload_projects() {
   local repository="$1" pci_endpoint nonpci_endpoint endpoint
-  pci_endpoint="$(uat_management -n argocd get secret entity-a-uat-pci -o jsonpath='{.data.server}' | base64 --decode)"
-  nonpci_endpoint="$(uat_management -n argocd get secret entity-a-uat-nonpci -o jsonpath='{.data.server}' | base64 --decode)"
+  pci_endpoint="$(uat_management -n argocd get secret contoso-bank-uat-pci -o jsonpath='{.data.server}' | base64 --decode)"
+  nonpci_endpoint="$(uat_management -n argocd get secret contoso-bank-uat-nonpci -o jsonpath='{.data.server}' | base64 --decode)"
   for endpoint in "$pci_endpoint" "$nonpci_endpoint"; do
     [[ "$endpoint" =~ ^https://[A-Za-z0-9.-]+[.](eks[.]amazonaws[.]com|api[.]aws)$ ]] || return 1
   done

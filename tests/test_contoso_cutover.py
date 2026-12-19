@@ -31,15 +31,15 @@ hub_check_contoso_cutover
         )
 
     def workflow(self, namespace, phase="Running"):
-        return {"metadata": {"name": "entity-a-uat-network-123", "labels": {
-            "iacstack.io/stack-name": "entity-a-uat-network",
+        return {"metadata": {"name": "contoso-bank-uat-network-123", "labels": {
+            "iacstack.io/stack-name": "contoso-bank-uat-network",
         }}, "status": {"phase": phase}, "spec": {"arguments": {"parameters": [
             {"name": "intent", "value": json.dumps({"intent": {"namespace": namespace}})},
         ]}}}
 
     def test_old_stack_or_application_blocks_even_without_workflow(self):
-        self.assertNotEqual(self.check(stacks=[{"metadata": {"name": "entity-a-uat-iam"}}]).returncode, 0)
-        app = {"metadata": {"name": "entity-a-uat-network"},
+        self.assertNotEqual(self.check(stacks=[{"metadata": {"name": "contoso-bank-uat-iam"}}]).returncode, 0)
+        app = {"metadata": {"name": "contoso-bank-uat-network"},
                "spec": {"destination": {"namespace": "platform-system"}}}
         self.assertNotEqual(self.check(applications=[app]).returncode, 0)
         app["spec"]["destination"]["namespace"] = "contoso-bank-uat"

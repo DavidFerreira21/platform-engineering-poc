@@ -16,7 +16,7 @@ module "network" {
   name   = local.name
   azs    = var.azs != null ? var.azs : local.config.azs
   config = merge(local.config, {
-    publicLoadBalancerSubnets = var.entity == "entity-a" && var.environment == "uat" && try(local.config.publicLoadBalancerSubnets, false)
+    publicLoadBalancerSubnets = var.entity == "contoso-bank" && var.environment == "uat" && try(local.config.publicLoadBalancerSubnets, false)
   })
 }
 

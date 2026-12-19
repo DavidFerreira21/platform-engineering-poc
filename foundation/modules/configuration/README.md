@@ -11,7 +11,7 @@ module "configuration" {
   source      = "../../modules/configuration"
   config_root = abspath("${path.module}/../../config")
   stack       = "network"
-  entity      = "entity-a"
+  entity      = "contoso-bank"
   environment = "uat"
 }
 ```

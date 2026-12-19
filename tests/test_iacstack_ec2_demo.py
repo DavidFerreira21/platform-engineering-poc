@@ -55,7 +55,7 @@ class DemoTest(unittest.TestCase):
         self.assertTrue(target["backend"]["use_lockfile"])
         self.assertTrue(target["backend"]["key"].endswith("/platform/hub/iacstack-demo-ec2/terraform.tfstate"))
         with self.assertRaises(ValueError):
-            resolver.resolve(common, platform, "entity-a", "uat", "iacstack-demo-ec2")
+            resolver.resolve(common, platform, "contoso-bank", "uat", "iacstack-demo-ec2")
 
     def test_policy_review_contains_no_raw_plan_payload(self):
         raw = subprocess.check_output(["python3", str(WF / "render-policy-review.py"),

@@ -2,8 +2,8 @@
 # O relay só transporta TLS; a autenticação AWS do operador fica no cliente.
 _uat_workload_open() {
   local target="$1" name description hostname code port
-  case "$target" in pci|nonpci) name="entity-a-uat-$target";; *) return 1;; esac
-  [[ "${uat_account:-}" =~ ^[0-9]{12}$ && "${management_arn:-}" == "arn:aws:eks:us-east-1:${uat_account}:cluster/entity-a-uat-management" ]] || return 1
+  case "$target" in pci|nonpci) name="contoso-bank-uat-$target";; *) return 1;; esac
+  [[ "${uat_account:-}" =~ ^[0-9]{12}$ && "${management_arn:-}" == "arn:aws:eks:us-east-1:${uat_account}:cluster/contoso-bank-uat-management" ]] || return 1
   workload_cluster_arn="arn:aws:eks:us-east-1:$uat_account:cluster/$name"
   description="$(uat eks describe-cluster --name "$name" --output json)" || return 1
   hostname="$(jq -er --arg arn "$workload_cluster_arn" '
@@ -13,7 +13,7 @@ _uat_workload_open() {
   ' <<< "$description")" || { echo 'API EKS de workload privada não confirmada.' >&2; return 1; }
 
   workload_dir="$(mktemp -d)" || return 1
-  uat eks update-kubeconfig --name entity-a-uat-management --dry-run \
+  uat eks update-kubeconfig --name contoso-bank-uat-management --dry-run \
     --kubeconfig "$workload_dir/management.empty" > "$workload_dir/management" || return 1
   uat eks update-kubeconfig --name "$name" --dry-run \
     --kubeconfig "$workload_dir/workload.empty" > "$workload_dir/workload" || return 1

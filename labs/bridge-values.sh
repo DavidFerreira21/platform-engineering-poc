@@ -3,7 +3,7 @@
 uat_bridge_check_metadata() (
   set +x
   set -euo pipefail
-  local secret="$1" stem="/platform/entity-a/uat" group tuple key parameter
+  local secret="$1" stem="/platform/contoso-bank/uat" group tuple key parameter
   local template='{' mapping='{}' ssm materialized mismatches
   local -a fields=() paths=()
 

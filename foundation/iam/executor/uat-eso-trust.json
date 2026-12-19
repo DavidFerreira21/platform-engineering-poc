@@ -5,8 +5,8 @@
     "Principal": {"Service": "pods.eks.amazonaws.com"},
     "Action": ["sts:AssumeRole", "sts:TagSession"],
     "Condition": {"StringEquals": {
-      "aws:RequestTag/eks-cluster-arn": "arn:aws:eks:us-east-1:UAT_ACCOUNT:cluster/entity-a-uat-management",
-      "aws:RequestTag/eks-cluster-name": "entity-a-uat-management",
+      "aws:RequestTag/eks-cluster-arn": "arn:aws:eks:us-east-1:UAT_ACCOUNT:cluster/contoso-bank-uat-management",
+      "aws:RequestTag/eks-cluster-name": "contoso-bank-uat-management",
       "aws:RequestTag/kubernetes-namespace": "external-secrets",
       "aws:RequestTag/kubernetes-service-account": "external-secrets"
     }}

@@ -57,7 +57,7 @@ spec:
     repository: https://github.com/DavidFerreira21/platform-engineering-poc.git
     path: foundation/stacks/simulator
   inputs:
-    entity: entity-a
+    entity: contoso-bank
     environment: simulator
   reconciliation:
     driftCheckInterval: 45s
@@ -71,7 +71,7 @@ spec:
 - `sourceRef.repository` identifica a origem e `sourceRef.path` aponta para a raiz da stack. O controller encaminha o mapa opcional de strings `inputs` ao workflow. Na pipeline desta POC, o perfil autorizado usa `entity` e `environment` para resolver Configuration, backend, variáveis e perfil OPA. Outras integrações podem definir suas próprias chaves de entrada. [Perfil do Simulator](../../workflow-plane/argo-workflows/iacstack/simulator.json)
 - A pipeline resolve `sourceRef.version` para um commit imutável. Quando a origem coincide com o repositório GitOps configurado, `latest` usa o SHA da Application. Sem essa revisão ou para outra origem previamente autorizada, `latest` resolve `HEAD`. Versões explícitas aceitam referência Git válida, incluindo SHA, branch e tag. A pipeline busca a mesma revisão para código e configuração e confere o checkout. [Pipeline](../../workflow-plane/argo-workflows/iacstack/pipeline.sh)
 - O controller considera o UID, a geração e a revisão GitOps na intenção. Um commit que muda apenas YAML pode iniciar outro plan após o sync, porque a anotação muda mesmo com o mesmo `metadata.generation`.
-- A raiz Terraform consome o módulo genérico Configuration. O Simulator usa `network.yaml` com o perfil de dados `entity-a/uat` para o destino lógico `entity-a/simulator`. Os arquivos são compostos na ordem global → entidade → ambiente. A camada mais específica substitui escalares e listas, e objetos são mesclados recursivamente. [Raiz do Simulator](../../foundation/stacks/simulator/main.tf) · [Configuration](../../foundation/README.md#configuration)
+- A raiz Terraform consome o módulo genérico Configuration. O Simulator usa `network.yaml` com o perfil de dados `contoso-bank/uat` para o destino lógico `contoso-bank/simulator`. Os arquivos são compostos na ordem global → entidade → ambiente. A camada mais específica substitui escalares e listas, e objetos são mesclados recursivamente. [Raiz do Simulator](../../foundation/stacks/simulator/main.tf) · [Configuration](../../foundation/README.md#configuration)
 
 ## 3. Pipeline e aprovação
 
@@ -109,11 +109,11 @@ A saída de revisão vem de `terraform show -no-color` ou `tofu show -no-color` 
 
 O claim registrado pela CLI marca a aquisição da autorização para iniciar o apply no CR. [Pipeline](../../workflow-plane/argo-workflows/iacstack/pipeline.sh) · [Controller](https://github.com/iacstack/iac-stack-controller/blob/v0.1.0/internal/controller/reconciler.go)
 
-As stacks UAT do Contoso Bank declaram `entity: contoso-bank` e `environment: uat` e ficam em `contoso-bank-uat` no Hub. O [Lab 13](../../labs/13-uat-iam.md) usa esse recorte; o Simulator permanece em `platform-system`. Ambos executam Workflows em `argo-workflows`. O ID técnico `entity-a` preserva as chaves de state e os nomes AWS.
+As stacks UAT do Contoso Bank declaram `entity: contoso-bank` e `environment: uat` e ficam em `contoso-bank-uat` no Hub. O [Lab 13](../../labs/13-uat-iam.md) usa esse recorte; o Simulator permanece em `platform-system`. Ambos executam Workflows em `argo-workflows`. O ID `contoso-bank` determina as chaves de state, os prefixos SSM e os nomes AWS da montagem atual. Não existe mapeamento de alias para uma instalação anterior.
 
 ## 4. Gatilhos, drift e concorrência
 
-Na lista do Argo Workflows, cada tentativa começa com o nome do IaCStack, como `entity-a-uat-network-95fa9fa945dd3c0c-2`. O sufixo distingue a intenção e a sequência da tentativa. Consulte `status.execution.workflow` para obter o nome completo da execução registrada no CR.
+Na lista do Argo Workflows, cada tentativa começa com o nome do IaCStack, como `contoso-bank-uat-network-95fa9fa945dd3c0c-2`. O sufixo distingue a intenção e a sequência da tentativa. Consulte `status.execution.workflow` para obter o nome completo da execução registrada no CR.
 
 | `status.execution.trigger` | Quando o controller agenda |
 | --- | --- |

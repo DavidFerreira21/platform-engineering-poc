@@ -8,7 +8,7 @@ spec:
     repository: https://github.com/DavidFerreira21/platform-engineering-poc.git
     path: foundation/stacks/simulator
   inputs:
-    entity: entity-a
+    entity: contoso-bank
     environment: simulator
   reconciliation:
     driftCheckInterval: 45s
@@ -27,7 +27,7 @@ spec:
     repository: https://github.com/DavidFerreira21/platform-engineering-poc.git
     path: foundation/stacks/simulator
   inputs:
-    entity: entity-a
+    entity: contoso-bank
     environment: simulator
   suspend: true
   dependsOn:

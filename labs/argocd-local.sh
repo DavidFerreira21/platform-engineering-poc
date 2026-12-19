@@ -7,7 +7,7 @@
 uat_argocd_local_identity() {
   [[ "${uat_account:-}" =~ ^[0-9]{12}$ ]] || { echo 'Execute uat_connect e confira a UAT.' >&2; return 1; }
   uat cloudformation deploy \
-    --stack-name entity-a-uat-argocd-local-identity \
+    --stack-name contoso-bank-uat-argocd-local-identity \
     --template-file foundation/iam/argocd-local/pod-identity.yaml \
     --capabilities CAPABILITY_NAMED_IAM --no-fail-on-empty-changeset
 }
@@ -25,10 +25,10 @@ uat_argocd_local_clusters() (
       pci) project=faturas-uat ;;
       nonpci) project=ping-uat ;;
     esac
-    prefix="/platform/entity-a/uat/eks/$profile"
+    prefix="/platform/contoso-bank/uat/eks/$profile"
     name="$(uat ssm get-parameter --name "$prefix/cluster-name" --query Parameter.Value --output text)" || exit 1
     endpoint="$(uat ssm get-parameter --name "$prefix/cluster-endpoint" --query Parameter.Value --output text)" || exit 1
-    [[ "$name" == "entity-a-uat-$profile" ]] || { echo "Nome inesperado no Bridge para $profile." >&2; exit 1; }
+    [[ "$name" == "contoso-bank-uat-$profile" ]] || { echo "Nome inesperado no Bridge para $profile." >&2; exit 1; }
     cluster="$(uat eks describe-cluster --name "$name" --output json)" || exit 1
     # Compare ARN, endpoint, API privada e status; a CA oficial fica só no cluster.
     ca="$(jq -er --arg endpoint "$endpoint" --arg arn "arn:aws:eks:us-east-1:$uat_account:cluster/$name" '
@@ -39,7 +39,7 @@ uat_argocd_local_clusters() (
     ' <<< "$cluster")" || { echo "Bridge diverge do EKS privado para $name." >&2; exit 1; }
     config="$(jq -n \
       --arg cluster_resources "$cluster_resources" --arg name "$name" --arg endpoint "$endpoint" --arg ca "$ca" --arg ns "$ns" --arg project "$project" \
-      --arg role "arn:aws:iam::$uat_account:role/entity-a-uat-argocd-$profile" --arg profile "$profile" '
+      --arg role "arn:aws:iam::$uat_account:role/contoso-bank-uat-argocd-$profile" --arg profile "$profile" '
       {
         apiVersion:"v1",kind:"Secret",type:"Opaque",
         metadata:{name:$name,namespace:"argocd",labels:{

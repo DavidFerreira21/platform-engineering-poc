@@ -20,14 +20,14 @@ role, bucket de estado, caminho de código, política ou versão arbitrários.
 A revisão confiável vem do registro, **não** da anotação GitOps do CR.
 As validações de origem e contexto rejeitam o pedido antes de consultar a AWS.
 
-Para `entity-a / uat / compras / non-pci / object-storage / dedicado`:
+Para `contoso-bank / uat / compras / non-pci / object-storage / dedicado`:
 
-- Stack: `entity-a--uat--compras--non-pci--object-storage--dedicado`.
-- Chave de estado: `backend/entity-a/uat/domains/compras/non-pci/object-storage/dedicado/terraform.tfstate`.
-- Bridge: `/platform/entity-a/uat/domains/compras/non-pci/object-storage/dedicado`.
+- Stack: `contoso-bank--uat--compras--non-pci--object-storage--dedicado`.
+- Chave de estado: `backend/contoso-bank/uat/domains/compras/non-pci/object-storage/dedicado/terraform.tfstate`.
+- Bridge: `/platform/contoso-bank/uat/domains/compras/non-pci/object-storage/dedicado`.
 - Role de destino: `TerraformDomain-<32 caracteres hexadecimais>`, com prefixo
   de SHA-256 do array JSON compacto
-  `["entity-a","uat","compras","non-pci","object-storage","dedicado"]`.
+  `["contoso-bank","uat","compras","non-pci","object-storage","dedicado"]`.
 
 O bucket, a região do backend e a conta de destino continuam no cadastro
 confiável. O nome físico e as tags do recurso são calculados na raiz

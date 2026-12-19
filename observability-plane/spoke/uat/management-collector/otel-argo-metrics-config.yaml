@@ -12,7 +12,7 @@ receivers:
           scrape_interval: 30s
           static_configs:
             - targets: [argocd-application-controller-metrics.argocd.svc.cluster.local:8082]
-              labels: {cluster: entity-a-uat-management, environment: uat}
+              labels: {cluster: contoso-bank-uat-management, environment: uat}
 exporters:
   prometheusremotewrite/amp:
     endpoint: ${env:AMP_REMOTE_WRITE_URL}
@@ -24,7 +24,7 @@ processors:
     limit_mib: 190
   resource/cluster:
     attributes:
-      - {key: k8s.cluster.name, value: entity-a-uat-management, action: upsert}
+      - {key: k8s.cluster.name, value: contoso-bank-uat-management, action: upsert}
       - {key: deployment.environment.name, value: uat, action: upsert}
   batch: {}
 service:

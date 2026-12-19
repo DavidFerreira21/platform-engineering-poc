@@ -1,7 +1,7 @@
 mock_provider "aws" {}
 
 variables {
-  prefix = "/platform/entity-a/uat/network"
+  prefix = "/platform/contoso-bank/uat/network"
   parameters = {
     "vpc-id"                = "vpc-1234"
     "web-nonpci-subnet-ids" = "subnet-a,subnet-b,subnet-c"
@@ -29,7 +29,7 @@ run "publish_selected_parameters" {
   }
 
   assert {
-    condition     = aws_ssm_parameter.this["vpc-id"].name == "/platform/entity-a/uat/network/vpc-id" && aws_ssm_parameter.this["vpc-id"].value == "vpc-1234" && aws_ssm_parameter.this["vpc-id"].type == "String"
+    condition     = aws_ssm_parameter.this["vpc-id"].name == "/platform/contoso-bank/uat/network/vpc-id" && aws_ssm_parameter.this["vpc-id"].value == "vpc-1234" && aws_ssm_parameter.this["vpc-id"].type == "String"
     error_message = "Nome, tipo ou valor incorreto."
   }
 }
@@ -76,7 +76,7 @@ run "invalid_relative_key" {
 run "invalid_prefix" {
   command = plan
   variables {
-    prefix = "/platform/entity-a/uat/network/"
+    prefix = "/platform/contoso-bank/uat/network/"
   }
   expect_failures = [var.prefix]
 }

@@ -8,7 +8,7 @@ Provisionar um Aurora PostgreSQL privado para a aplicação fictícia Cartões e
 
 ## O que será feito
 
-O Argo CD central sincroniza a intenção de Database no Hub. O IaC Stack executa Terraform na conta UAT com state próprio e aprovação humana. A [intenção](../data-plane/entity-a/domains/faturas/uat/infrastructure/database/stack.yaml) aponta para uma raiz que lê a VPC e as sub-redes publicadas pela stack Network. Um único writer `db.t3.medium` roda nas sub-redes privadas de banco. O Security Group aceita PostgreSQL apenas dos CIDRs PCI daquele ambiente.
+O Argo CD central sincroniza a intenção de Database no Hub. O IaC Stack executa Terraform na conta UAT com state próprio e aprovação humana. A [intenção](../data-plane/contoso-bank/domains/faturas/uat/infrastructure/database/stack.yaml) aponta para uma raiz que lê a VPC e as sub-redes publicadas pela stack Network. Um único writer `db.t3.medium` roda nas sub-redes privadas de banco. O Security Group aceita PostgreSQL apenas dos CIDRs PCI daquele ambiente.
 
 **Esta etapa tem custo.** Verifique a tarifa provisionada do writer, do armazenamento, do I/O e do Secrets Manager antes de aprovar. O tamanho pedido não muda automaticamente para uma classe mais cara. A [matriz da AWS](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Concepts.DBInstanceClass.SupportAurora.html) inclui `db.t3.medium` para Aurora PostgreSQL 17.4 ou superior. Na conta/região de destino, confirme se Aurora PostgreSQL 17.11 com `db.t3.medium` está disponível; se não estiver, não aprove o plano até revisar a combinação.
 
@@ -25,16 +25,16 @@ Conclua a [Etapa 17](17-uat-bridge.md) para possuir um SecretStore do ESO pronto
 ```bash
 source labs/uat.sh
 uat_connect 21
-uat_ready entity-a-uat-network
-uat_application entity-a-uat-database
-uat_wait entity-a-uat-database
+uat_ready contoso-bank-uat-network
+uat_application contoso-bank-uat-database
+uat_wait contoso-bank-uat-database
 uat_application uat-faturas-database-bridge
 uat_wait_bridge faturas-database
 ```
 
 ## Resultado esperado
 
-A stack fica `Ready`, com um writer privado e o endpoint de escrita do Aurora. O Bridge publica `host`, `port`, `database`  `region` e o ARN não secreto `credentials-secret-arn` sob `/platform/entity-a/uat/faturas-database/`. O ESO sincroniza esses metadados no EKS Management. A senha administrativa é gerenciada pelo Aurora no Secrets Manager, não entra no SSM e não deve ser copiada para Git, logs ou manifests.
+A stack fica `Ready`, com um writer privado e o endpoint de escrita do Aurora. O Bridge publica `host`, `port`, `database`  `region` e o ARN não secreto `credentials-secret-arn` sob `/platform/contoso-bank/uat/faturas-database/`. O ESO sincroniza esses metadados no EKS Management. A senha administrativa é gerenciada pelo Aurora no Secrets Manager, não entra no SSM e não deve ser copiada para Git, logs ou manifests.
 
 ### Conferência manual
 
@@ -46,10 +46,10 @@ uat_connect 21
 uat rds describe-orderable-db-instance-options \
   --engine aurora-postgresql --engine-version 17.11 \
   --db-instance-class db.t3.medium --query 'OrderableDBInstanceOptions[].DBInstanceClass'
-uat rds describe-db-instances --db-instance-identifier entity-a-uat-cartoes-faturas-writer \
+uat rds describe-db-instances --db-instance-identifier contoso-bank-uat-cartoes-faturas-writer \
   --query 'DBInstances[0].{Estado:DBInstanceStatus,Classe:DBInstanceClass,Publico:PubliclyAccessible}'
 uat ssm describe-parameters \
-  --parameter-filters 'Key=Path,Option=Recursive,Values=/platform/entity-a/uat/faturas-database/' \
+  --parameter-filters 'Key=Path,Option=Recursive,Values=/platform/contoso-bank/uat/faturas-database/' \
   --query 'Parameters[].Name'
 ```
 

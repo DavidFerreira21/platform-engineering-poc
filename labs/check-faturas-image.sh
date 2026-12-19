@@ -5,7 +5,7 @@ registry_repo="davidferreira21/platform-engineering-poc-app"
 release="$(python3 - <<'PY'
 import yaml
 from pathlib import Path
-path = Path("data-plane/entity-a/domains/faturas/uat/application/chart/values.yaml")
+path = Path("data-plane/contoso-bank/domains/faturas/uat/application/chart/values.yaml")
 image = yaml.safe_load(path.read_text())["image"]
 expected = "ghcr.io/davidferreira21/platform-engineering-poc-app"
 repository, sep, digest = image.partition("@")

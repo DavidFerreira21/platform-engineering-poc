@@ -5,7 +5,7 @@ Resources:
   ManagementRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: entity-a-uat-argocd-local
+      RoleName: contoso-bank-uat-argocd-local
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:
@@ -15,7 +15,7 @@ Resources:
             Action: ['sts:AssumeRole', 'sts:TagSession']
             Condition:
               StringEquals:
-                aws:RequestTag/eks-cluster-arn: !Sub 'arn:${AWS::Partition}:eks:${AWS::Region}:${AWS::AccountId}:cluster/entity-a-uat-management'
+                aws:RequestTag/eks-cluster-arn: !Sub 'arn:${AWS::Partition}:eks:${AWS::Region}:${AWS::AccountId}:cluster/contoso-bank-uat-management'
                 aws:RequestTag/kubernetes-namespace: argocd
                 aws:RequestTag/kubernetes-service-account:
                   - argocd-application-controller
@@ -28,13 +28,13 @@ Resources:
               - Effect: Allow
                 Action: ['sts:AssumeRole', 'sts:TagSession']
                 Resource:
-                  - !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/entity-a-uat-argocd-pci'
-                  - !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/entity-a-uat-argocd-nonpci'
+                  - !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/contoso-bank-uat-argocd-pci'
+                  - !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/contoso-bank-uat-argocd-nonpci'
 
   PciRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: entity-a-uat-argocd-pci
+      RoleName: contoso-bank-uat-argocd-pci
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:
@@ -46,7 +46,7 @@ Resources:
   PciAccess:
     Type: AWS::EKS::AccessEntry
     Properties:
-      ClusterName: entity-a-uat-pci
+      ClusterName: contoso-bank-uat-pci
       PrincipalArn: !GetAtt PciRole.Arn
       Type: STANDARD
       KubernetesGroups: ['platform:faturas-gitops']
@@ -54,7 +54,7 @@ Resources:
   NonPciRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: entity-a-uat-argocd-nonpci
+      RoleName: contoso-bank-uat-argocd-nonpci
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:
@@ -66,7 +66,7 @@ Resources:
   NonPciAccess:
     Type: AWS::EKS::AccessEntry
     Properties:
-      ClusterName: entity-a-uat-nonpci
+      ClusterName: contoso-bank-uat-nonpci
       PrincipalArn: !GetAtt NonPciRole.Arn
       Type: STANDARD
       KubernetesGroups: ['platform:ping-gitops']
@@ -74,7 +74,7 @@ Resources:
   ControllerPodIdentity:
     Type: AWS::EKS::PodIdentityAssociation
     Properties:
-      ClusterName: entity-a-uat-management
+      ClusterName: contoso-bank-uat-management
       Namespace: argocd
       ServiceAccount: argocd-application-controller
       RoleArn: !GetAtt ManagementRole.Arn
@@ -82,7 +82,7 @@ Resources:
   ServerPodIdentity:
     Type: AWS::EKS::PodIdentityAssociation
     Properties:
-      ClusterName: entity-a-uat-management
+      ClusterName: contoso-bank-uat-management
       Namespace: argocd
       ServiceAccount: argocd-server
       RoleArn: !GetAtt ManagementRole.Arn

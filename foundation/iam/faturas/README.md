@@ -1,11 +1,11 @@
 # Pod Identity de Faturas — UAT
 
-A Etapa 22 usa o profile administrativo já autorizado da **conta UAT** para aplicar `entity-a-uat-faturas-identity`. A stack cria somente duas roles de runtime e a associação de cada uma ao seu ServiceAccount no `entity-a-uat-pci`. Não altera Hub, bootstrap das outras stacks ou permissões de `TerraformExecution`. Não é necessário criar chaves AWS.
+A Etapa 22 usa o profile administrativo já autorizado da **conta UAT** para aplicar `contoso-bank-uat-faturas-identity`. A stack cria somente duas roles de runtime e a associação de cada uma ao seu ServiceAccount no `contoso-bank-uat-pci`. Não altera Hub, bootstrap das outras stacks ou permissões de `TerraformExecution`. Não é necessário criar chaves AWS.
 
 | ServiceAccount | Permissão |
 | --- | --- |
 | `faturas/faturas` | `GetObject`/`PutObject` em `invoices/*` do bucket da UAT, `ListBucket` no mesmo bucket para o `HeadBucket` da prontidão, e `GetSecretValue` apenas para o segredo gerenciado deste Aurora. Não lê SSM. |
-| `faturas/external-secrets` | `GetParameter` somente em `/platform/entity-a/uat/faturas-s3/` e `faturas-database/`, nas chaves declaradas. Não lê nem injeta o valor do segredo do Aurora. |
+| `faturas/external-secrets` | `GetParameter` somente em `/platform/contoso-bank/uat/faturas-s3/` e `faturas-database/`, nas chaves declaradas. Não lê nem injeta o valor do segredo do Aurora. |
 
 `GetParameter` entrega ao ESO somente nome/região do bucket, host/porta/banco/região e o **ARN** da credencial. O app consulta o Secrets Manager por Pod Identity e usa o usuário/senha retornados para autenticar no PostgreSQL via TLS. Não se trata de login IAM no PostgreSQL. O valor da credencial não é publicado no Parameter Store, no Git, no CloudFormation, nem em Secret do Kubernetes.
 

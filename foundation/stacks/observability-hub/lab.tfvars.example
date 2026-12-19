@@ -10,7 +10,7 @@ hub = {
 
 uat = {
   account_id = "<12 dígitos>"
-  profile    = "entity-a-uat"
+  profile    = "contoso-bank-uat"
   vpc_id     = "<VPC UAT>"
   subnet_ids = ["<sub-rede Management AZ 1>", "<sub-rede Management AZ 2>"]
   amp_id     = "<workspace ID do Lab 26a>"

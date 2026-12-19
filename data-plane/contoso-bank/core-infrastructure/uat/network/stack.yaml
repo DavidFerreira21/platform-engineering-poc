@@ -1,7 +1,7 @@
 apiVersion: iacstack.io/v1alpha1
 kind: IaCStack
 metadata:
-  name: entity-a-uat-network
+  name: contoso-bank-uat-network
   namespace: contoso-bank-uat
 spec:
   sourceRef:

@@ -6,7 +6,7 @@ A Foundation é de **ownership da plataforma central**. O monorepo reutiliza sta
 - [Infraestrutura AWS: Hub, spoke e caminhos de rede](../docs/infrastructure/README.md).
 - [GitOps Bridge](modules/gitops-bridge/README.md): módulo Terraform compartilhado; cada raiz seleciona os metadados e gerencia seus parâmetros SSM no próprio state.
 - [Preparação de IAM, Network, EKS e ofertas opcionais](stacks/README.md) com os módulos compartilhados, perfis Hub/spoke e outputs do Bridge.
-- Os registros [UAT](config/entity-a/uat/environment.yaml) e [PROD](config/entity-a/prod/environment.yaml) declaram o baseline de rede e os clusters EKS previstos. O [cadastro comum](config/common.yaml) concentra os IDs das contas, regiões, padrão de roles e configuração S3. Use o [modelo](environment.example.yaml) para novos registros. A UAT usa [IAM existente](../labs/13-uat-iam.md#pré-requisitos). PROD entra no [exercício de isolamento](../docs/learning-roadmap.md#etapa-31--isolamento-por-environment).
+- Os registros [UAT](config/contoso-bank/uat/environment.yaml) e [PROD](config/contoso-bank/prod/environment.yaml) declaram o baseline de rede e os clusters EKS previstos. O [cadastro comum](config/common.yaml) concentra os IDs das contas, regiões, padrão de roles e configuração S3. Use o [modelo](environment.example.yaml) para novos registros. A UAT exige [IAM previamente preparado](../labs/13-uat-iam.md#pré-requisitos). PROD entra no [exercício de isolamento](../docs/learning-roadmap.md#etapa-31--isolamento-por-environment).
 
 [← Início](../README.md) · [Arquitetura](../docs/architecture.md) · [Roadmap](../docs/learning-roadmap.md)
 

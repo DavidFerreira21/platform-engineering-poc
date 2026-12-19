@@ -11,8 +11,8 @@ Conferir a rede após o [Lab 14](../14-uat-network.md) e os três EKS após o [L
 ```bash
 source labs/uat.sh
 uat_connect 14
-uat_ready entity-a-uat-network
-prefix=/platform/entity-a/uat/network
+uat_ready contoso-bank-uat-network
+prefix=/platform/contoso-bank/uat/network
 bridge="$(uat ssm get-parameters-by-path --path "$prefix/" --output json |
   jq -e '.Parameters | map({key: (.Name | split("/") | last), value: .Value}) | from_entries')"
 vpc="$(jq -er '."vpc-id"' <<<"$bridge")"
@@ -42,12 +42,12 @@ Depois do `Ready` de EKS, confirme que só o Management aceita a API pública do
 
 ```bash
 uat_connect 15
-uat_ready entity-a-uat-eks
+uat_ready contoso-bank-uat-eks
 for pair in management:management pci:web-pci nonpci:web-nonpci; do
   profile="${pair%%:*}"
   group="${pair#*:}"
-  subnets="$(uat ssm get-parameter --name "/platform/entity-a/uat/network/$group-subnet-ids" --query Parameter.Value --output text)"
-  uat eks describe-cluster --name "entity-a-uat-$profile" --output json |
+  subnets="$(uat ssm get-parameter --name "/platform/contoso-bank/uat/network/$group-subnet-ids" --query Parameter.Value --output text)"
+  uat eks describe-cluster --name "contoso-bank-uat-$profile" --output json |
     jq -e --arg profile "$profile" --arg subnets "$subnets" '
       .cluster.status == "ACTIVE" and
       (.cluster.resourcesVpcConfig |

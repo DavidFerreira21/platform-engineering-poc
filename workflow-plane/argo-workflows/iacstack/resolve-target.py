@@ -28,7 +28,7 @@ def resolve(common, platform, entity, environment, stack, logical_entity=None, s
     for item in (entity, environment, stack, settings["prefix"]):
         if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", item):
             raise ValueError("Segmento de destino inválido")
-    if stack == "observability" and (entity, environment) != ("entity-a", "uat"):
+    if stack == "observability" and (entity, environment) != ("contoso-bank", "uat"):
         raise ValueError("Observabilidade disponível apenas na Spoke UAT cadastrada")
     if entity == "simulator" and environment == "simulator":
         if stack not in {"simulator-network", "simulator-dependent"}:
@@ -81,10 +81,8 @@ def resolve_domain(common, platform, profile, policies, intent):
         "kind", "domain", "part", "reference", "sourceRevision", "enabled"
     } or record["enabled"] is not True:
         raise ValueError("Slot de domínio não habilitado no perfil")
-    context, physical = profile["context"], profile["terraformContext"]
-    entity, environment, logical = map(domain_segment, (physical["entity"], physical["environment"], context["entity"]))
-    if context["environment"] != environment:
-        raise ValueError("Ambiente lógico e técnico divergem")
+    context = profile["context"]
+    entity, environment = map(domain_segment, (context["entity"], context["environment"]))
     kind, domain, part, reference = map(domain_segment, (record["kind"], record["domain"], record["part"], record["reference"]))
     if (kind not in DOMAIN_KINDS or part not in DOMAIN_PARTS
             or domain in DOMAIN_RESERVED or domain.startswith("kube-") or len(domain) > 40):
@@ -110,7 +108,7 @@ def resolve_domain(common, platform, profile, policies, intent):
             or requested_revision not in ("latest", revision)):
         raise ValueError("Origem, namespace ou inputs não correspondem ao slot registrado")
 
-    target = resolve(common, platform, entity, environment, kind, logical, namespace)
+    target = resolve(common, platform, entity, environment, kind, entity, namespace)
     identity = "/".join((entity, environment, "domains", domain, part, kind, reference))
     key_root = f"{common['terraform']['backend']['prefix']}/{identity}"
     target["backend"].update(key=f"{key_root}/terraform.tfstate", workspace_key_prefix=f"{key_root}/workspaces")
@@ -121,7 +119,7 @@ def resolve_domain(common, platform, profile, policies, intent):
     return {**target, "repository": repository, "path": path, "configurationPath": profile["configurationPath"],
             "policyProfile": policy_profile, "iac": profile["iac"], "context": inputs,
             "stackNamespace": namespace, "bridgePrefix": f"/platform/{identity}",
-            "variables": {**physical, "domain": domain, "part": part, "reference": reference,
+            "variables": {**context, "domain": domain, "part": part, "reference": reference,
                           "region": aws["region"], "account_id": aws["accountId"],
                           "execution_role_arn": aws["roleArn"]},
             "trustedRevision": revision}

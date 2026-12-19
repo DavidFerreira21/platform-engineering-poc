@@ -24,9 +24,9 @@ PY
 spoke_alb_subnets() {
   local ids vpc inventory route_tables
   local -a subnet_ids
-  vpc="$(uat ssm get-parameter --name /platform/entity-a/uat/network/vpc-id \
+  vpc="$(uat ssm get-parameter --name /platform/contoso-bank/uat/network/vpc-id \
     --query Parameter.Value --output text)" || return
-  ids="$(uat ssm get-parameter --name /platform/entity-a/uat/network/public-lb-subnet-ids \
+  ids="$(uat ssm get-parameter --name /platform/contoso-bank/uat/network/public-lb-subnet-ids \
     --query Parameter.Value --output text)" || return
   [[ "$vpc" =~ ^vpc-[a-f0-9]{8}([a-f0-9]{9})?$ && "$ids" =~ ^subnet-[a-f0-9]+,subnet-[a-f0-9]+,subnet-[a-f0-9]+$ ]] || {
     echo 'SSM não contém exatamente três IDs de sub-redes ALB e uma VPC válidos.' >&2

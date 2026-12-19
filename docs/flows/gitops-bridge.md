@@ -22,7 +22,7 @@ A responsabilidade é dividida em três processos:
 
 ## 2. Topologia e ownership
 
-Na arquitetura AWS futura há pelo menos **duas fronteiras**: a conta de plataforma e a conta AWS do **Environment** da Entity. `entity-a/uat` e `entity-a/prod` representam contas AWS **distintas**, e o exemplo abaixo descreve **um Environment por vez**.
+Na arquitetura AWS futura há pelo menos **duas fronteiras**: a conta de plataforma e a conta AWS do **Environment** da Entity. `contoso-bank/uat` e `contoso-bank/prod` representam contas AWS **distintas**, e o exemplo abaixo descreve **um Environment por vez**.
 
 | Componente | Onde executa / reside | Ownership |
 | --- | --- | --- |
@@ -62,12 +62,12 @@ O plan inclui os parâmetros e a política OPA verifica tipo String, tier Standa
 Exemplo **ilustrativo** de caminhos:
 
 ```text
-/platform/entity-a/uat/network/vpc-id
-/platform/entity-a/uat/network/web-nonpci-subnet-ids
-/platform/entity-a/uat/iam/eks-node-role-arn
-/platform/entity-a/uat/eks/management/cluster-endpoint
-/platform/entity-a/uat/faturas-s3/bucket-name
-/platform/entity-a/uat/faturas-database/host
+/platform/contoso-bank/uat/network/vpc-id
+/platform/contoso-bank/uat/network/web-nonpci-subnet-ids
+/platform/contoso-bank/uat/iam/eks-node-role-arn
+/platform/contoso-bank/uat/eks/management/cluster-endpoint
+/platform/contoso-bank/uat/faturas-s3/bucket-name
+/platform/contoso-bank/uat/faturas-database/host
 ```
 
 Esses exemplos representam **metadados operacionais não secretos**. Não publicar state, plan binário, kubeconfig, tokens, senhas nem outputs classificados como sensíveis. Mesmo valores não secretos precisam de acesso restrito quando revelam topologia interna.

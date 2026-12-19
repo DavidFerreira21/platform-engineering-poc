@@ -9,7 +9,7 @@ changes := [c | some c in object.get(plan, "resource_changes", []); c.change.act
 valid_context if {
 	context.policyProfile == "eks"
 	context.target.type == "aws"
-	context.variables.entity == "entity-a"
+	context.variables.entity == "contoso-bank"
 	context.variables.environment == "uat"
 	context.variables.account_id == context.target.accountId
 	context.variables.region == context.target.region
@@ -96,7 +96,7 @@ addon_scope(c) if context.operation == "destroy"
 
 addon_scope(c) if {
 	c.type == "aws_eks_access_entry"
-	c.change.after.cluster_name == "entity-a-uat-management"
+	c.change.after.cluster_name == "contoso-bank-uat-management"
 	c.change.after.principal_arn == context.variables.argocd_role_arn
 	c.change.after.kubernetes_groups == ["platform:management-addons"]
 }
@@ -159,14 +159,14 @@ allowed(c) if {
 	c.mode == "managed"
 	c.type == bootstrap_addresses[c.address]
 	data.policy_modules.common.deletes(c)
-	c.change.before.cluster_name == "entity-a-uat-management"
+	c.change.before.cluster_name == "contoso-bank-uat-management"
 }
 
 allowed(c) if {
 	c.mode == "managed"
 	c.type == bootstrap_addresses[c.address]
 	data.policy_modules.common.creates_or_updates(c)
-	c.change.after.cluster_name == "entity-a-uat-management"
+	c.change.after.cluster_name == "contoso-bank-uat-management"
 	safe_bootstrap(c.type, c.change.after)
 }
 
@@ -183,7 +183,7 @@ safe_bootstrap("aws_eks_access_policy_association", after) if {
 safe_bootstrap("aws_eks_pod_identity_association", after) if {
 	after.namespace == "external-secrets"
 	after.service_account == "external-secrets"
-	after.role_arn == sprintf("arn:aws:iam::%s:role/entity-a-uat-eso", [context.target.accountId])
+	after.role_arn == sprintf("arn:aws:iam::%s:role/contoso-bank-uat-eso", [context.target.accountId])
 }
 
 unsafe(c) if {

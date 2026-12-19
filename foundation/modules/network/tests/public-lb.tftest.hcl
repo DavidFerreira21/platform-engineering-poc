@@ -7,7 +7,7 @@ mock_provider "aws" {
 run "dedicated_spoke_subnets_do_not_change_existing_ranges" {
   command = plan
   variables {
-    name = "entity-a-uat"
+    name = "contoso-bank-uat"
     azs  = ["us-east-1a", "us-east-1b", "us-east-1c"]
     config = {
       layout                    = "spoke"

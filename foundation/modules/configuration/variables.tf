@@ -14,7 +14,7 @@ variable "stack" {
 }
 
 variable "entity" {
-  description = "Entity autorizada, ex.: entity-a."
+  description = "Entity autorizada, ex.: contoso-bank."
   type        = string
 
   validation {

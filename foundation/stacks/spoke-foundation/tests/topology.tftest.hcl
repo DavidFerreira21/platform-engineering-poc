@@ -17,7 +17,7 @@ mock_provider "aws" {
 }
 
 variables {
-  entity                        = "entity-a"
+  entity                        = "contoso-bank"
   environment                   = "uat"
   region                        = "us-east-1"
   account_id                    = "111122223333"
@@ -43,8 +43,8 @@ run "uat_topology" {
   assert {
     condition = (
       length(keys(output.bridge_parameter_names)) == 7 &&
-      output.bridge_parameter_names["vpc-id"] == "/platform/entity-a/uat/spoke-foundation/vpc-id" &&
-      output.bridge_parameter_names["management/cluster-endpoint"] == "/platform/entity-a/uat/spoke-foundation/management/cluster-endpoint"
+      output.bridge_parameter_names["vpc-id"] == "/platform/contoso-bank/uat/spoke-foundation/vpc-id" &&
+      output.bridge_parameter_names["management/cluster-endpoint"] == "/platform/contoso-bank/uat/spoke-foundation/management/cluster-endpoint"
     )
     error_message = "O Bridge deve publicar somente os sete metadados previstos no prefixo da fundação."
   }
@@ -53,7 +53,7 @@ run "uat_topology" {
 run "uat_gitops" {
   command = plan
   variables {
-    execution_role_arn = "arn:aws:iam::111122223333:role/TerraformExecution-entity-a-uat"
+    execution_role_arn = "arn:aws:iam::111122223333:role/TerraformExecution-contoso-bank-uat"
   }
   assert {
     condition = (

@@ -102,7 +102,7 @@ resolve() {
       return
     fi
   fi
-  local target account backend_identity
+  local target account
   account="$(aws sts get-caller-identity --region "$(jq -er .region /platform/platform/platform.json)" --query Account --output text)"
   [[ "$account" == "$(jq -er .accountId /platform/platform/platform.json)" ]] || { block BackendIdentityMismatch 'Identidade AWS não corresponde à conta da plataforma.'; return; }
   if [[ -n "$domain_revision" ]]; then
@@ -117,9 +117,9 @@ resolve() {
   elif [[ -n "$aws_stack" ]]; then
     local entity environment
     local -a identity_context=()
-    # O perfil publicado liga o contrato público ao cadastro/nomes AWS já existentes.
-    entity="$(jq -er '(.terraformContext // .context).entity' "$profile")"
-    environment="$(jq -er '(.terraformContext // .context).environment' "$profile")"
+    # A mesma identidade seleciona a configuração, a role e a chave de state.
+    entity="$(jq -er '.context.entity' "$profile")"
+    environment="$(jq -er '.context.environment' "$profile")"
     if [[ "$profile" == /tmp/aws-profile.json ]]; then
       identity_context=("$(jq -er .context.entity "$profile")" "$(jq -er .stackNamespace "$profile")")
     fi
@@ -138,7 +138,7 @@ resolve() {
                    execution_role_arn:$target.target.roleArn} +
                   (if .policyProfile == "demo-ec2" then .variables |
                      {vpc_id,subnet_id,ami_id}
-                   else (.terraformContext // .context) end))}' "$profile")"
+                   else .context end))}' "$profile")"
   else
     target="$(python3 /platform/scripts/resolve-target.py /platform/common/common.yaml /platform/platform/platform.json simulator "$slot")"
     resolved="$(jq -ceS --arg slot "$slot" --argjson target "$target" '
@@ -146,15 +146,7 @@ resolve() {
        stackNamespace, target:.context,
        variables:{slot:$slot, namespace:.resourceNamespace}}' "$profile")"
   fi
-  backend_identity="$resolved"
-  if [[ "$profile" == /tmp/aws-profile.json ]]; then
-    # O namespace e o alias mudam o CR, não o backend já vinculado.
-    # A origem, o contexto lógico, o namespace e o slot já foram autorizados acima.
-    backend_identity="$(jq -ceS --slurpfile p "$profile" '
-      .context = $p[0].terraformContext | .stackNamespace = $p[0].legacyBindingNamespace
-    ' <<<"$resolved")"
-  fi
-  binding="$(printf '%s' "$backend_identity" | sha256sum | cut -d ' ' -f 1)"
+  binding="$(printf '%s' "$resolved" | sha256sum | cut -d ' ' -f 1)"
   # A capability muda ao reconstruir o Hub. O ARN faz parte do plano, sem mudar o destino do state.
   if [[ "$aws_stack" == eks ]]; then
     role="$(jq -er .argocdRoleArn /platform/platform/platform.json)"

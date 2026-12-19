@@ -17,10 +17,10 @@ class Lab22HelmTest(unittest.TestCase):
         script = r"""
 source labs/workload-private.sh
 uat_account=111122223333
-management_arn=arn:aws:eks:us-east-1:$uat_account:cluster/entity-a-uat-management
+management_arn=arn:aws:eks:us-east-1:$uat_account:cluster/contoso-bank-uat-management
 uat() {
   if [[ "$2" == describe-cluster ]]; then
-    echo '{"cluster":{"arn":"arn:aws:eks:us-east-1:111122223333:cluster/entity-a-uat-pci",
+    echo '{"cluster":{"arn":"arn:aws:eks:us-east-1:111122223333:cluster/contoso-bank-uat-pci",
       "status":"ACTIVE","endpoint":"https://lab.eks.amazonaws.com",
       "resourcesVpcConfig":{"endpointPrivateAccess":true,"endpointPublicAccess":false}}}'
   fi
@@ -52,7 +52,7 @@ if uat_workload_open pci; then exit 1; fi
         for app, namespace, tier in (("uat-faturas", "faturas", "pci"), ("uat-ping", "ping", "nonpci")):
             spec = yaml.safe_load((APPS / f"{app}.yaml").read_text())["spec"]
             source = spec["source"]
-            self.assertEqual(spec["destination"], {"name": f"entity-a-uat-{tier}", "namespace": namespace})
+            self.assertEqual(spec["destination"], {"name": f"contoso-bank-uat-{tier}", "namespace": namespace})
             self.assertEqual(source["helm"]["valueFiles"], ["values.yaml"])
             self.assertNotIn("directory", source)
             self.assertNotIn("kustomize", source)
@@ -85,7 +85,25 @@ if uat_workload_open pci; then exit 1; fi
                 self.assertEqual(pod["initContainers"][0]["image"], image)
                 for container in [pod["containers"][0], pod["initContainers"][0]]:
                     self.assertEqual(container["envFrom"], [{"secretRef": {"name": "faturas-runtime"}}])
-                self.assertEqual(manifests["ExternalSecret"]["spec"]["target"]["name"], "faturas-runtime")
+                bridge = manifests["ExternalSecret"]["spec"]
+                self.assertEqual(bridge["target"]["name"], "faturas-runtime")
+                actual_keys = {item["remoteRef"]["key"] for item in bridge["data"]}
+                self.assertEqual(actual_keys, {
+                    f"/platform/contoso-bank/uat/{scope}/{key}"
+                    for scope, keys in {
+                        "faturas-s3": ("bucket-name", "region"),
+                        "faturas-database": ("host", "port", "database", "credentials-secret-arn"),
+                    }.items()
+                    for key in keys
+                })
+                eso = json.loads((ROOT / "foundation/iam/executor/uat-eso-policy.json").read_text())
+                allowed_keys = {"/" + arn.split(":parameter/", 1)[1]
+                                for item in eso["Statement"] for arn in item["Resource"]}
+                self.assertLessEqual(actual_keys, allowed_keys)
+                for scope, stack in (("faturas-s3", "object-storage"),
+                                     ("faturas-database", "database")):
+                    root = (ROOT / "foundation/stacks" / stack / "main.tf").read_text()
+                    self.assertIn(f'/platform/${{var.entity}}/${{var.environment}}/{scope}', root)
             else:
                 self.assertNotIn("env", pod["containers"][0])
                 self.assertNotIn("envFrom", pod["containers"][0])

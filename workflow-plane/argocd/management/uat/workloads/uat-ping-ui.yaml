@@ -8,9 +8,9 @@ spec:
   source:
     repoURL: https://github.com/DavidFerreira21/platform-engineering-poc.git
     targetRevision: main
-    path: data-plane/entity-a/domains/ping/uat/public-ingress
+    path: data-plane/contoso-bank/domains/ping/uat/public-ingress
   destination:
-    name: entity-a-uat-nonpci
+    name: contoso-bank-uat-nonpci
     namespace: ping
   syncPolicy:
     automated:

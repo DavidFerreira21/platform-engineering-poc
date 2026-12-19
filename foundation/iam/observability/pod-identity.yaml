@@ -9,7 +9,7 @@ Resources:
   LokiRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: entity-a-uat-observability-loki
+      RoleName: contoso-bank-uat-observability-loki
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:
@@ -19,7 +19,7 @@ Resources:
             Action: ['sts:AssumeRole', 'sts:TagSession']
             Condition:
               StringEquals:
-                aws:RequestTag/eks-cluster-arn: !Sub 'arn:${AWS::Partition}:eks:${AWS::Region}:${AWS::AccountId}:cluster/entity-a-uat-management'
+                aws:RequestTag/eks-cluster-arn: !Sub 'arn:${AWS::Partition}:eks:${AWS::Region}:${AWS::AccountId}:cluster/contoso-bank-uat-management'
                 aws:RequestTag/kubernetes-namespace: observability
                 aws:RequestTag/kubernetes-service-account: loki
       Policies:
@@ -29,13 +29,13 @@ Resources:
             Statement:
               - Effect: Allow
                 Action: ['s3:ListBucket', 's3:GetBucketLocation', 's3:ListBucketMultipartUploads']
-                Resource: !Sub 'arn:${AWS::Partition}:s3:::entity-a-uat-${AWS::AccountId}-observability-loki'
+                Resource: !Sub 'arn:${AWS::Partition}:s3:::contoso-bank-uat-${AWS::AccountId}-observability-loki'
                 Condition:
                   StringEquals:
                     s3:ResourceAccount: !Ref AWS::AccountId
               - Effect: Allow
                 Action: ['s3:GetObject', 's3:PutObject', 's3:DeleteObject', 's3:AbortMultipartUpload', 's3:ListMultipartUploadParts']
-                Resource: !Sub 'arn:${AWS::Partition}:s3:::entity-a-uat-${AWS::AccountId}-observability-loki/*'
+                Resource: !Sub 'arn:${AWS::Partition}:s3:::contoso-bank-uat-${AWS::AccountId}-observability-loki/*'
                 Condition:
                   StringEquals:
                     s3:ResourceAccount: !Ref AWS::AccountId
@@ -43,7 +43,7 @@ Resources:
   LokiAssociation:
     Type: AWS::EKS::PodIdentityAssociation
     Properties:
-      ClusterName: entity-a-uat-management
+      ClusterName: contoso-bank-uat-management
       Namespace: observability
       ServiceAccount: loki
       RoleArn: !GetAtt LokiRole.Arn
@@ -51,7 +51,7 @@ Resources:
   TempoRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: entity-a-uat-observability-tempo
+      RoleName: contoso-bank-uat-observability-tempo
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:
@@ -61,7 +61,7 @@ Resources:
             Action: ['sts:AssumeRole', 'sts:TagSession']
             Condition:
               StringEquals:
-                aws:RequestTag/eks-cluster-arn: !Sub 'arn:${AWS::Partition}:eks:${AWS::Region}:${AWS::AccountId}:cluster/entity-a-uat-management'
+                aws:RequestTag/eks-cluster-arn: !Sub 'arn:${AWS::Partition}:eks:${AWS::Region}:${AWS::AccountId}:cluster/contoso-bank-uat-management'
                 aws:RequestTag/kubernetes-namespace: observability
                 aws:RequestTag/kubernetes-service-account: tempo
       Policies:
@@ -71,13 +71,13 @@ Resources:
             Statement:
               - Effect: Allow
                 Action: ['s3:ListBucket', 's3:GetBucketLocation', 's3:ListBucketMultipartUploads']
-                Resource: !Sub 'arn:${AWS::Partition}:s3:::entity-a-uat-${AWS::AccountId}-observability-tempo'
+                Resource: !Sub 'arn:${AWS::Partition}:s3:::contoso-bank-uat-${AWS::AccountId}-observability-tempo'
                 Condition:
                   StringEquals:
                     s3:ResourceAccount: !Ref AWS::AccountId
               - Effect: Allow
                 Action: ['s3:GetObject', 's3:PutObject', 's3:DeleteObject', 's3:AbortMultipartUpload', 's3:ListMultipartUploadParts', 's3:GetObjectTagging', 's3:PutObjectTagging']
-                Resource: !Sub 'arn:${AWS::Partition}:s3:::entity-a-uat-${AWS::AccountId}-observability-tempo/*'
+                Resource: !Sub 'arn:${AWS::Partition}:s3:::contoso-bank-uat-${AWS::AccountId}-observability-tempo/*'
                 Condition:
                   StringEquals:
                     s3:ResourceAccount: !Ref AWS::AccountId
@@ -85,7 +85,7 @@ Resources:
   TempoAssociation:
     Type: AWS::EKS::PodIdentityAssociation
     Properties:
-      ClusterName: entity-a-uat-management
+      ClusterName: contoso-bank-uat-management
       Namespace: observability
       ServiceAccount: tempo
       RoleArn: !GetAtt TempoRole.Arn
@@ -94,7 +94,7 @@ Resources:
   CollectorRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: entity-a-uat-observability-collector
+      RoleName: contoso-bank-uat-observability-collector
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:
@@ -105,9 +105,9 @@ Resources:
             Condition:
               StringEquals:
                 aws:RequestTag/eks-cluster-arn:
-                  - !Sub 'arn:${AWS::Partition}:eks:${AWS::Region}:${AWS::AccountId}:cluster/entity-a-uat-management'
-                  - !Sub 'arn:${AWS::Partition}:eks:${AWS::Region}:${AWS::AccountId}:cluster/entity-a-uat-nonpci'
-                  - !Sub 'arn:${AWS::Partition}:eks:${AWS::Region}:${AWS::AccountId}:cluster/entity-a-uat-pci'
+                  - !Sub 'arn:${AWS::Partition}:eks:${AWS::Region}:${AWS::AccountId}:cluster/contoso-bank-uat-management'
+                  - !Sub 'arn:${AWS::Partition}:eks:${AWS::Region}:${AWS::AccountId}:cluster/contoso-bank-uat-nonpci'
+                  - !Sub 'arn:${AWS::Partition}:eks:${AWS::Region}:${AWS::AccountId}:cluster/contoso-bank-uat-pci'
                 aws:RequestTag/kubernetes-namespace: observability
                 aws:RequestTag/kubernetes-service-account: otel-collector
       Policies:
@@ -122,7 +122,7 @@ Resources:
   ManagementCollectorAssociation:
     Type: AWS::EKS::PodIdentityAssociation
     Properties:
-      ClusterName: entity-a-uat-management
+      ClusterName: contoso-bank-uat-management
       Namespace: observability
       ServiceAccount: otel-collector
       RoleArn: !GetAtt CollectorRole.Arn
@@ -130,7 +130,7 @@ Resources:
   NonPciCollectorAssociation:
     Type: AWS::EKS::PodIdentityAssociation
     Properties:
-      ClusterName: entity-a-uat-nonpci
+      ClusterName: contoso-bank-uat-nonpci
       Namespace: observability
       ServiceAccount: otel-collector
       RoleArn: !GetAtt CollectorRole.Arn
@@ -138,7 +138,7 @@ Resources:
   PciCollectorAssociation:
     Type: AWS::EKS::PodIdentityAssociation
     Properties:
-      ClusterName: entity-a-uat-pci
+      ClusterName: contoso-bank-uat-pci
       Namespace: observability
       ServiceAccount: otel-collector
       RoleArn: !GetAtt CollectorRole.Arn

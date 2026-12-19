@@ -27,12 +27,12 @@ spec:
 apiVersion: v1
 kind: Secret
 metadata:
-  name: entity-a-uat-management
+  name: contoso-bank-uat-management
   namespace: argocd
   labels:
     argocd.argoproj.io/secret-type: cluster
 stringData:
-  name: entity-a-uat-management
+  name: contoso-bank-uat-management
   server: MANAGEMENT_EKS_ARN
   project: uat-management
   namespaces: argocd,external-secrets

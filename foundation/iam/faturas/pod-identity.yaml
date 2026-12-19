@@ -10,7 +10,7 @@ Resources:
   ApplicationRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: entity-a-uat-faturas-app
+      RoleName: contoso-bank-uat-faturas-app
       Description: Bucket de faturas e credencial gerenciada do próprio Aurora na UAT.
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
@@ -21,7 +21,7 @@ Resources:
             Action: ['sts:AssumeRole', 'sts:TagSession']
             Condition:
               StringEquals:
-                aws:RequestTag/eks-cluster-arn: !Sub 'arn:${AWS::Partition}:eks:${AWS::Region}:${AWS::AccountId}:cluster/entity-a-uat-pci'
+                aws:RequestTag/eks-cluster-arn: !Sub 'arn:${AWS::Partition}:eks:${AWS::Region}:${AWS::AccountId}:cluster/contoso-bank-uat-pci'
                 aws:RequestTag/kubernetes-namespace: faturas
                 aws:RequestTag/kubernetes-service-account: faturas
       Policies:
@@ -33,14 +33,14 @@ Resources:
               - Sid: CheckBucketReadiness
                 Effect: Allow
                 Action: s3:ListBucket
-                Resource: !Sub 'arn:${AWS::Partition}:s3:::entity-a-uat-${AWS::AccountId}-cartoes-faturas'
+                Resource: !Sub 'arn:${AWS::Partition}:s3:::contoso-bank-uat-${AWS::AccountId}-cartoes-faturas'
                 Condition:
                   StringEquals:
                     s3:ResourceAccount: !Ref AWS::AccountId
               - Sid: ReadAndWriteInvoicePdfs
                 Effect: Allow
                 Action: ['s3:GetObject', 's3:PutObject']
-                Resource: !Sub 'arn:${AWS::Partition}:s3:::entity-a-uat-${AWS::AccountId}-cartoes-faturas/invoices/*'
+                Resource: !Sub 'arn:${AWS::Partition}:s3:::contoso-bank-uat-${AWS::AccountId}-cartoes-faturas/invoices/*'
                 Condition:
                   StringEquals:
                     s3:ResourceAccount: !Ref AWS::AccountId
@@ -53,7 +53,7 @@ Resources:
   ExternalSecretsRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: entity-a-uat-faturas-eso
+      RoleName: contoso-bank-uat-faturas-eso
       Description: Leitura somente dos metadados não secretos de Faturas na UAT.
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
@@ -64,7 +64,7 @@ Resources:
             Action: ['sts:AssumeRole', 'sts:TagSession']
             Condition:
               StringEquals:
-                aws:RequestTag/eks-cluster-arn: !Sub 'arn:${AWS::Partition}:eks:${AWS::Region}:${AWS::AccountId}:cluster/entity-a-uat-pci'
+                aws:RequestTag/eks-cluster-arn: !Sub 'arn:${AWS::Partition}:eks:${AWS::Region}:${AWS::AccountId}:cluster/contoso-bank-uat-pci'
                 aws:RequestTag/kubernetes-namespace: faturas
                 aws:RequestTag/kubernetes-service-account: external-secrets
       Policies:
@@ -76,18 +76,18 @@ Resources:
                 Effect: Allow
                 Action: ssm:GetParameter
                 Resource:
-                  - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/platform/entity-a/uat/faturas-s3/bucket-name'
-                  - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/platform/entity-a/uat/faturas-s3/region'
-                  - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/platform/entity-a/uat/faturas-database/host'
-                  - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/platform/entity-a/uat/faturas-database/port'
-                  - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/platform/entity-a/uat/faturas-database/database'
-                  - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/platform/entity-a/uat/faturas-database/region'
-                  - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/platform/entity-a/uat/faturas-database/credentials-secret-arn'
+                  - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/platform/contoso-bank/uat/faturas-s3/bucket-name'
+                  - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/platform/contoso-bank/uat/faturas-s3/region'
+                  - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/platform/contoso-bank/uat/faturas-database/host'
+                  - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/platform/contoso-bank/uat/faturas-database/port'
+                  - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/platform/contoso-bank/uat/faturas-database/database'
+                  - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/platform/contoso-bank/uat/faturas-database/region'
+                  - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/platform/contoso-bank/uat/faturas-database/credentials-secret-arn'
 
   ApplicationPodIdentity:
     Type: AWS::EKS::PodIdentityAssociation
     Properties:
-      ClusterName: entity-a-uat-pci
+      ClusterName: contoso-bank-uat-pci
       Namespace: faturas
       ServiceAccount: faturas
       RoleArn: !GetAtt ApplicationRole.Arn
@@ -95,7 +95,7 @@ Resources:
   ExternalSecretsPodIdentity:
     Type: AWS::EKS::PodIdentityAssociation
     Properties:
-      ClusterName: entity-a-uat-pci
+      ClusterName: contoso-bank-uat-pci
       Namespace: faturas
       ServiceAccount: external-secrets
       RoleArn: !GetAtt ExternalSecretsRole.Arn

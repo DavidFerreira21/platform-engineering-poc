@@ -72,9 +72,9 @@ def local_sso_region(session):
 
 def configure_profiles(common, profile=""):
     validate_common(common)
-    targets = common["entities"]["entity-a"]["environments"]
-    accounts = {PROFILE: common["platform"]["aws"], "entity-a-uat": targets["uat"],
-                "entity-a-prod": targets["prod"]}
+    targets = common["entities"]["contoso-bank"]["environments"]
+    accounts = {PROFILE: common["platform"]["aws"], "contoso-bank-uat": targets["uat"],
+                "contoso-bank-prod": targets["prod"]}
     require(not profile or profile in accounts, f"Profile inválido: {profile}.")
     session = common["sso"]["session"]
     require(local_sso_region(session) == common["sso"]["region"],
@@ -103,7 +103,7 @@ def update_target_trust(original, account):
 def update_client_policy(original, account):
     policy = json.loads(original)
     statement = policy["Statement"][0]
-    execution = f"arn:aws:iam::{account}:role/TerraformExecution-entity-a-uat"
+    execution = f"arn:aws:iam::{account}:role/TerraformExecution-contoso-bank-uat"
     if statement["Resource"] == execution:
         return original
     statement["Resource"] = execution
@@ -112,10 +112,10 @@ def update_client_policy(original, account):
 
 def prepare_uat_role(common):
     validate_common(common)
-    target = common["entities"]["entity-a"]["environments"]["uat"]
-    flags = ("--profile", "entity-a-uat", "--region", target["region"], "--output", "json", "--no-cli-pager")
+    target = common["entities"]["contoso-bank"]["environments"]["uat"]
+    flags = ("--profile", "contoso-bank-uat", "--region", target["region"], "--output", "json", "--no-cli-pager")
     caller = json.loads(aws("sts", "get-caller-identity", *flags, capture=True).stdout)
-    require(caller["Account"] == target["accountId"], "O profile entity-a-uat aponta para outra conta.")
+    require(caller["Account"] == target["accountId"], "O profile contoso-bank-uat aponta para outra conta.")
     role_prefix = f"AWSReservedSSO_{target['permissionSet']}_"
     match = re.fullmatch(
         f"arn:aws:sts::{target['accountId']}:assumed-role/({re.escape(role_prefix)}[A-Za-z0-9]+)/[^/]+",
@@ -123,8 +123,8 @@ def prepare_uat_role(common):
     )
     require(match is not None, "A sessão UAT não usa o permission set cadastrado.")
     admin_role = json.loads(aws("iam", "get-role", "--role-name", match[1], *flags, capture=True).stdout)
-    tags = {"Project": "platform-engineering-poc", "Entity": "entity-a", "Environment": "uat",
-            "LogicalEntity": common["entities"]["entity-a"]["logicalId"],
+    tags = {"Project": "platform-engineering-poc", "Entity": "contoso-bank", "Environment": "uat",
+            "LogicalEntity": common["entities"]["contoso-bank"]["logicalId"],
             "PlatformAdminRoleArn": admin_role["Role"]["Arn"]}
     payload = [{"Key": key, "Value": value} for key, value in tags.items()]
     output = EXECUTOR_IAM / "uat-role-tags.local.json"
@@ -135,7 +135,7 @@ def prepare_uat_role(common):
 def build_common(original, platform_account, uat_account, prod_account, sso=None, permission_sets=None):
     common = yaml.safe_load(original)
     common["platform"]["aws"]["accountId"] = platform_account
-    targets = common["entities"]["entity-a"]["environments"]
+    targets = common["entities"]["contoso-bank"]["environments"]
     targets["uat"]["accountId"] = uat_account
     targets["prod"]["accountId"] = prod_account
     if sso is not None:
@@ -232,7 +232,7 @@ def main():
     current = yaml.safe_load(original)
     platform = account_from_session()
     same_platform = current["platform"]["aws"]["accountId"] == platform
-    targets = current["entities"]["entity-a"]["environments"]
+    targets = current["entities"]["contoso-bank"]["environments"]
     def destination(env, excluded):
         default = targets[env]["accountId"] if same_platform else None
         return ask(f"Account ID de {env.upper()}", default,

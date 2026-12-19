@@ -23,7 +23,7 @@ spec:
         crds:
           conversion: {enabled: false}
   destination:
-    name: entity-a-uat-pci
+    name: contoso-bank-uat-pci
     namespace: faturas
   syncPolicy:
     automated:

@@ -24,7 +24,7 @@ TARGET_ACCOUNT = "444455556666"
 def registry():
     common = yaml.safe_load((ROOT / "foundation/config/common.yaml").read_text())
     common["platform"]["aws"]["accountId"] = PLATFORM_ACCOUNT
-    common["entities"]["entity-a"]["environments"]["uat"]["accountId"] = TARGET_ACCOUNT
+    common["entities"]["contoso-bank"]["environments"]["uat"]["accountId"] = TARGET_ACCOUNT
     platform = {"accountId": PLATFORM_ACCOUNT, "region": "us-east-1",
                 "bucket": f"terraformstack-tfstate-{PLATFORM_ACCOUNT}-us-east-1"}
     profile = json.loads((WFS / "aws-spoke.json").read_text())
@@ -33,7 +33,7 @@ def registry():
 
 def slot_intent(profile, domain="faturas", part="pci", kind="object-storage",
                 reference="default", revision="a" * 40):
-    scope = ("entity-a", "uat", domain, part, kind, reference)
+    scope = ("contoso-bank", "uat", domain, part, kind, reference)
     slot = "--".join(scope)
     profile["domainStacks"][slot] = dict(kind=kind, domain=domain, part=part, reference=reference,
                                         enabled=True, sourceRevision=revision)
@@ -61,13 +61,13 @@ class DomainRouteTest(unittest.TestCase):
                     for ref in ("default", "dedicado"):
                         i, scope = slot_intent(profile, domain, part, kind, ref)
                         out = resolver.resolve_domain(common, platform, profile, fixture_policies(), i)
-                        identity = f"entity-a/uat/domains/{domain}/{part}/{kind}/{ref}"
+                        identity = f"contoso-bank/uat/domains/{domain}/{part}/{kind}/{ref}"
                         backend = out["backend"]
                         self.assertEqual(backend["key"], f"backend/{identity}/terraform.tfstate")
                         self.assertEqual(backend["workspace_key_prefix"], f"backend/{identity}/workspaces")
                         self.assertTrue(backend["encrypt"] and backend["use_lockfile"])
                         self.assertEqual(out["bridgePrefix"], f"/platform/{identity}")
-                        self.assertEqual(out["variables"]["entity"], "entity-a")
+                        self.assertEqual(out["variables"]["entity"], "contoso-bank")
                         self.assertEqual(out["variables"]["domain"], domain)
                         self.assertEqual(out["variables"]["part"], part)
                         self.assertEqual(out["variables"]["reference"], ref)
@@ -78,10 +78,10 @@ class DomainRouteTest(unittest.TestCase):
                                              ("role", out["target"]["roleArn"])):
                             self.assertNotIn(value, seen[label])
                             seen[label].add(value)
-        legacy = resolver.resolve(common, platform, "entity-a", "uat", "object-storage",
+        legacy = resolver.resolve(common, platform, "contoso-bank", "uat", "object-storage",
                                   "contoso-bank", "contoso-bank-uat")
-        self.assertEqual(legacy["backend"]["key"], "backend/entity-a/uat/object-storage/terraform.tfstate")
-        self.assertEqual(legacy["target"]["roleArn"], f"arn:aws:iam::{TARGET_ACCOUNT}:role/TerraformExecution-entity-a-uat")
+        self.assertEqual(legacy["backend"]["key"], "backend/contoso-bank/uat/object-storage/terraform.tfstate")
+        self.assertEqual(legacy["target"]["roleArn"], f"arn:aws:iam::{TARGET_ACCOUNT}:role/TerraformExecution-contoso-bank-uat")
 
     def test_blocks_missing_opt_in_policy_bad_source_and_context(self):
         common, platform, profile = registry()
@@ -107,16 +107,23 @@ class DomainRouteTest(unittest.TestCase):
             lambda _, r, __: r["inputs"].update(part="non-pci"),
             lambda _, r, __: r["inputs"].update(reference="test"),
             lambda _, r, __: r["inputs"].update(account_id="000000000000"),
-            lambda _, r, __: r["inputs"].update(entity="entity-a"),
+            lambda _, r, __: r["inputs"].update(entity="unregistered-bank"),
             lambda _, r, __: r["sourceRef"].update(path="foundation/stacks/object-storage"),
             lambda _, r, __: r["sourceRef"].update(version="my-branch"),
             lambda _, r, __: r["sourceRef"].update(version="b" * 40),
             lambda _, r, __: r["sourceRef"].update(repository="https://example.invalid/different.git"),
             lambda _, r, __: r.update(namespace="contoso-bank-prd"),
-            lambda _, r, __: r.update(stack="entity-a-uat-object-storage"),
+            lambda _, r, __: r.update(stack="contoso-bank-uat-object-storage"),
             lambda _, __, pol: pol["profiles"].clear(),
         ):
             deny(edit)
+
+    def test_configured_slot_cannot_exceed_dns_label_limit(self):
+        common, platform, profile = registry()
+        request, _ = slot_intent(profile, reference="a" * 36)
+        self.assertGreater(len(request["stack"]), 63)
+        with self.assertRaisesRegex(ValueError, "Identidade do slot"):
+            resolver.resolve_domain(common, platform, profile, fixture_policies(), request)
 
     @unittest.skipUnless(shutil.which("jq") and shutil.which("git"), "jq and git required for transport test")
     def test_pipeline_pins_reviewed_commit_and_rejects_before_aws(self):
@@ -131,7 +138,7 @@ class DomainRouteTest(unittest.TestCase):
             source = root / "repo"
             subprocess.run(["git", "init", "-q", str(source)], check=True)
 
-            config = source / "foundation/config/entity-a/uat"
+            config = source / "foundation/config/contoso-bank/uat"
             (config / "domains").mkdir(parents=True)
             env_flags = {"entity": "contoso-bank", "environment": "uat",
                          "core": {"eksManagement": True, "eksPci": True, "eksNonPci": True}}

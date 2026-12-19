@@ -47,10 +47,10 @@ A topologia-alvo abrange o Hub EKS, as spokes, as Capabilities AWS, o GitOps Bri
 
 A mesma identidade de Domain pode ter recursos diferentes em UAT e PROD. Um bucket, banco ou aplicação pertence ao par **Domain + Environment**. O namespace é a materialização do Domain em um cluster, não sua definição. O Core pertence ao Environment, nunca ao lifecycle de um Domain específico. **MSK está fora do escopo inicial**.
 
-Os registros de Environment e Domain usam o identificador lógico `contoso-bank` do [cadastro comum](../foundation/config/common.yaml). O diretório `entity-a` preserva o vínculo técnico com o state, os nomes AWS e os parâmetros SSM. A Foundation mantém o registro da UAT.
+A entidade do [cadastro comum](../foundation/config/common.yaml) usa `contoso-bank` nos registros de ambiente e domínio, nos arquivos, no state, nos nomes AWS e no Parameter Store. O padrão vale para montagem limpa e não reaproveita automaticamente recursos ou state de uma instalação anterior.
 
 ```yaml
-# foundation/config/entity-a/uat/environment.yaml
+# foundation/config/contoso-bank/uat/environment.yaml
 entity: contoso-bank
 environment: uat
 foundation:
@@ -66,7 +66,7 @@ As flags de Foundation e Core do registro descrevem a topologia prevista; não h
 Exemplo **ilustrativo** de Domain (identidade única):
 
 ```yaml
-# data-plane/entity-a/domains/faturas/domain.yaml
+# data-plane/contoso-bank/domains/faturas/domain.yaml
 domain: faturas
 entity: contoso-bank
 owners: [team-faturas]
@@ -125,11 +125,11 @@ platform-engineering-poc/
 ├── foundation/                          # infraestrutura central
 │   ├── modules/
 │   ├── stacks/platform-hub/             # bootstrap Terraform e perfis de capacidade do Hub
-│   └── config/entity-a/
+│   └── config/contoso-bank/
 │       ├── uat/environment.yaml
 │       └── prod/environment.yaml
 ├── data-plane/
-│   └── entity-a/
+│   └── contoso-bank/
 │       ├── core-infrastructure/         # compartilhado por ambiente
 │       │   ├── uat/
 │       │   │   ├── iam/                # roles de runtime

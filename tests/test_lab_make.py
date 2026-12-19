@@ -56,7 +56,7 @@ class LabMakeTest(unittest.TestCase):
         for step in ("26a", "26b", "26c"):
             self.assertEqual(make("-n", f"up-{step}").strip(), f"python3 labs/run_steps.py {step}")
         steps = make("show-steps").split("# Etapa 26a")[1]
-        self.assertLess(steps.index("uat_wait entity-a-uat-observability"), steps.index("obs_hub_backend uat-loki"))
+        self.assertLess(steps.index("uat_wait contoso-bank-uat-observability"), steps.index("obs_hub_backend uat-loki"))
         self.assertLess(steps.index("obs_hub_backend uat-tempo"), steps.index("obs_apply_local gateway"))
         self.assertIn("uat_management -n observability rollout status deployment/otel-argo-metrics", steps)
         for command in ("uat_management", "uat_workload_kubectl nonpci", "uat_workload_kubectl pci"):
@@ -99,7 +99,7 @@ class LabMakeTest(unittest.TestCase):
                     describe-cluster)
                         jq -n --arg mode "$MODE" '{
                           cluster:{
-                            arn:"arn:aws:eks:us-east-1:123456789012:cluster/entity-a-uat-management",
+                            arn:"arn:aws:eks:us-east-1:123456789012:cluster/contoso-bank-uat-management",
                             status:"ACTIVE",
                             kubernetesNetworkConfig:{elasticLoadBalancing:{
                               enabled:true,gatewayApi:{crds:{managed:($mode|fromjson)}}}}

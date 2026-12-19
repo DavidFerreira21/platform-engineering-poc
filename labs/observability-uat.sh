@@ -5,7 +5,7 @@ obs_param() {
   case "$file" in amp-workspace-id|amp-remote-write-url|loki-bucket-name|tempo-bucket-name|region) ;;
     *) return 1;;
   esac
-  uat ssm get-parameter --name "/platform/entity-a/uat/observability/$file" --query Parameter.Value --output text
+  uat ssm get-parameter --name "/platform/contoso-bank/uat/observability/$file" --query Parameter.Value --output text
 }
 
 obs_context() {
@@ -16,8 +16,8 @@ obs_context() {
   obs_tempo_bucket="$(obs_param tempo-bucket-name)" || return
   [[ "$(obs_param region)" == us-east-1 && "$obs_workspace" =~ ^ws-[a-f0-9-]{36}$ &&
     "$obs_remote_write" == "https://aps-workspaces.us-east-1.amazonaws.com/workspaces/$obs_workspace/api/v1/remote_write" &&
-    "$obs_loki_bucket" == "entity-a-uat-$uat_account-observability-loki" &&
-    "$obs_tempo_bucket" == "entity-a-uat-$uat_account-observability-tempo" ]] ||
+    "$obs_loki_bucket" == "contoso-bank-uat-$uat_account-observability-loki" &&
+    "$obs_tempo_bucket" == "contoso-bank-uat-$uat_account-observability-tempo" ]] ||
     { echo 'Metadados de observabilidade não correspondem à UAT.' >&2; return 1; }
   uat amp describe-workspace --workspace-id "$obs_workspace" --output json |
     jq -e --arg arn "arn:aws:aps:us-east-1:$uat_account:workspace/$obs_workspace"       '.workspace.arn == $arn and .workspace.status.statusCode == "ACTIVE"' >/dev/null
@@ -26,7 +26,7 @@ obs_context() {
 obs_install_identities() {
   uat s3api head-bucket --bucket "$obs_loki_bucket" --expected-bucket-owner "$uat_account" || return
   uat s3api head-bucket --bucket "$obs_tempo_bucket" --expected-bucket-owner "$uat_account" || return
-  uat cloudformation deploy --stack-name entity-a-uat-observability-identity     --template-file foundation/iam/observability/pod-identity.yaml     --parameter-overrides "AmpWorkspaceId=$obs_workspace"     --capabilities CAPABILITY_NAMED_IAM --no-fail-on-empty-changeset
+  uat cloudformation deploy --stack-name contoso-bank-uat-observability-identity     --template-file foundation/iam/observability/pod-identity.yaml     --parameter-overrides "AmpWorkspaceId=$obs_workspace"     --capabilities CAPABILITY_NAMED_IAM --no-fail-on-empty-changeset
 }
 
 obs_enable_management() {
@@ -110,7 +110,7 @@ print(json.dumps(source))' "$rendered" "$obs_remote_write" "$gateway" |
 obs_subnet_group() {
   local group="$1" vpc="$2" ids inventory
   case "$group" in management|web-nonpci) ;; *) return 1;; esac
-  ids="$(uat ssm get-parameter --name "/platform/entity-a/uat/network/$group-subnet-ids" --query Parameter.Value --output text)" || return
+  ids="$(uat ssm get-parameter --name "/platform/contoso-bank/uat/network/$group-subnet-ids" --query Parameter.Value --output text)" || return
   [[ "$ids" =~ ^subnet-[a-f0-9]+,subnet-[a-f0-9]+,subnet-[a-f0-9]+$ ]] || return 1
   local -a subnet_ids
   IFS=, read -r -a subnet_ids <<< "$ids"
@@ -125,7 +125,7 @@ obs_subnet_group() {
 
 obs_nodeport_endpoint() {
   local vpc mgmt node ip port
-  vpc="$(uat ssm get-parameter --name /platform/entity-a/uat/network/vpc-id --query Parameter.Value --output text)" || return
+  vpc="$(uat ssm get-parameter --name /platform/contoso-bank/uat/network/vpc-id --query Parameter.Value --output text)" || return
   [[ "$vpc" =~ ^vpc-[a-f0-9]+$ ]] || return 1
   mgmt="$(obs_subnet_group management "$vpc")" || return
   port="$(uat_management -n observability get svc otel-gateway-nodeport -o json |

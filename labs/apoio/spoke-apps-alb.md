@@ -26,8 +26,8 @@ source labs/spoke-apps-alb.sh
 command -v openssl >/dev/null || { echo "Instale openssl antes de publicar." >&2; exit 1; }
 cidrs="$(spoke_alb_cidrs)"
 uat_connect 22
-uat_ready entity-a-uat-network
-uat_ready entity-a-uat-eks
+uat_ready contoso-bank-uat-network
+uat_ready contoso-bank-uat-eks
 for app in uat-faturas uat-ping; do
   uat_management -n argocd wait "application/$app" \
     --for='jsonpath={.status.health.status}=Healthy' --timeout=5m
@@ -59,7 +59,7 @@ spoke_alb_remove ping nonpci
 Antes de destruir os EKS ou a VPC, consulte o ELBv2 da conta UAT. A lista de balanceadores dessa VPC de laboratório deve estar vazia. Se não estiver, aguarde e confira os eventos, sem apagar balanceadores de outros ambientes.
 
 ```bash
-vpc="$(uat ssm get-parameter --name /platform/entity-a/uat/network/vpc-id --query Parameter.Value --output text)"
+vpc="$(uat ssm get-parameter --name /platform/contoso-bank/uat/network/vpc-id --query Parameter.Value --output text)"
 uat elbv2 describe-load-balancers --query "LoadBalancers[?VpcId=='${vpc:?}'].{Nome:LoadBalancerName,DNS:DNSName}"
 ```
 

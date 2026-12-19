@@ -53,7 +53,7 @@ override_data {
 }
 
 variables {
-  entity      = "entity-a"
+  entity      = "contoso-bank"
   environment = "uat"
   region      = "us-east-1"
   account_id  = "111122223333"
@@ -72,8 +72,8 @@ run "separate_private_storage_and_bridge" {
 
   assert {
     condition = tomap(output.bucket_names) == tomap({
-      loki  = "entity-a-uat-111122223333-observability-loki"
-      tempo = "entity-a-uat-111122223333-observability-tempo"
+      loki  = "contoso-bank-uat-111122223333-observability-loki"
+      tempo = "contoso-bank-uat-111122223333-observability-tempo"
     })
     error_message = "Loki e Tempo precisam de buckets separados."
   }
@@ -81,7 +81,7 @@ run "separate_private_storage_and_bridge" {
   assert {
     condition = tomap(output.bridge_parameter_names) == tomap({
       for key in ["amp-workspace-id", "amp-remote-write-url", "loki-bucket-name", "tempo-bucket-name", "region"] :
-      key => "/platform/entity-a/uat/observability/${key}"
+      key => "/platform/contoso-bank/uat/observability/${key}"
     })
     error_message = "O Bridge deve publicar somente o contrato de observabilidade."
   }

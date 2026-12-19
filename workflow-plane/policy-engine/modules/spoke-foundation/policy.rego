@@ -9,7 +9,7 @@ changes := [c | some c in object.get(plan, "resource_changes", []); c.change.act
 valid_context if {
 	context.policyProfile == "spoke-foundation"
 	context.target.type == "aws"
-	context.variables.entity == "entity-a"
+	context.variables.entity == "contoso-bank"
 	context.variables.environment == "uat"
 	context.variables.account_id == context.target.accountId
 	context.variables.region == context.target.region
@@ -64,7 +64,7 @@ allowed(c) if {
 	c.address in {"aws_eks_access_entry.bootstrap[0]", "aws_eks_access_policy_association.bootstrap[0]"}
 	startswith(c.address, sprintf("%s.", [c.type]))
 	c.change.after.principal_arn == context.target.roleArn
-	c.change.after.cluster_name == "entity-a-uat-management"
+	c.change.after.cluster_name == "contoso-bank-uat-management"
 }
 
 allowed(c) if {
@@ -73,8 +73,8 @@ allowed(c) if {
 	c.change.actions in [["create"], ["update"]]
 	c.address == "aws_eks_pod_identity_association.eso[0]"
 	c.type == "aws_eks_pod_identity_association"
-	c.change.after.cluster_name == "entity-a-uat-management"
+	c.change.after.cluster_name == "contoso-bank-uat-management"
 	c.change.after.namespace == "external-secrets"
 	c.change.after.service_account == "external-secrets"
-	c.change.after.role_arn == sprintf("arn:aws:iam::%s:role/entity-a-uat-eso", [context.target.accountId])
+	c.change.after.role_arn == sprintf("arn:aws:iam::%s:role/contoso-bank-uat-eso", [context.target.accountId])
 }

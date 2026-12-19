@@ -13,9 +13,9 @@ source labs/uat.sh
 source labs/spoke-apps-alb.sh
 source labs/bridge-values.sh
 uat_connect 17 &&
-  uat_ready entity-a-uat-iam &&
-  uat_ready entity-a-uat-network &&
-  uat_ready entity-a-uat-eks &&
+  uat_ready contoso-bank-uat-iam &&
+  uat_ready contoso-bank-uat-network &&
+  uat_ready contoso-bank-uat-eks &&
   uat_bridge_check_core_values
 ```
 
@@ -29,8 +29,8 @@ Se também executou as [ofertas S3](../20-uat-object-storage.md) e [Aurora](../2
 source labs/uat.sh
 source labs/bridge-values.sh
 uat_connect 21 &&
-  uat_ready entity-a-uat-object-storage &&
-  uat_ready entity-a-uat-database &&
+  uat_ready contoso-bank-uat-object-storage &&
+  uat_ready contoso-bank-uat-database &&
   uat_bridge_check_metadata faturas-s3 &&
   uat_bridge_check_metadata faturas-database
 ```
