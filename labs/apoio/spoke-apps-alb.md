@@ -1,5 +1,7 @@
 # Publicar Faturas e Ping por ALB (opcional)
 
+> Este é o fluxo legado e opcional (`make apps-ui`), fora de `make all`. O Lab 16 prepara somente a GatewayClass. A troca da publicação opcional para Gateway depende de aceite na AWS.
+
 ## Objetivo
 
 Abrir **Faturas** do EKS PCI e a página de **Ping** do EKS Non-PCI pelo navegador, usando o DNS de dois ALBs públicos do EKS Auto Mode. As APIs dos clusters e os pods continuam privados. Os Services continuam sendo ClusterIP. Use somente os dados fictícios da POC; esse exercício não é atestado de conformidade PCI.
