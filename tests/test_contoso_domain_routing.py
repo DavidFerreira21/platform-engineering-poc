@@ -131,15 +131,61 @@ class DomainRouteTest(unittest.TestCase):
             source = root / "repo"
             subprocess.run(["git", "init", "-q", str(source)], check=True)
 
+            config = source / "foundation/config/entity-a/uat"
+            (config / "domains").mkdir(parents=True)
+            env_flags = {"entity": "contoso-bank", "environment": "uat",
+                         "core": {"eksManagement": True, "eksPci": True, "eksNonPci": True}}
+            eks_flags = {"eks": {"clusters": {"pci": True, "nonPci": True}}}
+            domain_flags = {"objectStorage": {"pci": True, "nonPci": True},
+                            "database": {"pci": True, "nonPci": True}}
+            env_file = config / "environment.yaml"
+            eks_file = config / "eks.yaml"
+            eks_base = source / "foundation/config/eks.yaml"
+            eks_entity = config.parent / "eks.yaml"
+            eks_base.write_text(yaml.safe_dump({"eks": {"clusters": {"pci": False, "nonPci": True}}}))
+            eks_entity.write_text(yaml.safe_dump({"eks": {"clusters": {"pci": False}}}))
+            domain_file = config / "domains/faturas.yaml"
+            env_file.write_text(yaml.safe_dump(env_flags))
+            eks_file.write_text(yaml.safe_dump(eks_flags))
+            domain_file.write_text(yaml.safe_dump(domain_flags))
+
             def commit(message):
+                subprocess.run(["git", "-C", str(source), "add", "foundation/config"], check=True)
                 subprocess.run(["git", "-C", str(source), "-c", "user.name=Fixture", "-c",
                                 "user.email=fixture@example.invalid", "commit", "--allow-empty", "-qm", message], check=True)
                 return subprocess.check_output(["git", "-C", str(source), "rev-parse", "HEAD"], text=True).strip()
 
-            trusted, other = commit("trusted"), commit("other")
+            trusted = commit("trusted")
+            eks_file.unlink()
+            eks_entity.write_text(yaml.safe_dump({"eks": {"clusters": {"pci": True}}}))
+            entity_override = commit("entity overrides PCI, baseline preserves Non-PCI")
+            eks_entity.write_text(yaml.safe_dump({"eks": {"clusters": {"pci": False}}}))
+            eks_file.write_text(yaml.safe_dump(eks_flags))
+            domain_flags["objectStorage"]["pci"] = False
+            domain_file.write_text(yaml.safe_dump(domain_flags))
+            disabled = commit("bucket disabled")
+            domain_flags["objectStorage"]["pci"] = True
+            domain_file.write_text(yaml.safe_dump(domain_flags))
+            env_flags["core"]["eksPci"] = False
+            eks_flags["eks"]["clusters"]["pci"] = False
+            env_file.write_text(yaml.safe_dump(env_flags))
+            eks_file.write_text(yaml.safe_dump(eks_flags))
+            part_disabled = commit("part disabled")
+            env_flags["core"]["eksPci"] = True
+            env_file.write_text(yaml.safe_dump(env_flags))
+            contradictory = commit("registry/EKS mismatch")
+            eks_flags["eks"]["clusters"]["pci"] = True
+            eks_file.write_text(yaml.safe_dump(eks_flags))
+            domain_flags["objectStorage"]["pci"] = "true"
+            domain_file.write_text(yaml.safe_dump(domain_flags))
+            malformed = commit("quoted boolean")
+            domain_file.unlink()
+            missing = commit("no flags")
+            domain_file.symlink_to("../environment.yaml")
+            symlink = commit("flags must not be symlinks")
             profile.update(repository=str(source), gitOpsRepository=str(source))
             req, _ = slot_intent(profile, revision=trusted)
-            req["revisionAnnotation"] = other
+            req["revisionAnnotation"] = disabled
             role = resolver.resolve_domain(common, platform, profile, fixture_policies(), req)["target"]["roleArn"].split("/")[-1]
             mounted = root / "platform"
             (mounted / "common/common.yaml").write_text(yaml.safe_dump(common))
@@ -186,6 +232,11 @@ esac""",
             self.assertTrue(enabled and aws)
             self.assertEqual(resolved["revision"], trusted)
             self.assertNotIn("trustedRevision", resolved)
+            revised = copy.deepcopy(profile)
+            revised["domainStacks"][req["stack"]]["sourceRevision"] = entity_override
+            enabled, resolved, aws = run(revised, req)
+            self.assertTrue(enabled and aws)
+            self.assertEqual(resolved["revision"], entity_override)
             for setup, attempt in (
                 (shipped_profile, req),
                 (profile, {**req, "inputs": {**req["inputs"], "part": "non-pci"}}),
@@ -193,6 +244,21 @@ esac""",
                 enabled, result_data, aws = run(setup, attempt)
                 self.assertFalse(enabled or aws)
                 self.assertEqual(result_data["reason"], "DomainSlotNotAllowed")
+
+            for revision in (disabled, part_disabled, contradictory, malformed, missing, symlink):
+                revised = copy.deepcopy(profile)
+                revised["domainStacks"][req["stack"]]["sourceRevision"] = revision
+                enabled, result_data, aws = run(revised, req)
+                self.assertFalse(enabled or aws)
+                self.assertEqual(result_data["reason"], "DomainFlagsNotAllowed")
+
+            # Disabling bucket must not disable a separately enabled database lane.
+            database, _ = slot_intent(profile, kind="database", revision=disabled)
+            enabled, result_data, aws = run(profile, database)
+            # AWS was consulted with a different dedicated role from storage.
+            self.assertFalse(enabled)
+            self.assertTrue(aws)
+            self.assertEqual(result_data["reason"], "TargetIdentityMismatch")
 
 
 if __name__ == "__main__":
