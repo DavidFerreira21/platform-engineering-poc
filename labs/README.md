@@ -2,6 +2,21 @@
 
 Na raiz do repositório, siga os [pré-requisitos](apoio/pre-requisitos.md). Os guias abaixo são a trilha de montagem, na ordem do Make.
 
+## Recomeçar depois da desmontagem
+
+Antes de executar `make all`, use um checkout limpo da `main` publicada e confira o [cadastro e os pré-requisitos](apoio/pre-requisitos.md). Se a limpeza incluiu os dois buckets de state, refaça a [preparação dos backends](apoio/pre-requisitos.md#4-preparar-os-buckets-uma-única-vez) com versionamento, proteção e retenção dos artefatos. A Etapa 01 verifica os buckets antes do primeiro plano. Confira também as [roles de bootstrap da UAT](../foundation/iam/executor/README.md#bootstrap-único-da-uat-pela-aws-cli).
+
+Na raiz do repositório, os comandos abaixo conferem o ambiente, a imagem, os blocos dos guias e a ordem de execução sem provisionar recursos.
+
+```bash
+make preflight
+make check-faturas-image
+make check-labs
+make -n all
+```
+
+A montagem real exige uma sessão AWS válida, aprovação do plano do Hub e revisão dos planos no Argo Workflows. A interface pública do Argo entra na sequência. A publicação de Faturas e Ping por ALB continua opcional. Ao concluir, confira os [sinais do Management, PCI e Non-PCI](apoio/observability-uat.md).
+
 ## Hub — `make up`
 
 | Alvo | O que instala |
