@@ -24,9 +24,16 @@ const token = identity.backstageIdentity?.token;
 assert.ok(token, 'Guest token absent');
 const headers = { ...csrf, authorization: `Bearer ${token}`, 'content-type': 'application/json' };
 
-const templates = await fetch(`${api}/catalog/entities?filter=kind=template`, { headers });
-assert.equal(templates.status, 200);
-assert.deepEqual((await templates.json()).map(row => row.metadata.name), ['s3-privado-preview']);
+// The local catalog processes configured locations asynchronously after the server starts.
+let templateNames = [];
+for (let attempt = 0; attempt < 45; attempt++) {
+  const templates = await fetch(`${api}/catalog/entities?filter=kind=template`, { headers });
+  assert.equal(templates.status, 200, await templates.clone().text());
+  templateNames = (await templates.json()).map(row => row.metadata.name);
+  if (templateNames.length > 0) break;
+  await setTimeout(2_000);
+}
+assert.deepEqual(templateNames, ['s3-privado-preview']);
 
 const templateRef = 'template:default/s3-privado-preview';
 const taskUrl = `${api}/scaffolder/v2/tasks`;

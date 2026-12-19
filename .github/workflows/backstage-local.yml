@@ -1,11 +1,6 @@
 name: Backstage local preview
 
 on:
-  push:
-    branches: [feat/backstage-s3-local]
-    paths:
-      - 'experience-layer/backstage/**'
-      - '.github/workflows/backstage-local.yml'
   pull_request:
     paths:
       - 'experience-layer/backstage/**'
@@ -20,7 +15,7 @@ concurrency:
 
 jobs:
   smoke:
-    if: github.event_name == 'push' || (github.head_ref == 'feat/backstage-s3-local' && github.event.pull_request.head.repo.full_name == github.repository)
+    if: github.head_ref == 'feat/backstage-s3-local' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     defaults:
@@ -40,27 +35,8 @@ jobs:
         run: |
           npm install --global @yarnpkg/cli-dist@4.13.0
           test "$(yarn --version)" = 4.13.0
-      - name: Install Backstage
-        id: install
-        run: |
-          if [[ -f yarn.lock ]]; then
-            yarn install --immutable
-            echo "generated=false" >> "$GITHUB_OUTPUT"
-          elif [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF_NAME" == feat/backstage-s3-local ]]; then
-            YARN_ENABLE_IMMUTABLE_INSTALLS=false yarn install
-            echo "generated=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "O push da branch de trabalho precisa gerar primeiro o lockfile." >&2
-            exit 1
-          fi
-      - name: Preserve the generated lock for review
-        if: steps.install.outputs.generated == 'true'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: backstage-yarn-lock
-          path: experience-layer/backstage/yarn.lock
-          if-no-files-found: error
-          retention-days: 3
+      - name: Install Backstage with reviewed lockfile
+        run: yarn install --immutable
       - name: Check the preview contract
         run: node --test scripts/proposal.test.mjs
       - name: Run Backstage and exercise the Scaffolder API
@@ -73,8 +49,9 @@ jobs:
           for attempt in {1..120}; do
             if curl -fsS 'http://127.0.0.1:3000/' >/dev/null 2>&1 &&
                curl -fsS -H 'X-Requested-With: XMLHttpRequest' 'http://127.0.0.1:7007/api/auth/guest/refresh?env=development' >/dev/null 2>&1; then
-              node scripts/smoke.mjs
-              exit
+              if node scripts/smoke.mjs; then exit 0; fi
+              tail -80 "$RUNNER_TEMP/backstage.log"
+              exit 1
             fi
             if ! kill -0 "$server" 2>/dev/null; then
               tail -80 "$RUNNER_TEMP/backstage.log"
