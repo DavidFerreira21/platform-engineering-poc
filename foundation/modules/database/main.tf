@@ -1,10 +1,3 @@
-terraform {
-  required_version = ">= 1.10"
-  required_providers {
-    aws = { source = "hashicorp/aws", version = ">= 6.40, < 7.0" }
-  }
-}
-
 resource "aws_db_subnet_group" "this" {
   name       = var.name
   subnet_ids = var.database_subnet_ids

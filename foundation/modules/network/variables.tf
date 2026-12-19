@@ -1,12 +1,19 @@
-variable "name" { type = string }
+variable "name" {
+  description = "Prefixo usado para nomear os recursos."
+  type        = string
+}
+
 variable "azs" {
-  type = list(string)
+  description = "Três zonas de disponibilidade distintas em ordem estável para alocar as sub-redes."
+  type        = list(string)
   validation {
     condition     = length(var.azs) == 3 && length(distinct(var.azs)) == 3
     error_message = "Informe três AZs distintas em ordem estável."
   }
 }
+
 variable "config" {
+  description = "Configuração de VPC, NAT, DNS e distribuição das sub-redes."
   type = object({
     vpc                       = object({ enabled = bool, cidr = string, dnsHostnames = bool, dnsSupport = bool })
     nat                       = object({ enabled = bool, mode = optional(string, "zonal") })

@@ -1,18 +1,3 @@
-provider "aws" {
-  profile             = "platform-hub"
-  region              = var.region
-  allowed_account_ids = [local.terraformstack_common.platform.aws.accountId]
-
-  default_tags {
-    tags = {
-      Project     = "platform-engineering-poc"
-      ManagedBy   = "terraform"
-      Entity      = "platform"
-      Environment = "hub"
-    }
-  }
-}
-
 check "platform_registration" {
   assert {
     condition     = var.region == local.terraformstack_common.platform.aws.region && (var.account_id == null || var.account_id == local.terraformstack_common.platform.aws.accountId)

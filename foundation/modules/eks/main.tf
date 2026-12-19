@@ -7,6 +7,7 @@ locals {
     pci        = "web-pci"
   }
 }
+
 module "cluster" {
   for_each                     = local.enabled
   source                       = "terraform-aws-modules/eks/aws"

@@ -24,3 +24,5 @@ nonsensitive para contornar essa classificação. Este módulo usa String/Standa
 segredos exigem contrato próprio.
 
 [Fluxo e critérios de aceite](../../../docs/flows/gitops-bridge.md)
+
+[Implementação](main.tf) · [Entradas](variables.tf) · [Saídas](outputs.tf) · [Versões](versions.tf) · [Testes](tests/bridge.tftest.hcl)

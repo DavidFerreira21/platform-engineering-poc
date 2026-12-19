@@ -1,10 +1,13 @@
 # Preparação do Hub e das spokes
 
-Na spoke UAT, [IAM](iam/main.tf) cria as roles de runtime, [Network](network/main.tf) provisiona a VPC e [EKS](eks/main.tf) cria os três clusters. Cada raiz tem state próprio. A antiga raiz `spoke-foundation/` permanece apenas como referência da revisão anterior. O Hub mantém sua raiz de bootstrap.
+Na spoke UAT, [IAM](iam/README.md) cria as roles de runtime, [Network](network/README.md) provisiona a VPC e [EKS](eks/README.md) cria os três clusters. Cada raiz tem state próprio. A antiga raiz [spoke-foundation](spoke-foundation/README.md) permanece apenas como referência da revisão anterior. O Hub mantém sua raiz de bootstrap.
+
+- A UAT usa [ObjectStorage](object-storage/README.md) e [Database](database/README.md) para Faturas e uma raiz de [observabilidade](observability/README.md) para AMP, buckets e regras do Gateway.
+- O [Simulator](simulator/README.md) e a [demonstração EC2](iacstack-demo-ec2/README.md) são exercícios independentes.
 
 ## Bootstrap manual do Hub
 
-O Platform Team prepara o bucket S3 dedicado ao state antes do primeiro `terraform init`. A raiz [`platform-hub`](platform-hub/main.tf) provisiona Network e EKS e ativa o Argo CD gerenciado quando recebe a configuração do IAM Identity Center. O operador executa o bootstrap pelo terminal, com state no S3 e locking por arquivo desde o primeiro apply. As raízes das spokes carregam YAML via Configuration e usam seus backends autorizados.
+O Platform Team prepara o bucket S3 dedicado ao state antes do primeiro `terraform init`. A raiz [`platform-hub`](platform-hub/README.md) provisiona Network e EKS e ativa o Argo CD gerenciado quando recebe a configuração do IAM Identity Center. O operador executa o bootstrap pelo terminal, com state no S3 e locking por arquivo desde o primeiro apply. As raízes das spokes carregam YAML via Configuration e usam seus backends autorizados.
 
 A [guia de pré-requisitos](../../labs/apoio/pre-requisitos.md#4-preparar-os-buckets-uma-única-vez) prepara os dois buckets uma única vez com AWS CLI. A Etapa 01 confere a conta via STS e reutiliza os buckets. O perfil `platform-hub` é usado pelo provider e pelo backend. A configuração versionada em `backend.tf` contém o profile, a chave, a criptografia e o locking. O operador informa apenas o bucket com `terraform init -backend-config`. Não é necessário gerar um override nem fornecer o Account ID ao backend ou ao provider. O state usa a chave `platform/hub/terraform.tfstate`. A configuração do IAM Identity Center fica no `hub.auto.tfvars` local e pode ser reutilizada nos próximos ciclos. [Etapa 01](../../labs/01-platform-management-cluster.md) · [Backend S3](https://developer.hashicorp.com/terraform/language/backend/s3)
 

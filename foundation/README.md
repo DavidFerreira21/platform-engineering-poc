@@ -1,6 +1,6 @@
 # Foundation — configuração e módulos centrais
 
-A Foundation é de **ownership da plataforma central**. O monorepo reutiliza stacks Terraform, o módulo compartilhado [Configuration](modules/configuration/main.tf) e valores [Network](config/network.yaml)/[EKS](config/eks.yaml) por Entity/Environment.
+A Foundation é de **ownership da plataforma central**. O monorepo reutiliza stacks Terraform, o módulo compartilhado [Configuration](modules/configuration/README.md) e valores [Network](config/network.yaml)/[EKS](config/eks.yaml) por Entity/Environment.
 
 - [Infraestrutura AWS: Hub, spoke e caminhos de rede](../docs/infrastructure/README.md).
 - [GitOps Bridge](modules/gitops-bridge/README.md): módulo Terraform compartilhado; cada raiz seleciona os metadados e gerencia seus parâmetros SSM no próprio state.
@@ -12,6 +12,29 @@ A Foundation é de **ownership da plataforma central**. O monorepo reutiliza sta
 Os registros `environment.yaml` descrevem o destino e a topologia pretendida; as flags `core.eks*` não são as flags de provisionamento da raiz EKS. Na UAT, IAM (13) entrega roles, Network (14) monta a VPC e EKS (15) provisiona Management, Non-PCI e PCI no mesmo state de EKS. As flags `eks.clusters.nonPci` e `eks.clusters.pci` governam os destinos de workload; a Etapa 30 mede isolamento, não é a primeira implantação PCI. A mudança de uma flag de `true` para `false` em cluster já gerenciado pode propor destroy. A implementação das raízes e utilitários não implica provisionamento AWS concluído.
 
 O exercício opcional do Simulator usa a raiz Simulator em Kubernetes. A [Etapa 01](../labs/01-platform-management-cluster.md) provisiona o Hub EKS. O primeiro Workflow de IAM na UAT confere identidade e backend antes do plan.
+
+## Organização do Terraform
+
+Cada diretório de `modules/` oferece uma responsabilidade reutilizável. Cada raiz em `stacks/` seleciona módulos, configura o provider e mantém seu próprio state. A composição permanece na raiz. Por exemplo, o módulo EKS recebe a rede por entradas e a raiz decide se consulta o Bridge ou usa os valores fornecidos.
+
+| Arquivo | Responsabilidade |
+| --- | --- |
+| `README.md` | Objetivo, consumo e limites da unidade |
+| `main.tf` | Recursos e composição principal |
+| `variables.tf` e `outputs.tf` | Entradas e saídas com descrições |
+| `data.tf` | Consultas externas, quando houver blocos `data` |
+| `versions.tf` | Requisitos do Terraform e dos providers |
+| `providers.tf` e `backend.tf` | Identidade de execução e backend da raiz |
+
+Arquivos adicionais agrupam recursos com a mesma finalidade, como [acesso ao Management](stacks/eks/management.tf) e [rede do Gateway](stacks/observability/gateway-network.tf). A separação de arquivos dentro do diretório preserva o grafo e o state. Crie outro módulo quando houver um contrato de reutilização claro.
+
+### Módulos reutilizáveis
+
+- [Configuration](modules/configuration/README.md) e [GitOps Bridge](modules/gitops-bridge/README.md) tratam a leitura de YAML e a publicação de metadados no SSM.
+- [Network](modules/network/README.md), [EKS](modules/eks/README.md) e [Argo CD](modules/argocd/README.md) compõem a infraestrutura de clusters.
+- [ObjectStorage](modules/object-storage/README.md) e [Database](modules/database/README.md) oferecem armazenamento e banco de dados.
+
+A estrutura segue as orientações da HashiCorp sobre [organização de módulos](https://developer.hashicorp.com/terraform/language/modules/develop/structure), [estilo HCL](https://developer.hashicorp.com/terraform/language/style) e [composição](https://developer.hashicorp.com/terraform/language/modules/develop/composition).
 
 ## Configuration
 

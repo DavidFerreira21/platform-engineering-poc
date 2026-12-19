@@ -1,16 +1,3 @@
-terraform {
-  required_version = ">= 1.10"
-
-  required_providers {
-    aws = {
-      source  = "hashicorp/aws"
-      version = ">= 6.40, < 7.0"
-    }
-  }
-}
-
-data "aws_partition" "current" {}
-
 locals {
   bucket_arn = "arn:${data.aws_partition.current.partition}:s3:::${var.bucket_name}"
 }

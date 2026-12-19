@@ -1,13 +1,3 @@
-terraform {
-  required_version = ">= 1.10"
-  required_providers {
-    aws = {
-      source  = "hashicorp/aws"
-      version = ">= 6.24, < 7.0"
-    }
-  }
-}
-
 # O provider da stack define identidade, conta e região. As chaves do
 # mapa são declarativas e conhecidas no plan; os valores podem ser computed.
 resource "aws_ssm_parameter" "this" {
