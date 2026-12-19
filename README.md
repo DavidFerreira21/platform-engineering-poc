@@ -40,7 +40,7 @@ O Argo CD gerenciado atende o Hub e o Management. O Argo CD local no Management 
 
 ## Execução completa
 
-Depois de preparar [contas, sessões e backends](labs/apoio/pre-requisitos.md), o [`make all`](labs/README.md) executa Hub → [interface do Argo Workflows](labs/apoio/argo-workflows-alb.md) → Spoke UAT → S3/Aurora → Faturas e Ping → coleta da Spoke (26a–26c). Faturas e Ping são privados por padrão. A [publicação web das demos](labs/apoio/spoke-apps-alb.md) e a [consulta central pelo Grafana (26d–26e)](labs/26d-hub-grafana.md) são opcionais.
+Depois de preparar [contas, sessões e backends](labs/apoio/pre-requisitos.md), o [`make all`](labs/README.md) executa Hub → [interface autenticada do Argo Workflows via ALB público HTTPS](labs/apoio/argo-workflows-alb.md) → Spoke UAT → S3/Aurora → Faturas e Ping → coleta da Spoke (26a–26c). Faturas e Ping são privados por padrão. A [publicação web das demos](labs/apoio/spoke-apps-alb.md) e a [consulta central pelo Grafana (26d–26e)](labs/26d-hub-grafana.md) são opcionais.
 
 O percurso cria recursos cobrados. Cada apply Terraform deve ser revisado e aprovado. Use apenas dados fictícios e preserve os backends conforme o [guia de desmontagem](workflow-plane/argocd/hub/teardown.md).
 

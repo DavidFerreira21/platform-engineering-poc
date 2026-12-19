@@ -75,6 +75,76 @@ class LabMakeTest(unittest.TestCase):
         self.assertLess(ui, steps.index("# Etapa 13"))
         self.assertNotIn("apoio/spoke-apps-alb.md", steps)
 
+    def test_gateway_baseline_is_ordered_in_lab_16_without_exposure(self):
+        steps = subprocess.run(
+            ["python3", "labs/run_steps.py", "--show", "16"], cwd=ROOT,
+            check=True, capture_output=True, text=True,
+        ).stdout
+        self.assertLess(steps.index("uat_argocd_local_clusters"), steps.index("uat_gateway_install management"))
+        self.assertLess(steps.index("uat_gateway_install management"), steps.index("uat_gateway_install pci"))
+        self.assertLess(steps.index("uat_gateway_install pci"), steps.index("uat_gateway_install nonpci"))
+        self.assertNotIn("apps-ui", steps)
+        baseline = (ROOT / "labs/uat-gateway-baseline.sh").read_text()
+        self.assertEqual(baseline.count("gateway_kubectl apply -f"), 1)
+        self.assertIn("gateway_kubectl apply -f observability-plane/gateway/eks-auto-alb.yaml", baseline)
+        self.assertNotIn("delete ", baseline)
+
+    def test_gateway_baseline_preserves_existing_crd_owner(self):
+        script = r"""
+            set -euo pipefail
+            source labs/uat-gateway-baseline.sh
+            uat_account=123456789012
+            uat() {
+                case "$2" in
+                    describe-cluster)
+                        jq -n --arg mode "$MODE" '{
+                          cluster:{
+                            arn:"arn:aws:eks:us-east-1:123456789012:cluster/entity-a-uat-management",
+                            status:"ACTIVE",
+                            kubernetesNetworkConfig:{elasticLoadBalancing:{
+                              enabled:true,gatewayApi:{crds:{managed:($mode|fromjson)}}}}
+                            }
+                        }'
+                        ;;
+                    update-cluster-config) echo "update: $*" >&2; echo fixture-id ;;
+                    describe-update) echo Successful ;;
+                    *) return 1 ;;
+                esac
+            }
+            uat_management() {
+                case "$1 $2" in
+                    "get crd")
+                        if [[ "$*" == *"-o name" ]]; then
+                            if [[ "$EXTERNAL" == 1 ]]; then echo crd/gatewayclasses; fi
+                        elif [[ "$*" == *targetgroupconfigurations* && "$#" == 9 ]]; then
+                            jq -n '{items:[range(5)|{spec:{versions:[{name:"v1",served:true}]}}]}'
+                        else
+                            echo '{"spec":{"versions":[{"name":"v1","served":true}]}}'
+                        fi
+                        ;;
+                    "get gatewayclass") echo '{"spec":{"controllerName":"eks.amazonaws.com/gateway-alb"}}' ;;
+                    "wait --for=condition=Established"|"wait --for=condition=Accepted") ;;
+                    *) return 1 ;;
+                esac
+            }
+            uat_gateway_install management
+        """
+        for mode, external, expected in (
+            ("null", "0", '"managed":true'),
+            ("null", "1", '"managed":false'),
+            ("true", "0", None),
+            ("false", "1", None),
+        ):
+            with self.subTest(mode=mode, external=external):
+                result = subprocess.run(
+                    ["bash", "-c", f"MODE={mode} EXTERNAL={external};\n" + script],
+                    cwd=ROOT, capture_output=True, text=True, check=True,
+                )
+                if expected:
+                    self.assertIn(expected, result.stderr)
+                else:
+                    self.assertNotIn("update:", result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()
