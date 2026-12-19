@@ -24,7 +24,7 @@ node scripts/smoke.mjs
 
 `ObjectStorageProposal` descreve a intenção de forma neutra. O resultado tem `private: true`, `execution: preview-only` e um identificador lógico composto de entidade, ambiente, domínio, parte e referência. Não é um CRD, não tem endereço de bucket e não é sincronizado pelo Argo CD. Os domínios e times do catálogo são exemplos locais; não são permissões de usuário nem alteração nos domínios existentes.
 
-O caminho futuro é **Backstage → PR no Git → revisão → Argo CD → IaC Stack**. Antes dessa integração, precisamos de um módulo e uma allowlist de workflow realmente genéricos com state e parâmetros Bridge separados por identidade, revisão do catálogo e aprovação por escopo. A raiz S3 da trilha atual, a identidade da stack e o workflow existentes pertencem a Faturas; a prévia não os reutiliza como se fossem genéricos. A futura publicação do PR deve usar GitHub App com escopo mínimo, não uma credencial do visitante.
+O caminho futuro é **Backstage → PR no Git → revisão → Argo CD → IaC Stack**. A POC já tem raízes genéricas e roteamento de domínio validados offline, mas o registro de destinos autorizados está vazio. As flags na configuração indicam se a parte do domínio prevê S3 ou banco; não concedem, por si só, permissão para provisionar. Antes de enviar pedidos de verdade, é preciso cadastrar e revisar um destino com state e parâmetros Bridge separados por identidade, definir a aprovação por escopo e validar o fluxo na AWS. A stack legada de Faturas continua independente e não é adotada pela prévia. A futura publicação do PR deve usar GitHub App com escopo mínimo, não uma credencial do visitante.
 
 ## Limites do lab
 
