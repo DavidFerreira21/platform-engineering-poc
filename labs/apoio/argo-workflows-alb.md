@@ -34,8 +34,14 @@ gateway_crds="$(aws_hub eks describe-cluster --name platform-hub --output json |
   jq -r '.cluster.kubernetesNetworkConfig.elasticLoadBalancing.gatewayApi.crds.managed | tostring')"
 case "$gateway_crds" in
   null)
+    manage_gateway_crds=true
+    existing_gateway_crds="$(hub get crd gatewayclasses.gateway.networking.k8s.io \
+      gateways.gateway.networking.k8s.io httproutes.gateway.networking.k8s.io --ignore-not-found -o name)"
+    if [[ -n "$existing_gateway_crds" ]]; then
+      manage_gateway_crds=false
+    fi
     update_id="$(aws_hub eks update-cluster-config --name platform-hub \
-      --kubernetes-network-config '{"elasticLoadBalancing":{"enabled":true,"gatewayApi":{"crds":{"managed":true}}}}' \
+      --kubernetes-network-config "{\"elasticLoadBalancing\":{\"enabled\":true,\"gatewayApi\":{\"crds\":{\"managed\":$manage_gateway_crds}}}}" \
       --query update.id --output text)"
     update_status=InProgress
     for _ in {1..60}; do
