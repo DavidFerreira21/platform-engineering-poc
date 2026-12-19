@@ -1,6 +1,18 @@
 import assert from 'node:assert/strict';
 import { setTimeout } from 'node:timers/promises';
 
+for (const name of [
+  'AWS_ACCESS_KEY_ID',
+  'AWS_SECRET_ACCESS_KEY',
+  'AWS_SESSION_TOKEN',
+  'AWS_PROFILE',
+  'GH_TOKEN',
+  'GITHUB_TOKEN',
+  'KUBECONFIG',
+]) {
+  assert.ok(!process.env[name], `Run the preview smoke without ${name}`);
+}
+
 const api = 'http://127.0.0.1:7007/api';
 const csrf = { 'x-requested-with': 'XMLHttpRequest' };
 const response = await fetch(`${api}/auth/guest/refresh?env=development`, {
@@ -46,6 +58,7 @@ for (const values of requests) {
       assert.equal(events.status, 200, await events.clone().text());
       const complete = (await events.json()).find(event => event.type === 'completion');
       assert.ok(complete?.body.output);
+      assert.match(complete.body.output.text[0].title, /nenhuma solicitação enviada/i);
       const match = complete.body.output.text[0].content.match(/```json\s+([\s\S]*?)\s*```/);
       assert.ok(match, 'Expected a visible JSON proposal');
       const proposal = JSON.parse(match[1]);

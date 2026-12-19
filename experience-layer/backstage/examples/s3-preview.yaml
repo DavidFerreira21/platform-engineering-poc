@@ -46,7 +46,7 @@ spec:
         reference: ${{ parameters.reference }}
   output:
     text:
-      - title: Proposta para revisão (nenhum recurso criado)
+      - title: Prévia gerada: nenhuma solicitação enviada
         content: |
           ```json
           ${{ steps.preview.output.proposal }}
