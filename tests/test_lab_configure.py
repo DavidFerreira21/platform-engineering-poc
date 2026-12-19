@@ -109,7 +109,7 @@ uat_argocd_local_clusters
         secrets = {obj["metadata"]["name"]: obj for obj in json.loads(good.stdout)["items"]}
         self.assertEqual(set(secrets), {"entity-a-uat-pci", "entity-a-uat-nonpci"})
         for tier, namespaces, project, cluster_resources in (
-            ("pci", "faturas", "faturas-uat", "true"),
+            ("pci", "faturas,observability", "faturas-uat", "true"),
             ("nonpci", "ping,observability", "ping-uat", "false"),
         ):
             obj = secrets[f"entity-a-uat-{tier}"]
