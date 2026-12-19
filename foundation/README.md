@@ -2,6 +2,7 @@
 
 A Foundation é de **ownership da plataforma central**. O monorepo reutiliza stacks Terraform, o módulo compartilhado [Configuration](modules/configuration/README.md) e valores [Network](config/network.yaml)/[EKS](config/eks.yaml) por Entity/Environment.
 
+- [Padrão Terraform da POC](terraform-pattern.md): módulos, raízes, precedência de YAML e inputs da IaCStack.
 - [Infraestrutura AWS: Hub, spoke e caminhos de rede](../docs/infrastructure/README.md).
 - [GitOps Bridge](modules/gitops-bridge/README.md): módulo Terraform compartilhado; cada raiz seleciona os metadados e gerencia seus parâmetros SSM no próprio state.
 - [Preparação de IAM, Network, EKS e ofertas opcionais](stacks/README.md) com os módulos compartilhados, perfis Hub/spoke e outputs do Bridge.

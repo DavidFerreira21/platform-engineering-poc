@@ -10,6 +10,7 @@ A POC tem duas leituras complementares: a **arquitetura de plataforma** explica 
 | --- | --- |
 | Quem oferece, quem decide e quem consome | [Arquitetura de plataforma](architecture.md) e [personas e ownership](adr/0007-personas-and-developer-experience.md) |
 | Contas, VPCs, clusters, buckets e conexões | [Infraestrutura AWS: Hub, Spoke UAT e rede](infrastructure/README.md) |
+| Como Terraform, YAML e inputs se encaixam | [Padrão Terraform da POC](../foundation/terraform-pattern.md) |
 | Como uma solicitação vira infraestrutura | [Fluxo do IaC Stack](flows/iacstack.md) e [contrato de execução](flows/iacstack-execution-contract.md) |
 | Como GitOps entrega recursos e apps | [GitOps](flows/gitops.md) e [Bridge entre Terraform, SSM e ESO](flows/gitops-bridge.md) |
 | Como domínios recebem recursos e separam PCI e Non-PCI | [Domínios na Experience Layer](experience-domains.md) |
