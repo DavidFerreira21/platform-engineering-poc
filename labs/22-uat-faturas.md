@@ -8,7 +8,7 @@ O Argo CD local da Spoke, no Management, renderiza dois charts Helm versionados 
 
 ## O que será feito
 
-- O [Lab 16](16-uat-management.md) registra os dois clusters no Argo local. Nesta etapa, o operador prepara os namespaces, o RBAC e o NodePool pequeno usando um relay temporário no Management para acessar as APIs privadas. O relay não recebe credenciais AWS.
+- O [Lab 16](16-uat-management.md) registra os dois clusters no Argo local. Nesta etapa, o operador prepara os namespaces, o RBAC e o NodePool pequeno usando um relay temporário no Management para acessar as APIs privadas. O [relay](workload-private.sh) não recebe credenciais AWS. A sonda de prontidão espera a porta TCP 8443 entrar em escuta no loopback do Pod antes de abrir o port-forward. Se o Pod não ficar pronto, confira os eventos no namespace `default` do Management e a condição da sonda.
 - Os charts vivem em `data-plane/entity-a/domains/<domínio>/uat/application/chart/`. O Argo CD renderiza os charts e reaplica o estado declarado. Não se usa `helm install` nas estações nem se instala Crossplane no caminho ativo.
 - O Argo local sincroniza o chart de Ping no namespace `ping`, sem S3, banco ou Pod Identity. No PCI, sincroniza primeiro o ESO e depois o chart de Faturas, incluindo os manifests do Bridge. Os charts geram os Deployments e Services e, no PCI, o ServiceAccount `faturas`. O helper existente de identidades AWS continua separado.
 - O ESO do PCI materializa apenas os metadados de S3 e Aurora publicados pelo GitOps Bridge em `faturas-runtime`. A identidade do pod de Faturas lê a credencial no Secrets Manager e acessa o bucket privado. A conexão PostgreSQL usa TLS `verify-full`.
