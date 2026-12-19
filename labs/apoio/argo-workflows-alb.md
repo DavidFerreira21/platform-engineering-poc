@@ -6,13 +6,13 @@ Abrir a interface por HTTPS no DNS de um ALB público do Hub descartável, sem d
 
 ## O que será feito
 
-O `make all` executa esta publicação após a Etapa 04 e antes da primeira aprovação da UAT. Para publicar separadamente depois da Etapa 02, execute `make argo-ui` na raiz com a sessão SSO ativa . A operação importa um certificado autoassinado no ACM e aplica o Gateway e a HTTPRoute versionados pelo lab. O ALB e os IPv4 públicos geram custo enquanto existirem. A tela de login ficará exposta à internet. Autorize a publicação somente no lab. Não execute se houver outra publicação em andamento.
+O `make all` executa esta publicação após a Etapa 04 e antes da primeira aprovação da UAT. Para publicar separadamente depois da Etapa 02, execute `make argo-ui` na raiz com a sessão SSO ativa. A operação importa um certificado autoassinado no ACM e aplica o Gateway e a HTTPRoute versionados pelo lab. O ALB e os IPv4 públicos geram custo enquanto existirem. A tela de login ficará exposta à internet. Autorize a publicação somente no lab. Não execute se houver outra publicação em andamento.
 
 ## Por que fizemos assim
 
 O [EKS Auto Mode](https://docs.aws.amazon.com/eks/latest/userguide/auto-configure-gateway-api.html) cria o ALB com listener HTTPS 443 e encaminha HTTPS para o Service interno na porta 2746. A autenticação continua em `client`. O Gateway aplica o ARN do ACM ao listener e aceita rotas apenas no namespace `argo-workflows`. O EKS gerencia o balanceador nas sub-redes públicas tagueadas do Hub. Nada muda na publicação opcional de Faturas e Ping. Se a publicação falhar, o `make all` para antes da Etapa 13. Corrija a causa, repita `make argo-ui` e continue com `make uat app-infra faturas observability-uat`.
 
-## 1. Conferir o Hub e a revisão
+## 1. Conferir o Hub e habilitar Gateway API
 
 <!-- make:up -->
 ```bash

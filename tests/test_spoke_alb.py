@@ -144,6 +144,16 @@ class PublicGatewayTest(unittest.TestCase):
         self.assertNotIn("delete application", script)
         self.assertNotIn("argo-workflows-ui.yaml", script)
 
+    def test_make_all_keeps_publication_order_and_demo_apps_opt_in(self):
+        result = subprocess.run(["make", "-n", "all"], cwd=ROOT, capture_output=True, text=True, check=True)
+        commands = result.stdout
+        hub = commands.index("labs/run_steps.py 01 02 03 04")
+        argo_ui = commands.index("labs/run_steps.py argo-ui")
+        uat = commands.index("labs/run_steps.py 13 14 15 16 17")
+        self.assertLess(hub, argo_ui)
+        self.assertLess(argo_ui, uat)
+        self.assertNotIn("labs/run_steps.py apps-ui", commands)
+
     def test_custom_admin_input_requires_cidr_restriction(self):
         self.assertNotEqual(self.render("argo-workflows", "0.0.0.0/0").returncode, 0)
         self.assertNotEqual(self.render("management", "8.8.8.8/32").returncode, 0)
