@@ -12,7 +12,7 @@ O Management usa o Service interno do Gateway. O Non-PCI usa um **NodePort priva
 
 ### Sincronizar ingestão
 
-O bloco primeiro prepara o Argo local. Depois publica o Gateway e seu endpoint privado. Só então os coletores recebem os destinos e são sincronizados.
+O bloco primeiro prepara o Argo local. Depois publica o Gateway e seu endpoint privado. Só então os coletores recebem os destinos e são sincronizados. Os comandos finais conferem os rollouts nos dois clusters antes de encerrar o Make.
 
 <!-- make:up -->
 ```bash
@@ -37,6 +37,9 @@ obs_apply_local management-runtime
 obs_apply_local nonpci-runtime
 obs_apply_local management-collector
 obs_apply_local nonpci-collector
+uat_management -n observability rollout status deployment/otel-argo-metrics --timeout=5m
+uat_management -n observability rollout status daemonset/otel-collector --timeout=5m
+uat_workload_kubectl nonpci -n observability rollout status daemonset/otel-collector --timeout=5m
 ```
 
 ## Resultado esperado

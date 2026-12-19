@@ -53,7 +53,15 @@ class LabMakeTest(unittest.TestCase):
                          "python3 labs/run_steps.py 26a 26b 26c")
         self.assertEqual(make("-n", "all").splitlines()[-1],
                          make("-n", "observability-uat").strip())
-        self.assertEqual(make("-n", "up-26c").strip(), "python3 labs/run_steps.py 26c")
+        for step in ("26a", "26b", "26c"):
+            self.assertEqual(make("-n", f"up-{step}").strip(), f"python3 labs/run_steps.py {step}")
+        steps = make("show-steps").split("# Etapa 26a")[1]
+        self.assertLess(steps.index("uat_wait entity-a-uat-observability"), steps.index("obs_hub_backend uat-loki"))
+        self.assertLess(steps.index("obs_hub_backend uat-tempo"), steps.index("obs_apply_local gateway"))
+        self.assertIn("uat_management -n observability rollout status deployment/otel-argo-metrics", steps)
+        for command in ("uat_management", "uat_workload_kubectl nonpci"):
+            self.assertIn(f"{command} -n observability rollout status daemonset/otel-collector", steps)
+        self.assertNotIn("uat_workload_kubectl pci ", steps)
 
     def test_argo_ui_and_syntax_validation(self):
         self.assertEqual(make("-n", "argo-ui").strip(), "python3 labs/run_steps.py argo-ui")

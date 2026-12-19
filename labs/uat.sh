@@ -37,7 +37,7 @@ uat_ready() {
 }
 
 uat_wait() {
-  echo "Contoso Bank (UAT) — Revise o plano de $1 no Argo Workflows. Para continuar, aprove o nó approval."
+  echo "Contoso Bank (UAT) — Acompanhe $1 no Argo Workflows. NoChanges dispensa aprovação. Se o nó approval aguardar, revise o plano antes de aprovar. Em caso de Deny, confira a política."
   hub -n "$UAT_STACK_NAMESPACE" wait "iacstack/$1" --for="jsonpath={.status.resolvedSource.reference}=$revision" --timeout=15m
   hub -n "$UAT_STACK_NAMESPACE" wait "iacstack/$1" --for=condition=Ready --timeout=90m
   uat_ready "$1"
