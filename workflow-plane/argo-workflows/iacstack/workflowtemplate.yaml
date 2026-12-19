@@ -132,6 +132,7 @@ spec:
         volumeMounts:
           - {name: scripts, mountPath: /platform/scripts, readOnly: true}
           - {name: profile, mountPath: /platform/profile, readOnly: true}
+          - {name: policy, mountPath: /platform/policy, readOnly: true}
           - {name: ec2-demo-profile, mountPath: /platform/demo, readOnly: true}
           - {name: common, mountPath: /platform/common, readOnly: true}
           - {name: platform, mountPath: /platform/platform, readOnly: true}
