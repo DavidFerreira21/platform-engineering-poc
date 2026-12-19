@@ -121,6 +121,8 @@ class DomainRouteTest(unittest.TestCase):
     @unittest.skipUnless(shutil.which("jq") and shutil.which("git"), "jq and git required for transport test")
     def test_pipeline_pins_reviewed_commit_and_rejects_before_aws(self):
         common, platform, profile = registry()
+        shipped_profile = copy.deepcopy(profile)
+        self.assertEqual(shipped_profile["domainStacks"], {})
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             for p in ("repo", "bin", "run", "platform/common", "platform/platform",
@@ -185,7 +187,7 @@ esac""",
             self.assertEqual(resolved["revision"], trusted)
             self.assertNotIn("trustedRevision", resolved)
             for setup, attempt in (
-                ({**profile, "domainStacks": {}}, req),
+                (shipped_profile, req),
                 (profile, {**req, "inputs": {**req["inputs"], "part": "non-pci"}}),
             ):
                 enabled, result_data, aws = run(setup, attempt)

@@ -16,6 +16,7 @@ on:
       - "workflow-plane/policy-engine/**"
       - "workflow-plane/argo-workflows/iacstack/**"
       - "tests/test_iacstack_resolution.py"
+      - "tests/test_contoso_domain_routing.py"
       - "tests/test_terraform_apply_progress.py"
       - ".github/workflows/validate-terraform-runner.yml"
   pull_request:
@@ -30,6 +31,7 @@ on:
       - "workflow-plane/policy-engine/**"
       - "workflow-plane/argo-workflows/iacstack/**"
       - "tests/test_iacstack_resolution.py"
+      - "tests/test_contoso_domain_routing.py"
       - "tests/test_terraform_apply_progress.py"
       - ".github/workflows/validate-terraform-runner.yml"
 
@@ -64,6 +66,11 @@ jobs:
           python3 -m pip install --disable-pip-version-check PyYAML
           python3 tests/test_iacstack_resolution.py
         # O cadastro comum é testado também sem credenciais AWS.
+      - name: Testar roteamento de domínio sem credenciais AWS
+        run: |
+          command -v git
+          command -v jq
+          python3 -B tests/test_contoso_domain_routing.py
       - name: Testar progresso do apply sem expor a saída bruta
         run: python3 tests/test_terraform_apply_progress.py
       - name: Testar regras do OPA
