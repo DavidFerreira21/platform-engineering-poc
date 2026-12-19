@@ -8,7 +8,31 @@ A [CLI de execução](iacstack-execution-cli.md) é o cliente de referência no 
 
 ## Solicitação
 
-O adapter publica um parâmetro global de entrada chamado `intent` na pipeline de referência. Seu conteúdo tem esta estrutura.
+**Quem pede infraestrutura escreve apenas o CR `IaCStack`.** No exemplo abaixo, `sourceRef` aponta para a raiz Terraform do Simulator e `inputs` informa os dados que a pipeline espera.
+
+```yaml
+apiVersion: iacstack.io/v1alpha1
+kind: IaCStack
+metadata:
+  name: simulator-network
+  namespace: platform-system
+spec:
+  sourceRef:
+    repository: https://github.com/DavidFerreira21/platform-engineering-poc.git
+    path: foundation/stacks/simulator
+  inputs:
+    entity: contoso-bank
+    environment: simulator
+```
+
+Não existe `moduleRef` nesse CR: `sourceRef` aponta para a stack, e o Terraform da stack chama os módulos. Veja o [manifesto completo](../../control-plane/iacstack/examples/simulator/stacks.yaml) e o [guia do padrão Terraform](../../foundation/terraform-pattern.md).
+
+### Da intenção declarada à tentativa
+
+O controller usa a `spec` e o estado do CR para montar uma tentativa. O adapter Argo envia essa tentativa para o Workflow no parâmetro `intent`. Nome do Workflow, UID, geração, hash, revisão resolvida e vínculo do destino são informações de execução. **Não coloque esse JSON no manifesto.**
+
+<details>
+<summary>Exemplo interno para quem integra um Workflow próprio</summary>
 
 ```json
 {
@@ -33,6 +57,8 @@ O adapter publica um parâmetro global de entrada chamado `intent` na pipeline d
   "binding": "simulator-binding-01"
 }
 ```
+
+</details>
 
 `workflow` e `intentHash` identificam a tentativa e sua intenção. O hash cobre a representação canônica da intenção, incluindo fonte, inputs, UID, generation, anotação de revisão e operação. Quando presente, `intent.workflowRef.name` integra o hash da intenção e identifica o alias solicitado. Quando ausente, o controller seleciona a integração padrão e fixa o alias resolvido no status da tentativa. `inputs` é um mapa de strings encaminhado integralmente. O controller retira o finalizer para `retain`. As demais operações encaminhadas são `apply` e `destroy`.
 
