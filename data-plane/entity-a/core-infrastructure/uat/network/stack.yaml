@@ -13,5 +13,3 @@ spec:
   reconciliation:
     retryPolicy:
       strategy: None
-  lifecycle:
-    destroy: true

@@ -15,5 +15,3 @@ spec:
       strategy: None
   dependsOn:
   - name: entity-a-uat-network
-  lifecycle:
-    destroy: true
