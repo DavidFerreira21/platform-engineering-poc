@@ -1,6 +1,6 @@
 # Estrutura do repositório
 
-[Início](../README.md) · [Laboratórios](../labs/README.md) · [Arquitetura](architecture.md) · [Roadmap](learning-roadmap.md)
+[Índice da documentação](README.md) · [Laboratórios](../labs/README.md) · [Arquitetura](architecture.md) · [Roadmap](learning-roadmap.md)
 
 O monorepo separa a implementação por responsabilidade. A numeração de `labs/` indica a ordem de montagem; ela não é usada para nomear pastas de implementação.
 
@@ -12,9 +12,9 @@ O monorepo separa a implementação por responsabilidade. A numeração de `labs
 | [`control-plane/`](../control-plane/README.md) | API de infraestrutura no Hub: CRD, valores do controller IaC Stack, proteções e exemplos. O código Go está no [repositório do controller](https://github.com/iacstack/iac-stack-controller). |
 | [`workflow-plane/`](../workflow-plane/README.md) | Catálogo do Argo CD, Argo Workflows, executor Terraform e políticas OPA. |
 | [`data-plane/`](../data-plane/README.md) | Intenções de infraestrutura por entidade e ambiente, além dos charts e valores de Faturas e Ping. Na UAT: três stacks de base, duas ofertas para Cartões e Faturas e uma stack de observabilidade. PRD está planejado. |
-| [`observability-plane/`](../observability-plane/README.md) | Helm e manifests OTel da Spoke UAT, ativos nos Labs 26a–26c. O catálogo do Argo define a entrega de Loki e Tempo. |
+| [`observability-plane/`](../observability-plane/README.md) | Helm e manifests OTel da Spoke UAT, ativos nos Labs 26a–26c. O catálogo do Argo define a entrega de Loki e Tempo. A [GatewayClass compartilhada](../observability-plane/gateway/eks-auto-alb.yaml) e os dashboards de [Faturas](../observability-plane/hub/dashboards/faturas.json) e [Ping](../observability-plane/hub/dashboards/ping.json) ficam aqui também. |
 | [`labs/`](../labs/README.md) | Sequência executável e scripts de apoio ao Make. [`apoio/`](../labs/apoio/README.md) tem pré-requisitos, exercícios e validações manuais; `historico/` preserva os labs desativados. |
-| [`docs/`](architecture.md) | Arquitetura lógica, [infraestrutura AWS](infrastructure/README.md), [decisões](adr/README.md), fluxos e [fundamentos](fundamentos/README.md). |
+| [`docs/`](README.md) | Arquitetura lógica, [infraestrutura AWS](infrastructure/README.md), [decisões](adr/README.md), fluxos e [fundamentos](fundamentos/README.md). |
 | [`tests/`](../tests/README.md) | Checagem de documentação, configuração, contrato IaC Stack e integração Kind. Os testes unitários Rego ficam junto às políticas. |
 | [`.github/workflows/`](../.github/workflows/validate.yml) | CI do repositório. Não é a pipeline Terraform da POC nem o CI da aplicação de referência. |
 
@@ -29,7 +29,7 @@ foundation/
 │   └── entity-a/{uat,prod}/       # registros do ambiente e ajustes locais, se presentes
 ├── iam/executor/                  # referências para IAM de bootstrap
 ├── modules/                       # Configuration, Network, EKS, Argo CD e Bridge
-└── stacks/                        # raízes executáveis: Hub, IAM, Network, EKS, S3 e Aurora
+└── stacks/                        # raízes executáveis: Hub, IAM, Network, EKS, S3, Aurora e observabilidade
 ```
 
 [`common.yaml`](../foundation/config/common.yaml) é o cadastro que a pipeline usa para resolver conta e região. [`environment.yaml`](../foundation/config/entity-a/uat/environment.yaml) descreve a topologia; não é o cadastro de destinos. O módulo [Configuration](../foundation/modules/configuration/main.tf) aplica os defaults primeiro e os valores mais específicos depois. Em UAT, os ajustes ficam em [`network.yaml`](../foundation/config/entity-a/uat/network.yaml) e [`eks.yaml`](../foundation/config/entity-a/uat/eks.yaml); o Hub usa seus [valores próprios](../foundation/config/platform/hub/eks.yaml).

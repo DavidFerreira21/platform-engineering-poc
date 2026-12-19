@@ -1,5 +1,7 @@
 # 🏗️ Arquitetura da Platform Engineering POC
 
+[← Índice da documentação](README.md) · [Infraestrutura física AWS](infrastructure/README.md)
+
 [← Início](../README.md) · [Infraestrutura AWS](infrastructure/README.md) · [Decisões atuais](adr/README.md) · [GitOps Flow](flows/gitops.md) · [Monorepo](repository-structure.md) · [Roadmap](learning-roadmap.md)
 
 > [!NOTE]
@@ -22,7 +24,7 @@ A **Entity** reúne a operação organizacional. Um **Environment** (UAT/PROD) �
 
 ![Diagrama de arquitetura de referência com Hub, contas AWS UAT/PROD, quatro camadas e três personas](arquitetura%20Plataform.png)
 
-[Abrir diagrama em tamanho completo](arquitetura%20Plataform.png). O desenho resume as fronteiras do Argo CD; a [entrega com Helm](../labs/22-uat-faturas.md) está detalhada no Lab 22. No desenho de topologia, “Entidade A” corresponde ao ID técnico `entity-a`, chamado Contoso Bank na trilha atual. PROD/PRD e observabilidade distribuída não estão ativos neste recorte.
+[Abrir diagrama em tamanho completo](arquitetura%20Plataform.png). O desenho resume as fronteiras do Argo CD; a [entrega com Helm](../labs/22-uat-faturas.md) está detalhada no Lab 22. No desenho de topologia, “Entidade A” corresponde ao ID técnico `entity-a`, chamado Contoso Bank na trilha atual. PROD/PRD não está ativo. A coleta distribuída foi exercitada no recorte da Spoke UAT; a consulta central pelo Grafana ainda aguarda aceite na AWS.
 
 A topologia-alvo abrange o Hub EKS, as spokes, as Capabilities AWS, o GitOps Bridge e o plano de observabilidade. O estado dos aceites, as dependências entre etapas e as evidências ficam no roteiro. [Estado da POC](learning-roadmap.md#estado-da-poc)
 
@@ -83,7 +85,7 @@ Esses YAMLs **não são manifests Kubernetes** e não devem ser sincronizados di
 - **Domain Applications:** o código e o CI ficam no repositório separado da aplicação. Neste recorte do lab, os charts e valores de referência ficam no Git do monorepo e o Argo CD local renderiza Helm e reconcilia os objetos de aplicação. No modelo-alvo, a squad pode manter a própria declaração no repositório do serviço. O pipeline faz build/testes/scans e publicação, propõe atualização declarativa GitOps; **Argo CD local** em cada Management EKS faz o deploy nos EKS PCI/Non-PCI autorizados. O workflow CI existente neste monorepo só valida a POC.
 - **Management EKS.** Argo CD local, Operators a escolher, Collector local e serviços de ingestão de logs e traces do ambiente. O Collector captura também as métricas do Argo CD local.
 - **Observabilidade do controller:** logs JSON, Events Kubernetes e métricas nativas e por CR já são disponibilizados sem dependência de coletores ou backends externos. A saúde deriva do status persistido; a coleta e os alertas pertencem ao operador. [Operação](../control-plane/iacstack/README.md).
-- **Observabilidade por ambiente.** Collectors enviam métricas diretamente ao AMP. Logs e traces vão ao OTel Gateway no Management EKS e seguem para Loki e Tempo com armazenamento S3. O Grafana na conta da Plataforma consulta AMP via IAM cross-account e Loki/Tempo via PrivateLink e proxy autenticado. CloudWatch recebe os sinais essenciais do Hub. A inclusão de PCI depende da validação da fronteira de ingestão, armazenamento e consulta. [ADR-0010](adr/0010-observability-topology.md) · [Diagrama e critérios de aceite](flows/observability.md)
+- **Observabilidade por ambiente.** Collectors enviam métricas diretamente ao AMP. Logs e traces vão ao OTel Gateway no Management EKS e seguem para Loki e Tempo com armazenamento S3. O Grafana na conta da Plataforma consulta AMP via IAM cross-account e Loki/Tempo via PrivateLink e proxy autenticado. O Hub configura logs de control plane do EKS para o CloudWatch; o [Lab 26d](../labs/26d-hub-grafana.md) verifica a ingestão, sem presumir coleta de logs de workloads. Já foram observados no Loki os logs das sondas `/health` e `/ready` do Faturas no PCI. Isso não valida o isolamento PCI, traces de negócio do Faturas nem o acesso central pelo Grafana. [ADR-0010](adr/0010-observability-topology.md) · [Diagrama e critérios de aceite](flows/observability.md)
 
 ### Personas, limites de abstração e modelo de consumo
 
