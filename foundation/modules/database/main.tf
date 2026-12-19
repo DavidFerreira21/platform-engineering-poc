@@ -5,7 +5,7 @@ resource "aws_db_subnet_group" "this" {
 
 resource "aws_security_group" "this" {
   name        = var.name
-  description = "Aurora PostgreSQL do lab Cartoes e Faturas"
+  description = var.security_group_description
   vpc_id      = var.vpc_id
 }
 
@@ -24,7 +24,7 @@ resource "aws_rds_cluster" "this" {
   engine                      = "aurora-postgresql"
   engine_version              = "17.11"
   engine_mode                 = "provisioned"
-  database_name               = "cartoes"
+  database_name               = var.database_name
   port                        = 5432
   master_username             = "lab_admin"
   manage_master_user_password = true
