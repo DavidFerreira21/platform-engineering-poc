@@ -1,0 +1,54 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: s3-privado-preview
+  title: Solicitar S3 privado (prévia)
+  description: Gere uma proposta para revisão. Não cria bucket, não grava no Git e não publica no Argo CD.
+spec:
+  owner: group:default/equipe-plataforma-lab
+  type: resource
+  parameters:
+    - title: Identifique o pedido
+      required: [entity, environment, domain, part, reference]
+      properties:
+        entity:
+          title: Entidade
+          type: string
+          enum: [contoso-bank]
+        environment:
+          title: Ambiente
+          type: string
+          enum: [uat]
+        domain:
+          title: Domínio de exemplo
+          type: string
+          enum: [dados, pagamentos]
+        part:
+          title: Parte do domínio
+          type: string
+          enum: [pci, non-pci]
+          enumNames: [PCI, Non-PCI]
+        reference:
+          title: Referência lógica
+          type: string
+          pattern: '^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$'
+          maxLength: 23
+          description: Por exemplo, exportacoes. Esta referência não é um nome de bucket AWS.
+  steps:
+    - id: preview
+      name: Gerar proposta de S3 privado
+      action: poc:s3:preview
+      input:
+        entity: ${{ parameters.entity }}
+        environment: ${{ parameters.environment }}
+        domain: ${{ parameters.domain }}
+        part: ${{ parameters.part }}
+        reference: ${{ parameters.reference }}
+  output:
+    text:
+      - title: Proposta para revisão (nenhum recurso criado)
+        content: |
+          ```json
+          ${{ steps.preview.output.proposal }}
+          ```
+

@@ -112,7 +112,7 @@ Formalizar os canais de consumo **sem colocar Backstage ou uma REST API adiciona
 | Etapa | Entrega | Evidência esperada |
 | :--- | :--- | :--- |
 | **32** | Personas, ownership e permissões | Platform Team, DevOps Federado e Application Team operam com caminhos Git, RBAC, IAM, AppProjects e políticas limitados ao seu escopo |
-| **33** | Catálogo de contratos e Starter Kit | Configuração mínima de aplicação, template de CI, padrão de deployment e instruções de consumo das Capabilities acessíveis por Git/CLI; Backstage permanece opcional |
+| **33** | Catálogo de contratos e Starter Kit | Configuração mínima de aplicação, template de CI, padrão de deployment e instruções de consumo das Capabilities acessíveis por Git/CLI; Backstage permanece opcional; [prévia local de S3 privado](../experience-layer/backstage/README.md) sem criar recursos |
 
 **Marco da fase:** a experiência padronizada está pronta para ser exercitada por cada persona, com add-ons e módulos Terraform sob gestão do Platform Team.
 
