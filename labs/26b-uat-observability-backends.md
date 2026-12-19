@@ -18,7 +18,7 @@ source labs/uat.sh
 source labs/workload-private.sh
 source labs/observability-uat.sh
 uat_connect 26b
-uat_ready entity-a-uat-observability
+uat_ready contoso-bank-uat-observability
 obs_context
 obs_enable_management
 obs_install_identities

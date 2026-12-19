@@ -14,7 +14,7 @@ mock_provider "aws" {
 }
 
 variables {
-  entity      = "entity-a"
+  entity      = "contoso-bank"
   environment = "uat"
   region      = "us-east-1"
   account_id  = "892639601999"
@@ -117,7 +117,7 @@ run "faturas_pci" {
   }
 
   assert {
-    condition     = output.bridge_parameter_names["database"] == "/platform/entity-a/uat/domains/faturas/pci/database/default/database"
+    condition     = output.bridge_parameter_names["database"] == "/platform/contoso-bank/uat/domains/faturas/pci/database/default/database"
     error_message = "O Bridge deve isolar domínio, parte e referência."
   }
 }

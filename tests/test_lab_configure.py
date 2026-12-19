@@ -30,7 +30,7 @@ class ConfigureTests(unittest.TestCase):
         data = yaml.safe_load(updated)
         validate_common(data)
         self.assertEqual(data["platform"]["aws"]["accountId"], "111122223333")
-        self.assertEqual(data["entities"]["entity-a"]["environments"]["uat"]["accountId"], "444455556666")
+        self.assertEqual(data["entities"]["contoso-bank"]["environments"]["uat"]["accountId"], "444455556666")
         self.assertEqual(data["terraform"], yaml.safe_load(original)["terraform"])
         self.assertEqual(build_common(updated, "111122223333", "444455556666", "777788889999"), updated)
         with self.assertRaises(ValueError):
@@ -45,13 +45,13 @@ class ConfigureTests(unittest.TestCase):
         self.assertEqual(refs, [sources[1]["repoURL"]])
 
     def test_active_uat_stacks_are_included_in_git_configuration(self):
-        root = ROOT / "data-plane/entity-a/core-infrastructure/uat"
+        root = ROOT / "data-plane/contoso-bank/core-infrastructure/uat"
         registered = {path for path, kind, _ in repository_references(ROOT) if kind == "repository"}
         self.assertEqual(registered.intersection(root.rglob("stack.yaml")),
                          {root / slot / "stack.yaml" for slot in ("iam", "network", "eks", "observability")})
 
     def test_domain_stacks_are_included_in_git_configuration(self):
-        root = ROOT / "data-plane/entity-a/domains/faturas/uat/infrastructure"
+        root = ROOT / "data-plane/contoso-bank/domains/faturas/uat/infrastructure"
         registered = {path for path, kind, _ in repository_references(ROOT) if kind == "repository"}
         self.assertEqual(registered.intersection(root.rglob("stack.yaml")),
                          {root / slot / "stack.yaml" for slot in ("object-storage", "database")})
@@ -80,11 +80,11 @@ source labs/argocd-local.sh
 uat_account=111122223333
 uat() {
   local target=nonpci
-  case " $* " in *"/pci/"*|*" entity-a-uat-pci "*) target=pci;; esac
+  case " $* " in *"/pci/"*|*" contoso-bank-uat-pci "*) target=pci;; esac
   case "$1 $2" in
     'ssm get-parameter')
       if [[ "$4" == */cluster-name ]]; then
-        echo "entity-a-uat-$target"
+        echo "contoso-bank-uat-$target"
       elif [[ "${STALE:-}" == yes && "$target" == nonpci ]]; then
         echo "https://stale.eks.amazonaws.com"
       else
@@ -93,7 +93,7 @@ uat() {
       ;;
     'eks describe-cluster')
       jq -n --arg target "$target" '{cluster:{
-        arn:("arn:aws:eks:us-east-1:111122223333:cluster/entity-a-uat-" + $target),
+        arn:("arn:aws:eks:us-east-1:111122223333:cluster/contoso-bank-uat-" + $target),
         endpoint:("https://" + $target + ".eks.amazonaws.com"),status:"ACTIVE",
         certificateAuthority:{data:"dGVzdA=="},
         resourcesVpcConfig:{endpointPrivateAccess:true,endpointPublicAccess:false}
@@ -107,18 +107,18 @@ uat_argocd_local_clusters
 """
         good = subprocess.run(["bash", "-c", fixture], cwd=ROOT, text=True, capture_output=True, check=True)
         secrets = {obj["metadata"]["name"]: obj for obj in json.loads(good.stdout)["items"]}
-        self.assertEqual(set(secrets), {"entity-a-uat-pci", "entity-a-uat-nonpci"})
+        self.assertEqual(set(secrets), {"contoso-bank-uat-pci", "contoso-bank-uat-nonpci"})
         for tier, namespaces, project, cluster_resources in (
             ("pci", "faturas,observability", "faturas-uat", "true"),
             ("nonpci", "ping,observability", "ping-uat", "false"),
         ):
-            obj = secrets[f"entity-a-uat-{tier}"]
+            obj = secrets[f"contoso-bank-uat-{tier}"]
             self.assertEqual(obj["metadata"]["labels"]["argocd.argoproj.io/secret-type"], "cluster")
             data = obj["stringData"]
             self.assertEqual((data["namespaces"], data["project"], data["clusterResources"]), (namespaces, project, cluster_resources))
             config = json.loads(data["config"])
             self.assertFalse(config["tlsClientConfig"]["insecure"])
-            self.assertEqual(config["awsAuthConfig"]["roleARN"], f"arn:aws:iam::111122223333:role/entity-a-uat-argocd-{tier}")
+            self.assertEqual(config["awsAuthConfig"]["roleARN"], f"arn:aws:iam::111122223333:role/contoso-bank-uat-argocd-{tier}")
             self.assertNotIn("bearerToken", config)
         stale = subprocess.run(["bash", "-c", "STALE=yes\n" + fixture], cwd=ROOT, text=True, capture_output=True)
         self.assertNotEqual(stale.returncode, 0)
@@ -129,9 +129,9 @@ uat_argocd_local_clusters
         workload = ROOT / "workflow-plane/argocd/management/uat/workloads"
         projects = {doc["metadata"]["name"]: doc for doc in yaml.safe_load_all((workload / "projects.yaml").read_text())}
         for app, project, target, namespace in (
-            ("uat-faturas", "faturas-uat", "entity-a-uat-pci", "faturas"),
-            ("uat-faturas-eso", "faturas-uat", "entity-a-uat-pci", "faturas"),
-            ("uat-ping", "ping-uat", "entity-a-uat-nonpci", "ping"),
+            ("uat-faturas", "faturas-uat", "contoso-bank-uat-pci", "faturas"),
+            ("uat-faturas-eso", "faturas-uat", "contoso-bank-uat-pci", "faturas"),
+            ("uat-ping", "ping-uat", "contoso-bank-uat-nonpci", "ping"),
         ):
             with self.subTest(app=app):
                 spec = yaml.safe_load((workload / f"{app}.yaml").read_text())["spec"]
@@ -148,7 +148,7 @@ uat_argocd_local_clusters
         self.assertEqual(source["helm"]["valueFiles"], ["values.yaml"])
 
     def test_faturas_reads_bridge_metadata_but_no_password(self):
-        root = ROOT / "data-plane/entity-a/domains/faturas/uat/application/chart"
+        root = ROOT / "data-plane/contoso-bank/domains/faturas/uat/application/chart"
         store, external = yaml.safe_load_all((root / "templates/bridge.yaml").read_text())
         self.assertEqual(store["spec"]["provider"]["aws"]["service"], "ParameterStore")
         items = external["spec"]["data"]
@@ -204,7 +204,7 @@ uat_argocd_local_clusters
         original_policy = (ROOT / "foundation/iam/executor/uat-client-policy.json").read_text()
         updated_policy = update_client_policy(original_policy, account)
         self.assertEqual(json.loads(updated_policy)["Statement"][0]["Resource"],
-                         f"arn:aws:iam::{account}:role/TerraformExecution-entity-a-uat")
+                         f"arn:aws:iam::{account}:role/TerraformExecution-contoso-bank-uat")
         self.assertEqual(update_client_policy(updated_policy, account), updated_policy)
 
     def test_hub_uses_terraform_network_defaults(self):

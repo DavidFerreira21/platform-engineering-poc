@@ -8,9 +8,9 @@ spec:
   source:
     repoURL: https://github.com/DavidFerreira21/platform-engineering-poc.git
     targetRevision: main
-    path: data-plane/entity-a/domains/faturas/uat/public-ingress
+    path: data-plane/contoso-bank/domains/faturas/uat/public-ingress
   destination:
-    name: entity-a-uat-pci
+    name: contoso-bank-uat-pci
     namespace: faturas
   syncPolicy:
     automated:

@@ -2,7 +2,7 @@ package policy_modules.eks
 
 import rego.v1
 
-fixture_context := json.marshal({"policyProfile":"eks","operation":"apply","target":{"type":"aws","accountId":"123456789012","region":"us-east-1","roleArn":"arn:aws:iam::123456789012:role/TerraformExecution-entity-a-uat"},"variables":{"entity":"entity-a","environment":"uat","account_id":"123456789012","region":"us-east-1","execution_role_arn":"arn:aws:iam::123456789012:role/TerraformExecution-entity-a-uat"}})
+fixture_context := json.marshal({"policyProfile":"eks","operation":"apply","target":{"type":"aws","accountId":"123456789012","region":"us-east-1","roleArn":"arn:aws:iam::123456789012:role/TerraformExecution-contoso-bank-uat"},"variables":{"entity":"contoso-bank","environment":"uat","account_id":"123456789012","region":"us-east-1","execution_role_arn":"arn:aws:iam::123456789012:role/TerraformExecution-contoso-bank-uat"}})
 
 fixture_change := {"mode":"managed","type":"aws_eks_cluster","address":"module.eks.module.cluster[\"nonpci\"].aws_eks_cluster.this[0]","change":{"actions":["create"],"after":{"vpc_config":[{"endpoint_private_access":true,"endpoint_public_access":false}]}}}
 
@@ -57,7 +57,7 @@ test_direct_hub_workload_access_is_no_longer_allowed if {
         "mode": "managed",
         "type": "aws_eks_access_entry",
         "address": "aws_eks_access_entry.faturas_gitops[0]",
-        "change": {"actions": ["create"], "after": {"cluster_name": "entity-a-uat-nonpci"}},
+        "change": {"actions": ["create"], "after": {"cluster_name": "contoso-bank-uat-nonpci"}},
     }
     result.decision == "Deny" with input as {
         "document": json.marshal({"resource_changes": [entry]}),

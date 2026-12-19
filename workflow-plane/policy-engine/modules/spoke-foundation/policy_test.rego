@@ -5,7 +5,7 @@ import rego.v1
 context_fixture := {
 	"policyProfile": "spoke-foundation", "operation": "apply", "exitCode": 2,
 	"target": {"type": "aws", "accountId": "123456789012", "region": "us-east-1", "roleArn": "arn:aws:iam::123456789012:role/Lab"},
-	"variables": {"entity": "entity-a", "environment": "uat", "account_id": "123456789012", "region": "us-east-1", "execution_role_arn": "arn:aws:iam::123456789012:role/Lab"},
+	"variables": {"entity": "contoso-bank", "environment": "uat", "account_id": "123456789012", "region": "us-east-1", "execution_role_arn": "arn:aws:iam::123456789012:role/Lab"},
 }
 
 vpc := {"mode": "managed", "type": "aws_vpc", "address": "module.network.aws_vpc.this", "change": {"actions": ["create"], "after": {"cidr_block": "10.81.0.0/16"}}}
@@ -37,7 +37,7 @@ test_reject_implicit_replacement if {
 
 test_integrated_profile_requests_approval_for_aws_bridge_and_wait if {
 	wait := {"mode": "managed", "type": "time_sleep", "address": "module.management.module.cluster[\"management\"].time_sleep.this[0]", "change": {"actions": ["create"]}}
-	bridge := {"mode": "managed", "type": "aws_ssm_parameter", "address": "module.gitops_bridge.aws_ssm_parameter.this[\"management/cluster-endpoint\"]", "change": {"actions": ["create"], "after": {"name": "/platform/entity-a/uat/spoke-foundation/management/cluster-endpoint", "type": "String", "tier": "Standard"}}}
+	bridge := {"mode": "managed", "type": "aws_ssm_parameter", "address": "module.gitops_bridge.aws_ssm_parameter.this[\"management/cluster-endpoint\"]", "change": {"actions": ["create"], "after": {"name": "/platform/contoso-bank/uat/spoke-foundation/management/cluster-endpoint", "type": "String", "tier": "Standard"}}}
 	data.iacstack.decision.decision == "RequireApproval" with input as policy_input([vpc, management, wait, bridge])
 }
 
@@ -69,8 +69,8 @@ test_public_management_keeps_private_endpoint if {
 }
 
 test_bootstrap_only_management if {
-	entry := {"mode": "managed", "type": "aws_eks_access_entry", "address": "aws_eks_access_entry.bootstrap[0]", "change": {"actions": ["create"], "after": {"principal_arn": context_fixture.target.roleArn, "cluster_name": "entity-a-uat-management"}}}
+	entry := {"mode": "managed", "type": "aws_eks_access_entry", "address": "aws_eks_access_entry.bootstrap[0]", "change": {"actions": ["create"], "after": {"principal_arn": context_fixture.target.roleArn, "cluster_name": "contoso-bank-uat-management"}}}
 	result.decision == "RequireApproval" with input as policy_input([entry])
-	pci := object.union(entry, {"change": {"after": {"cluster_name": "entity-a-uat-pci"}}})
+	pci := object.union(entry, {"change": {"after": {"cluster_name": "contoso-bank-uat-pci"}}})
 	result.decision == "Deny" with input as policy_input([pci])
 }

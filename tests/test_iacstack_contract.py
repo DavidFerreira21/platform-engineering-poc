@@ -109,7 +109,7 @@ class IaCStackContractTest(unittest.TestCase):
 
     def test_spoke_manifests_match_pipeline_profile(self):
         profile = json.loads((PIPELINE / "aws-spoke.json").read_text(encoding="utf-8"))
-        root = ROOT / "data-plane/entity-a/core-infrastructure/uat"
+        root = ROOT / "data-plane/contoso-bank/core-infrastructure/uat"
         manifests = []
         catalog = CATALOG.parent / "spoke-uat"
         for name in profile["stacks"]:
@@ -117,7 +117,7 @@ class IaCStackContractTest(unittest.TestCase):
             self.assertEqual(app["spec"]["project"], "contoso-bank-uat-stacks")
             self.assertEqual(app["spec"]["destination"], {"server": "HUB_EKS_ARN", "namespace": profile["stackNamespace"]})
             path = ROOT / app["spec"]["source"]["path"]
-            domain = ROOT / "data-plane/entity-a/domains/faturas/uat/infrastructure"
+            domain = ROOT / "data-plane/contoso-bank/domains/faturas/uat/infrastructure"
             self.assertIn(path.parent, {root, domain})
             rendered = list(yaml.safe_load_all(subprocess.check_output(
                 ["kubectl", "kustomize", path], text=True)))
@@ -127,7 +127,6 @@ class IaCStackContractTest(unittest.TestCase):
             manifests.append(manifest)
         self.assertEqual({item["metadata"]["name"] for item in manifests}, set(profile["stacks"]))
         self.assertEqual(profile["context"], {"entity": "contoso-bank", "environment": "uat"})
-        self.assertEqual(profile["terraformContext"], {"entity": "entity-a", "environment": "uat"})
         self.assertEqual({item["stack"] for item in profile["stacks"].values()}, {"iam", "network", "eks", "object-storage", "database", "observability"})
         for manifest in manifests:
             name = manifest["metadata"]["name"]
@@ -142,7 +141,7 @@ class IaCStackContractTest(unittest.TestCase):
                 self.assertEqual(profile["stacks"][name]["policyProfile"], slot)
                 deps = {"eks": ["iam", "network"], "object-storage": ["iam"], "database": ["network"], "observability": ["eks"]}
                 self.assertEqual(manifest["spec"].get("dependsOn", []),
-                                 [{"name": f"entity-a-uat-{dep}"} for dep in deps.get(slot, [])])
+                                 [{"name": f"contoso-bank-uat-{dep}"} for dep in deps.get(slot, [])])
 
     def test_central_backend_and_role_resolution(self):
         spec = importlib.util.spec_from_file_location("resolve_target", PIPELINE / "resolve-target.py")
@@ -154,33 +153,33 @@ class IaCStackContractTest(unittest.TestCase):
                     "bucket": "terraformstack-tfstate-111122223333-us-east-1"}
         network = module.resolve(common, platform, "simulator", "simulator", "simulator-network")
         dependent = module.resolve(common, platform, "simulator", "simulator", "simulator-dependent")
-        uat = module.resolve(common, platform, "entity-a", "uat", "network")
-        prod = module.resolve(common, platform, "entity-a", "prod", "eks")
+        uat = module.resolve(common, platform, "contoso-bank", "uat", "network")
+        prod = module.resolve(common, platform, "contoso-bank", "prod", "eks")
         local = module.resolve(common, platform, "platform", "hub", "iacstack-demo-ec2")
         self.assertEqual(len({x["backend"]["key"] for x in (network, dependent, uat, prod)}), 4)
         for target in (network, dependent, uat, prod):
             self.assertEqual(target["backend"]["bucket"], platform["bucket"])
             self.assertTrue(target["backend"]["use_lockfile"])
             self.assertTrue(target["backend"]["encrypt"])
-        self.assertEqual(uat["backend"]["key"], "backend/entity-a/uat/network/terraform.tfstate")
-        self.assertEqual(uat, module.resolve(common, platform, "entity-a", "uat", "network",
+        self.assertEqual(uat["backend"]["key"], "backend/contoso-bank/uat/network/terraform.tfstate")
+        self.assertEqual(uat, module.resolve(common, platform, "contoso-bank", "uat", "network",
                                              "contoso-bank", "contoso-bank-uat"))
         with self.assertRaisesRegex(ValueError, "namespace diverge"):
-            module.resolve(common, platform, "entity-a", "uat", "network", "contoso-bank", "platform-system")
+            module.resolve(common, platform, "contoso-bank", "uat", "network", "contoso-bank", "platform-system")
         with self.assertRaisesRegex(ValueError, "namespace diverge"):
-            module.resolve(common, platform, "entity-a", "uat", "network", "contoso-bank", "contoso-bank-prd")
-        workload = module.resolve(common, platform, "entity-a", "uat", "eks")
+            module.resolve(common, platform, "contoso-bank", "uat", "network", "contoso-bank", "contoso-bank-prd")
+        workload = module.resolve(common, platform, "contoso-bank", "uat", "eks")
         self.assertNotEqual(workload["backend"]["key"], uat["backend"]["key"])
-        backend_roots = {module.resolve(common, platform, "entity-a", "uat", slot)["backend"]["key"]
+        backend_roots = {module.resolve(common, platform, "contoso-bank", "uat", slot)["backend"]["key"]
                          for slot in ("iam", "network", "eks", "object-storage", "database", "observability")}
         self.assertEqual(len(backend_roots), 6)
-        self.assertIn("backend/entity-a/uat/observability/terraform.tfstate", backend_roots)
+        self.assertIn("backend/contoso-bank/uat/observability/terraform.tfstate", backend_roots)
         with self.assertRaisesRegex(ValueError, "apenas na Spoke UAT"):
-            module.resolve(common, platform, "entity-a", "prod", "observability")
+            module.resolve(common, platform, "contoso-bank", "prod", "observability")
         with self.assertRaises(ValueError):
-            module.resolve(common, platform, "entity-a", "uat", "spoke-foundation")
-        self.assertTrue(uat["target"]["roleArn"].endswith(":role/TerraformExecution-entity-a-uat"))
-        self.assertTrue(prod["target"]["roleArn"].endswith(":role/TerraformExecution-entity-a-prod"))
+            module.resolve(common, platform, "contoso-bank", "uat", "spoke-foundation")
+        self.assertTrue(uat["target"]["roleArn"].endswith(":role/TerraformExecution-contoso-bank-uat"))
+        self.assertTrue(prod["target"]["roleArn"].endswith(":role/TerraformExecution-contoso-bank-prod"))
         self.assertEqual(local["target"]["roleArn"], "arn:aws:iam::111122223333:role/TerraformExecution-platform-hub")
         self.assertEqual(local["backend"]["key"], "backend/platform/hub/iacstack-demo-ec2/terraform.tfstate")
         self.assertNotEqual(uat["target"]["accountId"], prod["target"]["accountId"])
@@ -189,13 +188,13 @@ class IaCStackContractTest(unittest.TestCase):
         self.assertEqual(other["target"]["roleArn"], "arn:aws:iam::444455556666:role/TerraformExecution-entity-b-uat")
         self.assertNotEqual(other["backend"]["key"], uat["backend"]["key"])
         with self.assertRaises(ValueError):
-            module.resolve(common, dict(platform, accountId="777788889999"), "entity-a", "uat", "network")
+            module.resolve(common, dict(platform, accountId="777788889999"), "contoso-bank", "uat", "network")
         with self.assertRaises(KeyError):
-            module.resolve(common, platform, "entity-a", "unknown", "network")
+            module.resolve(common, platform, "contoso-bank", "unknown", "network")
         with self.assertRaises(ValueError):
-            module.resolve(common, platform, "entity-a", "uat", "../network")
+            module.resolve(common, platform, "contoso-bank", "uat", "../network")
         with self.assertRaises(ValueError):
-            module.resolve(common, dict(platform, bucket="untrusted-bucket"), "entity-a", "uat", "network")
+            module.resolve(common, dict(platform, bucket="untrusted-bucket"), "contoso-bank", "uat", "network")
 
     def test_plan_review_html_uses_official_cli(self):
         pipeline = (PIPELINE / "pipeline.sh").read_text()
@@ -270,7 +269,7 @@ class IaCStackContractTest(unittest.TestCase):
             self.example(context={"scope": "old"}),
             self.example(workflowRef={"name": "../custom"}),
             self.example(workflowRef={}),
-            self.example(target={"entity": "entity-a", "environment": "uat"}),
+            self.example(target={"entity": "contoso-bank", "environment": "uat"}),
             self.example(configuration={"version": "latest"}),
             self.example(timeout={"apply": "15m"}),
             self.example(healthChecks=[]),

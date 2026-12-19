@@ -17,7 +17,7 @@ resource "aws_vpc_security_group_ingress_rule" "otel_nodeport" {
   lifecycle {
     precondition {
       condition = (
-        var.entity == "entity-a" && var.environment == "uat" &&
+        var.entity == "contoso-bank" && var.environment == "uat" &&
         length(local.nonpci_ids) == 3 && length(local.pci_ids) == 3 &&
         length(distinct(concat(local.nonpci_ids, local.pci_ids))) == 6
       )

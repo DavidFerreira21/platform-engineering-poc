@@ -5,8 +5,8 @@
       "Effect": "Allow",
       "Action": "iam:GetRole",
       "Resource": [
-        "arn:aws:iam::UAT_ACCOUNT:role/TerraformExecution-entity-a-uat",
-        "arn:aws:iam::UAT_ACCOUNT:role/entity-a-uat-eso"
+        "arn:aws:iam::UAT_ACCOUNT:role/TerraformExecution-contoso-bank-uat",
+        "arn:aws:iam::UAT_ACCOUNT:role/contoso-bank-uat-eso"
       ]
     },
     {
@@ -24,14 +24,14 @@
         "iam:ListInstanceProfilesForRole"
       ],
       "Resource": [
-        "arn:aws:iam::UAT_ACCOUNT:role/entity-a-uat-management-cluster-*",
-        "arn:aws:iam::UAT_ACCOUNT:role/entity-a-uat-management-eks-auto-*",
-        "arn:aws:iam::UAT_ACCOUNT:role/entity-a-uat-nonpci-cluster-*",
-        "arn:aws:iam::UAT_ACCOUNT:role/entity-a-uat-nonpci-eks-auto-*",
-        "arn:aws:iam::UAT_ACCOUNT:role/entity-a-uat-pci-cluster-*",
-        "arn:aws:iam::UAT_ACCOUNT:role/entity-a-uat-pci-eks-auto-*",
-        "arn:aws:iam::UAT_ACCOUNT:role/entity-a-uat-eks-cluster",
-        "arn:aws:iam::UAT_ACCOUNT:role/entity-a-uat-eks-node"
+        "arn:aws:iam::UAT_ACCOUNT:role/contoso-bank-uat-management-cluster-*",
+        "arn:aws:iam::UAT_ACCOUNT:role/contoso-bank-uat-management-eks-auto-*",
+        "arn:aws:iam::UAT_ACCOUNT:role/contoso-bank-uat-nonpci-cluster-*",
+        "arn:aws:iam::UAT_ACCOUNT:role/contoso-bank-uat-nonpci-eks-auto-*",
+        "arn:aws:iam::UAT_ACCOUNT:role/contoso-bank-uat-pci-cluster-*",
+        "arn:aws:iam::UAT_ACCOUNT:role/contoso-bank-uat-pci-eks-auto-*",
+        "arn:aws:iam::UAT_ACCOUNT:role/contoso-bank-uat-eks-cluster",
+        "arn:aws:iam::UAT_ACCOUNT:role/contoso-bank-uat-eks-node"
       ]
     },
     {
@@ -41,14 +41,14 @@
         "iam:DetachRolePolicy"
       ],
       "Resource": [
-        "arn:aws:iam::UAT_ACCOUNT:role/entity-a-uat-management-cluster-*",
-        "arn:aws:iam::UAT_ACCOUNT:role/entity-a-uat-management-eks-auto-*",
-        "arn:aws:iam::UAT_ACCOUNT:role/entity-a-uat-nonpci-cluster-*",
-        "arn:aws:iam::UAT_ACCOUNT:role/entity-a-uat-nonpci-eks-auto-*",
-        "arn:aws:iam::UAT_ACCOUNT:role/entity-a-uat-pci-cluster-*",
-        "arn:aws:iam::UAT_ACCOUNT:role/entity-a-uat-pci-eks-auto-*",
-        "arn:aws:iam::UAT_ACCOUNT:role/entity-a-uat-eks-cluster",
-        "arn:aws:iam::UAT_ACCOUNT:role/entity-a-uat-eks-node"
+        "arn:aws:iam::UAT_ACCOUNT:role/contoso-bank-uat-management-cluster-*",
+        "arn:aws:iam::UAT_ACCOUNT:role/contoso-bank-uat-management-eks-auto-*",
+        "arn:aws:iam::UAT_ACCOUNT:role/contoso-bank-uat-nonpci-cluster-*",
+        "arn:aws:iam::UAT_ACCOUNT:role/contoso-bank-uat-nonpci-eks-auto-*",
+        "arn:aws:iam::UAT_ACCOUNT:role/contoso-bank-uat-pci-cluster-*",
+        "arn:aws:iam::UAT_ACCOUNT:role/contoso-bank-uat-pci-eks-auto-*",
+        "arn:aws:iam::UAT_ACCOUNT:role/contoso-bank-uat-eks-cluster",
+        "arn:aws:iam::UAT_ACCOUNT:role/contoso-bank-uat-eks-node"
       ],
       "Condition": {
         "ArnEquals": {
@@ -68,15 +68,15 @@
       "Effect": "Allow",
       "Action": "iam:PassRole",
       "Resource": [
-        "arn:aws:iam::UAT_ACCOUNT:role/entity-a-uat-management-cluster-*",
-        "arn:aws:iam::UAT_ACCOUNT:role/entity-a-uat-management-eks-auto-*",
-        "arn:aws:iam::UAT_ACCOUNT:role/entity-a-uat-nonpci-cluster-*",
-        "arn:aws:iam::UAT_ACCOUNT:role/entity-a-uat-nonpci-eks-auto-*",
-        "arn:aws:iam::UAT_ACCOUNT:role/entity-a-uat-pci-cluster-*",
-        "arn:aws:iam::UAT_ACCOUNT:role/entity-a-uat-pci-eks-auto-*",
-        "arn:aws:iam::UAT_ACCOUNT:role/entity-a-uat-eso",
-        "arn:aws:iam::UAT_ACCOUNT:role/entity-a-uat-eks-cluster",
-        "arn:aws:iam::UAT_ACCOUNT:role/entity-a-uat-eks-node"
+        "arn:aws:iam::UAT_ACCOUNT:role/contoso-bank-uat-management-cluster-*",
+        "arn:aws:iam::UAT_ACCOUNT:role/contoso-bank-uat-management-eks-auto-*",
+        "arn:aws:iam::UAT_ACCOUNT:role/contoso-bank-uat-nonpci-cluster-*",
+        "arn:aws:iam::UAT_ACCOUNT:role/contoso-bank-uat-nonpci-eks-auto-*",
+        "arn:aws:iam::UAT_ACCOUNT:role/contoso-bank-uat-pci-cluster-*",
+        "arn:aws:iam::UAT_ACCOUNT:role/contoso-bank-uat-pci-eks-auto-*",
+        "arn:aws:iam::UAT_ACCOUNT:role/contoso-bank-uat-eso",
+        "arn:aws:iam::UAT_ACCOUNT:role/contoso-bank-uat-eks-cluster",
+        "arn:aws:iam::UAT_ACCOUNT:role/contoso-bank-uat-eks-node"
       ],
       "Condition": {
         "StringEquals": {

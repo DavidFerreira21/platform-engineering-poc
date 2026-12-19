@@ -26,7 +26,7 @@ O adapter publica um parâmetro global de entrada chamado `intent` na pipeline d
       "path": "foundation/stacks/simulator",
       "version": "latest"
     },
-    "inputs": {"entity": "entity-a", "environment": "simulator"},
+    "inputs": {"entity": "contoso-bank", "environment": "simulator"},
     "operation": "apply"
   },
   "pinnedReference": "a8d6be1284360d87e2546a9c2bacf84757623817",

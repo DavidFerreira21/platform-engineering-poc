@@ -5,7 +5,7 @@ locals {
 }
 
 locals {
-  uat_lab = var.entity == "entity-a" && var.environment == "uat"
+  uat_lab = var.entity == "contoso-bank" && var.environment == "uat"
 }
 
 module "management" {
@@ -57,5 +57,5 @@ resource "aws_eks_pod_identity_association" "eso" {
   cluster_name    = module.management.clusters.management.name
   namespace       = "external-secrets"
   service_account = "external-secrets"
-  role_arn        = "arn:aws:iam::${var.account_id}:role/entity-a-uat-eso"
+  role_arn        = "arn:aws:iam::${var.account_id}:role/contoso-bank-uat-eso"
 }

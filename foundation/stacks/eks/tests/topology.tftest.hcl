@@ -24,14 +24,14 @@ mock_provider "aws" {
 }
 
 variables {
-  entity               = "entity-a"
+  entity               = "contoso-bank"
   environment          = "uat"
   region               = "us-east-1"
   account_id           = "111122223333"
   execution_profile    = "iacstack-execution"
-  execution_role_arn   = "arn:aws:iam::111122223333:role/TerraformExecution-entity-a-uat"
-  eks_cluster_role_arn = "arn:aws:iam::111122223333:role/entity-a-uat-eks-cluster"
-  eks_node_role_arn    = "arn:aws:iam::111122223333:role/entity-a-uat-eks-node"
+  execution_role_arn   = "arn:aws:iam::111122223333:role/TerraformExecution-contoso-bank-uat"
+  eks_cluster_role_arn = "arn:aws:iam::111122223333:role/contoso-bank-uat-eks-cluster"
+  eks_node_role_arn    = "arn:aws:iam::111122223333:role/contoso-bank-uat-eks-node"
   admin_role_arn       = "arn:aws:iam::111122223333:role/LabAdmin"
   kubernetes_version   = "1.35"
   vpc_id               = "vpc-0123456789abcdef0"
@@ -59,7 +59,7 @@ run "management_and_private_workloads" {
     condition = (
       aws_eks_access_entry.bootstrap[0].principal_arn == var.execution_role_arn &&
       aws_eks_pod_identity_association.eso[0].namespace == "external-secrets" &&
-      output.bridge_parameter_names["management/cluster-endpoint"] == "/platform/entity-a/uat/eks/management/cluster-endpoint"
+      output.bridge_parameter_names["management/cluster-endpoint"] == "/platform/contoso-bank/uat/eks/management/cluster-endpoint"
     )
     error_message = "O Management preserva o bootstrap e o ESO com o prefixo EKS como dono do endpoint."
   }

@@ -9,41 +9,36 @@
   },
   "iac": "terraform",
   "stacks": {
-    "entity-a-uat-iam": {
+    "contoso-bank-uat-iam": {
       "path": "foundation/stacks/iam",
       "stack": "iam",
       "policyProfile": "iam"
     },
-    "entity-a-uat-network": {
+    "contoso-bank-uat-network": {
       "path": "foundation/stacks/network",
       "stack": "network",
       "policyProfile": "network"
     },
-    "entity-a-uat-eks": {
+    "contoso-bank-uat-eks": {
       "path": "foundation/stacks/eks",
       "stack": "eks",
       "policyProfile": "eks"
     },
-    "entity-a-uat-object-storage": {
+    "contoso-bank-uat-object-storage": {
       "path": "foundation/stacks/object-storage",
       "stack": "object-storage",
       "policyProfile": "object-storage"
     },
-    "entity-a-uat-database": {
+    "contoso-bank-uat-database": {
       "path": "foundation/stacks/database",
       "stack": "database",
       "policyProfile": "database"
     },
-    "entity-a-uat-observability": {
+    "contoso-bank-uat-observability": {
       "path": "foundation/stacks/observability",
       "stack": "observability",
       "policyProfile": "observability"
     }
   },
-  "domainStacks": {},
-  "terraformContext": {
-    "entity": "entity-a",
-    "environment": "uat"
-  },
-  "legacyBindingNamespace": "platform-system"
+  "domainStacks": {}
 }

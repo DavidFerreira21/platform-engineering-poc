@@ -10,7 +10,7 @@ spec:
     targetRevision: GIT_REVISION
     path: observability-plane/spoke/uat/collector-runtime
   destination:
-    name: entity-a-uat-nonpci
+    name: contoso-bank-uat-nonpci
     namespace: observability
   syncPolicy:
     automated:

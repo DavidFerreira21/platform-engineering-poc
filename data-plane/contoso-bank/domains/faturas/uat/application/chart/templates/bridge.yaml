@@ -23,19 +23,19 @@ spec:
   data:
     - secretKey: DATABASE_HOST
       remoteRef:
-        key: /platform/entity-a/uat/faturas-database/host
+        key: /platform/contoso-bank/uat/faturas-database/host
     - secretKey: DATABASE_PORT
       remoteRef:
-        key: /platform/entity-a/uat/faturas-database/port
+        key: /platform/contoso-bank/uat/faturas-database/port
     - secretKey: DATABASE_NAME
       remoteRef:
-        key: /platform/entity-a/uat/faturas-database/database
+        key: /platform/contoso-bank/uat/faturas-database/database
     - secretKey: DATABASE_CREDENTIAL_SECRET_ARN
       remoteRef:
-        key: /platform/entity-a/uat/faturas-database/credentials-secret-arn
+        key: /platform/contoso-bank/uat/faturas-database/credentials-secret-arn
     - secretKey: S3_BUCKET
       remoteRef:
-        key: /platform/entity-a/uat/faturas-s3/bucket-name
+        key: /platform/contoso-bank/uat/faturas-s3/bucket-name
     - secretKey: AWS_REGION
       remoteRef:
-        key: /platform/entity-a/uat/faturas-s3/region
+        key: /platform/contoso-bank/uat/faturas-s3/region

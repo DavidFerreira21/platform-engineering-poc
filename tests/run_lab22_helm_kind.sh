@@ -24,7 +24,7 @@ debug() {
 trap debug ERR
 sed -e "s/targetRevision: main/targetRevision: $revision/" \
     -e 's/project: ping-uat/project: default/' \
-    -e 's|name: entity-a-uat-nonpci|server: https://kubernetes.default.svc|' \
+    -e 's|name: contoso-bank-uat-nonpci|server: https://kubernetes.default.svc|' \
     -e '/^  namespace: argocd$/a\  finalizers: [resources-finalizer.argocd.argoproj.io]' \
     workflow-plane/argocd/management/uat/workloads/uat-ping.yaml | "${k[@]}" apply -f -
 "${k[@]}" -n argocd wait '--for=jsonpath={.status.sync.status}=Synced' application/uat-ping --timeout=5m

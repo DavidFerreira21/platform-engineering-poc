@@ -1,14 +1,14 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: entity-a-uat-network
+  name: contoso-bank-uat-object-storage
   namespace: argocd
 spec:
   project: contoso-bank-uat-stacks
   source:
     repoURL: https://github.com/DavidFerreira21/platform-engineering-poc.git
     targetRevision: main
-    path: data-plane/entity-a/core-infrastructure/uat/network
+    path: data-plane/contoso-bank/domains/faturas/uat/infrastructure/object-storage
     kustomize:
       commonAnnotations:
         iacstack.io/revision: ${ARGOCD_APP_REVISION}

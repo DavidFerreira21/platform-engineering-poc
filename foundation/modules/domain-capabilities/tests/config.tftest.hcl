@@ -1,5 +1,5 @@
 variables {
-  entity      = "entity-a"
+  entity      = "contoso-bank"
   environment = "uat"
   domain      = "faturas"
   account_id  = "892639601999"

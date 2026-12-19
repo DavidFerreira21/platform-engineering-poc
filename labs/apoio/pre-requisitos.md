@@ -87,7 +87,7 @@ O cadastro [common.yaml](../../foundation/config/common.yaml) conserva os padrõ
 
 O ARN da instância, a região e o grupo usados pelo Argo CD ficam no `hub.auto.tfvars` local. A URL do portal e os tokens SSO ficam na configuração local da AWS CLI. O Hub descartável usa `0.0.0.0/0` por padrão para evitar alterações a cada troca de IP. A API fica acessível pela internet e exige autenticação e autorização. Para adotar esse padrão em instalações antigas, remova o override `api_public_access_cidrs` do arquivo local. Para acesso somente privado, use `api_public_access_cidrs = []` e prepare a rede de gestão.
 
-Com a sessão local cadastrada, `make profiles` prepara `platform-hub`, `entity-a-uat` e `entity-a-prod` a partir do `common.yaml`. Use `make profiles PROFILE=entity-a-uat` para preparar só UAT. Em outra máquina, cadastre a sessão uma vez com `aws configure sso-session`, usando o nome e a região do cadastro. O login da sessão pode ser compartilhado pelos três profiles. [Configuração de SSO da AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sso.html)
+Com a sessão local cadastrada, `make profiles` prepara `platform-hub`, `contoso-bank-uat` e `contoso-bank-prod` a partir do `common.yaml`. Use `make profiles PROFILE=contoso-bank-uat` para preparar só UAT. Em outra máquina, cadastre a sessão uma vez com `aws configure sso-session`, usando o nome e a região do cadastro. O login da sessão pode ser compartilhado pelos três profiles. [Configuração de SSO da AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sso.html)
 
 O assistente também atualiza as fontes Git do lab e grava os IDs do Hub e da UAT nos JSONs de trust e permissão, incluindo o [JSON da trust da Execution](../../foundation/iam/executor/target-trust.json). Antes de publicar, revisar:
 
@@ -104,7 +104,7 @@ A instalação consulta o ARN do EKS. A imagem do runner já está fixada no cat
 
 ### Preparar o acesso à UAT
 
-A trilha da Spoke reutiliza as roles Client e Execution já provisionadas na conta UAT. Elas não fazem parte da subida nem do teardown do lab. Em outra conta, preparar IAM previamente (por exemplo, via CloudFormation). Se necessário, preparar apenas o profile local com `make profiles PROFILE=entity-a-uat` e renovar a sessão SSO. [Pré-requisitos da UAT](../13-uat-iam.md#pré-requisitos).
+Antes da próxima montagem limpa, prepare, na conta UAT cadastrada, `TerraformClient`, `TerraformExecution-contoso-bank-uat` e `contoso-bank-uat-eso` conforme [IAM do executor e da Spoke](../../foundation/iam/executor/README.md). A trust da Client permite ao executor do Hub assumir a Execution canônica; a ESO lê somente os parâmetros autorizados em `/platform/contoso-bank/uat/`. Essas roles de pré-requisito não são criadas nem excluídas pelo `make all` ou teardown da Spoke. Não reutilize roles, backends ou parâmetros de uma montagem com outra identidade. Se necessário, preparar apenas o profile local com `make profiles PROFILE=contoso-bank-uat` e renovar a sessão SSO. [Pré-requisitos da UAT](../13-uat-iam.md#pré-requisitos).
 
 ## 4. Preparar os buckets uma única vez
 

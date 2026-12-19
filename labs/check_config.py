@@ -35,10 +35,10 @@ def validate_common(common):
     require(platform["region"] == "us-east-1",
             "O Hub de referência usa us-east-1; adaptar rede, AZs e backend antes de mudar a região.")
     for env in ("uat", "prod"):
-        target = common["entities"]["entity-a"]["environments"][env]
+        target = common["entities"]["contoso-bank"]["environments"][env]
         ids.append(target["accountId"])
         require(bool(re.fullmatch(region_pattern, target["region"])), "Região de destino inválida.")
-    targets = common["entities"]["entity-a"]["environments"]
+    targets = common["entities"]["contoso-bank"]["environments"]
     for account in (platform, targets["uat"], targets["prod"]):
         require(bool(re.fullmatch(r"[\w+=,.@-]{1,32}", account["permissionSet"], re.ASCII)),
                 "Informe o nome do permission set SSO de cada conta.")
@@ -80,8 +80,8 @@ def repository_references(root=ROOT):
         yield path, "profile", [profile["repository"], profile["gitOpsRepository"]]
     paths = [root / "control-plane/iacstack/examples/simulator/stacks.yaml"]
     paths.extend(sorted((root / "control-plane/iacstack/examples/validation").glob("*.yaml")))
-    paths.extend(sorted((root / "data-plane/entity-a/core-infrastructure/uat").rglob("stack.yaml")))
-    paths.extend(sorted((root / "data-plane/entity-a/domains").glob("*/uat/infrastructure/*/stack.yaml")))
+    paths.extend(sorted((root / "data-plane/contoso-bank/core-infrastructure/uat").rglob("stack.yaml")))
+    paths.extend(sorted((root / "data-plane/contoso-bank/domains").glob("*/uat/infrastructure/*/stack.yaml")))
     for path in paths:
         refs = [doc["spec"]["sourceRef"]["repository"]
                 for doc in yaml.safe_load_all(path.read_text())

@@ -20,9 +20,9 @@ source labs/uat.sh
 source labs/workload-private.sh
 source labs/observability-uat.sh
 uat_connect 26a
-uat_ready entity-a-uat-eks
-uat_application entity-a-uat-observability
-uat_wait entity-a-uat-observability
+uat_ready contoso-bank-uat-eks
+uat_application contoso-bank-uat-observability
+uat_wait contoso-bank-uat-observability
 obs_context
 ```
 

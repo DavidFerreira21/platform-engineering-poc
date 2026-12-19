@@ -21,35 +21,35 @@ O primeiro apply da spoke depende de identidade, binding, política e aprovaçã
 
 ## Bootstrap único da UAT pela AWS CLI
 
-Em 14/12/2026, o bootstrap da UAT criou as três roles abaixo. Elas sobrevivem ao teardown do lab. O Make apenas confere a presença delas. A sessão SSO do operador não entra na trust da Execution.
+A próxima montagem limpa da UAT exige as três roles abaixo, já com o escopo canônico. São pré-requisitos do lab: não são criadas pelo `make all` e sobrevivem ao teardown. A sessão SSO do operador não entra na trust da Execution.
 
 | Role na UAT | Permissão |
 | --- | --- |
-| TerraformClient | Assume somente TerraformExecution-entity-a-uat, com propagação de tags. |
-| TerraformExecution-entity-a-uat | PowerUserAccess e o complemento [UatEksRoles](uat-eks-policy.json) para consultar a própria role e a do ESO, gerenciar as duas roles EKS da Etapa 13 e passar as roles previstas. PowerUserAccess é ampla e exclusiva deste lab. |
-| entity-a-uat-eso | Pod Identity do Management, namespace e ServiceAccount external-secrets. A policy `ReadVpcId` lê os metadados explícitos do Bridge no SSM. |
+| TerraformClient | Assume somente TerraformExecution-contoso-bank-uat, com propagação de tags. |
+| TerraformExecution-contoso-bank-uat | PowerUserAccess e o complemento [UatEksRoles](uat-eks-policy.json) para consultar a própria role e a do ESO, gerenciar as duas roles EKS da Etapa 13 e passar as roles previstas. PowerUserAccess é ampla e exclusiva deste lab. |
+| contoso-bank-uat-eso | Pod Identity do Management, namespace e ServiceAccount external-secrets. A policy `ReadVpcId` lê os metadados explícitos do Bridge no SSM. |
 
-Para uma conta nova e autorizada, conferir os IDs nos JSONs de trust, preparar as tags com `make prepare-uat-role` e revisar o ARN administrativo. Os comandos abaixo partem da raiz. Não repetir em roles existentes. Não usar a policy administrativa irrestrita.
+Para uma conta autorizada, confira os IDs nos JSONs de trust, prepare as tags com `make prepare-uat-role` e revise o ARN administrativo. Os comandos abaixo partem da raiz e criam **somente roles ausentes**. `TerraformClient` conserva o nome e pode ter sobrevivido ao teardown: se já existir, não a recrie; revise `uat-client-trust.json` e a policy inline `AssumeUatExecution` contra `uat-client-policy.json`. Atualize o vínculo para a Execution canônica apenas pelo bootstrap autorizado e após conferir o escopo; não acrescente papéis legados nem amplie permissões. Confira também trust e policy da Execution e da ESO. Não use policy administrativa irrestrita.
 
 ```bash
 set -euo pipefail
-uat() { aws --profile entity-a-uat --region us-east-1 --no-cli-pager "$@"; }
+uat() { aws --profile contoso-bank-uat --region us-east-1 --no-cli-pager "$@"; }
 account="$(uat sts get-caller-identity --query Account --output text)"
-test "$account us-east-1" = "$(python3 -c 'import yaml; c=yaml.safe_load(open("foundation/config/common.yaml"))["entities"]["entity-a"]["environments"]["uat"]; print(c["accountId"], c["region"])')"
+test "$account us-east-1" = "$(python3 -c 'import yaml; c=yaml.safe_load(open("foundation/config/common.yaml"))["entities"]["contoso-bank"]["environments"]["uat"]; print(c["accountId"], c["region"])')"
 cd foundation/iam/executor
 render() { sed "s/UAT_ACCOUNT/$account/g" "$1"; }
-execution=TerraformExecution-entity-a-uat
+execution=TerraformExecution-contoso-bank-uat
 uat iam create-role --role-name TerraformClient --assume-role-policy-document file://uat-client-trust.json
 uat iam put-role-policy --role-name TerraformClient --policy-name AssumeUatExecution --policy-document file://uat-client-policy.json
 uat iam create-role --role-name "$execution" --assume-role-policy-document file://target-trust.json --tags file://uat-role-tags.local.json
 uat iam attach-role-policy --role-name "$execution" --policy-arn arn:aws:iam::aws:policy/PowerUserAccess
 uat iam put-role-policy --role-name "$execution" --policy-name UatEksRoles --policy-document "$(render uat-eks-policy.json)"
-uat iam create-role --role-name entity-a-uat-eso --assume-role-policy-document "$(render uat-eso-trust.json)"
-uat iam put-role-policy --role-name entity-a-uat-eso --policy-name ReadVpcId --policy-document "$(render uat-eso-policy.json)"
+uat iam create-role --role-name contoso-bank-uat-eso --assume-role-policy-document "$(render uat-eso-trust.json)"
+uat iam put-role-policy --role-name contoso-bank-uat-eso --policy-name ReadVpcId --policy-document "$(render uat-eso-policy.json)"
 ```
 
 ### UAT após a separação das stacks
 
-A Execution e os recursos da raiz Terraform IAM usam `LogicalEntity=contoso-bank`, conforme `logicalId` no cadastro comum. A tag técnica `Entity=entity-a` acompanha os nomes AWS, o prefixo SSM e o state.
+A Execution e os recursos da raiz Terraform IAM usam `LogicalEntity=contoso-bank`, conforme `logicalId` no cadastro comum. A tag técnica `Entity=contoso-bank` acompanha os nomes AWS, o prefixo SSM e o state.
 
 As roles Client, Execution e ESO continuam fora dos states de aplicação. O administrador revisa os templates `uat-eks-policy.json` (nomes fixos das duas roles de runtime EKS) e `uat-eso-policy.json` (metadados explícitos do SSM) e atualiza somente as policies correspondentes na conta UAT pelo procedimento autorizado de bootstrap. O ESO não lê segredos do Aurora. Não anexar acesso ao bucket de faturas aos workers; a identidade da aplicação fica para o CD.

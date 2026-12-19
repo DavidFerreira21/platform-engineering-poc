@@ -9,7 +9,7 @@ uat_helm_guard() {
 
   actual="$(uat_management -n argocd get "application/$app" --ignore-not-found -o json)" || return 1
   if [[ -n "$actual" ]]; then
-    jq -e --arg path "data-plane/entity-a/domains/$domain/uat/application/chart" '
+    jq -e --arg path "data-plane/contoso-bank/domains/$domain/uat/application/chart" '
       .spec.source.path == $path and (.spec.source.helm | type) == "object" and
       .spec.sources == null and .spec.source.directory == null and .spec.source.kustomize == null
     ' <<< "$actual" >/dev/null || {

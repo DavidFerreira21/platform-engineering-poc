@@ -21,7 +21,7 @@ uat_gateway_install() (
     *) echo 'Cluster UAT inválido.' >&2; return 1 ;;
   esac
 
-  name="entity-a-uat-$target"
+  name="contoso-bank-uat-$target"
   arn="arn:aws:eks:us-east-1:${uat_account:?}:cluster/$name"
   mode="$(uat eks describe-cluster --name "$name" --output json |
     jq -er --arg arn "$arn" '.cluster |

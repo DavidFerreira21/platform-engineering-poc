@@ -9,7 +9,7 @@ import unittest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE = ROOT / "data-plane/entity-a/domains"
+BASE = ROOT / "data-plane/contoso-bank/domains"
 APPS = ROOT / "workflow-plane/argocd/management/uat/workloads"
 
 
@@ -34,7 +34,7 @@ class SpokeAlbTest(unittest.TestCase):
         for domain, tier, health in (("faturas", "pci", "/ready"), ("ping", "nonpci", "/healthz")):
             app = yaml.safe_load((APPS / f"uat-{domain}-ui.yaml").read_text())
             spec = app["spec"]
-            self.assertEqual(spec["destination"], {"name": f"entity-a-uat-{tier}", "namespace": domain})
+            self.assertEqual(spec["destination"], {"name": f"contoso-bank-uat-{tier}", "namespace": domain})
             self.assertEqual(spec["project"], f"{domain}-uat")
             ingress = yaml.safe_load((ROOT / spec["source"]["path"] / "ingress.yaml").read_text())
             self.assertEqual(ingress["metadata"]["annotations"]["alb.ingress.kubernetes.io/healthcheck-path"], health)
@@ -66,8 +66,8 @@ class SpokeAlbTest(unittest.TestCase):
         cmd = """
         uat() {
           case "$1 $2 $3 $4" in
-            'ssm get-parameter --name /platform/entity-a/uat/network/vpc-id') echo vpc-00000001;;
-            'ssm get-parameter --name /platform/entity-a/uat/network/public-lb-subnet-ids') echo "$FIXTURE_IDS";;
+            'ssm get-parameter --name /platform/contoso-bank/uat/network/vpc-id') echo vpc-00000001;;
+            'ssm get-parameter --name /platform/contoso-bank/uat/network/public-lb-subnet-ids') echo "$FIXTURE_IDS";;
             'ec2 describe-subnets --subnet-ids '*) echo "$FIXTURE_SUBNETS";;
             'ec2 describe-route-tables --filters '*) echo "$FIXTURE_ROUTES";;
             *) return 1;;

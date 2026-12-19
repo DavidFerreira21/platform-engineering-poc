@@ -4,7 +4,7 @@
     {
       "Effect": "Allow",
       "Action": ["sts:AssumeRole", "sts:TagSession"],
-      "Resource": "arn:aws:iam::892639601999:role/TerraformExecution-entity-a-uat"
+      "Resource": "arn:aws:iam::892639601999:role/TerraformExecution-contoso-bank-uat"
     }
   ]
 }

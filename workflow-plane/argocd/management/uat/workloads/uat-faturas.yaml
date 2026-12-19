@@ -8,11 +8,11 @@ spec:
   source:
     repoURL: https://github.com/DavidFerreira21/platform-engineering-poc.git
     targetRevision: main
-    path: data-plane/entity-a/domains/faturas/uat/application/chart
+    path: data-plane/contoso-bank/domains/faturas/uat/application/chart
     helm:
       valueFiles: [values.yaml]
   destination:
-    name: entity-a-uat-pci
+    name: contoso-bank-uat-pci
     namespace: faturas
   syncPolicy:
     automated:

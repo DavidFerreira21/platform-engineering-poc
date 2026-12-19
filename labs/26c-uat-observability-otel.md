@@ -21,7 +21,7 @@ source labs/workload-private.sh
 source labs/argocd-local.sh
 source labs/observability-uat.sh
 uat_connect 26c
-uat_ready entity-a-uat-observability
+uat_ready contoso-bank-uat-observability
 obs_context
 hub -n argocd wait application/uat-loki application/uat-tempo \
   --for='jsonpath={.status.health.status}=Healthy' --timeout=5m

@@ -41,7 +41,7 @@ result := {"decision": "RequireApproval", "reason": "Destroy exige aprovação",
 spoke_context(profile) if {
 	context.policyProfile == profile
 	context.target.type == "aws"
-	context.variables.entity == "entity-a"
+	context.variables.entity == "contoso-bank"
 	context.variables.environment == "uat"
 	context.variables.account_id == context.target.accountId
 	context.variables.region == context.target.region

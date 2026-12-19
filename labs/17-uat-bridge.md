@@ -15,7 +15,7 @@ Vamos sincronizar o SecretStore e o ExternalSecret que pedem ao ESO os metadados
 ```bash
 source labs/uat.sh
 uat_connect 17
-uat_ready entity-a-uat-eks
+uat_ready contoso-bank-uat-eks
 hub -n argocd wait application/uat-eso --for=jsonpath='{.status.health.status}'=Healthy --timeout=5m
 uat_application uat-bridge
 uat_wait_bridge uat-vpc uat-iam uat-eks

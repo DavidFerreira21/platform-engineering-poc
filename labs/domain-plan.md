@@ -5,8 +5,8 @@ O alvo abaixo reaproveita o registro já versionado, confere seu vínculo com o
 cadastro do ambiente e mostra o pacote esperado **sem montar infraestrutura**:
 
 ```sh
-make domain-plan DOMAIN_CONFIG=data-plane/entity-a/domains/faturas/domain.yaml
-make domain-plan DOMAIN_CONFIG=data-plane/entity-a/domains/faturas/domain.yaml ENVIRONMENT=uat
+make domain-plan DOMAIN_CONFIG=data-plane/contoso-bank/domains/faturas/domain.yaml
+make domain-plan DOMAIN_CONFIG=data-plane/contoso-bank/domains/faturas/domain.yaml ENVIRONMENT=uat
 ```
 
 A saída JSON contém o time dono e, para cada parte PCI ou Non-PCI indicada,

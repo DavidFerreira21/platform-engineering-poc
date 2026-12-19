@@ -27,12 +27,12 @@ class ObservabilityUatTest(unittest.TestCase):
                           "nonpci-runtime", "pci-runtime", "pci-collector", "management-collector", "nonpci-collector")}
         for part, app in apps.items():
             tier = part.split("-")[0]
-            expected = f"entity-a-uat-{tier}" if tier in ("pci", "nonpci") else "uat-management-observability-local"
+            expected = f"contoso-bank-uat-{tier}" if tier in ("pci", "nonpci") else "uat-management-observability-local"
             if tier == "pci":
                 self.assertEqual(app["project"], "faturas-uat")
             self.assertEqual(app["destination"], {"name": expected, "namespace": "observability"})
             self.assertTrue((ROOT / app["source"]["path"]).is_dir())
-        infra = self.read(HUB_APPS / "entity-a-uat-observability.yaml")["spec"]
+        infra = self.read(HUB_APPS / "contoso-bank-uat-observability.yaml")["spec"]
         self.assertEqual(infra["destination"]["namespace"], "contoso-bank-uat")
 
     def test_management_cache_matches_bootstrap_permissions(self):
@@ -114,12 +114,12 @@ obs_apply_local "$3-collector"
                                  gateway if target != "management" else None)
 
     def test_infra_waits_for_eks_and_preserves_reverse_teardown(self):
-        core = ROOT / "data-plane/entity-a/core-infrastructure/uat"
+        core = ROOT / "data-plane/contoso-bank/core-infrastructure/uat"
         obs = self.read(core / "observability/stack.yaml")
         eks = self.read(core / "eks/stack.yaml")
         self.assertEqual(obs["metadata"]["namespace"], eks["metadata"]["namespace"])
         self.assertEqual(obs["spec"]["dependsOn"], [{"name": eks["metadata"]["name"]}])
-        self.assertIn({"name": "entity-a-uat-network"}, eks["spec"]["dependsOn"])
+        self.assertIn({"name": "contoso-bank-uat-network"}, eks["spec"]["dependsOn"])
 
 
     def test_metrics_keep_sigv4_and_internal_otlp_uses_no_certificates(self):
@@ -157,7 +157,7 @@ obs_apply_local "$3-collector"
         cfg = yaml.safe_load(config["data"]["config.yaml"])
         self.assertIn("/var/log/pods/faturas_faturas-*_*/faturas/*.log", cfg["receivers"]["filelog"]["include"])
         self.assertNotIn("ping_", output)
-        self.assertIn("entity-a-uat-pci", output)
+        self.assertIn("contoso-bank-uat-pci", output)
         self.assertEqual(cfg["service"]["pipelines"]["logs"]["exporters"], ["otlp/gateway"])
 
     def test_nodeport_is_private_and_has_no_load_balancer(self):
@@ -181,9 +181,9 @@ obs_apply_local "$3-collector"
         resources = yaml.load(path.read_text(), Loader=Loader)["Resources"]
         pairs = {(r["Properties"]["ClusterName"], r["Properties"]["ServiceAccount"]) for r in resources.values()
                  if r["Type"] == "AWS::EKS::PodIdentityAssociation"}
-        self.assertEqual(pairs, {("entity-a-uat-management", "loki"), ("entity-a-uat-management", "tempo"),
-                                 ("entity-a-uat-management", "otel-collector"), ("entity-a-uat-nonpci", "otel-collector"),
-                                 ("entity-a-uat-pci", "otel-collector")})
+        self.assertEqual(pairs, {("contoso-bank-uat-management", "loki"), ("contoso-bank-uat-management", "tempo"),
+                                 ("contoso-bank-uat-management", "otel-collector"), ("contoso-bank-uat-nonpci", "otel-collector"),
+                                 ("contoso-bank-uat-pci", "otel-collector")})
         rules = resources["CollectorRole"]["Properties"]["Policies"][0]["PolicyDocument"]["Statement"]
         self.assertEqual([rule["Action"] for rule in rules], ["aps:RemoteWrite"])
         self.assertNotIn("faturas", json.dumps(resources))

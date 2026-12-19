@@ -9,7 +9,7 @@ O Argo CD local da Spoke, no Management, renderiza dois charts Helm versionados 
 ## O que será feito
 
 - O [Lab 16](16-uat-management.md) registra os dois clusters no Argo local. Nesta etapa, o operador prepara os namespaces, o RBAC e o NodePool pequeno usando um relay temporário no Management para acessar as APIs privadas. O [relay](workload-private.sh) não recebe credenciais AWS. A sonda de prontidão espera a porta TCP 8443 entrar em escuta no loopback do Pod antes de abrir o port-forward. Se o Pod não ficar pronto, confira os eventos no namespace `default` do Management e a condição da sonda.
-- Os charts vivem em `data-plane/entity-a/domains/<domínio>/uat/application/chart/`. O Argo CD renderiza os charts e reaplica o estado declarado. Não se usa `helm install` nas estações nem se instala Crossplane no caminho ativo.
+- Os charts vivem em `data-plane/contoso-bank/domains/<domínio>/uat/application/chart/`. O Argo CD renderiza os charts e reaplica o estado declarado. Não se usa `helm install` nas estações nem se instala Crossplane no caminho ativo.
 - O Argo local sincroniza o chart de Ping no namespace `ping`, sem S3, banco ou Pod Identity. No PCI, sincroniza primeiro o ESO e depois o chart de Faturas, incluindo os manifests do Bridge. Os charts geram os Deployments e Services e, no PCI, o ServiceAccount `faturas`. O helper existente de identidades AWS continua separado.
 - O ESO do PCI materializa apenas os metadados de S3 e Aurora publicados pelo GitOps Bridge em `faturas-runtime`. A identidade do pod de Faturas lê a credencial no Secrets Manager e acessa o bucket privado. A conexão PostgreSQL usa TLS `verify-full`.
 - Ambos os serviços são ClusterIP. A Etapa 22 não cria Ingress nem LoadBalancer; para abrir os sites por HTTPS durante o teste, veja [a publicação opcional por ALB](apoio/spoke-apps-alb.md). A classificação PCI é parte do cenário didático, não uma certificação. Use apenas dados fictícios.
@@ -26,9 +26,9 @@ source labs/workload-private.sh
 source labs/lab22-helm.sh
 bash labs/check-faturas-image.sh
 uat_connect 22
-uat_ready entity-a-uat-eks
-uat_ready entity-a-uat-object-storage
-uat_ready entity-a-uat-database
+uat_ready contoso-bank-uat-eks
+uat_ready contoso-bank-uat-object-storage
+uat_ready contoso-bank-uat-database
 uat_helm_guard pci faturas
 uat_helm_guard nonpci ping
 faturas_deploy_identity

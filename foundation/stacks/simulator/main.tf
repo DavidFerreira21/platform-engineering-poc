@@ -2,7 +2,7 @@ module "configuration" {
   source      = "../../modules/configuration"
   config_root = var.config_root
   stack       = "network"
-  entity      = "entity-a"
+  entity      = "contoso-bank"
   environment = "uat"
 }
 

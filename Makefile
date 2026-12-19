@@ -18,7 +18,7 @@ help:
 	@printf "%s\n" "make argo-ui          Publica o Argo Workflows por Gateway API e ALB HTTPS (incluído em make all, com custo)"
 	@printf '%s\n' "make apps-ui          Publica Faturas e Ping por ALB HTTPS (opcional, com custo)"
 	@printf '%s\n' 'make configure        Prepara contas, SSO e origem Git' 'make preflight        Confere ferramentas, configuração e sessão' 'make status           Consulta prontidão real dos labs' 'make up-XX            Confere dependências e instala uma etapa' 'make up               Instala o Hub: 01, 02, 03 e 04' 'make uat              Continua pelo Hub existente (13 a 17)' 'make app-infra        Cria bucket e Aurora da aplicação sem instalar a aplicação' 'make faturas          Publica Faturas no PCI e Ping no Non-PCI' 'make all              Monta Hub, Argo Workflows em ALB público pago, UAT, S3, Aurora, Faturas, Ping e observabilidade (26a–26c) com aprovação por plano' 'make up-all-steps     Mesmo que make up' 'make show-steps       Exibe os comandos de toda a trilha' 'make check-labs       Validação estática dos blocos de instalação'
-	@printf '%s\n' 'make profiles         Cria os profiles AWS a partir de common.yaml (PROFILE=entity-a-uat para um só)'
+	@printf '%s\n' 'make profiles         Cria os profiles AWS a partir de common.yaml (PROFILE=contoso-bank-uat para um só)'
 	@printf '%s\n' 'make prepare-uat-role Prepara as tags locais da role de execução da UAT'
 
 all: check-faturas-image up argo-ui uat app-infra faturas observability-uat

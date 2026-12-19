@@ -31,7 +31,7 @@ processors:
     limit_mib: 190
   resource/cluster:
     attributes:
-      - {key: k8s.cluster.name, value: entity-a-uat-management, action: upsert}
+      - {key: k8s.cluster.name, value: contoso-bank-uat-management, action: upsert}
       - {key: deployment.environment.name, value: uat, action: upsert}
   batch: {}
 service:

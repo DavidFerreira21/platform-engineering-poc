@@ -12,7 +12,7 @@ mock_provider "aws" {
 
 variables {
   account_id  = "111122223333"
-  entity      = "entity-a"
+  entity      = "contoso-bank"
   environment = "uat"
   region      = "us-east-1"
 }
@@ -52,11 +52,11 @@ run "non_secret_bridge_contract" {
 
   assert {
     condition = toset(values(output.bridge_parameter_names)) == toset([
-      "/platform/entity-a/uat/faturas-database/host",
-      "/platform/entity-a/uat/faturas-database/port",
-      "/platform/entity-a/uat/faturas-database/database",
-      "/platform/entity-a/uat/faturas-database/region",
-      "/platform/entity-a/uat/faturas-database/credentials-secret-arn"
+      "/platform/contoso-bank/uat/faturas-database/host",
+      "/platform/contoso-bank/uat/faturas-database/port",
+      "/platform/contoso-bank/uat/faturas-database/database",
+      "/platform/contoso-bank/uat/faturas-database/region",
+      "/platform/contoso-bank/uat/faturas-database/credentials-secret-arn"
     ])
     error_message = "Database publica somente host, porta, nome, região e o identificador da credencial."
   }

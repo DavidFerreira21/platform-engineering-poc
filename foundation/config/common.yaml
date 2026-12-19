@@ -20,7 +20,7 @@ terraform:
   execution:
     roleNamePattern: TerraformExecution-{entity}-{environment}
 entities:
-  entity-a:
+  contoso-bank:
     displayName: Contoso Bank
     logicalId: contoso-bank
     environments:

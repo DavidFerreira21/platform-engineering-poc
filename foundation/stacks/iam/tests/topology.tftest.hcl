@@ -5,7 +5,7 @@ mock_provider "aws" {
 }
 
 variables {
-  entity      = "entity-a"
+  entity      = "contoso-bank"
   environment = "uat"
   region      = "us-east-1"
   account_id  = "111122223333"
@@ -30,8 +30,8 @@ run "scoped_spoke_roles" {
 
   assert {
     condition = (
-      aws_iam_role.eks_cluster.name == "entity-a-uat-eks-cluster" &&
-      aws_iam_role.eks_node.name == "entity-a-uat-eks-node" &&
+      aws_iam_role.eks_cluster.name == "contoso-bank-uat-eks-cluster" &&
+      aws_iam_role.eks_node.name == "contoso-bank-uat-eks-node" &&
       length(aws_iam_role_policy_attachment.eks_cluster) == 5 &&
       length(aws_iam_role_policy_attachment.eks_node) == 2
     )
@@ -41,8 +41,8 @@ run "scoped_spoke_roles" {
   assert {
     condition = (
       length(output.bridge_parameter_names) == 2 &&
-      output.bridge_parameter_names["eks-cluster-role-arn"] == "/platform/entity-a/uat/iam/eks-cluster-role-arn" &&
-      output.bridge_parameter_names["eks-node-role-arn"] == "/platform/entity-a/uat/iam/eks-node-role-arn"
+      output.bridge_parameter_names["eks-cluster-role-arn"] == "/platform/contoso-bank/uat/iam/eks-cluster-role-arn" &&
+      output.bridge_parameter_names["eks-node-role-arn"] == "/platform/contoso-bank/uat/iam/eks-node-role-arn"
     )
     error_message = "O Bridge IAM publica apenas os dois ARNs de runtime EKS."
   }

@@ -6,7 +6,7 @@ Criar os três clusters da UAT: Management, PCI e Non-PCI, sem implantar aplica�
 
 ## O que será feito
 
-A [intenção IaCStack](../data-plane/entity-a/core-infrastructure/uat/eks/stack.yaml) consome as roles e IDs de rede publicados no Parameter Store por IAM e Network. O Management mantém a exceção documentada de API pública para o lab descartável; as APIs de PCI e Non-PCI continuam privadas.
+A [intenção IaCStack](../data-plane/contoso-bank/core-infrastructure/uat/eks/stack.yaml) consome as roles e IDs de rede publicados no Parameter Store por IAM e Network. O Management mantém a exceção documentada de API pública para o lab descartável; as APIs de PCI e Non-PCI continuam privadas.
 
 - `uat_ready` confere as duas dependências na revisão atual. `uat_application` envia a intenção ao Hub.
 - Revise os clusters e seus custos no plano, aprove no Argo Workflows e aguarde `uat_wait`.
@@ -15,10 +15,10 @@ A [intenção IaCStack](../data-plane/entity-a/core-infrastructure/uat/eks/stack
 ```bash
 source labs/uat.sh
 uat_connect 15
-uat_ready entity-a-uat-iam
-uat_ready entity-a-uat-network
-uat_application entity-a-uat-eks
-uat_wait entity-a-uat-eks
+uat_ready contoso-bank-uat-iam
+uat_ready contoso-bank-uat-network
+uat_application contoso-bank-uat-eks
+uat_wait contoso-bank-uat-eks
 ```
 
 ## Workers do laboratório

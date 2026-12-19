@@ -55,7 +55,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(count_over_time({k8s_cluster_name=\"entity-a-uat-pci\",k8s_namespace_name=\"faturas\"} |= \"GET /health HTTP/\" [$__range]))",
+          "expr": "sum(count_over_time({k8s_cluster_name=\"contoso-bank-uat-pci\",k8s_namespace_name=\"faturas\"} |= \"GET /health HTTP/\" [$__range]))",
           "queryType": "instant",
           "datasource": {
             "type": "loki",
@@ -100,7 +100,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(count_over_time({k8s_cluster_name=\"entity-a-uat-pci\",k8s_namespace_name=\"faturas\"} |= \"GET /ready HTTP/\" [$__range]))",
+          "expr": "sum(count_over_time({k8s_cluster_name=\"contoso-bank-uat-pci\",k8s_namespace_name=\"faturas\"} |= \"GET /ready HTTP/\" [$__range]))",
           "queryType": "instant",
           "datasource": {
             "type": "loki",
@@ -135,7 +135,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "{k8s_cluster_name=\"entity-a-uat-pci\",k8s_namespace_name=\"faturas\"} |~ `GET /(health|ready) HTTP/`",
+          "expr": "{k8s_cluster_name=\"contoso-bank-uat-pci\",k8s_namespace_name=\"faturas\"} |~ `GET /(health|ready) HTTP/`",
           "queryType": "range",
           "datasource": {
             "type": "loki",
