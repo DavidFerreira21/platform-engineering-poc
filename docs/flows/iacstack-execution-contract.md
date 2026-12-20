@@ -8,53 +8,60 @@ A [CLI de execução](iacstack-execution-cli.md) é o cliente de referência no 
 
 ## Solicitação
 
-**Quem pede infraestrutura declara um CR `IaCStack` no Git.** O Argo CD sincroniza o manifesto; o controller acompanha o pedido e publica o andamento no `status` do CR. Este exemplo mínimo pede a stack de rede do Simulator: `sourceRef` aponta para a raiz Terraform, e `inputs` identifica o contexto autorizado que a pipeline espera.
+**Quem pede infraestrutura declara um CR `IaCStack` no Git.** O Argo CD sincroniza o manifesto; o controller acompanha o pedido e publica o andamento no `status` do CR.
+
+Neste exemplo, o pedido é um bucket S3 para **Faturas**, na parte **não PCI** em **UAT**. `metadata.name` identifica o pedido no Kubernetes, não o nome físico do bucket na AWS.
 
 ```yaml
 apiVersion: iacstack.io/v1alpha1
 kind: IaCStack
 metadata:
-  name: simulator-network
-  namespace: platform-system
+  name: s3-bucket-faturas-non-pci-uat
+  namespace: contoso-bank-uat
 spec:
   sourceRef:
     repository: https://github.com/DavidFerreira21/platform-engineering-poc.git
-    path: foundation/stacks/simulator
+    path: foundation/stacks/domain-object-storage
   inputs:
     entity: contoso-bank
-    environment: simulator
+    domain: faturas
+    part: non-pci
+    environment: uat
+    reference: default
 ```
 
-Não existe `moduleRef` nesse CR: `sourceRef` aponta para a stack, e o Terraform da stack chama os módulos. Veja o [manifesto completo](../../control-plane/iacstack/examples/simulator/stacks.yaml), o [passo a passo para solicitar e acompanhar a stack](../../labs/apoio/iacstack-simulator.md) e o [guia do padrão Terraform](../../foundation/terraform-pattern.md).
+`sourceRef` aponta para a raiz Terraform que chama o módulo reutilizável de S3. `inputs` descreve onde o recurso é desejado; a plataforma resolve conta, role e state. O CR não tem `moduleRef`.
+
+> Exemplo ilustrativo, não um manifesto pra aplicar. O [roteamento de domínios da POC](../../workflow-plane/argo-workflows/iacstack/domain-routing.md) exige o nome registrado `contoso-bank--uat--faturas--non-pci--object-storage--default` e um slot habilitado. Esse slot não está habilitado. Para ver uma solicitação já cadastrada, consulte o [manifesto S3 do Lab 20](../../data-plane/contoso-bank/domains/faturas/uat/infrastructure/object-storage/stack.yaml) e o [guia do padrão Terraform](../../foundation/terraform-pattern.md).
 
 ### Da intenção declarada à tentativa
 
 O controller usa a `spec` e o estado do CR para montar uma tentativa. O adapter Argo envia essa tentativa para o Workflow no parâmetro `intent`. Nome do Workflow, UID, geração, hash, revisão resolvida e vínculo do destino são informações de execução. **Não coloque esse JSON no manifesto.**
 
 <details>
-<summary>Exemplo interno para quem integra um Workflow próprio</summary>
+<summary>Exemplo interno gerado a partir desse pedido</summary>
 
 ```json
 {
-  "workflow": "simulator-network-95fa9fa945dd3c0c-2",
+  "workflow": "s3-bucket-faturas-non-pci-uat-95fa9fa945dd3c0c-2",
   "intentHash": "95fa9fa945dd3c0c4f674a88710607e76d171ba334688eaec85bf63d125ce151",
   "intent": {
-    "stack": "simulator-network",
-    "namespace": "platform-system",
+    "stack": "s3-bucket-faturas-non-pci-uat",
+    "namespace": "contoso-bank-uat",
     "uid": "123",
     "generation": 2,
     "revisionAnnotation": "a8d6be1284360d87e2546a9c2bacf84757623817",
     "deleting": false,
     "sourceRef": {
       "repository": "https://github.com/DavidFerreira21/platform-engineering-poc.git",
-      "path": "foundation/stacks/simulator",
+      "path": "foundation/stacks/domain-object-storage",
       "version": "latest"
     },
-    "inputs": {"entity": "contoso-bank", "environment": "simulator"},
+    "inputs": {"entity": "contoso-bank", "domain": "faturas", "part": "non-pci", "environment": "uat", "reference": "default"},
     "operation": "apply"
   },
   "pinnedReference": "a8d6be1284360d87e2546a9c2bacf84757623817",
-  "binding": "simulator-binding-01"
+  "binding": "exemplo-de-vinculo"
 }
 ```
 
