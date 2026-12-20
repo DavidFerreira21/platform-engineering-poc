@@ -88,7 +88,7 @@ Exemplo de publicação depois que o gate da pipeline libera uma alteração.
 
 ```json
 {
-  "workflow": "simulator-network-95fa9fa945dd3c0c-2",
+  "workflow": "s3-bucket-faturas-95fa9fa945dd3c0c-2",
   "intentHash": "95fa9fa945dd3c0c4f674a88710607e76d171ba334688eaec85bf63d125ce151",
   "token": "plan-version-42"
 }
@@ -105,7 +105,7 @@ Com `contract.authorization` ausente ou `true`, o controller registra `Pending` 
 ```yaml
 status:
   claim:
-    workflow: simulator-network-95fa9fa945dd3c0c-2
+    workflow: s3-bucket-faturas-95fa9fa945dd3c0c-2
     intentHash: 95fa9fa945dd3c0c4f674a88710607e76d171ba334688eaec85bf63d125ce151
     authorization: plan-version-42
 ```
