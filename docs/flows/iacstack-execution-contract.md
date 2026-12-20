@@ -10,14 +10,14 @@ A [CLI de execução](iacstack-execution-cli.md) é o cliente de referência no 
 
 **Quem pede infraestrutura declara um CR `IaCStack` no Git.** O Argo CD sincroniza o manifesto; o controller acompanha o pedido e publica o andamento no `status` do CR.
 
-Neste exemplo, o pedido é um bucket S3 para **Faturas**, na parte **não PCI** em **UAT**. `metadata.name` identifica o pedido no Kubernetes, não o nome físico do bucket na AWS.
+Neste exemplo, o pedido é um bucket S3 para **Faturas**, na parte **não PCI** em **UAT**, em um namespace de exemplo dedicado ao domínio. `metadata.name` identifica o pedido no Kubernetes, não o nome físico do bucket na AWS.
 
 ```yaml
 apiVersion: iacstack.io/v1alpha1
 kind: IaCStack
 metadata:
   name: s3-bucket-faturas-non-pci-uat
-  namespace: contoso-bank-uat
+  namespace: iacstack-domain-faturas
 spec:
   sourceRef:
     repository: https://github.com/DavidFerreira21/platform-engineering-poc.git
@@ -32,7 +32,7 @@ spec:
 
 `sourceRef` aponta para a raiz Terraform que chama o módulo reutilizável de S3. `inputs` descreve onde o recurso é desejado; a plataforma resolve conta, role e state. O CR não tem `moduleRef`.
 
-> Exemplo ilustrativo, não um manifesto pra aplicar. O [roteamento de domínios da POC](../../workflow-plane/argo-workflows/iacstack/domain-routing.md) exige o nome registrado `contoso-bank--uat--faturas--non-pci--object-storage--default` e um slot habilitado. Esse slot não está habilitado. Para ver uma solicitação já cadastrada, consulte o [manifesto S3 do Lab 20](../../data-plane/contoso-bank/domains/faturas/uat/infrastructure/object-storage/stack.yaml) e o [guia do padrão Terraform](../../foundation/terraform-pattern.md).
+> Exemplo ilustrativo, não um manifesto pra aplicar. O [roteamento de domínios da POC](../../workflow-plane/argo-workflows/iacstack/domain-routing.md) exige um slot habilitado com o nome `contoso-bank--uat--faturas--non-pci--object-storage--default` no namespace cadastrado `contoso-bank-uat`. Esse slot não está habilitado. Para ver uma solicitação já cadastrada, consulte o [manifesto S3 do Lab 20](../../data-plane/contoso-bank/domains/faturas/uat/infrastructure/object-storage/stack.yaml) e o [guia do padrão Terraform](../../foundation/terraform-pattern.md).
 
 ### Da intenção declarada à tentativa
 
@@ -47,7 +47,7 @@ O controller usa a `spec` e o estado do CR para montar uma tentativa. O adapter 
   "intentHash": "95fa9fa945dd3c0c4f674a88710607e76d171ba334688eaec85bf63d125ce151",
   "intent": {
     "stack": "s3-bucket-faturas-non-pci-uat",
-    "namespace": "contoso-bank-uat",
+    "namespace": "iacstack-domain-faturas",
     "uid": "123",
     "generation": 2,
     "revisionAnnotation": "a8d6be1284360d87e2546a9c2bacf84757623817",
