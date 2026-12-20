@@ -16,7 +16,7 @@ Neste exemplo, o pedido é um bucket S3 para **Faturas**, na parte **não PCI** 
 apiVersion: iacstack.io/v1alpha1
 kind: IaCStack
 metadata:
-  name: s3-bucket-faturas-non-pci-uat
+  name: s3-bucket-faturas
   namespace: iacstack-domain-faturas
 spec:
   sourceRef:
@@ -43,10 +43,10 @@ O controller usa a `spec` e o estado do CR para montar uma tentativa. O adapter 
 
 ```json
 {
-  "workflow": "s3-bucket-faturas-non-pci-uat-95fa9fa945dd3c0c-2",
+  "workflow": "s3-bucket-faturas-95fa9fa945dd3c0c-2",
   "intentHash": "95fa9fa945dd3c0c4f674a88710607e76d171ba334688eaec85bf63d125ce151",
   "intent": {
-    "stack": "s3-bucket-faturas-non-pci-uat",
+    "stack": "s3-bucket-faturas",
     "namespace": "iacstack-domain-faturas",
     "uid": "123",
     "generation": 2,
